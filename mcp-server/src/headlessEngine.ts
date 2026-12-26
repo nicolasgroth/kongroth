@@ -26,6 +26,7 @@ import { negativeOnTopFace } from '../../src/core/scene/attachPiece';
 import { MOLD_GAP_MM, placePartsInFreeSpot } from '../../src/core/scene/freeSpot';
 import { hasPaintedFaces, parametricStateOf } from '../../src/core/scene/parametric';
 import { HEADLESS_BUILD_POLICY } from '../../src/core/scene/sceneObjects';
+import { outsideBedWarnings } from '../../src/core/scene/threeMfReport';
 import { unappliedNegatives } from '../../src/core/scene/unappliedNegatives';
 import { clampReferenceOpacity, isPrintable, isReference, readRoleInput, type ObjectRole } from '../../src/core/scene/objectRole';
 import * as engine from '../../src/engine/index';
@@ -746,7 +747,7 @@ export class KuraHeadlessEngine {
   async exportStl(input: { outputPath: string; objectIds?: string[]; binary?: boolean; plateId?: string }): Promise<ExportFileResult> {
     const targets = this.resolveExportTargets(input.objectIds);
     const plan = this.plates.exportPlan(targets, 'stl', input.plateId);
-    const notices = this.unappliedNegatives(plan?.targets ?? targets);
+    const notices = this.exportWarnings(plan?.targets ?? targets);
     const written = await writeStlFile(input.outputPath, plan?.targets ?? targets, input.binary ?? true);
     return { ...written, ...(plan ? { plateCount: plan.plateCount, skippedUnplaced: plan.excluded } : {}), ...notices };
   }
@@ -755,7 +756,7 @@ export class KuraHeadlessEngine {
   async exportObj(input: { outputPath: string; mtlPath?: string; objectIds?: string[]; plateId?: string; upAxis?: ObjUpAxis }): Promise<ExportFileResult> {
     const targets = this.resolveExportTargets(input.objectIds);
     const plan = this.plates.exportPlan(targets, 'obj', input.plateId);
-    const notices = this.unappliedNegatives(plan?.targets ?? targets);
+    const notices = this.exportWarnings(plan?.targets ?? targets);
     const written = await writeObjFile(input.outputPath, plan?.targets ?? targets, input.upAxis ?? DEFAULT_OBJ_UP_AXIS, input.mtlPath);
     return { ...written, ...(plan ? { plateCount: plan.plateCount, skippedUnplaced: plan.excluded } : {}), ...notices };
   }
@@ -764,19 +765,21 @@ export class KuraHeadlessEngine {
   async export3mf(input: { outputPath: string; objectIds?: string[]; plateId?: string; piecesAsObjects?: boolean }): Promise<ExportFileResult> {
     const targets = this.resolveExportTargets(input.objectIds);
     const plan = this.plates.exportPlan(targets, '3mf', input.plateId);
-    const notices = this.unappliedNegatives(plan?.targets ?? targets);
-    const written = await write3mfFile(input.outputPath, plan?.targets ?? targets, this.units, plan?.plateLayout, projectMetaOf(this.projectInfo.snapshot()), this.plates.projectBed(), input.piecesAsObjects);
-    if (!plan) return { ...written, ...notices };
+    const exported = plan?.targets ?? targets;
+    const { plateCount, outside } = this.plates.threeMfReport(exported, plan);
+    const notices = this.exportWarnings(exported, outsideBedWarnings(outside));
+    const written = await write3mfFile(input.outputPath, exported, this.units, plan?.plateLayout, projectMetaOf(this.projectInfo.snapshot()), this.plates.projectBed(), input.piecesAsObjects);
     const otherBed = this.plates.otherBedPlates(plan);
-    return { ...written, plateCount: plan.plateCount, skippedUnplaced: plan.excluded, ...(otherBed.length ? { otherBedPlates: otherBed } : {}), ...notices };
+    return { ...written, plateCount, skippedUnplaced: plan?.excluded ?? 0, ...(otherBed.length ? { otherBedPlates: otherBed } : {}), ...notices };
   }
 
   /**
-   * Qué piezas saldrán sin el hueco de un negativo sin aplicar, como avisa la app. Se calcula antes de escribir: si
-   * fallara, el archivo que ya estaba queda igual.
+   * Qué piezas saldrán sin el hueco de un negativo sin aplicar, como avisa la app, y los avisos propios del formato
+   * (`extra`). Se calcula antes de escribir: si fallara, el archivo que ya estaba queda igual.
    */
-  private unappliedNegatives(exported: readonly HeadlessSceneObject[]): Pick<ExportFileResult, 'warnings'> {
-    const { warnings } = unappliedNegatives([...this.objects.values()], exported.filter(isPrintable).map((o) => o.id));
+  private exportWarnings(exported: readonly HeadlessSceneObject[], extra: readonly engine.EngineWarning[] = []): Pick<ExportFileResult, 'warnings'> {
+    const negatives = unappliedNegatives([...this.objects.values()], exported.filter(isPrintable).map((o) => o.id));
+    const warnings = [...negatives.warnings, ...extra];
     return warnings.length > 0 ? { warnings: ua.userWarnings(warnings) } : {};
   }
 

@@ -34,6 +34,11 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - **Pareja de roscas que no agarra:** un solo aviso dice que se creó, que no enrosca y hasta cuánta holgura usar, con **Deshacer**. Antes salían dos y el «Creado» quedaba en Mensajes.
 - **Roscas de paso fino (0,25 mm o menos):** la holgura por defecto ahora agarra (0,1 mm en 0,25), y el diálogo avisa si el paso es demasiado fino para imprimir.
 - **Recetas:** el aviso de rosca que casi no agarra llega también con la app abierta.
+- **Exportar a 3MF una bandeja importada:** al exportar solo una bandeja de un 3MF de laminador, o la única que queda, las piezas salen dentro de la cama. Antes salían donde las dejó la importación, hasta 105 mm afuera en un pedido de llaveros. Lo que ya salía dentro sale igual.
+- **Piezas fuera de su cama en el 3MF:** la app, los comandos y MCP las nombran en una advertencia (`EXPORT_OUTSIDE_BED`); el archivo se escribe igual. «Estudio 3D Libre» no avisa, salvo que la placa tenga cama propia.
+- **Pieza de varias partes con una fuera del grupo:** ya no se desarma al exportar un 3MF con bandejas.
+- **Exportar 3MF por comando y MCP:** `plateCount` dice las placas que trae el archivo; antes decía 1 con las bandejas de un 3MF importado.
+- **Pieza vaciada con forma redonda:** al reabrir su 3MF ya no avisa «orientación mezclada»; la malla siempre estuvo bien.
 
 ## [0.6.4] — 2026-12-25
 

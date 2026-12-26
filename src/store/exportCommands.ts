@@ -20,6 +20,7 @@ import { projectMetaOf } from '../project/projectMeta3mf';
 import { BRAND } from '../brand';
 import * as engine from '../engine';
 import { isPrintable } from '../core/scene/objectRole';
+import { outsideBedWarnings } from '../core/scene/threeMfReport';
 import { unappliedNegatives } from '../core/scene/unappliedNegatives';
 import { t } from '../i18n';
 import type { SceneObject } from '../types/kura';
@@ -28,7 +29,7 @@ import { CommandError } from './commandErrors';
 import * as schema from './commandSchemas';
 import type { RawParams } from './commandValidation';
 import { selectExportTargets } from './exportTargets';
-import { fullSceneObjects, onlyPlate, singleFilePlan, slicerOptionsOf } from './plateExportFlow';
+import { fullSceneObjects, onlyPlate, singleFilePlan, slicerOptionsOf, threeMfReportOf, threeMfSceneOf } from './plateExportFlow';
 import { printPosedObjects } from './sceneLayout';
 import type { KuraStoreState } from './useKuraStore';
 
@@ -116,12 +117,15 @@ export const EXPORT_HANDLERS = {
       const fullScene = !input.onlySelected && !input.plateId && !input.objectIds;
       const { plan, skippedHoles, skippedReferences } = scopedTargets(deps, input, fullScene);
       const state = deps.get();
-      const slicer = { ...slicerOptionsOf(state), ...(input.piecesAsObjects ? {} : { piecesAsObjects: false }) };
-      const scene = fullScene ? { groups: state.groups ?? [] } : undefined;
-      const bytes = engine.exportSceneTo3MF(plan.targets, state.unitSystem, undefined, BRAND, scene, plan.plateLayout, projectMetaOf(state), slicer);
+      const scene = threeMfSceneOf(state, plan.plateLayout, fullScene);
+      const slicer = { ...slicerOptionsOf(scene), ...(input.piecesAsObjects ? {} : { piecesAsObjects: false }) };
+      const sceneOptions = scene.groups ? { groups: scene.groups } : undefined;
+      const report = threeMfReportOf(plan.targets, scene, state);
+      const bytes = engine.exportSceneTo3MF(plan.targets, state.unitSystem, undefined, BRAND, sceneOptions, plan.plateLayout, projectMetaOf(state), slicer);
+      deps.engineWarnings?.add(outsideBedWarnings(report.outside));
       return {
         format: '3mf', bytesBase64: deps.toBase64(bytes), triangleCount: triangles(plan.targets.filter(isPrintable)), skippedHoles, skippedReferences,
-        skippedUnplaced: plan.excluded, plateCount: plan.plateCount,
+        skippedUnplaced: plan.excluded, plateCount: report.plateCount,
       };
     }
     rejectIdsWithoutBytes(input);

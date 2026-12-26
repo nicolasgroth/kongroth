@@ -22,6 +22,7 @@ import { isEngineCancelled } from '../core/operations/engineClient';
 import { tCount } from '../utils/plural';
 import { exportFileBase, sanitizeFileBase } from '../utils/exportNaming';
 import { selectExportTargets, type ExportSelection } from './exportTargets';
+import { outsideBedWarnings } from '../core/scene/threeMfReport';
 import { unappliedNegatives } from '../core/scene/unappliedNegatives';
 import { printPosedObjects } from './sceneLayout';
 import { placeGroupInFreeSpot, type BedSize } from '../core/scene/freeSpot';
@@ -31,7 +32,7 @@ import { hasSplitParts, printLayoutTargets, zipPerPiece, type SplitExportMode } 
 import { MAX_GROUP_NAME, objectAncestors, reconcileGroups } from '../core/scene/groups';
 import { groupImported, importedPieceRefs } from './importGrouping';
 import { exportNotices, importErrorMessage } from './modelImportNotices';
-import { fullSceneObjects, onlyPlate, otherBedNotice, singleFilePlan, slicerBedOf, slicerOptionsOf, zipPerPlate, type PlateExportMode } from './plateExportFlow';
+import { fullSceneObjects, onlyPlate, otherBedNotice, singleFilePlan, slicerBedOf, slicerOptionsOf, threeMfReportOf, threeMfSceneOf, zipPerPlate, type PlateExportMode } from './plateExportFlow';
 import { planPlateExport } from '../core/scene/plateExport';
 import { readModelBatch } from './modelImportBatch';
 import { isKuraScene, kuraWorldPosition, restoreKuraScene } from './kuraSceneRestore';
@@ -113,7 +114,7 @@ interface IoState {
   /** Placas de un laminador → placas reales (P7); ausente en pruebas que no lo usan. */
   convertGroupsToPlates?: (groupIds?: string[], options?: { dissolve?: boolean }) => unknown;
   unitSystem: Parameters<typeof engine.exportSceneTo3MF>[1];
-  printerProfile: { bedWidthMm?: number; bedDepthMm?: number };
+  printerProfile: { bedWidthMm?: number; bedDepthMm?: number; showPrintVolume: boolean };
   customBedDimensions?: { width: number; depth?: number } | null;
   projectName: string | null;
   /** Datos del proyecto (descripción y autor viajan en el 3MF); ausente en pruebas que no lo usan. */
@@ -153,8 +154,8 @@ export interface ModelIoDeps extends Pick<ActionOutcome, 'refuse' | 'noteCancell
   beforeExportSave?: () => void;
   /** Muestra los avisos del motor al leer (p. ej. normales reorientadas). */
   reportWarnings?: (warnings: readonly engine.EngineWarning[], targetOf?: EngineWarningTarget) => void;
-  /** Negativos sin aplicar de esta exportación (vacío si no hay): reemplazan en pantalla a los de la anterior. */
-  reportNegatives?: (warnings: readonly engine.EngineWarning[]) => void;
+  /** Avisos de lo que trae esta exportación (vacío si no hay): reemplazan en pantalla a los de la anterior. */
+  reportExport?: (warnings: readonly engine.EngineWarning[]) => void;
   /** Abre el panel Simplificar para un objeto (acción del aviso de malla pesada). */
   openSimplify?: (id: string) => void;
   /** Repara la malla de un objeto (acción del aviso de malla abierta). */
@@ -388,12 +389,15 @@ export function createModelIoActions(deps: ModelIoDeps) {
     return { targets, holes };
   }
 
-  /** Antes de generar el archivo: qué piezas salen sin el hueco de un negativo y cuántos otros negativos se omiten. */
-  function reportSkippedHoles(exported: readonly SceneObject[], holes: readonly SceneObject[]) {
+  /**
+   * Antes de generar el archivo: qué piezas salen sin el hueco de un negativo, cuántos otros negativos se omiten y, en
+   * 3MF, qué piezas quedan fuera de su cama (`outside`).
+   */
+  function reportExport(exported: readonly SceneObject[], holes: readonly SceneObject[], outside: readonly SceneObject[] = []) {
     const { warnings, holeIds } = unappliedNegatives(printPosedObjects(get()), exported.map((o) => o.id), { short: true });
     const rest = holes.filter((o) => !holeIds.has(o.id)).length;
     if (rest > 0) get().addToast(tCount(get().language, { one: 'export.holesSkipped.one', other: 'export.holesSkipped.other' }, rest), 'info');
-    deps.reportNegatives?.(warnings);
+    deps.reportExport?.([...warnings, ...outsideBedWarnings(outside, { short: true })]);
   }
 
   /** Exporta selección o escena en el formato pedido; false si no hay nada, se cancela o falla. */
@@ -418,7 +422,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
     };
     try {
       if (splitMode === 'perPiece') {
-        reportSkippedHoles(targets, holes);
+        reportExport(targets, holes);
         const zipName = `${base}.zip`;
         // Dentro del ZIP: <proyecto>_<código>; sin proyecto, el nombre del modelo original. Un grupo usa el
         // nombre elegido (el del grupo). Nunca arrastra la extensión del proyecto («grupos.kura»).
@@ -447,8 +451,11 @@ export function createModelIoActions(deps: ModelIoDeps) {
         deps.refuse('toast.nothingToExport', { kind: 'error' });
         return false;
       }
-      reportSkippedHoles(byPlate ? byPlate.buckets.flatMap((b) => b.objects) : targets, holes);
-      if (byPlate && byPlate.buckets.length >= 2 && (request.format !== '3mf' || request.plateMode === 'perPlate')) {
+      const is3mf = request.format === '3mf';
+      const exported = byPlate ? byPlate.buckets.flatMap((b) => b.objects) : targets;
+      if (byPlate && byPlate.buckets.length >= 2 && (!is3mf || request.plateMode === 'perPlate')) {
+        // Un archivo por placa: en cada uno, sus piezas respecto de la cama de su placa (el archivo no lleva otra).
+        reportExport(exported, holes, is3mf ? byPlate.buckets.flatMap((b) => threeMfReportOf(b.objects, {}, state).outside) : []);
         const zipName = `${base}.zip`;
         const { data, names } = await zipPerPlate(byPlate.buckets, { format: request.format, unitSystem: state.unitSystem, ...formatOptions }, exportFiles);
         deps.beforeExportSave?.();
@@ -457,20 +464,24 @@ export function createModelIoActions(deps: ModelIoDeps) {
         return saved;
       }
       const bedWidth = state.customBedDimensions?.width ?? state.printerProfile.bedWidthMm ?? 256;
-      const layoutTargets = splitMode === 'printLayout' && request.format === '3mf' ? printLayoutTargets(targets, bedWidth) : targets;
+      const layoutTargets = splitMode === 'printLayout' && is3mf ? printLayoutTargets(targets, bedWidth) : targets;
       const filters = [EXPORT_FILTERS[request.format]];
       // 3MF de la escena completa: viajan los objetos (ocultos y negativos sin ítem de build) y los grupos,
       // para que Kurra Studio la restaure tal cual al volver a abrirla. Las referencias nunca: solo en el `.kura`.
-      const fullScene = request.format === '3mf' && request.scope === 'scene' && !splitMode && !request.plateId;
+      const fullScene = is3mf && request.scope === 'scene' && !splitMode && !request.plateId;
       const single = byPlate ? singleFilePlan(targets, plates, fullScene ? fullSceneObjects(state) : undefined) : null;
+      const fileTargets = single ? single.targets : layoutTargets;
+      const scene = single ? threeMfSceneOf(state, single.plateLayout, fullScene) : { bed: slicerBedOf(state) };
+      // Sin plan de placas («Disposición de impresión») las piezas van acomodadas en la cama del proyecto, no en su placa.
+      reportExport(exported, holes, is3mf ? threeMfReportOf(fileTargets, scene, single ? state : { ...state, plates: [] }).outside : []);
       const { files } = await exportFiles({
         format: request.format,
-        targets: single ? single.targets : layoutTargets,
+        targets: fileTargets,
         baseName: base,
         unitSystem: state.unitSystem,
         ...(fullScene ? { sceneGroups: state.groups ?? [] } : {}),
-        ...(single?.plateLayout && request.format === '3mf' ? { plateLayout: single.plateLayout } : {}),
-        ...(request.format === '3mf' ? { projectMeta: projectMetaOf(state), slicer: slicerOptionsOf(state) } : {}),
+        ...(single?.plateLayout && is3mf ? { plateLayout: single.plateLayout } : {}),
+        ...(is3mf ? { projectMeta: projectMetaOf(state), slicer: slicerOptionsOf(scene) } : {}),
         ...formatOptions,
       });
       const entries: SaveSetEntry[] = files.map((f) => ({
@@ -485,7 +496,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
         const triangles = layoutTargets.reduce((acc, o) => acc + Math.floor(o.mesh.indices.length / 3), 0);
         const sized = entries.filter((e) => !e.name.endsWith('.mtl')).map((e) => ({ name: e.name, bytes: e.data.byteLength }));
         for (const notice of exportNotices(sized, triangles, tr, get().language)) get().addToast(notice, 'info');
-        const bedNotice = request.format === '3mf' ? otherBedNotice(single, plates, slicerBedOf(state), tr) : null;
+        const bedNotice = is3mf ? otherBedNotice(single, plates, slicerBedOf(state), tr) : null;
         if (bedNotice) get().addToast(bedNotice, 'info');
       }
       return saved;

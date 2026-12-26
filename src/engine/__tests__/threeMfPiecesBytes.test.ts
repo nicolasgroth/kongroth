@@ -3,8 +3,9 @@
  * @description Criterio 7 del lote feat/exportar-piezas-3mf: con `piecesAsObjects: false`, y también cuando no hay
  * piezas de dos o más partes, el 3MF sale byte a byte como el de `main`. Los SHA-256 se fijaron con el escritor de
  * `main` (58805624) antes de tocarlo, sobre las escenas de `piecesExportScenes.ts`. Y el criterio 2 de «bandejas centradas
- * al exportar a 3MF»: con placas reales, con una sola bandeja o sin cama del laminador, el archivo es el de antes del
- * centrado (huellas fijadas con el escritor de 0fb4177e sobre `trayScenes.ts`); con dos bandejas y cama, cambia.
+ * al exportar a 3MF»: con placas reales, con una sola bandeja que está dentro de la cama o sin cama del laminador, el
+ * archivo es el de antes del centrado (huellas fijadas con el escritor de 0fb4177e, y la de una bandeja con el de
+ * 0f46856e, sobre `trayScenes.ts`); con dos bandejas y cama, o con una sola que se sale de ella, cambia.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -32,8 +33,8 @@ const MAIN: Record<string, { linked: string; unlinked: string }> = {
     unlinked: 'db540d03f88ecb2cc4875af718d532546bd61eecd4ff73ab4f8acf0776bb4d84',
   },
   'escena-completa': {
-    linked: '918e05199bcebbcb75c3e5619bd692b6a5f14ceb166b1d6e523d2f705a522a3b',
-    unlinked: '4fc4a471db4ecc1fbd0f764871c0337a3bfee01ff32dfb10c8ea7e9abd9e3ce3',
+    linked: '4aee86e3b2f37eedb76e9f9e466caaa33813c00dd430add0e65b78310e964ead',
+    unlinked: '561a645362bcd8c76007054b01783211fb9128fce4cfa07f6b75329a08f7d03f',
   },
 };
 
@@ -65,6 +66,10 @@ const BEFORE_CENTERING: Record<string, { pieces: string; separate: string }> = {
     separate: '5108f1e006ed421b47f03245e63bc5c34bf070f90289476c3e69675dbd483371',
   },
   'una-bandeja': {
+    pieces: '2c6cd839e70dadefa97f7d7916e518d87bf5ac321178a7c0e3bd730a948280c5',
+    separate: 'e45ab35cc597c56c48a75849c23120512cd41c776cf7c714a4d5ed758ef19b31',
+  },
+  'una-bandeja-corrida': {
     pieces: '07daa155309271dba41a127a9a5e44129a699170b3de34b3012bac6c45d2dc70',
     separate: '695e77b310e6c33b40aeccc0901346484b30403aac8ccdfc1e6dbcbce9bdae9b',
   },
@@ -81,21 +86,21 @@ const BEFORE_CENTERING: Record<string, { pieces: string; separate: string }> = {
 function trayCase(name: string, piecesAsObjects?: false): Uint8Array {
   const flag = piecesAsObjects === false ? { piecesAsObjects } : {};
   const trays = twoTrays();
-  const one = oneTray();
+  const one = oneTray(name === 'una-bandeja' ? 20 : 0);
   if (name === 'placas-reales') return exportSceneTo3MF(trays, 'mm', undefined, BRAND, { groups: TRAY_GROUPS }, trayRealPlates(trays), undefined, { bed: TRAY_BED, ...flag });
-  if (name === 'una-bandeja') return exportSceneTo3MF(one.objects, 'mm', undefined, BRAND, { groups: one.groups }, undefined, undefined, { bed: TRAY_BED, ...flag });
+  if (name.startsWith('una-bandeja')) return exportSceneTo3MF(one.objects, 'mm', undefined, BRAND, { groups: one.groups }, undefined, undefined, { bed: TRAY_BED, ...flag });
   if (name === 'sin-cama') return exportSceneTo3MF(trays, 'mm', undefined, BRAND, { groups: TRAY_GROUPS }, undefined, undefined, flag);
   return exportSceneTo3MF(trays, 'mm', undefined, BRAND, { groups: TRAY_GROUPS }, undefined, undefined, { bed: TRAY_BED, ...flag });
 }
 
-describe('bandejas centradas: el archivo solo cambia con dos o más bandejas de grupos y cama', () => {
+describe('bandejas centradas: el archivo solo cambia con bandejas de grupos que centrar', () => {
   it.each(['placas-reales', 'una-bandeja', 'sin-cama'])('%s: byte a byte como antes del centrado', async (name) => {
     expect(await sha256(trayCase(name))).toBe(BEFORE_CENTERING[name].pieces);
     expect(await sha256(trayCase(name, false))).toBe(BEFORE_CENTERING[name].separate);
   });
 
-  it('dos bandejas de grupos raíz con cama: cambia (cada una centrada en su cama)', async () => {
-    expect(await sha256(trayCase('dos-bandejas'))).not.toBe(BEFORE_CENTERING['dos-bandejas'].pieces);
-    expect(await sha256(trayCase('dos-bandejas', false))).not.toBe(BEFORE_CENTERING['dos-bandejas'].separate);
+  it.each(['dos-bandejas', 'una-bandeja-corrida'])('%s con cama: cambia (cada una centrada en su cama)', async (name) => {
+    expect(await sha256(trayCase(name))).not.toBe(BEFORE_CENTERING[name].pieces);
+    expect(await sha256(trayCase(name, false))).not.toBe(BEFORE_CENTERING[name].separate);
   });
 });

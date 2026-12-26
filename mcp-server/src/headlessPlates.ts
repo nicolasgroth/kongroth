@@ -34,7 +34,7 @@ import { spreadOnePlatePerObject } from '../../src/core/scene/plateSpread';
 import { createPlate, findPlate, nextPlateName, renamePlate, resolveActivePlate, type PlateScene } from '../../src/core/scene/plates';
 import { t } from '../../src/i18n/index';
 import { arrangeReportToUser, parseArrangeOnPlates } from '../../src/core/bus/plateArrangeSchema';
-import { onlyPlate, singleFilePlan, type SingleFilePlan } from '../../src/store/plateExportFlow';
+import { onlyPlate, singleFilePlan, threeMfReportOf, threeMfSceneOf, type SingleFilePlan } from '../../src/store/plateExportFlow';
 import { printabilityTarget } from '../../src/store/printabilityTarget';
 import { layoutContextOf, printPosedObject, printPosedObjects } from '../../src/store/sceneLayout';
 import type { SceneLayout, ScenePlate } from '../../src/types/plates';
@@ -284,10 +284,6 @@ export class HeadlessPlates {
     if (moved) this.host.replaceObjects(moved);
   }
 
-  /**
-   * Piezas a exportar con placas o en armado (misma regla que el bus de la app): pose de impresión, solo imprimibles,
-   * reducidas a `plateId` y cada una respecto de la cama de su placa. null = la escena tal cual (sin placas ni armado).
-   */
   /** Cama del proyecto (la que el 3MF de los laminadores supone para todas las placas). */
   projectBed() {
     return projectBed(this.source());
@@ -298,6 +294,16 @@ export class HeadlessPlates {
     return plan ? platesWithOtherBed(this.plates, plan.plateIds, this.projectBed()).map((p) => p.name) : [];
   }
 
+  /** Placas y piezas fuera de su cama del 3MF de `targets` (ya colocados si hay plan), con la misma función que la app. */
+  threeMfReport(targets: readonly HeadlessSceneObject[], plan: SingleFilePlan | null) {
+    const source = { ...this.source(), printerProfile: this.host.profile() };
+    return threeMfReportOf(targets, threeMfSceneOf(source, plan?.plateLayout, false), source);
+  }
+
+  /**
+   * Piezas a exportar con placas o en armado (misma regla que el bus de la app): pose de impresión, solo imprimibles,
+   * reducidas a `plateId` y cada una respecto de la cama de su placa. null = la escena tal cual (sin placas ni armado).
+   */
   exportPlan(targets: readonly HeadlessSceneObject[], format: 'stl' | '3mf' | 'obj', plateId?: string): SingleFilePlan | null {
     if (plateId && !findPlate(this.plates, plateId)) throw new CommandError('not-found', 'bus.error.plateNotFound', { id: plateId.slice(0, 64) });
     if (this.plates.length === 0 && this.layout === 'print') return null;

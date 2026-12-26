@@ -3,7 +3,9 @@
  * @description Bandejas centradas al exportar a 3MF (`docs/diseno/CENTRAR_BANDEJAS_3MF.md`): cuando las placas del
  * laminador salen de los grupos raíz, cada bandeja va centrada en su cama según la caja de lo que imprime; todo lo del
  * grupo (también ocultos, negativos y subgrupos) se mueve junto y el corrimiento viaja como `plateOffset` en
- * `Metadata/kura_scene.json`, así que al reabrir cada objeto vuelve a su lugar de mundo.
+ * `Metadata/kura_scene.json`, así que al reabrir cada objeto vuelve a su lugar de mundo. Y las bandejas corridas (lote 5
+ * de correcciones): una sola bandeja, o las de una selección, se centran solo si algo quedó fuera de la cama; y una pieza
+ * con una parte sin grupo no se desarma.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -16,7 +18,10 @@ import { parseKuraSceneMeta, type KuraSceneObjectMeta } from '../io/kuraSceneMet
 import { exportSceneTo3MF } from '../io/threeMfExport';
 import { trayBoxes, withoutKuraScene } from './trayMeasure';
 import { part } from './piecesExportScenes';
-import { TRAY_BED, TRAY_GROUPS, twoTrays } from './trayScenes';
+import { oneTray, TRAY_BED, TRAY_GROUPS, twoTrays } from './trayScenes';
+import { read3MF } from '../io/threeMfImport';
+import { slicerPlatesOf } from '../io/threeMfPlateAssign';
+import { partBounds } from '../io/partGeometry';
 import type { SceneObject } from '../../types/kura';
 
 const write = (piecesAsObjects?: false, unit: 'mm' | 'cm' = 'mm', objects: SceneObject[] = twoTrays()) =>
@@ -86,5 +91,122 @@ describe('bandejas de grupos raíz centradas en su cama', () => {
     const bytes = write(undefined, 'mm', objects);
     expect(trayBoxes(withoutKuraScene(bytes), TRAY_BED)).toHaveLength(1);
     expect(sceneMeta(bytes).objects.every((o) => o.plateOffset === undefined)).toBe(true);
+  });
+});
+
+const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
+const inBed = (boxes: ReturnType<typeof trayBoxes>, bed = TRAY_BED) =>
+  boxes.every(([x0, x1, y0, y1]) => x0 >= -1e-3 && y0 >= -1e-3 && x1 <= bed.widthMm + 1e-3 && y1 <= bed.depthMm + 1e-3);
+/** 3MF de una parte de la escena (selección u objetos pedidos), con los grupos o, sin ellos, como antes. */
+const writeSelection = (objects: SceneObject[], trays: typeof TRAY_GROUPS | null = TRAY_GROUPS, bed = TRAY_BED) =>
+  exportSceneTo3MF(objects, 'mm', undefined, BRAND, undefined, undefined, undefined, { bed, ...(trays ? { trays } : {}) });
+const moved = (objects: SceneObject[], dx: number) => objects.map((o) => ({ ...o, position: [o.position[0] + dx, o.position[1], o.position[2]] as [number, number, number] }));
+const trayTwo = () => twoTrays().filter((o) => o.name.startsWith('B2'));
+
+describe('una bandeja corrida', () => {
+  it('sola en la escena completa: centrada en su cama, y al reabrir vuelve a su lugar', () => {
+    const { objects, groups } = oneTray(70);
+    const bytes = exportSceneTo3MF(objects, 'mm', undefined, BRAND, { groups }, undefined, undefined, { bed: TRAY_BED });
+    const boxes = trayBoxes(withoutKuraScene(bytes), TRAY_BED);
+    // Lo impreso mide 230 × 66 (X −130..100, Z −30..36).
+    expect(boxes).toHaveLength(1);
+    near(boxes[0], [13, 243, 95, 161]);
+    const byName = new Map(sceneMeta(bytes).objects.map((o) => [o.name, o]));
+    for (const o of objects) near(worldOf(byName.get(o.name)!), o.position, 1e-9);
+  });
+
+  it('exportada como selección: queda dentro de su cama; antes salía donde la dejó la importación', () => {
+    const objects = moved(trayTwo(), 200);
+    expect(inBed(trayBoxes(writeSelection(objects, null), TRAY_BED))).toBe(false);
+    const boxes = trayBoxes(writeSelection(objects), TRAY_BED);
+    expect(boxes).toHaveLength(1);
+    near(boxes[0], [78, 178, 108, 148]);
+  });
+
+  it('dos bandejas en la selección: una placa por bandeja, como en la escena completa', () => {
+    const boxes = trayBoxes(writeSelection(twoTrays()), TRAY_BED);
+    expect(boxes).toHaveLength(2);
+    near(boxes[0], [68, 188, 98, 158]);
+    near(boxes[1], [78, 178, 108, 148]);
+  });
+
+  it('si todo está dentro de la cama, el archivo es el mismo de antes', () => {
+    expect(same(writeSelection(trayTwo()), writeSelection(trayTwo(), null))).toBe(true);
+    const inside = moved(twoTrays(), 20);
+    expect(same(writeSelection(inside), writeSelection(inside, null))).toBe(true);
+  });
+
+  it('dos bandejas y una pieza suelta, o una que no cabe: la selección no cambia', () => {
+    const loose = part('Suelto', 10, '#123456', [0, 0, 0]);
+    // Centrar la primera la dejaría encima de la suelta.
+    expect(same(writeSelection([...twoTrays(), loose]), writeSelection([...twoTrays(), loose], null))).toBe(true);
+    // La suelta es lo único que está fuera.
+    const farLoose = [...moved(twoTrays(), 20), { ...loose, position: [0, 0, 300] as [number, number, number] }];
+    expect(same(writeSelection(farLoose), writeSelection(farLoose, null))).toBe(true);
+    // Placa 1 mide 120 × 60 y Placa 2, 100 × 40: en una cama de 110 solo cabe la segunda.
+    const small = { widthMm: 110, depthMm: 110 };
+    expect(same(writeSelection(twoTrays(), TRAY_GROUPS, small), writeSelection(twoTrays(), null, small))).toBe(true);
+  });
+
+  it('en una placa real que no está en el origen: queda en su cama y al reabrir vuelve a su lugar', () => {
+    const { objects, groups } = oneTray(70);
+    // Como llega de la app: cada objeto respecto de su placa (origen 300, 40) y el corrimiento aparte.
+    const relative = objects.map((o) => ({ ...o, position: [o.position[0] - 300, o.position[1], o.position[2] - 40] as [number, number, number] }));
+    const offsets = Object.fromEntries(objects.map((o) => [o.id, [300, 40] as [number, number]]));
+    const bytes = exportSceneTo3MF(relative, 'mm', undefined, BRAND, { groups }, { plates: [], offsets }, undefined, { bed: TRAY_BED });
+    expect(inBed(trayBoxes(withoutKuraScene(bytes), TRAY_BED))).toBe(true);
+    const byName = new Map(sceneMeta(bytes).objects.map((o) => [o.name, o]));
+    for (const o of objects) near(worldOf(byName.get(o.name)!), o.position, 1e-9);
+  });
+
+  it('con una pieza fuera de la bandeja, o si no cabe en la cama, no se mueve nada', () => {
+    const withLoose = [...moved(trayTwo(), 200), part('Suelto', 10, '#123456', [0, 0, 0])];
+    expect(same(writeSelection(withLoose), writeSelection(withLoose, null))).toBe(true);
+    const small = { widthMm: 90, depthMm: 90 };
+    expect(same(writeSelection(trayTwo(), TRAY_GROUPS, small), writeSelection(trayTwo(), null, small))).toBe(true);
+  });
+});
+
+describe('pieza vinculada con una parte sin grupo', () => {
+  /** Centro de la caja de una pieza del archivo reabierto. */
+  const centerOf = (model: ReturnType<typeof read3MF>, name: string) => {
+    const b = partBounds(model.parts.find((p) => p.name === name)!);
+    return [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
+  };
+  const read = (bytes: Uint8Array) => {
+    const b = withoutKuraScene(bytes);
+    return read3MF(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, 'a.3mf');
+  };
+
+  it.each(['B1 logo', 'B2 logo', 'B2 base'])('%s fuera del grupo raíz: las partes conservan su posición relativa', (loose) => {
+    const objects = twoTrays().map((o) => (o.name === loose ? { ...o, groupRef: undefined } : o));
+    const model = read(write(undefined, 'mm', objects));
+    for (const tray of ['B1', 'B2']) {
+      const base = centerOf(model, `${tray} base`);
+      const logo = centerOf(model, `${tray} logo`);
+      // El logo (6 mm) va centrado sobre la base (20 mm) y hundido 3 mm.
+      near([logo[0] - base[0], logo[1] - base[1], logo[2] - base[2]], [0, 10, 0], 1e-3);
+      const groups = ['base', 'logo'].map((k) => model.parts.find((p) => p.name === `${tray} ${k}`)!.group);
+      expect(groups[0]).toBe(groups[1]);
+    }
+    expect(inBed(trayBoxes(withoutKuraScene(write(undefined, 'mm', objects)), TRAY_BED))).toBe(true);
+  });
+
+  it('si la pieza tiene partes en dos bandejas, la suelta no se suma a ninguna', () => {
+    const objects = twoTrays().map((o) => (o.pieceRef !== undefined ? { ...o, pieceRef: 'una' } : o));
+    const loose = { ...objects[0], id: 'lejos', name: 'Lejos', groupRef: undefined, position: [0, 0, 400] as [number, number, number] };
+    const boxes = trayBoxes(withoutKuraScene(write(undefined, 'mm', objects)), TRAY_BED);
+    const { plates, centered } = slicerPlatesOf([...objects, loose], { groups: TRAY_GROUPS, bed: TRAY_BED });
+    expect(plates).toHaveLength(2);
+    expect(centered!(loose)).toBeUndefined();
+    expect(inBed(boxes)).toBe(true);
+  });
+
+  it('en una sola bandeja corrida, tampoco se desarma', () => {
+    const { objects, groups } = oneTray(70);
+    const loose = objects.map((o) => (o.name === 'B2 logo' ? { ...o, groupRef: undefined } : o));
+    const model = read(exportSceneTo3MF(loose, 'mm', undefined, BRAND, { groups }, undefined, undefined, { bed: TRAY_BED }));
+    const [base, logo] = [centerOf(model, 'B2 base'), centerOf(model, 'B2 logo')];
+    near([logo[0] - base[0], logo[2] - base[2]], [0, 0], 1e-3);
   });
 });
