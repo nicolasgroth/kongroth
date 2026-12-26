@@ -4,7 +4,7 @@
  * La suma de las partes cuenta dos veces lo que comparten; aquí se calcula el volumen de su unión con la misma
  * comprobación, los mismos topes y la misma unión que Dividir (`uniteCrossedShells`, `SHELL_UNION_LIMITS`). Es por
  * malla local: el volumen de mundo es el local por |sx·sy·sz| (`worldRealVolume`; el giro no cambia volumen).
- * Antes de tocar Manifold, un filtro lineal sobre la malla (`closedParts.ts`: partes cerradas, también las que la
+ * Antes de tocar Manifold, un filtro sobre la malla (`closedParts.ts`: partes cerradas, también las que la
  * importación dejó soldadas por una cara, una arista o un punto, con su volumen y su caja) descarta lo que no puede
  * cruzarse: una parte, partes cuyas cajas no comparten volumen y una parte con su cavidad (la cavidad tiene volumen
  * negativo y no cuenta como parte). La unión toma cada cuerpo con sus huecos restados
@@ -22,23 +22,15 @@
  */
 
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
-import type { MeshData, Vec3 } from '../../types/kura';
+import type { MeshData, RealVolumeKind, Vec3 } from '../../types/kura';
 import { initManifoldEngine, isEngineModuleBroken } from '../manifoldLifecycle';
 import type { EngineWarning } from '../engineErrors';
-import { SPLIT_OVERLAP_EPS_MM3 } from '../split/splitOverlaps';
 import { uniteCrossedShells, type ShellUnionOptions } from '../split/splitShellUnion';
-import { closedParts, verdictOf, type ClosedParts, type PartsVerdict } from './closedParts';
-import { NOISE_VOLUME_FRACTION } from './partsByEdges';
+import { closedParts, crossingThresholdMm3, verdictOf, type ClosedParts, type PartsVerdict } from './closedParts';
 
 type MeshLike = Pick<MeshData, 'positions' | 'indices'>;
 
-/**
- * Qué salió del cálculo: sin cruce, unidas, sin comprobar por tamaño o porque la malla no se puede repartir (`limit`),
- * cruce confirmado que no se pudo unir (`failed`), huecos sin parte segura (`cavities`: se cruzan o no se alcanzaron a
- * comprobar), huecos que se salen o partes al revés sueltas (`uncovered`), malla abierta (`open`), o el cálculo no
- * terminó y no se sabe si hay cruce (`unverified`).
- */
-export type RealVolumeKind = 'none' | 'united' | 'limit' | 'failed' | 'cavities' | 'uncovered' | 'open' | 'unverified';
+export type { RealVolumeKind };
 
 /** Volumen real de una malla local (mm³). */
 export interface RealVolume {
@@ -49,6 +41,11 @@ export interface RealVolume {
   realMm3?: number;
   /** Partes que se cruzan (`united`, `failed`) o que podrían cruzarse (`limit`). */
   count?: number;
+  /**
+   * Con `limit`: no se pudo decidir a qué parte va cada cara (si no, es por el costo). Con `failed`: además del cruce hay
+   * una parte al revés suelta, que no es de ninguna.
+   */
+  undecided?: true;
 }
 
 /** El resultado vale para siempre en esa malla; `failed` y `unverified` pueden ser pasajeros y se vuelven a intentar. */
@@ -78,15 +75,6 @@ function solidOf(wasm: ManifoldToplevel, mesh: MeshLike): Manifold | null {
   return null;
 }
 
-/**
- * Diferencia mínima suma − unión (mm³) para que el cruce cuente en esta medición y en `PARTS_OVERLAP`: el umbral de
- * Dividir o 1e-5 de la suma, lo mayor. Bajo eso son partes que solo se tocan (caras enfrentadas con ruido numérico,
- * como en modelos importados) y sale la suma de siempre. No cambia Dividir, que sigue con `SPLIT_OVERLAP_EPS_MM3`.
- */
-export function crossingThresholdMm3(sumMm3: number): number {
-  return Math.max(SPLIT_OVERLAP_EPS_MM3, NOISE_VOLUME_FRACTION * Math.abs(sumMm3));
-}
-
 /** `count` del aviso de la unión, solo si es un número (nunca NaN en el resultado). */
 function countOf(warning: EngineWarning | undefined): { count?: number } {
   const n = Number(warning?.params.count);
@@ -103,9 +91,9 @@ const KIND_OF_VERDICT = {
  * lo mismo. Un error deja la suma como aproximada (`unverified`, que no se recuerda), salvo uno que deja el módulo
  * inservible (`isEngineModuleBroken`): ese se relanza, como en cualquier otra operación del motor.
  */
-function afterFilter(wasm: ManifoldToplevel, { sumMm3, separated, uncovered }: ClosedParts, opts: ShellUnionOptions): RealVolume {
+function afterFilter(wasm: ManifoldToplevel, { sumMm3, separated, hasUncovered }: ClosedParts, opts: ShellUnionOptions): RealVolume {
   /** Nada se cruza: la suma, salvo que un hueco reste donde no hay material. */
-  const notCrossed: RealVolume = { kind: KIND_OF_VERDICT[verdictOf(uncovered)], sumMm3 };
+  const notCrossed = (): RealVolume => ({ kind: KIND_OF_VERDICT[verdictOf(hasUncovered?.() ?? null)], sumMm3 });
   let source: Manifold | null = null;
   try {
     source = separated ? solidOf(wasm, separated) : null;
@@ -117,16 +105,16 @@ function afterFilter(wasm: ManifoldToplevel, { sumMm3, separated, uncovered }: C
     const count = countOf(r.warning);
     if (r.warning?.code === 'SPLIT_SHELLS_UNITED' && r.realVolume !== undefined) {
       // Una parte al revés suelta resta en la suma pero no entra en la unión: dos bases distintas, solo aproximado.
-      if (r.invertedWarning) return { kind: 'failed', sumMm3, ...count };
+      if (r.invertedWarning) return { kind: 'failed', sumMm3, undecided: true, ...count };
       // Imposible: un hueco quedó sin restar.
       if (r.realVolume - sumMm3 > crossingThresholdMm3(sumMm3)) return { kind: 'failed', sumMm3, ...count };
-      if (sumMm3 - r.realVolume <= crossingThresholdMm3(sumMm3)) return notCrossed;
+      if (sumMm3 - r.realVolume <= crossingThresholdMm3(sumMm3)) return notCrossed();
       return { kind: 'united', sumMm3, realMm3: r.realVolume, ...count };
     }
     if (r.warning?.code === 'SPLIT_SHELLS_NOT_UNITED') {
       return { kind: r.warning.params.reason === 'limit' ? 'limit' : 'failed', sumMm3, ...count };
     }
-    return notCrossed;
+    return notCrossed();
   } catch (err) {
     // Un módulo inservible (memoria del WASM o error fatal) se relanza para que el guardia lo descarte.
     if (isEngineModuleBroken(err)) throw err;
@@ -137,8 +125,8 @@ function afterFilter(wasm: ManifoldToplevel, { sumMm3, separated, uncovered }: C
 }
 
 /** Lo que sale solo del filtro, sin Manifold; null si hay partes que comprobar. */
-export function realVolumeFromFilter({ verdict, sumMm3 }: Pick<ClosedParts, 'verdict' | 'sumMm3'>): RealVolume | null {
-  return verdict === 'check' ? null : { kind: KIND_OF_VERDICT[verdict], sumMm3 };
+export function realVolumeFromFilter({ verdict, sumMm3, undecided }: Pick<ClosedParts, 'verdict' | 'sumMm3' | 'undecided'>): RealVolume | null {
+  return verdict === 'check' ? null : { kind: KIND_OF_VERDICT[verdict], sumMm3, ...(undecided ? { undecided } : {}) };
 }
 
 /** Volumen real de la malla local con el módulo de Manifold dado (síncrono; no lo toca si no hace falta). */

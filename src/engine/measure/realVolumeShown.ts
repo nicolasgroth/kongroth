@@ -10,11 +10,10 @@
  * @license AGPL-3.0-or-later
  */
 
-import type { Vec3 } from '../../types/kura';
-import type { RealVolume, RealVolumeKind } from './realVolume';
+import type { RealVolumeKind, RealVolumeNoteKey, Vec3 } from '../../types/kura';
+import type { RealVolume } from './realVolume';
 
-/** Clave i18n de la línea del volumen real (ninguna si es la suma, exacta). */
-export type RealVolumeNoteKey = `realVolume.${Exclude<RealVolumeKind, 'none'>}`;
+export type { RealVolumeNoteKey };
 
 /** Línea de cada resultado que no se unió. */
 const APPROXIMATE_NOTE = {

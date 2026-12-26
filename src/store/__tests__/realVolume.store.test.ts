@@ -11,10 +11,11 @@
  * @license AGPL-3.0-or-later
  */
 
+import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as engine from '../../engine';
 import { computeRealVolume, type RealVolume } from '../../engine/measure';
-import { boxTriangles, cubesAt, shuffled, stlOf, weldedMesh } from '../../engine/measure/__tests__/sharedCubesFixtures';
+import { boxTriangles, cubesAt, insideOut, looseMesh, shuffled, stlOf, weldedMesh } from '../../engine/measure/__tests__/sharedCubesFixtures';
 import { measureObjectUser } from '../../core/operations/measureOperations';
 import { primeMeshBodies } from '../../core/scene/meshBodies';
 import { concat } from '../../engine/split/__tests__/crossedShellsFixtures';
@@ -201,6 +202,22 @@ describe('Recuerdo por malla y fallos (criterio 5)', () => {
     expect(mayHaveCrossingParts(target)).toBe(true);
     expect(await requestRealVolume(target)).toEqual({ kind: 'open', sumMm3: target.stats.volumeMm3 });
     expect(runner).not.toHaveBeenCalled();
+  });
+
+  it('un tubo cerrado de 4 800 triángulos: derecho lo resuelve el hilo principal; inclinado pasa de su tope y decide el Worker', () => {
+    const tube = (tilt: number) => {
+      const side = (radius: number, height: number): Vec3[][] => {
+        const p = new THREE.CylinderGeometry(radius, radius, height, 600).rotateX(tilt).rotateY(1.3 * tilt).toNonIndexed().getAttribute('position');
+        return Array.from({ length: p.count / 3 }, (_, t) => [0, 1, 2].map((k): Vec3 => [p.getX(3 * t + k), p.getY(3 * t + k), p.getZ(3 * t + k)]));
+      };
+      const mesh = looseMesh([...side(20, 60), ...insideOut(side(18, 56))]);
+      return { mesh, stats: engine.computeMeshStats(mesh) };
+    };
+    expect(mayHaveCrossingParts(tube(0))).toBe(false);
+    const tilted = tube(0.5);
+    expect(mayHaveCrossingParts(tilted)).toBe(true);
+    // «No alcanzó» en el hilo principal no es una respuesta: queda por pedir.
+    expect(peekRealVolume(tilted.mesh)).toBeUndefined();
   });
 
   it('malla grande: no se recorre en el hilo principal; si no es manifold decide el Worker, si lo es basta la cuenta de cuerpos', async () => {

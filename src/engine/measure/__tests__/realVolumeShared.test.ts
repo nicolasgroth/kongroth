@@ -141,16 +141,16 @@ describe('Tope de trabajo de una malla soldada, decidido en el filtro', () => {
 
   it('las mismas partes en una malla cerrada no tienen ese tope: se comprueban, con los de Dividir', () => {
     expect(closedParts(closedMesh(sharing)).verdict).toBe('check');
-    expect(closedParts(closedMesh(FACE), 0).verdict).toBe('check');
+    expect(closedParts(closedMesh(FACE), { maxMs: 0 }).verdict).toBe('check');
   });
 
   it('el tope cuenta la malla y la raíz de los triángulos de cada pareja', () => {
     const mesh = weldedMesh(boxTriangles(FACE));
     const ms = 36 * WELDED_CHECK_LIMIT.msPerTriangle + 2 * WELDED_CHECK_LIMIT.msPerPairRoot * Math.sqrt(24);
-    expect(closedParts(mesh, ms * 1.001).verdict).toBe('check');
-    expect(closedParts(mesh, ms * 0.999).verdict).toBe('unchecked');
+    expect(closedParts(mesh, { maxMs: ms * 1.001 }).verdict).toBe('check');
+    expect(closedParts(mesh, { maxMs: ms * 0.999 }).verdict).toBe('unchecked');
     // Si solo se tocan no hay parejas: el tope no importa.
-    expect(closedParts(weldedMesh(boxTriangles(cubesAt([[0, 0, 0], [40, 0, 0]]))), 0).verdict).toBe('apart');
+    expect(closedParts(weldedMesh(boxTriangles(cubesAt([[0, 0, 0], [40, 0, 0]]))), { maxMs: 0 }).verdict).toBe('apart');
   });
 });
 
@@ -178,6 +178,6 @@ describe('La cara en común cuando la unión no se puede calcular: aproximado, n
     const half = weldedMesh(shuffled(boxTriangles([[[0, 0, 0], [40, 20, 20]], [[20, 0, 0], [20, 20, 20]]]), 4));
     expect(closedParts(half).verdict).toBe('unchecked');
     const r = realVolumeWith(NO_MANIFOLD, half);
-    expect(r).toEqual({ kind: 'limit', sumMm3: expect.closeTo(24_000, 3) });
+    expect(r).toEqual({ kind: 'limit', undecided: true, sumMm3: expect.closeTo(24_000, 3) });
   });
 });

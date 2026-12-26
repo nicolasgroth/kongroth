@@ -9,11 +9,13 @@
  */
 
 import type { ManifoldToplevel } from 'manifold-3d';
+import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../../types/kura';
 import { initManifoldEngine } from '../../manifoldKernel';
+import { closedParts } from '../closedParts';
 import { realVolumeWith } from '../realVolume';
-import { ShellWinding } from '../shellWinding';
+import { MAX_WINDING_CHECKS, ShellWinding } from '../shellWinding';
 import { boxTriangles, cubesAt, insideOut, looseMesh, shuffled, weldedMesh, type Box } from './sharedCubesFixtures';
 
 let w: ManifoldToplevel;
@@ -48,6 +50,7 @@ describe('Huecos que restan donde no hay material', () => {
   const uncovered: Array<[string, Vec3[][]]> = [
     ['un hueco que se sale 5 mm de su parte (56 000; son 58 000)', hole([25, 10, 10])],
     ['un hueco que atraviesa la parte de lado a lado', insideOut(boxTriangles([[[-5, 10, 10], [50, 20, 20]]]))],
+    ['un hueco del ancho de la parte, con sus paredes en común, que se sale por arriba', insideOut(boxTriangles([[[0, 0, 20], [40, 40, 25]]]))],
     ['una parte al revés suelta', hole([80, 0, 0])],
   ];
   for (const [tag, inner] of uncovered) {
@@ -67,6 +70,9 @@ describe('Huecos que restan donde no hay material', () => {
     ['un hueco adentro', hole([10, 10, 10])],
     ['un hueco apoyado por dentro en una cara de la parte', hole([20, 10, 10])],
     ['dos huecos que se tocan por una cara', [...hole([5, 5, 5], 10), ...hole([15, 5, 5], 10)]],
+    ['un hueco y una migaja al revés, suelta', [...hole([10, 10, 10]), ...hole([80, 0, 0], 0.05)]],
+    ['un hueco y un pasador que apenas entra en su pared (0,2 mm³)', [...hole([10, 10, 10]), ...boxTriangles([[[9.8, 15, 15], [5, 1, 1]]])]],
+    ['un hueco que pasa por la cara común de dos partes pegadas', [...boxTriangles([[[40, 0, 0], [40, 40, 40]]]), ...hole([30, 10, 10])]],
     ['un hueco con un cubo dentro', [...hole([5, 5, 5], 30), ...boxTriangles([[[10, 10, 10], [10, 10, 10]]])]],
   ];
   for (const [tag, inner] of covered) {
@@ -76,10 +82,35 @@ describe('Huecos que restan donde no hay material', () => {
   }
 });
 
+describe('Piezas huecas de pared fina', () => {
+  const facesOf = (g: THREE.BufferGeometry): Vec3[][] => {
+    const p = g.rotateX(0.5).rotateY(0.65).toNonIndexed().getAttribute('position');
+    return Array.from({ length: p.count / 3 }, (_, t) => [0, 1, 2].map((k): Vec3 => [p.getX(3 * t + k), p.getY(3 * t + k), p.getZ(3 * t + k)]));
+  };
+  const tube = (sides: number) => looseMesh([
+    ...facesOf(new THREE.CylinderGeometry(20, 20, 60, sides)), ...insideOut(facesOf(new THREE.CylinderGeometry(18, 18, 56, sides))),
+  ]);
+
+  it('un tubo cerrado de 600 lados e inclinado: la suma, sin aviso', () => {
+    expect(realVolumeWith(w, tube(600)).kind).toBe('none');
+  });
+
+  it('una esfera de 124 000 triángulos con pared de 0,5 mm, en una décima parte del tope', () => {
+    const mesh = looseMesh([...facesOf(new THREE.SphereGeometry(20, 250, 125)), ...insideOut(facesOf(new THREE.SphereGeometry(19.5, 250, 125)))]);
+    expect(closedParts(mesh, { maxChecks: MAX_WINDING_CHECKS / 10 }).verdict).toBe('apart');
+  });
+
+  it('con un tope menor no se sabe, y no dice que sea el reparto', () => {
+    const r = closedParts(tube(200), { maxChecks: 100 });
+    expect(r.verdict).toBe('unchecked');
+    expect(r.undecided).toBeUndefined();
+  });
+});
+
 describe('ShellWinding', () => {
-  const winding = (tris: Vec3[][], maxChecks?: number) => {
+  const winding = (tris: Vec3[][], maxChecks = MAX_WINDING_CHECKS) => {
     const { positions, indices } = looseMesh(tris);
-    return new ShellWinding(positions, indices, Uint32Array.from(tris.keys()), 1e-4, maxChecks);
+    return new ShellWinding(positions, indices, Uint32Array.from(tris.keys()), 1e-4, { left: maxChecks });
   };
   const crosses = (a: Box, b: Box, maxChecks?: number) => winding(boxTriangles([a, b]), maxChecks).crosses((i, j) => i < 12 !== j < 12);
 

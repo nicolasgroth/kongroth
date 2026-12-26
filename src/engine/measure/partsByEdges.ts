@@ -9,10 +9,9 @@
  * El reparto vale aunque cruce caras de dos cuerpos (A se queda con una cara de B y B con la de A): siempre empareja una
  * cara que recorre la arista en un sentido con una que la recorre en el otro, así que cada parte sigue cerrada; y como
  * son los mismos triángulos, la suma de volúmenes y las veces que el modelo cubre cada punto no cambian. La unión
- * tampoco, mientras ninguna de las partes armadas quede al revés, ni siquiera un trozo. Por eso, si las partes que
- * comparten una arista vienen intercaladas en el archivo (con una después de la otra, el orden ya es el del modelo), se
- * comprueba cada una (`areWellBuilt`): si el orden falla se prueba con las láminas y el ángulo, y si también, no hay
- * cómo repartirla. El ángulo solo no basta: dos cuerpos que se cruzan lejos del contorno común lo engañan.
+ * tampoco, mientras ninguna de las partes armadas quede al revés, ni siquiera un trozo. Por eso se comprueba cada parte
+ * armada con más de una lámina (`areWellBuilt`): si el orden falla se prueba con las láminas y el ángulo, y si también,
+ * no hay cómo repartirla. El ángulo solo no basta: dos cuerpos que se cruzan lejos del contorno común lo engañan.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -21,7 +20,7 @@
 import { pairEdgeFan } from '../repair/edgeFanPairs';
 import { buildEdgeTable, heFrom, type EdgeTable } from '../repair/meshTopology';
 import { coincidentFaceMm } from '../repair/repairScale';
-import { ShellWinding } from './shellWinding';
+import { MAX_WINDING_CHECKS, ShellWinding } from './shellWinding';
 
 /** Parejas de semi-aristas opuestas cuyos triángulos van en la misma parte. */
 type Pairs = Array<[number, number]>;
@@ -116,28 +115,32 @@ function partsWithBulk({ P, T }: Mesh, group: Int32Array, collapsed: Uint8Array)
 
 /**
  * Si cada parte con una arista compartida está bien armada: no se cruza consigo misma y encierra los puntos junto a sus
- * caras una vez o ninguna (todas menos una vez o ninguna, si es un hueco). No se miran las que tienen todos sus
- * triángulos seguidos en el archivo (un cuerpo tal como venía) ni las que solo comparten aristas con migajas. Si comprobarlo pasa el tope de `ShellWinding`, no está bien armada.
+ * caras una vez o ninguna (todas menos una vez o ninguna, si es un hueco). No se miran las de una sola lámina (sus caras
+ * ya venían unidas: nadie eligió con cuáles iban) ni las que solo comparten aristas con migajas. Si comprobarlo pasa el
+ * tope de `ShellWinding`, no está bien armada.
  */
-function areWellBuilt(m: Mesh, shared: readonly number[], group: Int32Array, collapsed: Uint8Array): boolean {
-  const runs = new Map<number, number>();
-  let last = -1;
+function areWellBuilt(
+  m: Mesh, shared: readonly number[], group: Int32Array, sheet: Int32Array, collapsed: Uint8Array, maxChecks: number,
+): boolean {
+  const firstSheet = new Map<number, number>();
+  const assembled = new Set<number>();
   for (let t = 0; t < group.length; t++) {
-    if (collapsed[t] || group[t] === last) continue;
-    runs.set((last = group[t]), (runs.get(last) ?? 0) + 1);
+    if (collapsed[t]) continue;
+    const s = firstSheet.get(group[t]);
+    if (s === undefined) firstSheet.set(group[t], sheet[t]);
+    else if (s !== sheet[t]) assembled.add(group[t]);
   }
-  const partsAt = (e: number): number[] => [...new Set(facesOf(m, e).map((h) => group[triOf(h)]))];
-  if (!shared.some((e) => partsAt(e).some((g) => runs.get(g)! > 1))) return true;
+  if (assembled.size === 0) return true;
   const hasBulk = partsWithBulk(m, group, collapsed);
   const doubtful = new Set<number>();
   for (const e of shared) {
-    const parts = partsAt(e).filter(hasBulk);
-    if (parts.length > 1) for (const g of parts) if (runs.get(g)! > 1) doubtful.add(g);
+    const parts = [...new Set(facesOf(m, e).map((h) => group[triOf(h)]))].filter(hasBulk);
+    if (parts.length > 1) for (const g of parts) if (assembled.has(g)) doubtful.add(g);
   }
   if (doubtful.size === 0) return true;
   const tris: number[] = [];
   for (let t = 0; t < group.length; t++) if (!collapsed[t] && doubtful.has(group[t])) tris.push(t);
-  const winding = new ShellWinding(m.P, m.T, tris, m.tolMm);
+  const winding = new ShellWinding(m.P, m.T, tris, m.tolMm, { left: maxChecks });
   if (winding.crosses((i, j) => group[tris[i]] === group[tris[j]]) !== false) return false;
   const seen = new Map<number, [number, number]>();
   for (let i = 0; i < tris.length; i++) {
@@ -153,9 +156,12 @@ function areWellBuilt(m: Mesh, shared: readonly number[], group: Int32Array, col
 /**
  * Parte de cada triángulo (0 a `count` − 1), o null si dos cuerpos superpuestos no se pueden separar con seguridad. `T`: triángulos
  * en los que cada arista dirigida aparece tantas veces como su opuesta. `welded`: hay aristas de más de dos caras. Un
- * triángulo colapsado (dos vértices en el mismo punto) queda solo y sin volumen; Manifold lo ignora.
+ * triángulo colapsado (dos vértices en el mismo punto) queda solo y sin volumen; Manifold lo ignora. `maxChecks`: tope de
+ * `areWellBuilt`.
  */
-export function partsByEdges(P: ArrayLike<number>, T: ArrayLike<number>): { count: number; partOfTri: Int32Array; welded: boolean } | null {
+export function partsByEdges(
+  P: ArrayLike<number>, T: ArrayLike<number>, maxChecks = MAX_WINDING_CHECKS,
+): { count: number; partOfTri: Int32Array; welded: boolean } | null {
   const tris = T.length / 3;
   const collapsed = new Uint8Array(tris);
   for (let t = 0; t < tris; t++) {
@@ -167,18 +173,18 @@ export function partsByEdges(P: ArrayLike<number>, T: ArrayLike<number>): { coun
   for (let e = 0; e < edges.numEdges; e++) if (edges.count[e] > 2) shared.push(e);
   const m: Mesh = { P, T, edges, tolMm: shared.length > 0 ? coincidentFaceMm(P) : 0 };
 
-  let group = joined(m, shared, (e) => inOrder(m, e));
+  const sheet = joined(m, shared, () => []);
+  let group = shared.length === 0 ? sheet : joined(m, shared, (e) => inOrder(m, e));
   /** Menos partes que parejas de caras: en esa arista dos cuerpos (o uno que se toca a sí mismo) siguen juntos. */
   const isGlued = (e: number): boolean => new Set(facesOf(m, e).map((h) => group[triOf(h)])).size * 2 < edges.count[e];
-  if (shared.some(isGlued) || !areWellBuilt(m, shared, group, collapsed)) {
-    const sheet = joined(m, shared, () => []);
+  if (shared.some(isGlued) || !areWellBuilt(m, shared, group, sheet, collapsed, maxChecks)) {
     const undecided: number[] = [];
     group = joined(m, shared, (e) => {
       const pairs = bySheet(m, e, sheet) ?? byAngle(m, e);
       if (!pairs) undecided.push(e);
       return pairs ?? inOrder(m, e);
     });
-    if (undecided.some(isGlued) || !areWellBuilt(m, shared, group, collapsed)) return null;
+    if (undecided.some(isGlued) || !areWellBuilt(m, shared, group, sheet, collapsed, maxChecks)) return null;
   }
 
   const number = new Int32Array(tris).fill(-1);

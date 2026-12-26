@@ -8,7 +8,6 @@
  * @license AGPL-3.0-or-later
  */
 
-import type { RealVolumeNoteKey } from '../engine/measure/realVolumeShown';
 import type { RecipeProvenance } from './recipeProvenance';
 import type { RestPose } from './plates';
 
@@ -575,6 +574,17 @@ export interface MeasuredBed {
   depthMm: number | null;
   heightMm: number | null;
 }
+
+/**
+ * Qué salió del cálculo del volumen real (`engine/measure/realVolume.ts`): sin cruce, unidas, sin comprobar por tamaño o porque la malla no se puede repartir (`limit`),
+ * cruce confirmado que no se pudo unir (`failed`), huecos sin parte segura (`cavities`: se cruzan o no se alcanzaron a
+ * comprobar), huecos que se salen o partes al revés sueltas (`uncovered`), malla abierta (`open`), o el cálculo no
+ * terminó y no se sabe si hay cruce (`unverified`).
+ */
+export type RealVolumeKind = 'none' | 'united' | 'limit' | 'failed' | 'cavities' | 'uncovered' | 'open' | 'unverified';
+
+/** Clave i18n de la línea del volumen real (ninguna si es la suma, exacta). */
+export type RealVolumeNoteKey = `realVolume.${Exclude<RealVolumeKind, 'none'>}`;
 
 /** Informe completo del Validador Estructural de Imprimibilidad 3D. */
 export interface PrintabilityReport {

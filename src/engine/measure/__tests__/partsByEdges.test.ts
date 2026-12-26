@@ -126,25 +126,43 @@ describe('Cuerpos que comparten todo un contorno, con las caras intercaladas', (
       // Marcar todo como aproximado también pasaría lo de arriba: los que se podían repartir siguen dando la unión.
       expect(exact.length).toBeGreaterThan(decided);
     });
+
+    it(`par ${index}: agrupado por superficies (cada mitad de un cuerpo junto a la del otro), también`, () => {
+      const [a, b] = rimPairs(index + 1)[index];
+      const n = a.length / 2;
+      const r = realVolumeWith(w, weldedMesh([...a.slice(0, n), ...b.slice(n), ...b.slice(0, n), ...a.slice(n)]));
+      if (r.kind === 'united') expect(r.realMm3).toBeCloseTo(realMm3, 1);
+      else expect(r.kind).toBe('limit');
+    });
   }
 });
 
-describe('Migajas pegadas a un cuerpo que ya se cruza a sí mismo', () => {
-  /** Un cubo con una esquina hundida hasta atravesar la base, y una lámina doble de ancho `width` en una de sus aristas. */
-  const withFlap = (width: number): Vec3[][] => {
-    const dented = boxTriangles(cubesAt([[0, 0, 0]])).map((t) => t.map((p): Vec3 => (p.every((x) => x === 40) ? [20, 20, -10] : p)));
-    const flap: Vec3[][] = [[[0, 0, 0], [40, 0, 0], [20, -width, 0]], [[0, 0, 0], [20, -width, 0], [40, 0, 0]]];
-    return [flap[0], ...dented, flap[1]];
-  };
+describe('Un cuerpo que ya se cruza a sí mismo, con otro pegado a él', () => {
+  /** Un cubo con una esquina hundida hasta atravesar la base. */
+  const dented = boxTriangles(cubesAt([[0, 0, 0]])).map((t) => t.map((p): Vec3 => (p.every((x) => x === 40) ? [20, 20, -10] : p)));
+  const mix = (a: Vec3, b: Vec3, k: number): Vec3 => a.map((x, d) => Math.fround(x + k * (b[d] - x))) as Vec3;
 
-  it('una rebaba que no puede encerrar nada no deja el modelo sin decidir (modelos reales: AT-AT, pelusa)', () => {
-    expect(split(weldedMesh(withFlap(0.02)))).toMatchObject({ count: 2, welded: true });
+  it('si cada uno viene unido por sus propias caras, nadie eligió el reparto: dos partes', () => {
+    const flap: Vec3[][] = [[[0, 0, 0], [40, 0, 0], [20, -20, 0]], [[0, 0, 0], [20, -20, 0], [40, 0, 0]]];
+    expect(split(weldedMesh([flap[0], ...dented, flap[1]]))).toMatchObject({ count: 2, welded: true });
   });
 
-  it('con una lámina grande, que sí podría ocultar un cruce, queda sin decidir', () => {
-    const tris = withFlap(20);
-    // Intercalada de verdad: el cuerpo también queda en dos tramos.
-    expect(split(weldedMesh([...tris.slice(1, 6), tris[0], ...tris.slice(6)]))).toBeNull();
+  /** El cubo hundido con una pirámide apoyada en un triángulo recortado de una de sus caras, de tamaño `k` (0 a 1). */
+  const withPyramid = (k: number): Vec3[][] => {
+    const [[a, b, c], ...rest] = dented;
+    const middle = mix(mix(a, b, 0.5), c, 1 / 3);
+    const [p, q, r] = [a, b, c].map((v) => mix(middle, v, k));
+    const ring: Vec3[][] = [[a, b, q], [a, q, p], [b, c, r], [b, r, q], [c, a, p], [c, p, r]];
+    const up = mix(middle, [20, 20, 20], -k);
+    return [[p, q, r], [p, r, q], ...ring, ...rest, [p, q, up], [q, r, up], [r, p, up]];
+  };
+
+  it('una migaja que no puede encerrar nada no deja el modelo sin decidir (modelos reales: AT-AT, pelusa)', () => {
+    expect(split(weldedMesh(withPyramid(0.01)))?.welded).toBe(true);
+  });
+
+  it('un cuerpo grande, que sí podría ocultar un cruce, sí', () => {
+    expect(split(weldedMesh(withPyramid(0.8)))).toBeNull();
   });
 });
 

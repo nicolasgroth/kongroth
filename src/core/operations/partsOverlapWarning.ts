@@ -1,11 +1,11 @@
 /**
  * @file src/core/operations/partsOverlapWarning.ts
  * @description Avisos de Separar cuerpos y Separar por color sobre el volumen de las piezas
- * (`docs/diseno/VOLUMEN_REAL_INSPECTOR.md`). `PARTS_OVERLAP`, cuando las partes del modelo se cruzan: las piezas no cambian (unirlas las fundiría, lo contrario de separar),
- * pero se dice cuántas partes se cruzan y cuánto suman de más (suma de las partes − volumen de la unión, en mundo).
- * Solo con cruce confirmado (sobre el umbral de `crossingThresholdMm3`): sobre el tope, si la unión falla o si el
- * cálculo lanza, no hay aviso y las piezas salen igual. `PARTS_UNDECIDED` cuando no se supo a qué parte van algunas caras
- * o huecos: tampoco cambia las piezas. Misma función del motor que el inspector.
+ * (`docs/diseno/VOLUMEN_REAL_INSPECTOR.md`). Ninguno cambia las piezas; unirlas las fundiría, lo contrario de separar.
+ * `PARTS_OVERLAP`, cuando las partes del modelo se cruzan: dice cuántas y cuánto suman de más (suma de las partes −
+ * volumen de la unión, en mundo). Solo con cruce confirmado (sobre el umbral de `crossingThresholdMm3`): sobre el tope,
+ * si la unión falla o si el cálculo lanza, no hay aviso. `PARTS_UNDECIDED`, cuando no se supo a qué parte van algunas
+ * caras o huecos, se crucen o no las partes. Misma función del motor que el inspector.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -13,14 +13,13 @@
 
 import { engineWarning, type EngineWarning } from '../../engine/engineErrors';
 import { isEngineModuleBroken } from '../../engine/manifoldLifecycle';
-import { closedParts } from '../../engine/measure/closedParts';
 import { computeRealVolume, worldRealVolume, type RealVolume } from '../../engine/measure/realVolume';
 import type { ShellUnionOptions } from '../../engine/split/splitShellUnion';
 import type { SceneObject } from '../../types/kura';
 
 /** Las caras o los huecos no se pudieron repartir entre las partes (no cuenta el tope de costo, que no dice nada del modelo). */
-function isUndecided(mesh: SceneObject['mesh'], { kind }: RealVolume): boolean {
-  return kind === 'cavities' || kind === 'uncovered' || (kind === 'limit' && closedParts(mesh).undecided === true);
+function isUndecided({ kind, undecided }: RealVolume): boolean {
+  return kind === 'cavities' || kind === 'uncovered' || undecided === true;
 }
 
 /**
@@ -32,7 +31,7 @@ function isUndecided(mesh: SceneObject['mesh'], { kind }: RealVolume): boolean {
 export async function partsOverlapWarning(obj: Pick<SceneObject, 'mesh' | 'scale'>, opts: ShellUnionOptions = {}): Promise<EngineWarning | null> {
   try {
     const local = await computeRealVolume(obj.mesh, opts);
-    if (isUndecided(obj.mesh, local)) return engineWarning('PARTS_UNDECIDED');
+    if (isUndecided(local)) return engineWarning('PARTS_UNDECIDED');
     if (local.kind !== 'united') return null;
     const r = worldRealVolume(local, obj.scale);
     if (r.realMm3 === undefined) return null;

@@ -3,10 +3,10 @@
  * @description Volumen real de una pieza (partes que se cruzan unidas, `engine/measure/realVolume.ts`) pedido al
  * Worker del motor y recordado por malla. Las mallas son inmutables (cada edición crea otra) y el cálculo es por malla
  * local, así que mover, girar o escalar no lo repite. Sin pedir nada al Worker: una malla vacía, una chica que el filtro
- * lineal resuelve aquí mismo (`closedParts`: solo va al Worker si hace falta Manifold) o una grande y manifold con un solo
+ * resuelve aquí mismo (`closedParts`: va al Worker si hace falta Manifold o si pasa de su tope) o una grande y manifold con un solo
  * cuerpo ya contado (`peekMeshBodies`, la cuenta que dejó la importación). Un fallo del Worker o del WASM no rechaza:
  * resuelve `unverified` (la suma, sin afirmar un cruce). Ni ese ni `failed` (la unión falló) se recuerdan, porque pueden
- * ser pasajeros y el pedido siguiente lo intenta de nuevo; los demás sí se recuerdan.
+ * ser pasajeros y el pedido siguiente lo intenta de nuevo; los demás sí.
  * Cola propia: al motor va un cálculo a la vez; los demás esperan aquí. Quien mira una pieza (inspector, Medir) la
  * suelta al cambiar de pieza (`watchRealVolume`): un pedido que nadie mira y sigue en esta cola se quita; el que ya
  * corre se cancela en suave solo si es la única tarea del motor (ver `realVolumeWorkerRunner`), y lo cancelado no se
@@ -90,10 +90,13 @@ let running: Entry | null = null;
 const unverifiedOf = (sumMm3: number): RealVolume => ({ kind: 'unverified', sumMm3 });
 
 /**
- * Hasta aquí el filtro del motor corre en el hilo principal: 1,5 ms, y unos 20 la primera vez con los triángulos en
- * desorden (con 10 000, hasta 36). Una malla mayor lo hace en el Worker.
+ * Hasta aquí el filtro del motor corre en el hilo principal: unos milisegundos, y unos 20 la primera vez con los
+ * triángulos en desorden. Una malla mayor lo hace en el Worker.
  */
 const MAIN_THREAD_FILTER_TRIANGLES = 5_000;
+
+/** Pasos de la comprobación de cáscaras en el hilo principal (unos 10 ms); lo que no alcance, lo decide el Worker. */
+const MAIN_THREAD_CHECKS = 3e5;
 
 /** Hasta aquí toda malla pasa por el filtro en el Worker (unos 40 ms; Manifold solo se usa si hace falta). */
 const ALWAYS_CHECKED_TRIANGLES = 100_000;
@@ -102,14 +105,15 @@ const filtered = new WeakMap<object, boolean>();
 
 /**
  * El filtro del motor sobre una malla chica, recordado por malla: falso si ninguna parte puede cruzarse. Si basta para
- * dar una cifra aproximada (malla abierta, huecos que se salen…), el resultado queda recordado sin pedir nada al Worker.
+ * dar una cifra aproximada (malla abierta, huecos que se salen), el resultado queda recordado sin pedir nada al Worker;
+ * `limit` no se recuerda, porque puede ser solo el tope de aquí.
  */
 function passesFilter(mesh: MeshLike): boolean {
   let passes = filtered.get(mesh);
   if (passes === undefined) {
-    const known = realVolumeFromFilter(closedParts(mesh));
+    const known = realVolumeFromFilter(closedParts(mesh, { maxChecks: MAIN_THREAD_CHECKS }));
     filtered.set(mesh, (passes = known?.kind !== 'none'));
-    if (known && passes) done.set(mesh, known);
+    if (known && passes && known.kind !== 'limit') done.set(mesh, known);
   }
   return passes;
 }
@@ -117,10 +121,9 @@ function passesFilter(mesh: MeshLike): boolean {
 /**
  * Si el volumen de la pieza podría no ser la suma (partes que se cruzan) o ser aproximado. Falso: el volumen es la suma
  * y no se pide nada. Una malla chica pasa aquí por el filtro del motor; una mayor no se recorre en el hilo principal y la
- * decide el Worker. Sobre
- * `ALWAYS_CHECKED_TRIANGLES`, una malla manifold con un solo cuerpo en la cuenta guardada (la de la importación) no se
- * pide: un modelo de una parte no gasta cálculo. Límite conocido: esa cuenta es por vértices, así que dos partes que se
- * cruzan y comparten solo un punto cuentan como una y sale la suma.
+ * decide el Worker. Sobre `ALWAYS_CHECKED_TRIANGLES`, una malla manifold con un solo cuerpo en la cuenta guardada (la de
+ * la importación) no se pide: un modelo de una parte no gasta cálculo. Límite conocido: esa cuenta es por vértices, así
+ * que dos partes que se cruzan y comparten solo un punto cuentan como una y sale la suma.
  */
 export function mayHaveCrossingParts(obj: Piece): boolean {
   if (obj.stats.triangles === 0) return false;

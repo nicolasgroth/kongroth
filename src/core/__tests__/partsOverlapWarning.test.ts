@@ -84,6 +84,8 @@ describe('PARTS_OVERLAP', () => {
     const cases: Array<[string, Vec3[][]]> = [
       ['huecos que se cruzan', [...box([0, 0, 0], [40, 40, 40]), ...box([60, 0, 0], [10, 10, 10]), ...insideOut(box([5, 5, 5], [20, 20, 20])), ...insideOut(box([15, 15, 15], [20, 20, 20]))]],
       ['un hueco que se sale', [...box([0, 0, 0], [40, 40, 40]), ...insideOut(box([25, 10, 10], [20, 20, 20]))]],
+      ['dos partes que se cruzan y además un hueco que se sale', [...box([0, 0, 0], [40, 40, 40]), ...box([30, 0, 0], [40, 40, 40]), ...insideOut(box([10, 30, 10], [20, 20, 20]))]],
+      ['dos partes que se cruzan y además una al revés, suelta', [...box([0, 0, 0], [40, 40, 40]), ...box([30, 0, 0], [40, 40, 40]), ...insideOut(box([100, 0, 0], [20, 20, 20]))]],
       ['una caja que es la mitad exacta de otra, intercaladas', shuffled([...box([0, 0, 0], [40, 20, 20]), ...box([20, 0, 0], [20, 20, 20])], 4)],
     ];
     for (const [tag, tris] of cases) {
