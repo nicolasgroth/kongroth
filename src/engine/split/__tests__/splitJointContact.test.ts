@@ -49,7 +49,7 @@ async function split(m: Manifold, manualCuts: SplitManualCut[], connector: Split
 /** Cuerpo de 24 × 24 con dos tiras de 2 mm al otro lado de X0 y de Y0: al absorberlas, la cara de Z30 es una L. */
 const ell = () => w.Manifold.union([box([-24, -24, 0], [0, 0, 60]), box([0, -24, 0], [2, 0, 60]), box([-24, 0, 0], [0, 2, 60])]);
 const cube = () => box([-40, -40, 0], [40, 40, 80]);
-const tube = () => cube().subtract(box([-28, -28, -1], [28, 28, 81]));
+const tube = (wall = 12) => cube().subtract(box([wall - 40, wall - 40, -1], [40 - wall, 40 - wall, 81]));
 
 /** Alojamiento de un conector como cilindro en el mundo, engrosado `grow` (el imán y el tarugo suelto van a los dos lados). */
 function pocket(j: BedSplitResult['joints'][number], center: Vec3, grow = 0): Manifold {
@@ -161,6 +161,17 @@ describe('cortes inclinados cruzados', () => {
     const res = await split(m, cuts, connector);
     expect(problems(res, m)).toEqual([]);
     expect(res.warnings.filter((x) => x.code === 'ASSEMBLY_JOINT_GLUED_FOR_CLASH')).toEqual([]);
+    expect(Math.abs(volume(res) - m.volume())).toBeLessThan(0.5);
+  }, 60_000);
+});
+
+describe('solape de borde junto a cortes que no son perpendiculares', () => {
+  // Cuanto más paralelos los dos cortes, más se acerca al otro lo que sale de la cara
+  const tilts: Array<[number, number]> = [[-40, 0], [40, 0], [0, -40], [0, 40]];
+  it.each(tilts)('X inclinado %i° y %i°, Z inclinado -40°: ninguna pieza se encima con otra', async (...tilt) => {
+    const m = tube(6);
+    const res = await split(m, [cut('x', 0, tilt), cut('z', 40, [-40, 0])], { ...DOWEL, type: 'lap' });
+    expect(problems(res, m)).toEqual([]);
     expect(Math.abs(volume(res) - m.volume())).toBeLessThan(0.5);
   }, 60_000);
 });

@@ -68,9 +68,14 @@ export function missingCells(cells: readonly Cell[]): Cell[] {
   return out;
 }
 
-/** Bloque de celdas `min`…`max` entre los planos reales de los otros dos ejes, corrido `grow` hacia afuera. */
+/**
+ * Bloque de celdas `min`…`max` entre los planos reales de los otros dos ejes, corrido `grow` hacia afuera. Lo que sale de
+ * la cara avanza por la normal de la unión: si el otro plano no le es perpendicular, se le acerca (coseno entre las dos
+ * normales), y el margen crece en esa proporción.
+ */
 function cellBlock(wasm: ManifoldToplevel, min: Cell, max: Cell, axis: SplitAxis, planes: CutPlaneSpec[][], grow: number): Manifold {
   let block = wasm.Manifold.cube([2 * BIG, 2 * BIG, 2 * BIG], true);
+  const margin = (p: CutPlaneSpec) => grow * (1 + Math.abs(p.normal[AXIS_INDEX[axis]]));
   const keep = (normal: Vec3, offset: number) => {
     const next = block.trimByPlane(normal, offset);
     block.delete();
@@ -80,8 +85,8 @@ function cellBlock(wasm: ManifoldToplevel, min: Cell, max: Cell, axis: SplitAxis
     if (a === AXIS_INDEX[axis]) continue;
     const below = min[a] > 0 ? planes[a][min[a] - 1] : undefined;
     const above = planes[a][max[a]];
-    if (below) keep(below.normal, below.offset - grow);
-    if (above) keep(above.normal.map((v) => -v) as Vec3, -(above.offset + grow));
+    if (below) keep(below.normal, below.offset - margin(below));
+    if (above) keep(above.normal.map((v) => -v) as Vec3, -(above.offset + margin(above)));
   }
   return block;
 }
