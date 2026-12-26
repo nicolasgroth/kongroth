@@ -719,7 +719,10 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         'one the app saves for ' +
         'the whole scene (groups and Kurra Studio scene data included); when the slicer plates come from root groups (the ' +
         'trays of an imported multi-plate 3MF, not converted into plates), each tray goes centered on its bed and loose ' +
-        'parts go with the first one. By default each piece of two or more linked parts (same pieceId, e.g. the base ' +
+        'parts go with the first one. A single tray, or the trays of the parts asked for, is centered only when something ' +
+        'would fall outside the bed and everything belongs to a tray that fits. `plateCount` is the number of plates with ' +
+        'parts in the file; parts left outside the width or depth of their bed are reported as `EXPORT_OUTSIDE_BED` in ' +
+        '`warnings` and the file is written anyway. By default each piece of two or more linked parts (same pieceId, e.g. the base ' +
         'and logo of an imported 3MF object) that lands on one plate is written as one object with its parts, as Bambu ' +
         'Studio and OrcaSlicer save a multi-color object; `piecesAsObjects: false` writes every part as a separate object. ' +
         '`objectIds` exports only those objects, in print pose, with or without the app connected: of them only visible ' +

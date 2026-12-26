@@ -2,8 +2,8 @@
  * @file src/engine/io/threeMfTrayCentering.ts
  * @description Bandejas centradas al exportar a 3MF (`docs/diseno/CENTRAR_BANDEJAS_3MF.md`). Cuando las bandejas son
  * grupos raíz (no placas reales), cada una se centra en su cama según la caja XY de lo que imprime
- * (`threeMfPlateAssign.ts` dice cuándo): al importar un 3MF de varias bandejas, `importPlacement.ts` las deja una al lado de la otra sobre una sola
- * cama, y sin este paso ese corrimiento quedaba dentro del archivo. Todo lo del grupo raíz (ocultos, negativos y
+ * (`threeMfPlateAssign.ts` dice cuándo): al importar un 3MF de varias bandejas, `importPlacement.ts` las deja una al
+ * lado de la otra sobre una sola cama, y sin este paso ese corrimiento quedaba dentro del archivo. Todo lo del grupo raíz (ocultos, negativos y
  * subgrupos incluidos) se mueve junto, con el mismo mecanismo de las placas reales: `relativeToOrigin` de
  * `core/scene/plateExport.ts` y el corrimiento restado por objeto, que viaja como `plateOffset` en
  * `Metadata/kura_scene.json` para que Kurra Studio restaure cada objeto en su lugar de mundo.

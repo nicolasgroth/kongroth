@@ -18,12 +18,14 @@
 import { zipSync } from 'fflate';
 import type { ExportTaskArgs, ExportTaskResult } from '../core/operations/engineTasks';
 import { isPrintable, isReference } from '../core/scene/objectRole';
+import { reportThreeMf, type ThreeMfReport } from '../core/scene/threeMfReport';
 import { exportPlateOf, planPlateExport, platesWithOtherBed, shiftForExport, type PlateExportBucket } from '../core/scene/plateExport';
 import type { Translate } from './modelImportNotices';
 import { loadSlicerProjectSample } from './slicerProjectPreference';
-import type { ThreeMfSlicerOptions } from '../engine/io/threeMfExport';
-import type { ThreeMfPlateLayout } from '../engine/io/threeMfExport';
-import type { SceneObject } from '../types/kura';
+import { isUnlimitedBed } from '../engine/printability';
+import type { ThreeMfPlateLayout, ThreeMfSlicerOptions } from '../engine/io/threeMfExport';
+import type { SlicerPlateScene } from '../engine/io/threeMfPlateAssign';
+import type { PrinterProfile, SceneGroup, SceneObject } from '../types/kura';
 import type { ScenePlate } from '../types/plates';
 import { sanitizeFileBase } from '../utils/exportNaming';
 import { printPosedObjects } from './sceneLayout';
@@ -163,8 +165,28 @@ export function slicerBedOf(source: {
   return { widthMm, depthMm: (c ? c.depth : source.printerProfile.bedDepthMm) ?? widthMm };
 }
 
-/** Opciones del 3MF para el laminador: cama del proyecto y el proyecto de ejemplo guardado (si hay). */
-export function slicerOptionsOf(source: Parameters<typeof slicerBedOf>[0]): ThreeMfSlicerOptions {
+/**
+ * Lo que decide las placas de un 3MF de un solo archivo: la cama, las placas reales y los grupos (en la escena completa
+ * son siempre bandejas; en una parte de ella, solo si algo queda fuera de la cama). El mismo dato va al escritor, a la
+ * vista previa y al informe.
+ */
+export function threeMfSceneOf(
+  source: Parameters<typeof slicerBedOf>[0] & { groups?: readonly SceneGroup[] }, plateLayout: ThreeMfPlateLayout | undefined, fullScene: boolean,
+): SlicerPlateScene {
+  const groups = source.groups ?? [];
+  return { bed: slicerBedOf(source), ...(fullScene ? { groups } : { trays: groups }), ...(plateLayout ? { plateLayout } : {}) };
+}
+
+/** Placas y piezas fuera de su cama del 3MF de `objects`. «Estudio 3D Libre» no tiene cama que medir. */
+export function threeMfReportOf(
+  objects: readonly SceneObject[], scene: SlicerPlateScene,
+  source: Parameters<typeof slicerBedOf>[0] & { printerProfile: Pick<PrinterProfile, 'showPrintVolume'>; plates?: readonly ScenePlate[] },
+): ThreeMfReport {
+  return reportThreeMf(objects, scene, { bed: isUnlimitedBed(source.printerProfile) ? null : slicerBedOf(source), plates: source.plates ?? [] });
+}
+
+/** Opciones del 3MF para el laminador: cama y bandejas de `scene` y el proyecto de ejemplo guardado (si hay). */
+export function slicerOptionsOf(scene: SlicerPlateScene): ThreeMfSlicerOptions {
   const project = loadSlicerProjectSample();
-  return { bed: slicerBedOf(source), ...(project ? { project } : {}) };
+  return { bed: scene.bed, ...(scene.trays?.length ? { trays: scene.trays } : {}), ...(project ? { project } : {}) };
 }

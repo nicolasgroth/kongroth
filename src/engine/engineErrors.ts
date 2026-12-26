@@ -143,6 +143,9 @@ export const ENGINE_WARNING_CODES = [
   // Exportar con un negativo sin aplicar que toca la pieza: sale sin ese hueco (`count`, `names`, `ids` de los negativos;
   // `pieceCount`, `pieces`); con `reason: 'unsure'`, solo se sabe al aplicar la resta.
   'EXPORT_NEGATIVE_NOT_APPLIED',
+  // Exportar a 3MF con piezas que quedan fuera del ancho o del fondo de su cama (`count`, `names`, `ids`): el archivo se
+  // escribe igual.
+  'EXPORT_OUTSIDE_BED',
   'SPLIT_PLANE_THIN_SECTION',
   'SPLIT_JOINT_GLUE_ONLY',
   'SPLIT_GLUE_SUMMARY',

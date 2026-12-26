@@ -71,8 +71,8 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
   const fitImported = (_preset: 'fit' | 'ensure', ids?: string[]) => get().requestCameraPreset('fit', ids);
   const repairDeps = { repairMesh: (id: string) => get().repairObjectMesh(id), repairMeshes: (groups: string[][]) => get().repairObjectMeshes(groups) };
   const exportTracking = sharedSliceState(ctx.runtime, 'exportTracking', () => createExportTracking((args) => ctx.startEngineJob('export', args), ctx.trackBackground, isTauriRuntime));
-  /** Avisos de negativos sin aplicar de la última exportación. */
-  const negativeToasts = sharedSliceState<string[]>(ctx.runtime, 'negativeToasts', () => []);
+  /** Avisos de la última exportación (negativos sin aplicar, piezas fuera de su cama). */
+  const exportToasts = sharedSliceState<string[]>(ctx.runtime, 'exportToasts', () => []);
   const modelIo = createModelIoActions({
     get: () => ({ ...get(), requestCameraPreset: fitImported }),
     set: (updater) => set((state) => updater(state) as Partial<KuraStoreState>),
@@ -90,11 +90,11 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
     exportFiles: exportTracking.exportFiles,
     beforeExportSave: exportTracking.beforeSave,
     reportWarnings: reportEngineWarnings,
-    reportNegatives: (warnings) => {
-      for (const id of negativeToasts.splice(0)) get().expireToast(id);
+    reportExport: (warnings) => {
+      for (const id of exportToasts.splice(0)) get().expireToast(id);
       const before = new Set(get().toasts.map((toast) => toast.id));
       reportEngineWarnings(warnings);
-      negativeToasts.push(...get().toasts.map((toast) => toast.id).filter((id) => !before.has(id)));
+      exportToasts.push(...get().toasts.map((toast) => toast.id).filter((id) => !before.has(id)));
     },
     openSimplify: (id) => get().requestSimplifyPanel(id, { mode: 'target' }),
     ...repairDeps,
