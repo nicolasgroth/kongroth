@@ -27,7 +27,7 @@ import { initManifoldEngine, isEngineModuleBroken } from '../manifoldLifecycle';
 import type { EngineWarning } from '../engineErrors';
 import { SPLIT_OVERLAP_EPS_MM3 } from '../split/splitOverlaps';
 import { uniteCrossedShells, type ShellUnionOptions } from '../split/splitShellUnion';
-import { closedParts, type ClosedParts, type PartsVerdict } from './closedParts';
+import { closedParts, verdictOf, type ClosedParts, type PartsVerdict } from './closedParts';
 import { NOISE_VOLUME_FRACTION } from './partsByEdges';
 
 type MeshLike = Pick<MeshData, 'positions' | 'indices'>;
@@ -93,6 +93,11 @@ function countOf(warning: EngineWarning | undefined): { count?: number } {
   return Number.isFinite(n) && n > 0 ? { count: n } : {};
 }
 
+/** Resultado de cada veredicto del filtro que no necesita Manifold. */
+const KIND_OF_VERDICT = {
+  apart: 'none', unchecked: 'limit', uncovered: 'uncovered', open: 'open',
+} as const satisfies Record<Exclude<PartsVerdict, 'check'>, RealVolumeKind>;
+
 /**
  * Cálculo tras el filtro. Si Manifold rechaza la malla sale `limit` («podrían cruzarse»): no se comprobó y repetirlo da
  * lo mismo. Un error deja la suma como aproximada (`unverified`, que no se recuerda), salvo uno que deja el módulo
@@ -100,7 +105,7 @@ function countOf(warning: EngineWarning | undefined): { count?: number } {
  */
 function afterFilter(wasm: ManifoldToplevel, { sumMm3, separated, uncovered }: ClosedParts, opts: ShellUnionOptions): RealVolume {
   /** Nada se cruza: la suma, salvo que un hueco reste donde no hay material. */
-  const notCrossed: RealVolume = { kind: uncovered ? 'uncovered' : 'none', sumMm3 };
+  const notCrossed: RealVolume = { kind: KIND_OF_VERDICT[verdictOf(uncovered)], sumMm3 };
   let source: Manifold | null = null;
   try {
     source = separated ? solidOf(wasm, separated) : null;
@@ -130,9 +135,6 @@ function afterFilter(wasm: ManifoldToplevel, { sumMm3, separated, uncovered }: C
     source?.delete();
   }
 }
-
-/** Resultado de cada veredicto del filtro que no necesita Manifold. */
-const KIND_OF_VERDICT = { apart: 'none', unchecked: 'limit', uncovered: 'uncovered', open: 'open' } as const satisfies Record<Exclude<PartsVerdict, 'check'>, RealVolumeKind>;
 
 /** Lo que sale solo del filtro, sin Manifold; null si hay partes que comprobar. */
 export function realVolumeFromFilter({ verdict, sumMm3 }: Pick<ClosedParts, 'verdict' | 'sumMm3'>): RealVolume | null {

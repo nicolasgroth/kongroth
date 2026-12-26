@@ -2,8 +2,8 @@
  * @file src/engine/segmentation/regionShare.ts
  * @description Porcentaje del modelo que ocupa cada región detectada. Si todas las regiones son
  * cuerpos cerrados (cada arista, con vértices soldados, la comparten exactamente dos triángulos de la
- * región, que la recorren en sentidos opuestos: con uno al revés el volumen saldría errado) se mide por volumen con signo: una región con volumen negativo es la pared de una cavidad
- * interior, se descuenta del cuerpo que la encierra y queda con 0 %. Si alguna región no es cerrada, si
+ * región, que la recorren en sentidos opuestos: con uno al revés el volumen saldría errado) se mide por
+ * volumen con signo: una región con volumen negativo es la pared de una cavidad interior, se descuenta del cuerpo que la encierra y queda con 0 %. Si alguna región no es cerrada, si
  * una cavidad no tiene cuerpo que la encierre o si algún cuerpo queda con volumen ≤ 0, todas se miden
  * por área de superficie. Nunca por cantidad de triángulos: así la cifra no cambia al subdividir la
  * malla. Se redondea a dos decimales por mayor resto, de modo que la suma da exactamente 100 (salvo

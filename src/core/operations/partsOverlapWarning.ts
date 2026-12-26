@@ -1,8 +1,7 @@
 /**
  * @file src/core/operations/partsOverlapWarning.ts
- * @description Avisos de Separar cuerpos y Separar por color sobre el volumen de las piezas: `PARTS_OVERLAP` cuando las
- * partes del modelo se cruzan
- * (`docs/diseno/VOLUMEN_REAL_INSPECTOR.md`): las piezas no cambian (unirlas las fundiría, lo contrario de separar),
+ * @description Avisos de Separar cuerpos y Separar por color sobre el volumen de las piezas
+ * (`docs/diseno/VOLUMEN_REAL_INSPECTOR.md`). `PARTS_OVERLAP`, cuando las partes del modelo se cruzan: las piezas no cambian (unirlas las fundiría, lo contrario de separar),
  * pero se dice cuántas partes se cruzan y cuánto suman de más (suma de las partes − volumen de la unión, en mundo).
  * Solo con cruce confirmado (sobre el umbral de `crossingThresholdMm3`): sobre el tope, si la unión falla o si el
  * cálculo lanza, no hay aviso y las piezas salen igual. `PARTS_UNDECIDED` cuando no se supo a qué parte van algunas caras
@@ -25,8 +24,8 @@ function isUndecided(mesh: SceneObject['mesh'], { kind }: RealVolume): boolean {
 }
 
 /**
- * `PARTS_OVERLAP` con `count` y `extraMm3`, `PARTS_UNDECIDED`, o null si las partes no se cruzan, no se pudo comprobar o el cálculo
- * falló (incluso cargar Manifold): un aviso nunca impide entregar las piezas. Un error que deja inservible el módulo
+ * `PARTS_OVERLAP` con `count` y `extraMm3`, `PARTS_UNDECIDED`, o null si las partes no se cruzan, no se pudo comprobar o
+ * el cálculo falló (incluso cargar Manifold): un aviso nunca impide entregar las piezas. Un error que deja inservible el módulo
  * (`isEngineModuleBroken`) sí se relanza, para que se descarte como en cualquier operación. `opts` solo para pruebas
  * (topes, unión).
  */

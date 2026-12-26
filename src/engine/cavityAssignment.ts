@@ -11,7 +11,8 @@
  * 3. Si no existe (dos huecos que se cruzan dentro de una sola parte), el modelo no dice qué volumen encierra: queda el
  *    reparto de `cavityHosts` y `undecided` cuenta esos huecos, para que quien informe un volumen lo dé como aproximado.
  * Las comprobaciones son booleanas, varias por vez, con un tope según el tamaño del modelo; lo que no se alcanza a
- * comprobar también queda en `undecided`; más de `MAX_LINKED_HOLES` huecos que podrían cruzarse no se unen. Sin huecos en común no hay booleanos y el resultado es el de `cavityHosts`.
+ * comprobar también queda en `undecided`; más de `MAX_LINKED_HOLES` huecos que podrían cruzarse no se unen. Sin huecos en
+ * común no hay booleanos y el resultado es el de `cavityHosts`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

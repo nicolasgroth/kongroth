@@ -41,8 +41,8 @@ export interface ClosedParts {
   verdict: PartsVerdict;
   /** Solo con `check`: la malla con cada parte en sus propios vértices y al derecho, como la necesita Manifold. */
   separated?: MeshLike;
-  /** Solo con `check`: además hay un hueco o una parte al revés como los de `uncovered`. */
-  uncovered?: boolean;
+  /** Solo con `check`: además hay un hueco o una parte al revés como los de `uncovered`; null, si no se pudo comprobar. */
+  uncovered?: boolean | null;
   /** Solo con `unchecked`: no se pudo decidir a qué parte va cada cara (si no, es por el costo). */
   undecided?: boolean;
 }
@@ -172,6 +172,12 @@ function hasUncoveredHole(P: ArrayLike<number>, T: ArrayLike<number>, partOfTri:
   return false;
 }
 
+/** Veredicto si ninguna parte puede cruzarse con otra, según `hasUncoveredHole`. */
+export function verdictOf(uncovered: boolean | null | undefined): 'apart' | 'uncovered' | 'unchecked' {
+  if (uncovered === null) return 'unchecked';
+  return uncovered ? 'uncovered' : 'apart';
+}
+
 /** La malla con un vértice por parte donde dos lo compartían (los demás conservan su número). */
 function separateParts(P: Float32Array, T: ArrayLike<number>, partOfTri: Int32Array, count: number): MeshLike {
   const vertices = Math.floor(P.length / 3);
@@ -220,6 +226,6 @@ export function closedParts(mesh: MeshLike, maxMs = WELDED_CHECK_LIMIT.maxMs): C
   const pairsMs = crossingMs(measured, welded ? pairsBudget : 0);
   if (pairsMs > pairsBudget) return { sumMm3, verdict: 'unchecked' };
   const uncovered = hasUncoveredHole(mesh.positions, T, partOfTri, measured.volumes);
-  if (pairsMs === 0) return { sumMm3, verdict: uncovered === null ? 'unchecked' : uncovered ? 'uncovered' : 'apart' };
-  return { sumMm3, verdict: 'check', separated: separateParts(mesh.positions, T, partOfTri, count), uncovered: uncovered !== false };
+  if (pairsMs === 0) return { sumMm3, verdict: verdictOf(uncovered) };
+  return { sumMm3, verdict: 'check', separated: separateParts(mesh.positions, T, partOfTri, count), uncovered };
 }

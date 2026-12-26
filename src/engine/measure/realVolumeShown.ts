@@ -1,6 +1,7 @@
 /**
  * @file src/engine/measure/realVolumeShown.ts
- * @description Lo que se muestra del volumen real, en un solo lugar para el inspector, Medir y `measure_object`:
+ * @description Lo que se muestra del volumen real, en un solo lugar para el inspector, Medir, `measure_object` y el informe
+ * de imprimibilidad:
  * el volumen de mundo a informar (la unión si se unió; si no, la suma de siempre), si es aproximado, la suma de las
  * partes y la clave de la línea que lo explica. El resultado del motor es por malla local (`realVolume.ts`); el de
  * mundo es el local por |sx·sy·sz|.
@@ -12,8 +13,8 @@
 import type { Vec3 } from '../../types/kura';
 import type { RealVolume, RealVolumeKind } from './realVolume';
 
-/** Clave i18n de la línea del volumen real (ninguna sin cruce). */
-export type RealVolumeNoteKey = 'realVolume.united' | 'realVolume.limit' | 'realVolume.failed' | 'realVolume.cavities' | 'realVolume.uncovered' | 'realVolume.open' | 'realVolume.unverified';
+/** Clave i18n de la línea del volumen real (ninguna si es la suma, exacta). */
+export type RealVolumeNoteKey = `realVolume.${Exclude<RealVolumeKind, 'none'>}`;
 
 /** Línea de cada resultado que no se unió. */
 const APPROXIMATE_NOTE = {
@@ -30,9 +31,9 @@ export interface RealVolumeShown {
   volumeMm3: number;
   /** Suma de las partes (mundo): el volumen de siempre. */
   sumMm3: number;
-  /** La suma es aproximada: hay (o podría haber) cruce y no se pudo unir, o no se pudo comprobar. */
+  /** El volumen es aproximado; `noteKey` dice por qué. */
   approximate: boolean;
-  /** Línea que explica el número; null sin cruce. */
+  /** Línea que explica el número; null si es la suma, exacta. */
   noteKey: RealVolumeNoteKey | null;
   /** Partes que se cruzan (o podrían, sobre el tope), si se conoce. */
   count?: number;
