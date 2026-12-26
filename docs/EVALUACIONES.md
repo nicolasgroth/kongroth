@@ -2975,3 +2975,61 @@ Dentro del pedido del autor de cerrar primero todas las correcciones. Carril fun
 | `eval-funcional`, ronda 3 | Opus | 13 min | 190 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 07:30.
+
+## 26-dic-2026 · Lote 4 de correcciones: volumen y partes (código 89, funcional 83; SIN UNIR)
+
+Dentro del pedido del autor de cerrar primero todas las correcciones. Carril funcional. Rama `fix/lote-4-volumen` desde `ac0f812d`. Usó las dos rondas de corrección; el funcional quedó bajo 85 y la rama no se unió.
+
+**Regla del lote:** la cifra es la real, o va marcada como aproximada con su motivo. Donde la real era cara o riesgosa, se marca.
+
+| Punto | `main` (`ac0f812d`) | Rama |
+|---|---|---|
+| 1. Dos cuerpos que comparten un contorno, caras en desorden | 14 de 199 órdenes errados sin aviso (pares 13, 105 y 213) | 0 errados; en 12.400 medidas, 2.309 exactas y 10.091 aproximadas |
+| 2. Tres cubos de 40 mm sin un triángulo | 192.000 en el inspector, 186.666,67 al medir, sin aviso | 192.000 en todos, aproximado y con su motivo |
+| 3. Dos cubos encimados con las normales al revés | 16.000 sin nota | 12.000, como al derecho |
+| 4. Miles de huecos que se cruzan | 2.000 en 24,9 s; 4.000 en 55 s | 0,12 s y 0,22 s, aproximado |
+| 4. Hueco que sobresale 5 mm de su cubo | 56.000 sin nota (son 58.000) | 56.000, aproximado con su motivo |
+| 5. Separar un modelo que no se pudo repartir | sin aviso | `PARTS_UNDECIDED`, también si sale una sola pieza |
+| 6. Dos regiones, una con un triángulo invertido | 84,21 / 15,79 «por volumen» | 80 / 20 por área; bien orientadas, 88,89 / 11,11 por volumen |
+| 7. Informe de dos cubos encimados | 16 cm³ y 7,460 g | 12 cm³ y 5,595 g, con la nota |
+
+| Evaluación (a ciegas, Opus) | Código | Nota | Bloqueos |
+|---|---|---|---|
+| `eval-codigo` | inicial (`99412519`) | 64 | No |
+| `eval-funcional` | inicial (`99412519`) | 86 | No |
+| `eval-codigo`, nuevo | tras la ronda 1 (`0a6540aa`) | 82 | No |
+| `eval-funcional`, nuevo | tras la ronda 1 (`0a6540aa`) | 90 | No |
+| `eval-codigo`, nuevo | tras la ronda 2 (`c7b89101`) | 89 | No |
+| `eval-funcional`, nuevo | tras la ronda 2 (`c7b89101`) | 83 | No |
+
+**Ronda 1.** La primera versión comparaba las paredes en una rejilla vista desde arriba: una pieza hueca de pared fina gastaba el tope, quedaba «aproximada» y trababa la app 5 s. Se cambió por una búsqueda en árbol (`three-mesh-bvh`, que ya estaba en el proyecto). También se corrigió un reparto errado con las caras ordenadas por superficie, las migajas que marcaban un modelo sano y Separar cuando además había un cruce.
+
+**Ronda 2.** Un hueco que se salía por el fondo de una ranura o un bolsillo quedaba sin marca (39.280 en vez de 43.760). Ahora la búsqueda rápida solo resuelve los huecos que no tocan ninguna parte; los demás los mide Manifold con sólidos. Contra la cuenta de celdas: 1.500 modelos de cubitos con un hueco y 6.000 combinaciones de cajas y huecos, 0 errados sin marca y 1 marcado de más (por el reparto de las caras, no por el hueco). El peor caso medido, un tubo de 48.000 triángulos con paredes casi tocándose, sale aproximado a los 2 s.
+
+**Lo que bajó la nota funcional.** (1) Un STL dibujado en metros y agrandado con «Escalar ×1000»: dos cubos de 0,1 m encimados dan 2.000.000 mm³ sin nota, y son 1.500.000; el hueco que se sale tampoco se marca. El cálculo usa la malla sin escalar, y ahí el umbral fijo de 0,001 mm³ equivale a un litro. **Medido por la sesión: `main` da exactamente lo mismo**; no lo introdujo el lote. (2) En la app, «Separar piezas sueltas» sale deshabilitado si los cuerpos comparten vértices: ese control (`actionsCatalog.ts`) no lo tocó el lote. En milímetros, 0 cifras erradas sin aviso en unas 1.100 mediciones. El evaluador de código, por su cuenta, tampoco encontró ninguna en unas 10.000 mallas, contra 292 de 300 y 223 de 250 en `main` en dos de sus series.
+
+**Tiempos contra `main`.** Modelos reales (pelusa, bustos, Frieren, AT-AT, Saitama): mismo resultado y tiempo dentro de ±10 %. Cambian las mallas abiertas, que ahora se marcan y cuestan algo más (la cabeza del AT-AT, de 34 a 218 ms, en el Worker). Piezas huecas sanas de 498.000 triángulos: 0,8 a 1,3 s en el Worker, exactas (0,26 s en `main` para la primera). `splitShellUnion.perf` pasa.
+
+**Pruebas con el resultado cambiado a propósito** (criterio 2: una malla abierta va marcada):
+
+| Prueba | Antes | Ahora |
+|---|---|---|
+| `realVolume.test.ts`, malla abierta | `none` | `open` |
+| `realVolumeShared.test.ts`, un triángulo menos o uno al revés | `none` | `open` |
+| `realVolume.store.test.ts`, malla abierta | sin nota | aproximada, sin pedirle nada al Worker |
+| `realVolumeStat.test.tsx`, malla abierta | sin nota | nota de malla no cerrada |
+
+**Suites** (código final): `npx vitest run` 7.690 en verde y 2 omitidas; `npm run mcp:test` 732; `npm run build`, `docs:enlaces`, `docs:mcp -- --comprobar` y `cargo check` correctos. **Recorridos en navegador** (con ventana): `volumen-real` y `flujo-principal`, 10 de 10 sobre el código final. Antes de la ronda 1: `qa36` 14, `qa38` 5, `reales-ui-malla` 3, `ux6-inspector-reparar` 1, `qa26-patron-color-medir` 13 y `qa27-preparar-malla` 4, todos en verde; no se repitieron.
+
+**Pruebas nuevas:** `uncoveredHoles` y `openMeshVolume`; ampliadas `partsByEdges`, `printabilityReport`, `segmentationShare`, `partsOverlapWarning`, `realVolumeShared`, `realVolume.store`, `cavityAssignment` y `realVolumeTools`; recorrido `e2e/volumen-real.spec.ts` ampliado.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, inicial | Opus | 5,5 min | 170 mil |
+| `eval-funcional`, inicial | Opus | 16 min | 217 mil |
+| `eval-codigo`, ronda 1 | Opus | 6 min | 199 mil |
+| `eval-funcional`, ronda 1 | Opus | 12 min | 200 mil |
+| `eval-codigo`, ronda 2 | Opus | 13 min | 237 mil |
+| `eval-funcional`, ronda 2 | Opus | 17 min | 200 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 12:01.

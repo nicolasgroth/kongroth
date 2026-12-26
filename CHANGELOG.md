@@ -34,6 +34,12 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - **Pareja de roscas que no agarra:** un solo aviso dice que se creó, que no enrosca y hasta cuánta holgura usar, con **Deshacer**. Antes salían dos y el «Creado» quedaba en Mensajes.
 - **Roscas de paso fino (0,25 mm o menos):** la holgura por defecto ahora agarra (0,1 mm en 0,25), y el diálogo avisa si el paso es demasiado fino para imprimir.
 - **Recetas:** el aviso de rosca que casi no agarra llega también con la app abierta.
+- **Volumen de una malla abierta o con caras al revés:** el inspector, Medir y MCP dan la misma cifra, marcada como aproximada y con el motivo. Antes daban números distintos y sin aviso (tres cubos sin un triángulo: 192.000 y 186.667 mm³).
+- **Volumen de partes que se cruzan:** un modelo entero al revés se une como al derecho (12.000 mm³ en vez de 16.000); dos cuerpos que comparten un contorno ya no pueden dar una cifra equivocada sin aviso, según el orden de sus caras; y un hueco que se sale de su parte marca el volumen como aproximado.
+- **Miles de huecos que se cruzan:** el volumen responde en menos de un segundo; con 2.000 tardaba 25 s.
+- **Informe de imprimibilidad:** el volumen y el peso son los del inspector, también si las partes se cruzan. Dos cubos encimados pesaban 7,46 g y son 5,6 g.
+- **Separar cuerpos:** si no se pudo decidir a qué parte van algunas caras o huecos, avisa que los volúmenes de las piezas pueden no sumar el original (por MCP, `PARTS_UNDECIDED`).
+- **Partes detectadas:** con caras mal orientadas el porcentaje se mide por área; antes salía una cifra equivocada por volumen.
 
 ## [0.6.4] — 2026-12-25
 
