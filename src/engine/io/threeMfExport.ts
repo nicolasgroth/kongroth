@@ -181,13 +181,14 @@ export function exportSceneTo3MF(
   // referencias se omiten siempre: solo viven en el `.kura` (una versión vieja las leería como sólidos).
   const extraObjects = sceneOptions ? objects.filter((o) => !solidObjects.includes(o) && !isReference(o)) : [];
   const bed = slicer && validSlicerBed(slicer.bed) ? slicer.bed : undefined;
-  // Con placas reales, ellas definen las placas del laminador; sin ellas, los grupos raíz de la escena completa.
+  // Con placas reales, ellas definen las placas del laminador; sin ellas, los grupos raíz de la escena completa
+  // o, si algo quedó fuera de la cama, los de la selección (`slicer.trays`).
   // `plateIndex`: placa (desde 0) de cada objeto impreso, para su celda en la rejilla del laminador.
   const { plates, plateIndex, centered } = slicerPlatesOf(solidObjects, { groups: sceneOptions?.groups, trays: slicer?.trays, plateLayout, bed });
   // Bandejas de grupos raíz con cama: cada una centrada en su celda (`threeMfTrayCentering.ts`); el corrimiento viaja
   // como `plateOffset` en los metadatos de escena. Sin cama no hay rejilla: el archivo queda como antes.
   const all = [...solidObjects, ...extraObjects];
-  const trays = centered ? centerTrays(all, solidObjects.length, centered) : null;
+  const trays = centered ? centerTrays(all, solidObjects.length, centered, plateLayout?.offsets) : null;
   const written = trays ? trays.objects : all;
   const plateOffsets = trays ? trays.offsets : plateLayout?.offsets;
   const unitSpec = UNIT_TO_3MF[unit] ?? UNIT_TO_3MF.mm;

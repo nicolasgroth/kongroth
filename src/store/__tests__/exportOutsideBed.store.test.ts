@@ -12,6 +12,7 @@
 import { unzipSync } from 'fflate';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { exactWorldBounds } from '../../core/scene/meshBox';
+import { TRAY_GROUPS, twoTrays } from '../../engine/__tests__/trayScenes';
 import { trayBoxes, withoutKuraScene, type TrayBox } from '../../engine/__tests__/trayMeasure';
 import { DEFAULT_PRINTER_PROFILES, type KuraCommandRequest, type SceneObject } from '../../types/kura';
 import { saveFileSet } from '../../utils/platformBridge';
@@ -104,6 +105,48 @@ describe.each([['llaveros.3mf', 2], ['NeroBlackClover_SeparatePlate.3mf', 3]] as
     expect(await store().importModelFiles([{ name: 'x.3mf', read: async () => toBuffer(alone.bytes) }])).toBe(true);
     expectSameScene(sceneSnapshot(), before, 1e-3);
   }, 240_000);
+});
+
+describe.each(['sin placas', 'con dos placas reales', 'con una placa real fuera del origen'])('bandejas armadas, %s', (mode) => {
+  /** Dos bandejas de `trayScenes` (cama de 256), corridas como las deja importar sobre la placa activa. */
+  function scene() {
+    let origin: readonly [number, number] = [0, 0];
+    let plateRef: string | undefined;
+    if (mode !== 'sin placas') {
+      const p2 = store().createPlate()!;
+      if (mode === 'con una placa real fuera del origen') {
+        useKuraStore.setState({ plates: [{ ...p2, origin: [400, 60] }], activePlateId: p2.id });
+        origin = [400, 60];
+      }
+      plateRef = store().plates[0].id;
+    }
+    const objects = twoTrays().map((o) => ({
+      ...o, plateRef, position: [o.position[0] + origin[0] + 60, o.position[1], o.position[2] + origin[1]] as [number, number, number],
+    }));
+    useKuraStore.setState({ groups: [...TRAY_GROUPS], objects, selectedIds: [] });
+    return objects;
+  }
+
+  it('la selección de cada bandeja y la que queda sola salen dentro de la cama y sin aviso; reabrir las deja en su lugar', async () => {
+    const objects = scene();
+    for (const name of ['B1', 'B2']) {
+      select(objects.filter((o) => o.name.startsWith(name)));
+      const app = await exportApp('selection');
+      expect(inside(trayBoxes(app.bytes, BED)[0]), name).toBe(true);
+      expect(app.warned).toEqual([]);
+      expect((await command({ onlySelected: true })).bytes).toEqual(app.bytes);
+    }
+    const last = objects.filter((o) => o.name.startsWith('B2')).map((o) => ({ ...o, position: [o.position[0] + 60, o.position[1], o.position[2]] as [number, number, number] }));
+    useKuraStore.setState({ objects: last, selectedIds: [] });
+    const alone = await exportApp('scene');
+    expect(inside(trayBoxes(withoutKuraScene(alone.bytes), BED)[0])).toBe(true);
+    expect(alone.warned).toEqual([]);
+    const where = () => store().objects.map((o) => [o.name, ...o.position.map((v) => Math.round(v * 1e3))]).sort();
+    const before = where();
+    useKuraStore.setState({ objects: [], groups: [], plates: [], activePlateId: null });
+    expect(await store().importModelFiles([{ name: 'x.3mf', read: async () => toBuffer(alone.bytes) }])).toBe(true);
+    expect(where()).toEqual(before);
+  });
 });
 
 describe('aviso de piezas fuera de su cama', () => {

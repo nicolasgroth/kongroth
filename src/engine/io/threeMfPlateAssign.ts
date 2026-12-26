@@ -4,7 +4,8 @@
  * (en su orden, vacías incluidas); sin ellas, en la escena completa, un grupo raíz por placa. Lo usan el escritor
  * (`threeMfExport.ts`) y la regla de qué partes salen juntas (`threeMfPieces.ts`), para que ambos vean las mismas placas.
  * También dice cuándo las bandejas (los grupos raíz) se centran en su cama (`threeMfTrayCentering.ts`): siempre que son
- * las placas del laminador y, en una selección o con una sola bandeja, solo si algo quedó fuera de la cama.
+ * las placas de la escena completa y, en una selección o con una sola bandeja, solo si algo quedó fuera de la cama, todo
+ * está en alguna bandeja y cada una cabe en ella.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -30,7 +31,7 @@ export interface SlicerPlateScene {
   groups?: readonly SceneGroup[];
   /**
    * Árbol de grupos cuando sale solo una parte de la escena (selección, objetos pedidos): el archivo no cambia mientras
-   * todo quede dentro de la cama; si algo queda fuera, sus grupos raíz son las bandejas, como en la escena completa.
+   * todo quede dentro de la cama; si algo queda fuera, sus grupos raíz son las bandejas (`shiftedTraysFit`).
    */
   trays?: readonly SceneGroup[];
   plateLayout?: ThreeMfPlateLayout;
@@ -84,16 +85,20 @@ function rootById(groups: readonly SceneGroup[]): (id: string | undefined) => Sc
 
 /**
  * Bandeja de cada objeto. Una parte sin grupo va con la bandeja de las otras partes impresas de su pieza (`pieceRef`):
- * si se centrara solo una de ellas, la pieza saldría desarmada.
+ * si se centrara solo una de ellas, la pieza saldría desarmada. Si esas partes están en dos bandejas no hay una que elegir
+ * y la suelta queda sin bandeja.
  */
 function trayRootOf(printed: readonly SceneObject[], groups: readonly SceneGroup[]): (o: SceneObject) => SceneGroup | undefined {
   const rootOf = rootById(groups);
-  const rootOfPiece = new Map<string, SceneGroup>();
+  /** Bandeja de cada pieza; null = sus partes están en más de una. */
+  const rootOfPiece = new Map<string, SceneGroup | null>();
   for (const o of printed) {
-    const root = o.pieceRef !== undefined && !rootOfPiece.has(o.pieceRef) ? rootOf(o.groupRef) : undefined;
-    if (root) rootOfPiece.set(o.pieceRef!, root);
+    const root = o.pieceRef !== undefined ? rootOf(o.groupRef) : undefined;
+    if (!root) continue;
+    const known = rootOfPiece.get(o.pieceRef!);
+    rootOfPiece.set(o.pieceRef!, known === undefined || known === root ? root : null);
   }
-  return (o) => rootOf(o.groupRef) ?? (o.pieceRef !== undefined ? rootOfPiece.get(o.pieceRef) : undefined);
+  return (o) => rootOf(o.groupRef) ?? (o.pieceRef !== undefined ? rootOfPiece.get(o.pieceRef) ?? undefined : undefined);
 }
 
 /**
@@ -120,32 +125,44 @@ function scenePlates(printed: readonly SceneObject[], rootOf: (o: SceneObject) =
 }
 
 /**
- * Una sola bandeja que se sale de la cama y cabe en ella: se centra. Con piezas fuera de la bandeja no se mueve nada
- * (podría quedar encima de ellas), y si no cabe tampoco: centrarla sacaría lo que hoy está dentro.
+ * Bandejas corridas que se pueden centrar: algo se sale de la cama, todo está en alguna bandeja y cada una cabe. Con
+ * piezas fuera de las bandejas no se mueve nada (una bandeja podría quedar encima de ellas), y si una no cabe tampoco:
+ * centrarla sacaría lo que hoy está dentro.
  */
-const singleTrayFits = (printed: readonly SceneObject[], trayOf: TrayOf, bed: SlicerBed) =>
-  printed.every((o) => trayOf(o) !== undefined) && fitTogether(printed, bed);
+function shiftedTraysFit(printed: readonly SceneObject[], trayOf: TrayOf, bed: SlicerBed): boolean {
+  if (!printed.some((o) => outsideBed(o, bed))) return false;
+  const trays = new Map<string, SceneObject[]>();
+  for (const o of printed) {
+    const tray = trayOf(o);
+    if (tray === undefined) return false;
+    const members = trays.get(tray);
+    if (members) members.push(o);
+    else trays.set(tray, [o]);
+  }
+  return [...trays.values()].every((members) => fitTogether(members, bed));
+}
 
 /**
- * Placas del laminador de lo impreso (`printed`). Con placas reales, ellas definen las placas; sin ellas, los grupos raíz.
- * Un `plateLayout` que solo trae `scenePlates` (una placa en el origen) no cambia las placas del laminador.
+ * Placas del laminador de lo impreso (`printed`). Con piezas en varias placas reales, ellas definen las placas; sin placas
+ * reales, los grupos raíz. Si todo lo impreso está en una sola placa real, manda ella mientras las piezas queden dentro de
+ * su cama; si no, valen las bandejas corridas, como sin placas. Un `plateLayout` que solo trae `scenePlates` (una placa en
+ * el origen) no cambia las placas del laminador.
  */
 export function slicerPlatesOf(printed: readonly SceneObject[], scene: SlicerPlateScene): SlicerPlates {
   const { plateLayout, groups, trays } = scene;
   const bed = validSlicerBed(scene.bed) ? scene.bed : undefined;
   const realLayout = plateLayout && (plateLayout.plates.length > 0 || plateLayout.offsets) ? plateLayout : undefined;
-  let plates: SlicerPlate[] | null = null;
+  let plates = realLayout ? realPlates(printed, realLayout) : null;
   let centered: TrayOf | undefined;
-  if (realLayout) plates = realPlates(printed, realLayout);
-  else if (groups ?? trays) {
-    const rootOf = trayRootOf(printed, (groups ?? trays)!);
+  const tree = groups ?? trays;
+  if (!plates && tree) {
+    const rootOf = trayRootOf(printed, tree);
     const trayOf: TrayOf = (o) => rootOf(o)?.id;
     const byTray = scenePlates(printed, rootOf);
-    const shifted = !!bed && printed.some((o) => outsideBed(o, bed));
-    if (byTray && (groups || shifted)) {
+    if ((byTray && groups && !realLayout) || (bed && shiftedTraysFit(printed, trayOf, bed))) {
       plates = byTray;
       centered = bed && trayOf;
-    } else if (!byTray && shifted && singleTrayFits(printed, trayOf, bed)) centered = trayOf;
+    }
   }
   const plateIndex = new Array<number>(printed.length).fill(0);
   plates?.forEach((p, i) => p.members.forEach((m) => { plateIndex[m] = i; }));
