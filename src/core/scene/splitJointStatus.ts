@@ -59,6 +59,8 @@ const JOINT_WARNING_CODES: ReadonlySet<EngineWarningCode> = new Set<EngineWarnin
   'ASSEMBLY_CONNECTOR_CLASH',
   'ASSEMBLY_GAP',
   'SPLIT_JOINT_PARTIAL_GLUE',
+  // Solo con otro motivo que la sección (`reason`): el ancho ya lo dice la firmeza de la unión.
+  'SPLIT_JOINT_NO_CONNECTOR',
   'SPLIT_CONNECTOR_REINFORCED',
   'SPLIT_LABEL_DOTS',
   'SPLIT_JOINT_MESH_OPEN',
@@ -156,6 +158,7 @@ export function buildJointRows(
       if (!JOINT_WARNING_CODES.has(w.code)) return false;
       // El refuerzo solo se cuenta en uniones que conservan conector
       if (w.code === 'SPLIT_CONNECTOR_REINFORCED' && !stillConnector) return false;
+      if (w.code === 'SPLIT_JOINT_NO_CONNECTOR' && w.params.reason === undefined) return false;
       const mine = w.code === 'SPLIT_PART_NOT_CLOSED' ? [r.a, r.b].includes(String(w.params.code)) : labelOf(w) === r.label;
       const key = `${w.code}:${w.params.code ?? ''}`;
       if (!mine || seen.has(key)) return false;

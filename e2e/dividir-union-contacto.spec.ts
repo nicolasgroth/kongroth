@@ -5,6 +5,7 @@
  *    acerca a la esquina que ninguna de las dos piezas ocupa.
  * 2. Un marco de paredes de 4 mm cortado al medio (dos partes del mismo ancho): el detalle de la unión dice cada frase
  *    una vez, en los 6 idiomas, en el resumen previo y en las piezas ya divididas.
+ * 3. Una tapa de 5 mm sin fondo para el conector: el detalle de la unión dice que falta fondo, una sola vez.
  * Evidencia en `.eval-tmp/dividir-union/`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -57,6 +58,29 @@ test('contacto en L: el conector queda sobre el contacto y lejos de la esquina v
   // La esquina x > 0, z > 0 (ejes internos) no es de ninguna de las dos piezas
   for (const c of union.connectorCenters) expect(Math.hypot(Math.min(0, c[0]), Math.min(0, c[2]))).toBeGreaterThan(union.connector.size + 7);
   await page.screenshot({ path: `${EV}/contacto-en-l.png` });
+  expect(errs, errs.join('\n')).toEqual([]);
+});
+
+test('tapa sin fondo: el detalle de la unión dice el motivo real', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errs = await abrir(page);
+  const pieza = await caja(page, 'Caja', [60, 45, 40], [0, 0, 0]);
+  await cmd(page, 'split_for_bed', { id: pieza.id, connectorType: 'dowel', connectorSize: 'auto', connectorCount: 2, cuts: [{ axis: 'z', positionMm: 40 }] });
+  await libre(page);
+  const piezas = await uniones(page);
+  expect(piezas).toHaveLength(2);
+  expect(piezas[0].joints[0].kind).toBe('glue');
+  await seleccionar(page, [await page.evaluate(() => (window as any).__s.getState().objects.find((o: any) => o.metadata?.split).id as string)]);
+  const seccion = page.locator('#kura-split-joints');
+  await expect(seccion).toBeAttached({ timeout: 30_000 });
+  const motivos = { es: 'no tiene fondo suficiente', en: 'is not deep enough' };
+  for (const [l, motivo] of Object.entries(motivos)) {
+    await idioma(page, l);
+    await expect.poll(async () => ((await seccion.textContent()) ?? '').split(motivo).length - 1).toBe(1);
+  }
+  await idioma(page, 'es');
+  await page.screenshot({ path: `${EV}/sin-fondo.png` });
   expect(errs, errs.join('\n')).toEqual([]);
 });
 

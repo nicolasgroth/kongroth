@@ -142,7 +142,7 @@ function clipsOf(wasm: ManifoldToplevel, j: JointFaceInput, inset: number, lap: 
 export function* jointFaces(
   wasm: ManifoldToplevel, j: JointFaceInput, inset: number, lap: boolean, own: <T extends { delete: () => void }>(h: T) => T,
 ): Generator<JointFace, void, void> {
-  const prismLocal = own(j.contact.extrude(j.span + 2).translate([0, 0, j.coord - 1]));
+  const prismLocal = own(own(j.contact.extrude(j.span + 2)).translate([0, 0, j.coord - 1]));
   const prism = own(orientedToWorld(prismLocal, j.axis));
   for (const clip of clipsOf(wasm, j, inset, lap)) {
     const solid = own(own(j.high.m.intersect(own(clip()))).intersect(prism));

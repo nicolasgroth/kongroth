@@ -78,6 +78,14 @@ describe('buildJointRows', () => {
     expect(rows[2].weak).toBeNull();
   });
 
+  it('una unión sin conector dice su motivo, salvo el de la sección (ya lo dice la firmeza)', () => {
+    const none = (label: string, reason?: string) => ({ code: 'SPLIT_JOINT_NO_CONNECTOR' as const, params: { label, a: 'A1', b: 'A2', ...(reason ? { reason } : {}) } });
+    const notes = { warnings: [none('1', 'depth'), none('2')], suggestions: [], weakJoints: [], gluedByFix: [], changedByFix: [] };
+    const glue = { kind: 'glue' as const, connector: null };
+    const rows = buildJointRows(group([rec('1', glue), rec('2', glue)]), notes, null);
+    expect(rows.map((r) => r.warnings.map((x) => x.params.reason))).toEqual([['depth'], []]);
+  });
+
   it('cada unión dice dónde quedó su marca de pareja', () => {
     const notes = { warnings: [{ code: 'SPLIT_LABEL_SKIPPED' as const, params: { label: '4', a: 'A1', b: 'A2', min: 3 } }], suggestions: [], weakJoints: [], gluedByFix: [], changedByFix: [] };
     const rows = buildJointRows(group([

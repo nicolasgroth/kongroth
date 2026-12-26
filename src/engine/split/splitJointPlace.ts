@@ -18,8 +18,10 @@ import { ASSEMBLY_LIMITS, OPERATION_DEFAULTS, OPERATION_RANGES } from '../operat
 import type { Capsule } from './assemblyConnectors';
 import { recommendedConnectorRadius, reinforcementCap } from './assemblyConnectors';
 import type { SplitBody } from './splitCell';
+import { AxisRayMesh, materialAlongAxis } from '../jointRays';
 import type { JointFace } from './splitJointFace';
-import type { JointInput } from './splitJoints';
+import { orientedToWorld } from './splitLabels';
+import type { JointInput } from './splitJointInput';
 import { admitsConnector, depthByRays, eligibleIslands, SPLIT_JOINT_FIRM_WALL_MM, SPLIT_JOINT_WALL_MM } from './splitJointStrength';
 import { layoutType } from './splitLooseDowel';
 import { magnetEligibleIslands, magnetMargin, placeMagnets, twoSidedHoleDepth } from './splitMagnet';
@@ -137,6 +139,26 @@ function placeRung(
   return null;
 }
 
+/**
+ * Si lo que falta es fondo: `c` cabría con la sección prolongada recta, pero en ese lugar la pieza (o lo que hay hasta
+ * una cavidad) es más corta que el alojamiento con su pared. Se mira solo el centro: si lo que se cierra son los
+ * costados, el motivo es la pared, no el fondo.
+ */
+function lacksDepth(wasm: ManifoldToplevel, j: JointInput, face: JointFace, c: SplitConnectorOptions, handles: Array<{ delete: () => void }>): boolean {
+  const own = <T extends { delete: () => void }>(h: T): T => {
+    handles.push(h);
+    return h;
+  };
+  const a = AXIS_INDEX[j.axis];
+  const column = own(own(face.section.extrude(2 * holeDepth(c) + 2)).translate([0, 0, j.coord - 1]));
+  const placed = placeRung(wasm, { ...j, room: undefined }, own(orientedToWorld(column, j.axis)), c, layoutType(c.type), handles);
+  if (!placed) return false;
+  const [high, low] = [new AxisRayMesh(j.high.m), new AxisRayMesh(j.low.m)];
+  const hole = c.depth + c.tolerance + SPLIT_JOINT_WALL_MM;
+  const base = c.type === 'loose-dowel' || c.type === 'magnet' ? hole : SPLIT_JOINT_WALL_MM;
+  return placed.centers.every((p) => materialAlongAxis(high, p, a, 1, 0) < hole || materialAlongAxis(low, p, a, -1, 0) < base);
+}
+
 /** Medida mayor de la pieza más chica (por volumen) de la unión, para la regla de firmeza. */
 function smallerPieceDim(low: SplitBody, high: SplitBody): number {
   const m = low.m.volume() <= high.m.volume() ? low.m : high.m;
@@ -150,6 +172,10 @@ export function tooNarrowFor(isl: SplitJointIsland, c: SplitConnectorOptions): b
   const radius = (isl.usableWidthMm ?? isl.minWidthMm) / 2 + 0.005;
   return c.type === 'magnet' ? radius < magnetMargin(c) : !admitsConnector(radius, c);
 }
+
+/** Si en alguna isla cabe un conector con sus paredes. */
+const eligible = (islands: CrossSection[], c: SplitConnectorOptions) =>
+  (c.type === 'magnet' ? magnetEligibleIslands(islands, c) : eligibleIslands(islands, c)) > 0;
 
 const isThin = (islands: CrossSection[], minWall: number) => islands.length > 0 && islands.every((isl) => islandWidth(isl) < minWall);
 
@@ -175,27 +201,29 @@ export function placeConnectors(
     ({ used: null, centers: [], angles: [], requestedAt, depthFrom: null, unplaced, warnings });
   if (!connector) return none();
   const minWall = connector.minWallForConnectorMm ?? MIN_WALL_DEFAULT;
+  /** Motivo cuando no queda sección donde poner uno: el ancho del contacto o, si ese alcanza, la cercanía de otros cortes. */
+  const noSection = (c: SplitConnectorOptions): Unplaced =>
+    (contactHas(j, (all) => isThin(all, minWall)) ? 'thin' : contactHas(j, (all) => c.type === 'lap' || eligible(all, c)) ? 'near-cuts' : 'narrow');
   // Pared más delgada que el mínimo en todas las islas: corte liso para pegar, sin deformar. Los imanes no usan ese
   // mínimo (les basta la pared de su hueco): solo cambia el motivo si al final no cupo ninguno.
-  const thin = isThin(islands, minWall) ? (contactHas(j, (all) => isThin(all, minWall)) ? 'thin' : 'near-cuts') : null;
-  if (thin && connector.type !== 'magnet') return none(thin);
-  if (connector.type === 'lap') return none(face.solid.isEmpty() ? 'near-cuts' : undefined);
+  const thin = isThin(islands, minWall);
+  if (thin && connector.type !== 'magnet') return none(noSection(connector));
+  if (connector.type === 'lap') return none(face.solid.isEmpty() ? noSection(connector) : undefined);
   const lt = layoutType(connector.type);
   const place = (c: SplitConnectorOptions, size?: number) => placeRung(wasm, j, face.solid, c, lt, handles, size);
-  const eligible = (all: CrossSection[], c: SplitConnectorOptions) => (c.type === 'magnet' ? magnetEligibleIslands(all, c) : eligibleIslands(all, c)) > 0;
   /** Motivo cuando ningún tamaño encontró lugar. */
   const crowded = (c: SplitConnectorOptions): Unplaced =>
-    (eligible(islands, c) ? 'no-room' : contactHas(j, (all) => eligible(all, c)) ? 'near-cuts' : 'narrow');
+    (!eligible(islands, c) ? noSection(c) : lacksDepth(wasm, j, face, c, handles) ? 'depth' : 'no-room');
   if (connector.type === 'magnet') {
     // Imanes: misma ubicación que los conectores; cantidad automática o fija, sin achicar (el imán es fijo)
-    if (face.solid.isEmpty()) return none('near-cuts', connector);
+    if (face.solid.isEmpty()) return none(noSection(connector), connector);
     const m = placeMagnets({ ...j, wasm }, islands, connector, place, (caps) => j.room?.add(caps), warnings, pair);
-    if (!m.used) return none(thin ?? crowded(connector), m.requested);
+    if (!m.used) return none(crowded({ ...connector, count: 1 }), m.requested);
     return { used: m.used, centers: m.centers, angles: m.angles, requestedAt: m.requested, depthFrom: null, warnings };
   }
   // El tarugo suelto también agujerea la pieza baja: necesita fondo a ambos lados del plano
   if (holeDepth(connector) >= j.span || (connector.type === 'loose-dowel' && holeDepth(connector) >= j.lowSpan)) return none('depth');
-  if (face.solid.isEmpty()) return none('near-cuts');
+  if (face.solid.isEmpty()) return none(noSection(connector));
   const area = j.contact.area();
   const dim = j.reinforce || connector.sizeAuto ? smallerPieceDim(j.low, j.high) : 0;
   // Tope relativo a la sección: la isla más ancha que admite conector
@@ -216,7 +244,8 @@ export function placeConnectors(
     hit = { c, ...found };
     break;
   }
-  if (!hit) return none(crowded(requested), requested);
+  // El más chico que se probó: si ni ese cabe, su motivo es el de la unión
+  if (!hit) return none(crowded(ladder[ladder.length - 1]), requested);
   // Profundidad medida con rayos en ambas piezas: no atraviesa ni deja menos de la pared mínima
   const rays = depthByRays(j.low.m, j.high.m, j.axis, hit.centers, hit.c);
   if (rays.depth === null) return none('depth', requested);

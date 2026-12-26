@@ -122,6 +122,17 @@ describe('contacto en L por fragmentos absorbidos', () => {
   }, 60_000);
 });
 
+describe('si lejos de la celda ajena no cabe un conector', () => {
+  it.each(TYPES.filter(([, c]) => c.type !== 'dovetail'))('%s: usa el resto del contacto, sin tocar la pieza de esa celda', async (_name, connector) => {
+    // Cuerpo de 15 × 15 (a 8 mm de la celda ajena solo quedan 7) y otra pieza de 12 × 12 en la celda que falta
+    const m = w.Manifold.union([box([-15, -15, 0], [0, 0, 60]), box([0, -15, 0], [2, 0, 60]), box([-15, 0, 0], [0, 2, 60]), box([0, 0, 0], [12, 12, 60])]);
+    const res = await split(m, [cut('x', 0), cut('y', 0), cut('z', 30)], connector);
+    expect(res.parts).toHaveLength(4);
+    expect(res.joints.filter((j) => j.axis === 'z' && j.connectorCenters.some((c) => c[0] < 0 && c[1] < 0))).toHaveLength(1);
+    expect(problems(res, m)).toEqual([]);
+  }, 60_000);
+});
+
 describe('contacto rectangular: igual que antes', () => {
   it.each(TYPES)('%s', async (name, connector) => {
     const m = cube();
@@ -190,9 +201,34 @@ describe('motivo de una unión sin conector', () => {
     expect(r.discarded[0].measuredMm).toBeCloseTo(4, 1);
   }, 60_000);
 
+  const DEPTH = { code: 'SPLIT_JOINT_NO_CONNECTOR', reason: 'depth', discarded: [] };
   it('pieza sin fondo: el motivo es el fondo y no se culpa a la sección', async () => {
-    const r = await reasonOf(box([0, 0, 0], [60, 40, 45]), [cut('z', 40)]);
-    expect(r).toEqual({ code: 'SPLIT_JOINT_NO_CONNECTOR', reason: 'depth', discarded: [] });
+    expect(await reasonOf(box([0, 0, 0], [60, 40, 45]), [cut('z', 40)])).toEqual(DEPTH);
+  }, 60_000);
+
+  it('imán en una tapa de 2,5 mm, recta o inclinada: también es el fondo', async () => {
+    expect(await reasonOf(box([0, 0, 0], [60, 40, 42.5]), [cut('z', 40)], MAGNET)).toEqual(DEPTH);
+    const [s, c] = [Math.sin(Math.PI / 9), Math.cos(Math.PI / 9)];
+    // Tapa paralela al corte de 20°, a 2,5 mm de él
+    for (const side of [-1, 1]) {
+      const m = box([0, 0, 0], [60, 40, 80]).trimByPlane([side * -s, 0, -c], -(40 * c + side * 30 * s + 2.5));
+      const res = await split(m, [cut('z', 40, [side * 20, 0])], MAGNET);
+      expect(warningOf(res, 'SPLIT_JOINT_NO_CONNECTOR')).toMatchObject({ reason: 'depth' });
+      expect(problems(res, m)).toEqual([]);
+    }
+  }, 60_000);
+
+  it('cavidad a 3 mm del corte: falta fondo aunque la pieza sea alta', async () => {
+    const m = box([0, 0, 0], [60, 40, 80]).subtract(box([4, 4, 43], [56, 36, 76]));
+    expect(await reasonOf(m, [cut('z', 40)])).toEqual(DEPTH);
+  }, 60_000);
+
+  it('tira angosta entre otros dos cortes: el motivo es su ancho, no los cortes', async () => {
+    const res = await split(box([0, 0, 0], [80, 4.5, 60]), [cut('z', 30), cut('x', 34), cut('x', 46)], MAGNET);
+    const none = res.warnings.filter((x) => x.code === 'SPLIT_JOINT_NO_CONNECTOR');
+    expect(none).toHaveLength(res.joints.length);
+    expect(none.map((x) => x.params.reason).filter(Boolean)).toEqual([]);
+    for (const j of res.joints) expect(j.strength!.discarded[0]?.measuredMm).toBeCloseTo(4.5, 1);
   }, 60_000);
 
   it('lo que falta es espacio lejos de los otros cortes: no se dice que la sección sea delgada', async () => {

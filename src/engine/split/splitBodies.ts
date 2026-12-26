@@ -98,17 +98,17 @@ export function contactSection(cache: SectionCache, low: number, high: number, a
 }
 
 /**
- * Vecinos de una pieza que tocan su cara en un plano de su celda (con el área de contacto), de mayor a menor. Después van
+ * Vecinos de una pieza que tocan su cara en un plano de su celda, de mayor a menor contacto. Después van
  * los que solo la tocan con celdas de fragmentos absorbidos, suyas o de ellos: son segunda opción, así un fragmento que
- * ya tenía con quién unirse va a la misma pieza de siempre.
+ * ya tenía con quién unirse va a la misma pieza de siempre (y se calculan solo si ninguna de las primeras sirvió).
  */
-function neighborContacts(
+function* neighborContacts(
   bodies: Map<number, SplitBody>,
   byCell: Map<string, number[]>,
   cache: SectionCache,
   id: number,
   bounds: number[][],
-): Array<{ other: number; area: number }> {
+): Generator<number, void, void> {
   const b = bodies.get(id)!;
   const touching = (cell: Cell, occupants: (key: string) => readonly number[]) => {
     const out: Array<{ other: number; area: number }> = [];
@@ -128,11 +128,18 @@ function neighborContacts(
     }
     return out.sort((p, q) => q.area - p.area);
   };
-  const direct = touching(b.cell, (key) => byCell.get(key) ?? []);
-  const known = new Set([id, ...direct.map((c) => c.other)]);
+  const known = new Set([id]);
+  for (const { other } of touching(b.cell, (key) => byCell.get(key) ?? [])) {
+    known.add(other);
+    yield other;
+  }
   const all = occupantsByCell(bodies.values());
   const absorbed = cellsOf(b).flatMap((cell) => touching(cell, (key) => (all.get(key) ?? []).filter((other) => !known.has(other))));
-  return [...direct, ...absorbed.sort((p, q) => q.area - p.area)];
+  for (const { other } of absorbed.sort((p, q) => q.area - p.area)) {
+    if (known.has(other)) continue;
+    known.add(other);
+    yield other;
+  }
 }
 
 /** Resultado de `buildBodies`. */
@@ -205,11 +212,11 @@ export function buildBodies(
       .sort((p, q) => p.m.volume() - q.m.volume());
     for (const frag of fragments) {
       if (!bodies.has(frag.id)) continue;
-      const contacts = neighborContacts(bodies, byCell, cache, frag.id, bounds);
       // Piezas con las que el fragmento ya se solapa: solo puede ir a una de ellas (si es la única) o a ninguna
-      const overlapping = contacts.length > 0 ? overlappingBodies(bodies, frag, stillOverlapping) : [];
+      let overlapping: ReturnType<typeof overlappingBodies> | null = null;
       let mergedInto = false;
-      for (const { other } of contacts) {
+      for (const other of neighborContacts(bodies, byCell, cache, frag.id, bounds)) {
+        overlapping ??= overlappingBodies(bodies, frag, stillOverlapping);
         if (overlapping.some((o) => o.id !== other)) continue;
         const absorbed = mergeFragment(wasm, bodies, frag, other, bounds, opts.usable);
         if (absorbed) {
@@ -237,7 +244,7 @@ export function buildBodies(
         warnings.push(warning);
         named.push({ warning, id: frag.id });
       }
-      for (const o of overlapping) left.push({ a: frag.id, b: o.id, volume: o.volume });
+      for (const o of overlapping ?? []) left.push({ a: frag.id, b: o.id, volume: o.volume });
     }
   }
   for (const ids of byCell.values()) {

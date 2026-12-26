@@ -16,11 +16,9 @@ import type { Vec3 } from '../../types/kura';
 import { connectorFootprintRadius } from '../cutConnectorLayout';
 import { buildConnectorSolid } from '../cutConnectorSolid';
 import { engineWarning, type EngineWarning } from '../engineErrors';
-import type { Cell, SplitBody } from './splitCell';
-import type { CutPlaneSpec } from './splitCells';
 import { buildLapSolids, type LapRejection } from './splitLap';
 import { buildLooseDowelHoles, layoutType } from './splitLooseDowel';
-import type { ConnectorRoom } from './splitConnectorRoom';
+import type { JointInput } from './splitJointInput';
 import { jointFaces, type JointFace } from './splitJointFace';
 import { classifyContactIslands } from './splitJointIslands';
 import { buildJointLabel } from './splitLabels';
@@ -48,39 +46,6 @@ export function jointReach(c: SplitConnectorOptions | null, lapHeight: number): 
   if (!c) return 0;
   const lap = c.type === 'lap' ? lapHeight + c.tolerance : 0;
   return Math.max(c.type === 'lap' ? 0 : holeDepth(c), lap);
-}
-
-export interface JointInput {
-  low: SplitBody;
-  high: SplitBody;
-  axis: SplitAxis;
-  coord: number;
-  /** Largo de la celda alta en el eje (para que quepan alojamiento o ranura). */
-  span: number;
-  /** Largo de la celda baja en el eje (fondo para el tarugo suelto). */
-  lowSpan: number;
-  /** Contacto real orientado; no se libera. */
-  contact: CrossSection;
-  bounds: number[][];
-  label: string;
-  connector: SplitConnectorOptions | null;
-  lapHeightMm: number;
-  labels: 'none' | 'engraved';
-  labelPlacement: 'auto' | 'joint' | 'outside';
-  labelDepthMm: number;
-  labelMinHeightMm: number;
-  /** Firmeza activa: agranda o agrega conectores bajo el radio recomendado (ver `BedSplitExecuteOptions`). */
-  reinforce?: boolean;
-  /** Conectores ya puestos en otras uniones: el nuevo debe dejarles la pared mínima (y al exterior). */
-  room?: ConnectorRoom;
-  /** «Cola de milano pasante» aceptada: la ranura de la cola atraviesa la pieza alta a lo largo del deslizamiento. */
-  dovetailThrough?: boolean;
-  /** La unión se arma en el marco girado de un plano inclinado (`splitTiltedJoint.ts`). */
-  tilted?: boolean;
-  /** Celdas sobre el plano donde se tocan (`splitJointPairs.ts`): más de una si alguna pieza absorbió fragmentos. */
-  cells: Cell[];
-  /** Planos reales de la rejilla por eje, en el marco de la unión (sin rejilla, listas vacías). */
-  planes: CutPlaneSpec[][];
 }
 
 export interface JointOutcome {
@@ -156,7 +121,7 @@ export async function buildJoint(wasm: ManifoldToplevel, j: JointInput, warnings
     const lapAccepted: boolean[] = [];
     const lapOn = connector && connector.type === 'lap';
     const lapDeep = lapOn && j.span > j.lapHeightMm + connector.tolerance + 1;
-    if (lapOn && !lapDeep && unplaced !== 'thin') unplaced = 'depth';
+    if (lapOn && !lapDeep) unplaced ??= 'depth';
     if (lapDeep) {
       const thin = islands;
       const rejected: LapRejection = { islands: 0, tongueMm: Infinity, grooveWallMm: Infinity };
