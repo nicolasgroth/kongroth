@@ -1,8 +1,8 @@
 /**
  * @file src/engine/measure/__tests__/partsByEdges.test.ts
  * @description Reparto de una malla soldada en partes cerradas (`../partsByEdges.ts`) y filtro que lo usa
- * (`../closedParts.ts`): por orden, por lámina, por ángulo con ruido de redondeo, caras dobles y cuerpos que no se
- * pueden separar; copias de un vértice que comparten tres partes, y 120 combinaciones de cajas al azar (semilla fija)
+ * (`../closedParts.ts`): por orden, por lámina, por ángulo con ruido de redondeo, caras dobles, cuerpos que no se
+ * pueden separar y cuerpos intercalados con todo un contorno en común, que el orden solo reparte mal; copias de un vértice que comparten tres partes, y 120 combinaciones de cajas al azar (semilla fija)
  * contra el volumen contado por celdas.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -16,7 +16,7 @@ import { initManifoldEngine } from '../../manifoldKernel';
 import { closedParts } from '../closedParts';
 import { partsByEdges } from '../partsByEdges';
 import { realVolumeWith } from '../realVolume';
-import { boxTriangles, cubesAt, shuffled, weldedMesh, type Box } from './sharedCubesFixtures';
+import { boxTriangles, cubesAt, rimPairs, shuffled, weldedMesh, type Box } from './sharedCubesFixtures';
 
 let w: ManifoldToplevel;
 beforeAll(async () => {
@@ -107,6 +107,26 @@ describe('partsByEdges', () => {
     }
     expect(undecided).toBeGreaterThan(0);
   });
+});
+
+describe('Cuerpos que comparten todo un contorno, con las caras intercaladas', () => {
+  // Los tres pares que antes daban una cifra errada sin aviso en 14 de 199 órdenes cada uno.
+  const PAIRS = [[13, 12_849.1, 40], [105, 10_562.3, 90], [213, 12_660.3, 50]] as const;
+  for (const [index, realMm3, decided] of PAIRS) {
+    it(`par ${index}: en 199 órdenes, el volumen de la unión o aproximado; nunca otra cifra sin aviso`, () => {
+      const [a, b] = rimPairs(index + 1)[index];
+      const volume = (tris: Vec3[][]) => {
+        const r = realVolumeWith(w, weldedMesh(tris));
+        return r.kind === 'united' ? r.realMm3! : r.kind === 'none' ? r.sumMm3 : null;
+      };
+      expect(volume([...a, ...b])).toBeCloseTo(realMm3, 1);
+      const volumes = Array.from({ length: 199 }, (_, k) => volume(shuffled([...a, ...b], k + 1)));
+      const exact = volumes.filter((v) => v !== null);
+      for (const v of exact) expect(v).toBeCloseTo(realMm3, 1);
+      // Marcar todo como aproximado también pasaría lo de arriba: los que se podían repartir siguen dando la unión.
+      expect(exact.length).toBeGreaterThan(decided);
+    });
+  }
 });
 
 describe('closedParts: la malla que recibe Manifold', () => {

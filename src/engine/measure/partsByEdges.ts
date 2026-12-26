@@ -6,12 +6,13 @@
  * sigue unido al cortar por esas aristas; una lámina nunca es de dos partes) o por ángulo (`pairEdgeFan`). Si nada
  * decide, porque ahí mismo se superponen dos cuerpos, no hay cómo repartirla. Una parte que se toca o se cruza a sí
  * misma sigue siendo una parte.
- * El reparto por orden vale aunque cruce caras de dos cuerpos (A se queda con una cara de B y B con la de A): siempre
- * empareja una cara que recorre la arista en un sentido con una que la recorre en el otro, así que cada parte sigue
- * cerrada; y como son los mismos triángulos, la suma de volúmenes y las veces que el modelo cubre cada punto no
- * cambian. La unión tampoco, mientras ninguna de las partes armadas quede al revés. Límite conocido: con dos cuerpos que
- * comparten todo un contorno y sus láminas intercaladas en el archivo, una puede quedar así, en parte o entera, y salir
- * la suma o una unión errada sin aviso (19-dic-2026, dos láminas no planas; con un cuerpo después del otro sale bien).
+ * El reparto vale aunque cruce caras de dos cuerpos (A se queda con una cara de B y B con la de A): siempre empareja una
+ * cara que recorre la arista en un sentido con una que la recorre en el otro, así que cada parte sigue cerrada; y como
+ * son los mismos triángulos, la suma de volúmenes y las veces que el modelo cubre cada punto no cambian. La unión
+ * tampoco, mientras ninguna de las partes armadas quede al revés, ni siquiera un trozo. Por eso, si las partes que
+ * comparten una arista vienen intercaladas en el archivo (con una después de la otra, el orden ya es el del modelo), se
+ * comprueba cada una (`areWellBuilt`): si el orden falla se prueba con las láminas y el ángulo, y si también, no hay
+ * cómo repartirla. El ángulo solo no basta: dos cuerpos que se cruzan lejos del contorno común lo engañan.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -20,6 +21,7 @@
 import { pairEdgeFan } from '../repair/edgeFanPairs';
 import { buildEdgeTable, heFrom, type EdgeTable } from '../repair/meshTopology';
 import { coincidentFaceMm } from '../repair/repairScale';
+import { ShellWinding } from './shellWinding';
 
 /** Parejas de semi-aristas opuestas cuyos triángulos van en la misma parte. */
 type Pairs = Array<[number, number]>;
@@ -88,7 +90,37 @@ function joined({ T, edges }: Mesh, shared: number[], pairsOf: (e: number) => Pa
 }
 
 /**
- * Parte de cada triángulo (0 a `count` − 1), o null si dos cuerpos superpuestos no se pueden separar. `T`: triángulos
+ * Si cada parte con una arista compartida está bien armada: no se cruza consigo misma y encierra los puntos junto a sus
+ * caras una vez o ninguna (todas menos una vez o ninguna, si es un hueco). Una parte con todos sus triángulos seguidos en
+ * el archivo no se mira: es un cuerpo tal como venía. Si comprobarlo pasa el tope de `ShellWinding`, no está bien armada.
+ */
+function areWellBuilt(m: Mesh, shared: readonly number[], group: Int32Array, collapsed: Uint8Array): boolean {
+  const runs = new Map<number, number>();
+  let last = -1;
+  for (let t = 0; t < group.length; t++) {
+    if (collapsed[t] || group[t] === last) continue;
+    runs.set((last = group[t]), (runs.get(last) ?? 0) + 1);
+  }
+  const doubtful = new Set<number>();
+  for (const e of shared) for (const h of facesOf(m, e)) if (runs.get(group[triOf(h)])! > 1) doubtful.add(group[triOf(h)]);
+  if (doubtful.size === 0) return true;
+  const tris: number[] = [];
+  for (let t = 0; t < group.length; t++) if (!collapsed[t] && doubtful.has(group[t])) tris.push(t);
+  const winding = new ShellWinding(m.P, m.T, tris, m.tolMm);
+  if (winding.crosses((i, j) => group[tris[i]] === group[tris[j]]) !== false) return false;
+  const seen = new Map<number, [number, number]>();
+  for (let i = 0; i < tris.length; i++) {
+    const part = group[tris[i]];
+    const sides = winding.aroundFace(i, (j) => group[tris[j]] === part);
+    if (!sides) return false;
+    const range = seen.get(part) ?? [0, 0];
+    seen.set(part, [Math.min(range[0], ...sides), Math.max(range[1], ...sides)]);
+  }
+  return [...seen.values()].every(([lo, hi]) => hi - lo <= 1);
+}
+
+/**
+ * Parte de cada triángulo (0 a `count` − 1), o null si dos cuerpos superpuestos no se pueden separar con seguridad. `T`: triángulos
  * en los que cada arista dirigida aparece tantas veces como su opuesta. `welded`: hay aristas de más de dos caras. Un
  * triángulo colapsado (dos vértices en el mismo punto) queda solo y sin volumen; Manifold lo ignora.
  */
@@ -107,7 +139,7 @@ export function partsByEdges(P: ArrayLike<number>, T: ArrayLike<number>): { coun
   let group = joined(m, shared, (e) => inOrder(m, e));
   /** Menos partes que parejas de caras: en esa arista dos cuerpos (o uno que se toca a sí mismo) siguen juntos. */
   const isGlued = (e: number): boolean => new Set(facesOf(m, e).map((h) => group[triOf(h)])).size * 2 < edges.count[e];
-  if (shared.some(isGlued)) {
+  if (shared.some(isGlued) || !areWellBuilt(m, shared, group, collapsed)) {
     const sheet = joined(m, shared, () => []);
     const undecided: number[] = [];
     group = joined(m, shared, (e) => {
@@ -115,7 +147,7 @@ export function partsByEdges(P: ArrayLike<number>, T: ArrayLike<number>): { coun
       if (!pairs) undecided.push(e);
       return pairs ?? inOrder(m, e);
     });
-    if (undecided.some(isGlued)) return null;
+    if (undecided.some(isGlued) || !areWellBuilt(m, shared, group, collapsed)) return null;
   }
 
   const number = new Int32Array(tris).fill(-1);
