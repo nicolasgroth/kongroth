@@ -52,8 +52,23 @@ describe('ConnectorRoom', () => {
     expect(room.check(same, low, high)).toEqual([true]);
     const far = room.capsulesFor('2', 'y', 100, dowel, [[40, 100, 0]], low, high);
     expect(room.check(far, low, high)).toEqual([true]);
-    room.remove('1');
-    expect(room.check(near, low, high)).toEqual([true]);
+    low.m.delete();
+    high.m.delete();
+  });
+
+  it('dos marcos sobre la misma lista: el girado ve lo que puso el recto, y al revés', () => {
+    const low = body(0, w.Manifold.cube([200, 100, 200], true).translate([0, 50, 0]));
+    const high = body(1, w.Manifold.cube([200, 100, 200], true).translate([0, 150, 0]));
+    const room = new ConnectorRoom();
+    // Un cuarto de vuelta sobre Y: el punto (x, y, z) del mundo es (z, y, −x) en el marco; los dos cubos quedan iguales
+    const turned = new ConnectorRoom(undefined, room.placed, [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]);
+    room.add(room.capsulesFor('1', 'y', 100, dowel, [[40, 100, 0]], low, high));
+    const at = (x: number, z: number) => turned.capsulesFor('2', 'y', 100, dowel, [[x, 100, z]], low, high);
+    expect(turned.check(at(0, -40), low, high)).toEqual([false]);
+    expect(turned.check(at(40, 0), low, high)).toEqual([true]);
+    turned.add(at(40, 0));
+    // En el mundo quedó en (0, 100, 40)
+    expect(room.check(room.capsulesFor('3', 'y', 100, dowel, [[0, 100, 40]], low, high), low, high)).toEqual([false]);
     low.m.delete();
     high.m.delete();
   });

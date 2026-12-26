@@ -88,12 +88,6 @@ export class ConnectorRoom {
     this.placed.push(...(back ? caps.map((c) => ({ ...c, p: applyRot(back, c.p), q: applyRot(back, c.q) })) : caps));
   }
 
-  /** Quita los conectores de una unión (pasó a pegar o se rehízo). */
-  remove(label: string): void {
-    const keep = this.placed.filter((c) => c.joint !== label);
-    this.placed.splice(0, this.placed.length, ...keep);
-  }
-
   /**
    * Zona prohibida para los ejes de un conector nuevo de radio `radius` (con holgura) que la ubicación
    * aleja `margin` del borde: las cápsulas ya puestas infladas a `r + radius + pared − margin`, solo las
