@@ -10,7 +10,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { cellKey, type Cell, type SplitBody } from './splitCell';
+import { cellKey, cellsOf, type Cell, type SplitBody } from './splitCell';
 
 /** Pareja candidata: `low` bajo el plano `a` de índice `highCell[a]`, `high` sobre él. */
 export interface JointPair {
@@ -23,9 +23,6 @@ export interface JointPair {
   /** Celdas de `high` sobre el plano donde la pareja se encuentra (para recortar la cara de unión). */
   highCells: Cell[];
 }
-
-/** Celdas que ocupa una pieza: la propia primero y luego las de los fragmentos absorbidos. */
-export const cellsOf = (b: SplitBody): Cell[] => [b.cell, ...(b.extraCells ?? [])];
 
 /**
  * Parejas en el orden de siempre (pieza baja según `order`, eje X → Y → Z, vecinas de la celda propia en el orden de

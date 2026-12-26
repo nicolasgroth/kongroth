@@ -8,8 +8,8 @@
  * 1. Las astillas bajo el umbral de descarte se quitan (`splitSlivers.ts`, aviso `SPLIT_FRAGMENTS_DISCARDED`).
  * 2. Los cuerpos de una misma celda que se solapan (una malla que se cruza consigo misma) se unen en uno
  *    (`splitOverlaps.ts`).
- * 3. Los fragmentos bajo `minFragmentMm3` se funden con la vecina con la que comparten más cara, si el resultado
- *    cabe en la cama y el fragmento no se solapa con otra pieza (`SPLIT_FRAGMENT_MERGED`). Si ninguna vecina sirve,
+ * 3. Los fragmentos bajo `minFragmentMm3` se funden con la vecina con la que comparten más cara (también la que los
+ *    toca con un fragmento que ya absorbió), si el resultado cabe en la cama y el fragmento no se solapa con otra pieza (`SPLIT_FRAGMENT_MERGED`). Si ninguna vecina sirve,
  *    quedan como pieza propia (`SPLIT_FRAGMENT_KEPT`).
  * Si al final dos piezas siguen solapadas, lo dice `SPLIT_PIECES_OVERLAP`.
  * Las celdas con varios cuerpos dan códigos "B5a·1", "B5a·2" (de mayor a menor volumen).
@@ -24,7 +24,7 @@ import type { CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { Vec3 } from '../../types/kura';
 import { engineWarning, type EngineWarning } from '../engineErrors';
 import { bodiesWithCavities, solidBodyCount } from '../meshCavities';
-import { cellKey, dropFromCell, type Cell, type SplitBody } from './splitCell';
+import { cellKey, cellsOf, dropFromCell, occupantsByCell, type Cell, type SplitBody } from './splitCell';
 import { mergeOverlappingInCells, overlappingBodies, type BodyOverlap } from './splitOverlaps';
 import { AXIS_INDEX, fittingRotation, orientForAxis } from './splitSections';
 import { discardSlivers } from './splitSlivers';
@@ -97,7 +97,11 @@ export function contactSection(cache: SectionCache, low: number, high: number, a
   return cache.get(low, axis, coord, -1).intersect(cache.get(high, axis, coord, 1));
 }
 
-/** Vecinos de una pieza que tocan su cara en el plano `coord` del eje (con el área de contacto). */
+/**
+ * Vecinos de una pieza que tocan su cara en un plano de su celda (con el área de contacto), de mayor a menor. Después van
+ * los que solo la tocan con celdas de fragmentos absorbidos, suyas o de ellos: son segunda opción, así un fragmento que
+ * ya tenía con quién unirse va a la misma pieza de siempre.
+ */
 function neighborContacts(
   bodies: Map<number, SplitBody>,
   byCell: Map<string, number[]>,
@@ -106,22 +110,29 @@ function neighborContacts(
   bounds: number[][],
 ): Array<{ other: number; area: number }> {
   const b = bodies.get(id)!;
-  const out: Array<{ other: number; area: number }> = [];
-  for (const axis of AXES) {
-    const a = AXIS_INDEX[axis];
-    for (const dir of [-1, 1] as const) {
-      const nc = [...b.cell] as Cell;
-      nc[a] += dir;
-      for (const other of byCell.get(cellKey(nc)) ?? []) {
-        const coord = bounds[a][dir > 0 ? b.cell[a] + 1 : b.cell[a]];
-        const cs = dir > 0 ? contactSection(cache, id, other, axis, coord) : contactSection(cache, other, id, axis, coord);
-        const area = cs.area();
-        cs.delete();
-        if (area > MIN_CONTACT_MM2) out.push({ other, area });
+  const touching = (cell: Cell, occupants: (key: string) => readonly number[]) => {
+    const out: Array<{ other: number; area: number }> = [];
+    for (const axis of AXES) {
+      const a = AXIS_INDEX[axis];
+      for (const dir of [-1, 1] as const) {
+        const nc = [...cell] as Cell;
+        nc[a] += dir;
+        for (const other of occupants(cellKey(nc))) {
+          const coord = bounds[a][dir > 0 ? cell[a] + 1 : cell[a]];
+          const cs = dir > 0 ? contactSection(cache, id, other, axis, coord) : contactSection(cache, other, id, axis, coord);
+          const area = cs.area();
+          cs.delete();
+          if (area > MIN_CONTACT_MM2) out.push({ other, area });
+        }
       }
     }
-  }
-  return out.sort((p, q) => q.area - p.area);
+    return out.sort((p, q) => q.area - p.area);
+  };
+  const direct = touching(b.cell, (key) => byCell.get(key) ?? []);
+  const known = new Set([id, ...direct.map((c) => c.other)]);
+  const all = occupantsByCell(bodies.values());
+  const absorbed = cellsOf(b).flatMap((cell) => touching(cell, (key) => (all.get(key) ?? []).filter((other) => !known.has(other))));
+  return [...direct, ...absorbed.sort((p, q) => q.area - p.area)];
 }
 
 /** Resultado de `buildBodies`. */
