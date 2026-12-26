@@ -50,7 +50,10 @@ export interface FirmnessFact {
 
 const MIN_USEFUL_DIAMETER_MM = 3;
 
-/** Motivos de un nivel que no es «firme» y lo que el motor achicó o descartó, en el orden en que importan. */
+/**
+ * Motivos de un nivel que no es «firme» y lo que el motor achicó o descartó, en el orden en que importan. Un hecho igual
+ * a otro (dos partes de la sección del mismo ancho) va una sola vez.
+ */
 export function firmnessFacts(input: FirmnessInput): FirmnessFact[] {
   const { strength: s, weak, widthMm } = input;
   const facts: FirmnessFact[] = [];
@@ -80,7 +83,11 @@ export function firmnessFacts(input: FirmnessInput): FirmnessFact[] {
     else if (k.reason === 'count') facts.push({ key: 'shrunkCount', params: { from: k.fromMm, to: k.toMm } });
     else facts.push({ key: 'shrunkDepth', params: { from: r(k.fromMm), to: r(k.toMm) } });
   }
-  return facts;
+  const seen = new Set<string>();
+  return facts.filter((f) => {
+    const id = `${f.key}|${Object.values(f.params).join('|')}`;
+    return !seen.has(id) && Boolean(seen.add(id));
+  });
 }
 
 /** Medidas reales de lo que lleva la unión (diámetro en mm); `null` si no lleva conector ni imán. */
