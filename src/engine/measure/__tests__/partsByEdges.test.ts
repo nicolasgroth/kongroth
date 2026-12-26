@@ -2,7 +2,7 @@
  * @file src/engine/measure/__tests__/partsByEdges.test.ts
  * @description Reparto de una malla soldada en partes cerradas (`../partsByEdges.ts`) y filtro que lo usa
  * (`../closedParts.ts`): por orden, por lámina, por ángulo con ruido de redondeo, caras dobles, cuerpos que no se
- * pueden separar y cuerpos intercalados con todo un contorno en común, que el orden solo reparte mal; copias de un vértice que comparten tres partes, y 120 combinaciones de cajas al azar (semilla fija)
+ * pueden separar y cuerpos intercalados con todo un contorno en común, que el orden solo reparte mal; migajas pegadas a un cuerpo; copias de un vértice que comparten tres partes, y 120 combinaciones de cajas al azar (semilla fija)
  * contra el volumen contado por celdas.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -127,6 +127,25 @@ describe('Cuerpos que comparten todo un contorno, con las caras intercaladas', (
       expect(exact.length).toBeGreaterThan(decided);
     });
   }
+});
+
+describe('Migajas pegadas a un cuerpo que ya se cruza a sí mismo', () => {
+  /** Un cubo con una esquina hundida hasta atravesar la base, y una lámina doble de ancho `width` en una de sus aristas. */
+  const withFlap = (width: number): Vec3[][] => {
+    const dented = boxTriangles(cubesAt([[0, 0, 0]])).map((t) => t.map((p): Vec3 => (p.every((x) => x === 40) ? [20, 20, -10] : p)));
+    const flap: Vec3[][] = [[[0, 0, 0], [40, 0, 0], [20, -width, 0]], [[0, 0, 0], [20, -width, 0], [40, 0, 0]]];
+    return [flap[0], ...dented, flap[1]];
+  };
+
+  it('una rebaba que no puede encerrar nada no deja el modelo sin decidir (modelos reales: AT-AT, pelusa)', () => {
+    expect(split(weldedMesh(withFlap(0.02)))).toMatchObject({ count: 2, welded: true });
+  });
+
+  it('con una lámina grande, que sí podría ocultar un cruce, queda sin decidir', () => {
+    const tris = withFlap(20);
+    // Intercalada de verdad: el cuerpo también queda en dos tramos.
+    expect(split(weldedMesh([...tris.slice(1, 6), tris[0], ...tris.slice(6)]))).toBeNull();
+  });
 });
 
 describe('closedParts: la malla que recibe Manifold', () => {

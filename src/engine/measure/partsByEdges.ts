@@ -89,10 +89,35 @@ function joined({ T, edges }: Mesh, shared: number[], pairsOf: (e: number) => Pa
   return parent;
 }
 
+/** Parte del volumen del modelo bajo la que una diferencia es ruido. */
+export const NOISE_VOLUME_FRACTION = 1e-5;
+
+/**
+ * Las partes que podrían encerrar más que `NOISE_VOLUME_FRACTION` del modelo. Una superficie cerrada de área A no encierra
+ * más que la esfera de esa área, A^1,5 / (6·√π), aunque se cruce: a las demás (láminas y migajas pegadas a un cuerpo, que
+ * traen muchos archivos reales) da igual qué caras les toquen.
+ */
+function partsWithBulk({ P, T }: Mesh, group: Int32Array, collapsed: Uint8Array): (part: number) => boolean {
+  const areas = new Float64Array(group.length);
+  const [x, y, z] = [P[3 * T[0]], P[3 * T[0] + 1], P[3 * T[0] + 2]];
+  let volume = 0;
+  for (let t = 0; t < group.length; t++) {
+    if (collapsed[t]) continue;
+    const a = 3 * T[3 * t], b = 3 * T[3 * t + 1], c = 3 * T[3 * t + 2];
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2];
+    const vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    volume += (nx * (P[a] - x) + ny * (P[a + 1] - y) + nz * (P[a + 2] - z)) / 6;
+    areas[group[t]] += Math.sqrt(nx * nx + ny * ny + nz * nz) / 2;
+  }
+  const noise = NOISE_VOLUME_FRACTION * Math.abs(volume);
+  return (part) => areas[part] ** 1.5 / (6 * Math.sqrt(Math.PI)) > noise;
+}
+
 /**
  * Si cada parte con una arista compartida está bien armada: no se cruza consigo misma y encierra los puntos junto a sus
- * caras una vez o ninguna (todas menos una vez o ninguna, si es un hueco). Una parte con todos sus triángulos seguidos en
- * el archivo no se mira: es un cuerpo tal como venía. Si comprobarlo pasa el tope de `ShellWinding`, no está bien armada.
+ * caras una vez o ninguna (todas menos una vez o ninguna, si es un hueco). No se miran las que tienen todos sus
+ * triángulos seguidos en el archivo (un cuerpo tal como venía) ni las que solo comparten aristas con migajas. Si comprobarlo pasa el tope de `ShellWinding`, no está bien armada.
  */
 function areWellBuilt(m: Mesh, shared: readonly number[], group: Int32Array, collapsed: Uint8Array): boolean {
   const runs = new Map<number, number>();
@@ -101,8 +126,14 @@ function areWellBuilt(m: Mesh, shared: readonly number[], group: Int32Array, col
     if (collapsed[t] || group[t] === last) continue;
     runs.set((last = group[t]), (runs.get(last) ?? 0) + 1);
   }
+  const partsAt = (e: number): number[] => [...new Set(facesOf(m, e).map((h) => group[triOf(h)]))];
+  if (!shared.some((e) => partsAt(e).some((g) => runs.get(g)! > 1))) return true;
+  const hasBulk = partsWithBulk(m, group, collapsed);
   const doubtful = new Set<number>();
-  for (const e of shared) for (const h of facesOf(m, e)) if (runs.get(group[triOf(h)])! > 1) doubtful.add(group[triOf(h)]);
+  for (const e of shared) {
+    const parts = partsAt(e).filter(hasBulk);
+    if (parts.length > 1) for (const g of parts) if (runs.get(g)! > 1) doubtful.add(g);
+  }
   if (doubtful.size === 0) return true;
   const tris: number[] = [];
   for (let t = 0; t < group.length; t++) if (!collapsed[t] && doubtful.has(group[t])) tris.push(t);

@@ -10,8 +10,9 @@
  * negativo y no cuenta como parte). La unión toma cada cuerpo con sus huecos restados
  * (`bodiesWithCavities`), así que un hueco no se rellena salvo donde otra parte lo ocupa; si los huecos de dos partes
  * se superponen, cada uno va con la suya (`../cavityAssignment.ts`).
- * Resultado: `none` (no hay cruce, o la unión quita menos que `crossingThresholdMm3`: sale la suma), `united` (volumen de la unión), `limit` (no se comprobó: sobre un tope, partes que no se pueden
- * separar o malla que Manifold no acepta) `failed` (se cruzan y la unión falló o da más que la suma, hay una parte al
+ * Resultado: `none` (no hay cruce, o la unión quita menos que `crossingThresholdMm3`: sale la suma), `united` (volumen de
+ * la unión), `limit` (no se comprobó: sobre un tope, partes que no se pueden separar o malla que Manifold no acepta),
+ * `failed` (se cruzan y la unión falló o da más que la suma, hay una parte al
  * revés suelta junto al cruce, o Manifold lanzó; puede ser pasajero y no se recuerda), `cavities` (dos huecos se cruzan
  * dentro de una misma parte), `uncovered` (un hueco se sale de su parte o hay una parte al revés suelta) u `open` (malla
  * abierta: no encierra un volumen definido). Salvo en los dos primeros, la cifra es aproximada.
@@ -27,6 +28,7 @@ import type { EngineWarning } from '../engineErrors';
 import { SPLIT_OVERLAP_EPS_MM3 } from '../split/splitOverlaps';
 import { uniteCrossedShells, type ShellUnionOptions } from '../split/splitShellUnion';
 import { closedParts, type ClosedParts, type PartsVerdict } from './closedParts';
+import { NOISE_VOLUME_FRACTION } from './partsByEdges';
 
 type MeshLike = Pick<MeshData, 'positions' | 'indices'>;
 
@@ -53,9 +55,6 @@ export interface RealVolume {
 export function isLastingRealVolume(r: Pick<RealVolume, 'kind'>): boolean {
   return r.kind !== 'failed' && r.kind !== 'unverified';
 }
-
-/** Parte relativa de la suma bajo la que la diferencia con la unión es ruido (`crossingThresholdMm3`). */
-const CROSSING_REL = 1e-5;
 
 /** Si la malla necesita Manifold para saber si sus partes se cruzan (falso: `none` sin cálculo caro). */
 export function realVolumeNeedsCheck(mesh: MeshLike): boolean {
@@ -85,7 +84,7 @@ function solidOf(wasm: ManifoldToplevel, mesh: MeshLike): Manifold | null {
  * como en modelos importados) y sale la suma de siempre. No cambia Dividir, que sigue con `SPLIT_OVERLAP_EPS_MM3`.
  */
 export function crossingThresholdMm3(sumMm3: number): number {
-  return Math.max(SPLIT_OVERLAP_EPS_MM3, CROSSING_REL * Math.abs(sumMm3));
+  return Math.max(SPLIT_OVERLAP_EPS_MM3, NOISE_VOLUME_FRACTION * Math.abs(sumMm3));
 }
 
 /** `count` del aviso de la unión, solo si es un número (nunca NaN en el resultado). */
