@@ -26,7 +26,9 @@ import type { MeshData, RealVolumeKind, Vec3 } from '../../types/kura';
 import { initManifoldEngine, isEngineModuleBroken } from '../manifoldLifecycle';
 import type { EngineWarning } from '../engineErrors';
 import { uniteCrossedShells, type ShellUnionOptions } from '../split/splitShellUnion';
-import { closedParts, crossingThresholdMm3, verdictOf, type ClosedParts, type PartsVerdict } from './closedParts';
+import { closedParts, type ClosedParts, type PartsVerdict } from './closedParts';
+import { holesTakeMaterial } from './holeCoverage';
+import { crossingThresholdMm3 } from './volumeNoise';
 
 type MeshLike = Pick<MeshData, 'positions' | 'indices'>;
 
@@ -91,13 +93,17 @@ const KIND_OF_VERDICT = {
  * lo mismo. Un error deja la suma como aproximada (`unverified`, que no se recuerda), salvo uno que deja el módulo
  * inservible (`isEngineModuleBroken`): ese se relanza, como en cualquier otra operación del motor.
  */
-function afterFilter(wasm: ManifoldToplevel, { sumMm3, separated, hasUncovered }: ClosedParts, opts: ShellUnionOptions): RealVolume {
+function afterFilter(wasm: ManifoldToplevel, { sumMm3, separated, check }: ClosedParts, opts: ShellUnionOptions): RealVolume {
   /** Nada se cruza: la suma, salvo que un hueco reste donde no hay material. */
-  const notCrossed = (): RealVolume => ({ kind: KIND_OF_VERDICT[verdictOf(hasUncovered?.() ?? null)], sumMm3 });
+  const notCrossed = (solid: Manifold): RealVolume => {
+    const isWhole = check === 'parts' || holesTakeMaterial(wasm, solid);
+    return { kind: isWhole ? 'none' : 'uncovered', sumMm3 };
+  };
   let source: Manifold | null = null;
   try {
     source = separated ? solidOf(wasm, separated) : null;
     if (!source) return { kind: 'limit', sumMm3 };
+    if (check === 'holes') return notCrossed(source);
     const r = uniteCrossedShells(wasm, source, opts);
     if (r.solid !== source) r.solid.delete();
     // La cuenta de este aviso es de huecos, no de partes: no va en el resultado.
@@ -108,13 +114,13 @@ function afterFilter(wasm: ManifoldToplevel, { sumMm3, separated, hasUncovered }
       if (r.invertedWarning) return { kind: 'failed', sumMm3, undecided: true, ...count };
       // Imposible: un hueco quedó sin restar.
       if (r.realVolume - sumMm3 > crossingThresholdMm3(sumMm3)) return { kind: 'failed', sumMm3, ...count };
-      if (sumMm3 - r.realVolume <= crossingThresholdMm3(sumMm3)) return notCrossed();
+      if (sumMm3 - r.realVolume <= crossingThresholdMm3(sumMm3)) return notCrossed(source);
       return { kind: 'united', sumMm3, realMm3: r.realVolume, ...count };
     }
     if (r.warning?.code === 'SPLIT_SHELLS_NOT_UNITED') {
       return { kind: r.warning.params.reason === 'limit' ? 'limit' : 'failed', sumMm3, ...count };
     }
-    return notCrossed();
+    return notCrossed(source);
   } catch (err) {
     // Un módulo inservible (memoria del WASM o error fatal) se relanza para que el guardia lo descarte.
     if (isEngineModuleBroken(err)) throw err;

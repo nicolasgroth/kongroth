@@ -19,7 +19,7 @@ import { splitDisconnected } from '../operations/partOperations';
 import { partsOverlapWarning } from '../operations/partsOverlapWarning';
 import { localizeWarnings } from '../../store/operationErrors';
 import { makeObject } from '../../engine/__tests__/geometryTestUtils';
-import { boxTriangles, insideOut, shuffled, weldedMesh } from '../../engine/measure/__tests__/sharedCubesFixtures';
+import { boxTriangles, insideOut, rimPairs, shuffled, weldedMesh } from '../../engine/measure/__tests__/sharedCubesFixtures';
 import { addBox, resetStore, store } from '../../store/__tests__/storeTestUtils';
 
 const failing = vi.hoisted(() => ({ on: false, fatal: false }));
@@ -98,6 +98,16 @@ describe('PARTS_OVERLAP', () => {
     }
     const text = localizeWarnings('es', [(await partsOverlapWarning(makeObject('modelo', weldedMesh(cases[0][1]))))!], 'mm')[0];
     expect(text).toContain('los volúmenes de las piezas pueden no sumar el del original');
+  });
+
+  it('si por no poder repartir sale una sola pieza, avisa igual; una pieza que es una sola de verdad, no', async () => {
+    const [[a, b]] = rimPairs(1);
+    const glued = makeObject('contorno', weldedMesh(shuffled([...a, ...b], 1)));
+    const out = await splitDisconnected(measureEngineContext(), glued);
+    expect(out).toMatchObject({ pieceCount: 1, parts: [] });
+    expect(out.change.warnings.map((x) => x.code)).toEqual(['PARTS_UNDECIDED']);
+    const cube = await splitDisconnected(measureEngineContext(), makeObject('cubo', weldedMesh(boxTriangles([[[0, 0, 0], [40, 40, 40]]]))));
+    expect(cube.change.warnings).toEqual([]);
   });
 
   it('la unión falla: sin aviso', async () => {

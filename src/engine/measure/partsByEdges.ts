@@ -20,7 +20,8 @@
 import { pairEdgeFan } from '../repair/edgeFanPairs';
 import { buildEdgeTable, heFrom, type EdgeTable } from '../repair/meshTopology';
 import { coincidentFaceMm } from '../repair/repairScale';
-import { MAX_WINDING_CHECKS, ShellWinding } from './shellWinding';
+import { MAX_WINDING_CHECKS, ShellWinding, type WindingChecks } from './shellWinding';
+import { NOISE_VOLUME_FRACTION } from './volumeNoise';
 
 /** Parejas de semi-aristas opuestas cuyos triángulos van en la misma parte. */
 type Pairs = Array<[number, number]>;
@@ -88,9 +89,6 @@ function joined({ T, edges }: Mesh, shared: number[], pairsOf: (e: number) => Pa
   return parent;
 }
 
-/** Parte del volumen del modelo bajo la que una diferencia es ruido. */
-export const NOISE_VOLUME_FRACTION = 1e-5;
-
 /**
  * Las partes que podrían encerrar más que `NOISE_VOLUME_FRACTION` del modelo. Una superficie cerrada de área A no encierra
  * más que la esfera de esa área, A^1,5 / (6·√π), aunque se cruce: a las demás (láminas y migajas pegadas a un cuerpo, que
@@ -120,7 +118,7 @@ function partsWithBulk({ P, T }: Mesh, group: Int32Array, collapsed: Uint8Array)
  * tope de `ShellWinding`, no está bien armada.
  */
 function areWellBuilt(
-  m: Mesh, shared: readonly number[], group: Int32Array, sheet: Int32Array, collapsed: Uint8Array, maxChecks: number,
+  m: Mesh, shared: readonly number[], group: Int32Array, sheet: Int32Array, collapsed: Uint8Array, checks: WindingChecks,
 ): boolean {
   const firstSheet = new Map<number, number>();
   const assembled = new Set<number>();
@@ -140,7 +138,7 @@ function areWellBuilt(
   if (doubtful.size === 0) return true;
   const tris: number[] = [];
   for (let t = 0; t < group.length; t++) if (!collapsed[t] && doubtful.has(group[t])) tris.push(t);
-  const winding = new ShellWinding(m.P, m.T, tris, m.tolMm, { left: maxChecks });
+  const winding = new ShellWinding(m.P, m.T, tris, m.tolMm, checks);
   if (winding.crosses((i, j) => group[tris[i]] === group[tris[j]]) !== false) return false;
   const seen = new Map<number, [number, number]>();
   for (let i = 0; i < tris.length; i++) {
@@ -156,11 +154,11 @@ function areWellBuilt(
 /**
  * Parte de cada triángulo (0 a `count` − 1), o null si dos cuerpos superpuestos no se pueden separar con seguridad. `T`: triángulos
  * en los que cada arista dirigida aparece tantas veces como su opuesta. `welded`: hay aristas de más de dos caras. Un
- * triángulo colapsado (dos vértices en el mismo punto) queda solo y sin volumen; Manifold lo ignora. `maxChecks`: tope de
- * `areWellBuilt`.
+ * triángulo colapsado (dos vértices en el mismo punto) queda solo y sin volumen; Manifold lo ignora. `checks`: pasos que
+ * puede gastar en comprobarlo; si los agota (`checks.left` bajo cero), el null es por eso.
  */
 export function partsByEdges(
-  P: ArrayLike<number>, T: ArrayLike<number>, maxChecks = MAX_WINDING_CHECKS,
+  P: ArrayLike<number>, T: ArrayLike<number>, checks: WindingChecks = { left: MAX_WINDING_CHECKS },
 ): { count: number; partOfTri: Int32Array; welded: boolean } | null {
   const tris = T.length / 3;
   const collapsed = new Uint8Array(tris);
@@ -177,14 +175,14 @@ export function partsByEdges(
   let group = shared.length === 0 ? sheet : joined(m, shared, (e) => inOrder(m, e));
   /** Menos partes que parejas de caras: en esa arista dos cuerpos (o uno que se toca a sí mismo) siguen juntos. */
   const isGlued = (e: number): boolean => new Set(facesOf(m, e).map((h) => group[triOf(h)])).size * 2 < edges.count[e];
-  if (shared.some(isGlued) || !areWellBuilt(m, shared, group, sheet, collapsed, maxChecks)) {
+  if (shared.some(isGlued) || !areWellBuilt(m, shared, group, sheet, collapsed, checks)) {
     const undecided: number[] = [];
     group = joined(m, shared, (e) => {
       const pairs = bySheet(m, e, sheet) ?? byAngle(m, e);
       if (!pairs) undecided.push(e);
       return pairs ?? inOrder(m, e);
     });
-    if (undecided.some(isGlued) || !areWellBuilt(m, shared, group, sheet, collapsed, maxChecks)) return null;
+    if (undecided.some(isGlued) || !areWellBuilt(m, shared, group, sheet, collapsed, checks)) return null;
   }
 
   const number = new Int32Array(tris).fill(-1);

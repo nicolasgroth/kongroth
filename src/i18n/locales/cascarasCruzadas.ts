@@ -2,8 +2,9 @@
  * @file src/i18n/locales/cascarasCruzadas.ts
  * @description Avisos de Dividir cuando el modelo tiene cáscaras que se cruzan (`split/splitShellUnion.ts`): se unieron
  * antes de dividir, o no se unieron (con variantes por motivo: el tope impidió comprobarlo o la unión falló), y partes
- * al revés que no entraron en las piezas, y huecos interiores que se cruzan (`cavityAssignment.ts`). También el volumen real del inspector, de Medir y de Separar
- * o del informe de imprimibilidad (`measure/realVolume.ts`, `docs/diseno/VOLUMEN_REAL_INSPECTOR.md`). Seis idiomas.
+ * al revés que no entraron en las piezas, y huecos interiores que se cruzan (`cavityAssignment.ts`). También el volumen
+ * real en el inspector, Medir y el informe de imprimibilidad, y los avisos de Separar (`measure/realVolume.ts`,
+ * `docs/diseno/VOLUMEN_REAL_INSPECTOR.md`). Seis idiomas.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

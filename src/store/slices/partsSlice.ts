@@ -213,6 +213,7 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         const { pieceCount, parts, change } = await runEngine('splitDisconnected', { obj });
         if (parts.length === 0) {
           get().addToast(tr('toast.splitPartsDone', { count: pieceCount }), 'info');
+          reportEngineWarnings(change.warnings);
           return [obj];
         }
         assertCurrent([obj]);

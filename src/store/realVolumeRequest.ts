@@ -95,10 +95,10 @@ const unverifiedOf = (sumMm3: number): RealVolume => ({ kind: 'unverified', sumM
  */
 const MAIN_THREAD_FILTER_TRIANGLES = 5_000;
 
-/** Pasos de la comprobación de cáscaras en el hilo principal (unos 10 ms); lo que no alcance, lo decide el Worker. */
+/** Pasos de la comprobación de cáscaras en el hilo principal (hasta unos 30 ms); lo que no alcance, lo decide el Worker. */
 const MAIN_THREAD_CHECKS = 3e5;
 
-/** Hasta aquí toda malla pasa por el filtro en el Worker (unos 40 ms; Manifold solo se usa si hace falta). */
+/** Hasta aquí toda malla pasa por el filtro en el Worker (decenas de milisegundos, y cientos si es hueca; Manifold solo se usa si hace falta). */
 const ALWAYS_CHECKED_TRIANGLES = 100_000;
 
 const filtered = new WeakMap<object, boolean>();

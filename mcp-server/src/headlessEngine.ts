@@ -406,7 +406,8 @@ export class KuraHeadlessEngine {
     const obj = this.requireShapeable(objectId);
     const { parts, change } = await ops.splitDisconnected(this.ctx, obj);
     if (parts.length === 0) {
-      return { parts: [userSummary(obj)], note: 'The object is a single connected body; there is nothing to split.' };
+      const single = { parts: [userSummary(obj)], note: 'The object is a single connected body; there is nothing to split.' };
+      return change.warnings.length === 0 ? single : { ...single, warnings: ua.userWarnings(change.warnings) };
     }
     this.apply(change);
     const summaries = parts.map(userSummary);
