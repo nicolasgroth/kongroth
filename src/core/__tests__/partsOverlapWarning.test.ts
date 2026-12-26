@@ -18,6 +18,8 @@ import { measureEngineContext } from '../operations/measureOperations';
 import { splitDisconnected } from '../operations/partOperations';
 import { partsOverlapWarning } from '../operations/partsOverlapWarning';
 import { localizeWarnings } from '../../store/operationErrors';
+import { makeObject } from '../../engine/__tests__/geometryTestUtils';
+import { boxTriangles, insideOut, shuffled, weldedMesh } from '../../engine/measure/__tests__/sharedCubesFixtures';
 import { addBox, resetStore, store } from '../../store/__tests__/storeTestUtils';
 
 const failing = vi.hoisted(() => ({ on: false, fatal: false }));
@@ -75,6 +77,25 @@ describe('PARTS_OVERLAP', () => {
   it('sobre el tope: sin aviso', async () => {
     const obj = await twoCubes([5, 1, 2]);
     expect(await partsOverlapWarning(obj, { limits: { maxShells: 1, maxTriangles: 10, maxPairs: 10 } })).toBeNull();
+  });
+
+  it('no se sabe a qué parte van algunas caras o huecos: PARTS_UNDECIDED, y las piezas no cambian', async () => {
+    const box = (min: Vec3, size: Vec3) => boxTriangles([[min, size]]);
+    const cases: Array<[string, Vec3[][]]> = [
+      ['huecos que se cruzan', [...box([0, 0, 0], [40, 40, 40]), ...box([60, 0, 0], [10, 10, 10]), ...insideOut(box([5, 5, 5], [20, 20, 20])), ...insideOut(box([15, 15, 15], [20, 20, 20]))]],
+      ['un hueco que se sale', [...box([0, 0, 0], [40, 40, 40]), ...insideOut(box([25, 10, 10], [20, 20, 20]))]],
+      ['una caja que es la mitad exacta de otra, intercaladas', shuffled([...box([0, 0, 0], [40, 20, 20]), ...box([20, 0, 0], [20, 20, 20])], 4)],
+    ];
+    for (const [tag, tris] of cases) {
+      const obj = makeObject('modelo', weldedMesh(tris));
+      expect(await partsOverlapWarning(obj), tag).toMatchObject({ code: 'PARTS_UNDECIDED' });
+      const expected = await engine.splitDisconnectedParts(obj);
+      const out = await splitDisconnected(measureEngineContext(), obj);
+      expect(out.parts.map((p) => Array.from(p.mesh.positions)), tag).toEqual(expected.map((p) => Array.from(p.mesh.positions)));
+      expect(out.change.warnings?.map((x) => x.code), tag).toContain('PARTS_UNDECIDED');
+    }
+    const text = localizeWarnings('es', [(await partsOverlapWarning(makeObject('modelo', weldedMesh(cases[0][1]))))!], 'mm')[0];
+    expect(text).toContain('los volúmenes de las piezas pueden no sumar el del original');
   });
 
   it('la unión falla: sin aviso', async () => {

@@ -138,6 +138,8 @@ export const ENGINE_WARNING_CODES = [
   'CAVITIES_CROSSED',
   // Separar cuerpos o por color: las partes se cruzan y juntas suman más volumen que el modelo (`count`, `extraMm3`).
   'PARTS_OVERLAP',
+  // Separar: no se supo a qué parte van algunas caras o huecos; los volúmenes de las piezas pueden no sumar el original.
+  'PARTS_UNDECIDED',
   // La operación dejó piezas sin edición por parámetros (`count`, `names`, `ids`): solo en la respuesta del bus y del MCP.
   'PARAMETERS_LOST',
   // Exportar con un negativo sin aplicar que toca la pieza: sale sin ese hueco (`count`, `names`, `ids` de los negativos;

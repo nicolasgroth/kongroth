@@ -65,7 +65,7 @@ export function pieceColors(mesh: MeshData, fallback: string): { mesh: MeshData;
 
 /**
  * Separa islas desconectadas. Con una sola isla (o ninguna) no cambia la escena. Si las partes se cruzan, las piezas
- * son las mismas y se agrega `PARTS_OVERLAP` (`partsOverlapWarning`).
+ * son las mismas y se agrega `PARTS_OVERLAP` o, si no se pudo repartir el modelo, `PARTS_UNDECIDED` (`partsOverlapWarning`).
  */
 export async function splitDisconnected(
   ctx: OperationContext,
