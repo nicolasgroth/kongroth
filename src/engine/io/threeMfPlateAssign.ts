@@ -3,29 +3,49 @@
  * @description Placas del laminador de un 3MF (Bambu Studio / OrcaSlicer): con placas reales de la escena, ellas mandan
  * (en su orden, vacías incluidas); sin ellas, en la escena completa, un grupo raíz por placa. Lo usan el escritor
  * (`threeMfExport.ts`) y la regla de qué partes salen juntas (`threeMfPieces.ts`), para que ambos vean las mismas placas.
- * Cada placa de grupo raíz lleva el id de su grupo (`rootId`), con el que el escritor centra la bandeja en su cama
- * (`threeMfTrayCentering.ts`). Extraído de `threeMfExport.ts`.
+ * También dice cuándo las bandejas (los grupos raíz) se centran en su cama (`threeMfTrayCentering.ts`): siempre que son
+ * las placas del laminador y, en una selección o con una sola bandeja, solo si algo quedó fuera de la cama.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
 
+import { fitTogether, outsideBed } from '../../core/scene/bedFootprint';
 import type { SceneGroup, SceneObject } from '../../types/kura';
+import { validSlicerBed, type SlicerBed } from './slicerPlateGrid';
 import type { ThreeMfPlateLayout } from './threeMfExport';
 
 /** Placa del laminador: nombre e índices de lo impreso que lleva. */
 export interface SlicerPlate {
   name: string;
   members: Set<number>;
-  /** Id del grupo raíz del que sale la placa (solo sin placas reales); su bandeja se centra en la cama. */
-  rootId?: string;
 }
 
-/** Lo que decide las placas: los grupos de la escena completa y las placas reales. */
+/** Bandeja de un objeto: el id de su grupo raíz, o undefined si no está en ninguna. */
+export type TrayOf = (o: SceneObject) => string | undefined;
+
+/** Lo que decide las placas: los grupos de la escena, las placas reales y la cama. */
 export interface SlicerPlateScene {
   /** Árbol de grupos (solo en el 3MF de escena completa). */
   groups?: readonly SceneGroup[];
+  /**
+   * Árbol de grupos cuando sale solo una parte de la escena (selección, objetos pedidos): el archivo no cambia mientras
+   * todo quede dentro de la cama; si algo queda fuera, sus grupos raíz son las bandejas, como en la escena completa.
+   */
+  trays?: readonly SceneGroup[];
   plateLayout?: ThreeMfPlateLayout;
+  /** Cama del laminador; sin ella no hay bandejas que centrar. */
+  bed?: SlicerBed;
+}
+
+/** Placas del laminador de lo impreso. */
+export interface SlicerPlates {
+  /** null = una sola placa implícita. */
+  plates: SlicerPlate[] | null;
+  /** Placa (desde 0) de cada objeto impreso. */
+  plateIndex: number[];
+  /** Bandeja de cada objeto, si el escritor tiene que centrarlas en su cama; undefined = todo queda donde está. */
+  centered?: TrayOf;
 }
 
 /**
@@ -53,7 +73,7 @@ function realPlates(printed: readonly SceneObject[], layout: ThreeMfPlateLayout)
 }
 
 /** Grupo raíz de un grupo (por id), acotado ante ciclos; undefined si el id no es de ningún grupo. */
-export function rootGroupOf(groups: readonly SceneGroup[]): (id: string | undefined) => SceneGroup | undefined {
+function rootById(groups: readonly SceneGroup[]): (id: string | undefined) => SceneGroup | undefined {
   const byId = new Map(groups.map((g) => [g.id, g]));
   return (id) => {
     let g = id !== undefined ? byId.get(id) : undefined;
@@ -63,21 +83,34 @@ export function rootGroupOf(groups: readonly SceneGroup[]): (id: string | undefi
 }
 
 /**
- * Placas del laminador: una por grupo raíz con algo impreso, si son dos o más. Lo impreso que no está en ningún grupo va
- * con la primera, como en `realPlates` (nunca queda fuera del archivo); no es parte de su bandeja (`rootId`).
+ * Bandeja de cada objeto. Una parte sin grupo va con la bandeja de las otras partes impresas de su pieza (`pieceRef`):
+ * si se centrara solo una de ellas, la pieza saldría desarmada.
  */
-function scenePlates(printed: readonly SceneObject[], groups: readonly SceneGroup[]): SlicerPlate[] | null {
-  const rootOf = rootGroupOf(groups);
+function trayRootOf(printed: readonly SceneObject[], groups: readonly SceneGroup[]): (o: SceneObject) => SceneGroup | undefined {
+  const rootOf = rootById(groups);
+  const rootOfPiece = new Map<string, SceneGroup>();
+  for (const o of printed) {
+    const root = o.pieceRef !== undefined && !rootOfPiece.has(o.pieceRef) ? rootOf(o.groupRef) : undefined;
+    if (root) rootOfPiece.set(o.pieceRef!, root);
+  }
+  return (o) => rootOf(o.groupRef) ?? (o.pieceRef !== undefined ? rootOfPiece.get(o.pieceRef) : undefined);
+}
+
+/**
+ * Placas del laminador: una por grupo raíz con algo impreso, si son dos o más. Lo impreso que no está en ningún grupo va
+ * con la primera, como en `realPlates` (nunca queda fuera del archivo); no es parte de su bandeja.
+ */
+function scenePlates(printed: readonly SceneObject[], rootOf: (o: SceneObject) => SceneGroup | undefined): SlicerPlate[] | null {
   const plates = new Map<string, SlicerPlate>();
   const loose: number[] = [];
   for (let i = 0; i < printed.length; i++) {
-    const root = rootOf(printed[i].groupRef);
+    const root = rootOf(printed[i]);
     if (!root) {
       loose.push(i);
       continue;
     }
     let plate = plates.get(root.id);
-    if (!plate) plates.set(root.id, (plate = { name: root.name, members: new Set(), rootId: root.id }));
+    if (!plate) plates.set(root.id, (plate = { name: root.name, members: new Set() }));
     plate.members.add(i);
   }
   if (plates.size < 2) return null;
@@ -87,15 +120,34 @@ function scenePlates(printed: readonly SceneObject[], groups: readonly SceneGrou
 }
 
 /**
- * Placas del laminador de lo impreso (`printed`) y la placa (desde 0) de cada objeto impreso. Con placas reales, ellas
- * definen las placas; sin ellas, los grupos raíz de la escena completa. Un `plateLayout` que solo trae `scenePlates` (una
- * placa en el origen) no cambia las placas del laminador. `plates` null = una sola placa implícita.
+ * Una sola bandeja que se sale de la cama y cabe en ella: se centra. Con piezas fuera de la bandeja no se mueve nada
+ * (podría quedar encima de ellas), y si no cabe tampoco: centrarla sacaría lo que hoy está dentro.
  */
-export function slicerPlatesOf(printed: readonly SceneObject[], scene: SlicerPlateScene): { plates: SlicerPlate[] | null; plateIndex: number[] } {
-  const { plateLayout, groups } = scene;
+const singleTrayFits = (printed: readonly SceneObject[], trayOf: TrayOf, bed: SlicerBed) =>
+  printed.every((o) => trayOf(o) !== undefined) && fitTogether(printed, bed);
+
+/**
+ * Placas del laminador de lo impreso (`printed`). Con placas reales, ellas definen las placas; sin ellas, los grupos raíz.
+ * Un `plateLayout` que solo trae `scenePlates` (una placa en el origen) no cambia las placas del laminador.
+ */
+export function slicerPlatesOf(printed: readonly SceneObject[], scene: SlicerPlateScene): SlicerPlates {
+  const { plateLayout, groups, trays } = scene;
+  const bed = validSlicerBed(scene.bed) ? scene.bed : undefined;
   const realLayout = plateLayout && (plateLayout.plates.length > 0 || plateLayout.offsets) ? plateLayout : undefined;
-  const plates = realLayout ? realPlates(printed, realLayout) : groups ? scenePlates(printed, groups) : null;
+  let plates: SlicerPlate[] | null = null;
+  let centered: TrayOf | undefined;
+  if (realLayout) plates = realPlates(printed, realLayout);
+  else if (groups ?? trays) {
+    const rootOf = trayRootOf(printed, (groups ?? trays)!);
+    const trayOf: TrayOf = (o) => rootOf(o)?.id;
+    const byTray = scenePlates(printed, rootOf);
+    const shifted = !!bed && printed.some((o) => outsideBed(o, bed));
+    if (byTray && (groups || shifted)) {
+      plates = byTray;
+      centered = bed && trayOf;
+    } else if (!byTray && shifted && singleTrayFits(printed, trayOf, bed)) centered = trayOf;
+  }
   const plateIndex = new Array<number>(printed.length).fill(0);
   plates?.forEach((p, i) => p.members.forEach((m) => { plateIndex[m] = i; }));
-  return { plates, plateIndex };
+  return { plates, plateIndex, ...(centered ? { centered } : {}) };
 }

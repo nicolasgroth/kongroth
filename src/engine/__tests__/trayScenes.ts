@@ -55,10 +55,13 @@ export function trayRealPlates(objects: readonly SceneObject[]): ThreeMfPlateLay
   };
 }
 
-/** Las mismas piezas en una sola bandeja: la «Placa 2» queda dentro de la «Placa 1» (un solo grupo raíz). */
-export function oneTray(): { objects: SceneObject[]; groups: SceneGroup[] } {
+/**
+ * Las mismas piezas en una sola bandeja: la «Placa 2» queda dentro de la «Placa 1» (un solo grupo raíz). Va de X −130 a
+ * 100, así que se sale 2 mm de `TRAY_BED`; `dx` la mueve en X (con 20 queda entera dentro).
+ */
+export function oneTray(dx = 0): { objects: SceneObject[]; groups: SceneGroup[] } {
   return {
-    objects: twoTrays().map((o) => ({ ...o, groupRef: o.groupRef === 'b1' ? 'b1' : 'b2s' })),
+    objects: twoTrays().map((o) => ({ ...o, position: [o.position[0] + dx, o.position[1], o.position[2]], groupRef: o.groupRef === 'b1' ? 'b1' : 'b2s' })),
     groups: TRAY_GROUPS.map((g) => (g.id === 'b2' ? { ...g, parentId: 'b1' } : g)),
   };
 }
