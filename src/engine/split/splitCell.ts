@@ -30,11 +30,11 @@ export interface SplitBody {
 /** Celdas que ocupa una pieza: la propia primero y luego las de los fragmentos absorbidos. */
 export const cellsOf = (b: SplitBody): Cell[] => [b.cell, ...(b.extraCells ?? [])];
 
-/** Piezas que ocupan cada celda (`cellKey`), también con fragmentos absorbidos. */
-export function occupantsByCell(bodies: Iterable<SplitBody>): Map<string, number[]> {
+/** Piezas que ocupan cada celda (`cellKey`), en el orden de `bodies`. `cells`: qué celdas de cada una cuentan (todas). */
+export function occupantsByCell(bodies: Iterable<SplitBody>, cells: (b: SplitBody) => readonly Cell[] = cellsOf): Map<string, number[]> {
   const out = new Map<string, number[]>();
   for (const b of bodies) {
-    for (const key of new Set(cellsOf(b).map(cellKey))) {
+    for (const key of new Set(cells(b).map(cellKey))) {
       const list = out.get(key);
       if (list) list.push(b.id);
       else out.set(key, [b.id]);

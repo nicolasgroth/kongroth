@@ -123,7 +123,7 @@ describe('contacto en L por fragmentos absorbidos', () => {
 });
 
 describe('si lejos de la celda ajena no cabe un conector', () => {
-  it.each(TYPES.filter(([, c]) => c.type !== 'dovetail'))('%s: usa el resto del contacto, sin tocar la pieza de esa celda', async (_name, connector) => {
+  it.each(TYPES)('%s: usa el resto del contacto, sin tocar la pieza de esa celda', async (_name, connector) => {
     // Cuerpo de 15 × 15 (a 8 mm de la celda ajena solo quedan 7) y otra pieza de 12 × 12 en la celda que falta
     const m = w.Manifold.union([box([-15, -15, 0], [0, 0, 60]), box([0, -15, 0], [2, 0, 60]), box([-15, 0, 0], [0, 2, 60]), box([0, 0, 0], [12, 12, 60])]);
     const res = await split(m, [cut('x', 0), cut('y', 0), cut('z', 30)], connector);

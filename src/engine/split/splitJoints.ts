@@ -23,21 +23,13 @@ import { jointFaces, type JointFace } from './splitJointFace';
 import { classifyContactIslands } from './splitJointIslands';
 import { buildJointLabel } from './splitLabels';
 import { buildOutsideDots, buildOutsideLabel } from './splitOutsideLabel';
-import { holeDepth, placeConnectors, tooNarrowFor, type Placement, type Unplaced } from './splitJointPlace';
+import { holeDepth, placeConnectors, type Placement } from './splitJointPlace';
+import { lapFits, tooNarrowFor, UNPLACED_WARNING } from './splitJointReason';
 import { jointStrength } from './splitJointStrength';
 import { buildMagnetPockets, magnetJointInfo, magnetStrength } from './splitMagnet';
 import { ASSEMBLY_LIMITS } from '../operationLimits';
 import { islandWidth } from './splitSections';
 import type { SplitAxis, SplitConnectorOptions, SplitJointIsland, SplitJointKind, SplitJointMagnets, SplitJointStrength, SplitLabelPlacement, SplitLapInfo } from './splitTypes';
-
-/** Aviso de una unión sin conector según por qué no llevó (`Unplaced`). */
-const UNPLACED_WARNING: Record<Unplaced, { code: 'SPLIT_JOINT_GLUE_ONLY' | 'SPLIT_JOINT_NO_CONNECTOR'; reason?: string }> = {
-  thin: { code: 'SPLIT_JOINT_GLUE_ONLY' },
-  narrow: { code: 'SPLIT_JOINT_NO_CONNECTOR' },
-  depth: { code: 'SPLIT_JOINT_NO_CONNECTOR', reason: 'depth' },
-  'near-cuts': { code: 'SPLIT_JOINT_NO_CONNECTOR', reason: 'near-cuts' },
-  'no-room': { code: 'SPLIT_JOINT_NO_CONNECTOR', reason: 'no-room' },
-};
 
 const NORMALS: Record<SplitAxis, Vec3> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 
@@ -86,8 +78,7 @@ export async function buildJoint(wasm: ManifoldToplevel, j: JointInput, warnings
       if (!connector || found.placed.used) break;
     }
     const { solid: face, section: faceSection, islands } = found!.face;
-    const { centers, angles, requestedAt, depthFrom, used } = found!.placed;
-    let { unplaced } = found!.placed;
+    const { centers, angles, requestedAt, depthFrom, used, unplaced } = found!.placed;
     warnings.push(...found!.placed.warnings);
     let clearance = 0;
     if (used && (used.type === 'loose-dowel' || used.type === 'magnet')) {
@@ -119,10 +110,7 @@ export async function buildJoint(wasm: ManifoldToplevel, j: JointInput, warnings
     let lap: SplitLapInfo | null = null;
     let lapZone: CrossSection | undefined;
     const lapAccepted: boolean[] = [];
-    const lapOn = connector && connector.type === 'lap';
-    const lapDeep = lapOn && j.span > j.lapHeightMm + connector.tolerance + 1;
-    if (lapOn && !lapDeep) unplaced ??= 'depth';
-    if (lapDeep) {
+    if (connector?.type === 'lap' && lapFits(j, connector)) {
       const thin = islands;
       const rejected: LapRejection = { islands: 0, tongueMm: Infinity, grooveWallMm: Infinity };
       const solids = thin.length > 0 ? buildLapSolids(wasm, thin, axis, coord, j.lapHeightMm, connector.tolerance, rejected, lapAccepted) : null;
@@ -151,7 +139,8 @@ export async function buildJoint(wasm: ManifoldToplevel, j: JointInput, warnings
     const gluedIslands = islandInfo.filter((i) => i.kind === 'glue');
     const glued = gluedIslands.length;
     // Solo se culpa al ancho de las islas donde de verdad no cabe el conector (en el solape, las que rechazó por delgadas)
-    const narrow = (isl: SplitJointIsland) => (connector?.type === 'lap' ? lapDeep === true : connector !== null && tooNarrowFor(isl, connector));
+    const lapBlocked = unplaced === 'depth' || unplaced === 'near-cuts';
+    const narrow = (isl: SplitJointIsland) => (connector?.type === 'lap' ? !lapBlocked : connector !== null && tooNarrowFor(isl, connector));
     // Unas islas con conector o solape y otras no: esas partes son solo para pegar
     if (kind !== 'glue' && glued > 0) {
       const thinnest = Math.min(...gluedIslands.map((i) => i.usableWidthMm ?? i.minWidthMm));
