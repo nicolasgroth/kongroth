@@ -3,10 +3,10 @@
  * @description Volumen real de una pieza (partes que se cruzan unidas, `engine/measure/realVolume.ts`) pedido al
  * Worker del motor y recordado por malla. Las mallas son inmutables (cada edición crea otra) y el cálculo es por malla
  * local, así que mover, girar o escalar no lo repite. Sin pedir nada al Worker: una malla vacía, una chica que el filtro
- * lineal descarta aquí mismo (`closedParts`: abierta o sin partes que puedan cruzarse) o una grande y manifold con un solo
+ * lineal resuelve aquí mismo (`closedParts`: solo va al Worker si hace falta Manifold) o una grande y manifold con un solo
  * cuerpo ya contado (`peekMeshBodies`, la cuenta que dejó la importación). Un fallo del Worker o del WASM no rechaza:
  * resuelve `unverified` (la suma, sin afirmar un cruce). Ni ese ni `failed` (la unión falló) se recuerdan, porque pueden
- * ser pasajeros y el pedido siguiente lo intenta de nuevo; `none`, `united`, `limit` y `cavities` sí se recuerdan.
+ * ser pasajeros y el pedido siguiente lo intenta de nuevo; los demás sí se recuerdan.
  * Cola propia: al motor va un cálculo a la vez; los demás esperan aquí. Quien mira una pieza (inspector, Medir) la
  * suelta al cambiar de pieza (`watchRealVolume`): un pedido que nadie mira y sigue en esta cola se quita; el que ya
  * corre se cancela en suave solo si es la única tarea del motor (ver `realVolumeWorkerRunner`), y lo cancelado no se
@@ -20,7 +20,7 @@ import { getEngineClient, type EngineClientWithLoad } from '../core/operations/e
 import { measureEngineContext } from '../core/operations/measureOperations';
 import { peekMeshBodies } from '../core/scene/meshBodies';
 import { closedParts } from '../engine/measure/closedParts';
-import { isLastingRealVolume, type RealVolume } from '../engine/measure/realVolume';
+import { isLastingRealVolume, realVolumeFromFilter, type RealVolume } from '../engine/measure/realVolume';
 import type { MeshData, SceneObject } from '../types/kura';
 
 type MeshLike = Pick<MeshData, 'positions' | 'indices'>;
@@ -100,19 +100,24 @@ const ALWAYS_CHECKED_TRIANGLES = 100_000;
 
 const filtered = new WeakMap<object, boolean>();
 
-/** El filtro del motor sobre una malla chica, recordado por malla: falso si está abierta o ninguna parte puede cruzarse. */
+/**
+ * El filtro del motor sobre una malla chica, recordado por malla: falso si ninguna parte puede cruzarse. Si basta para
+ * dar una cifra aproximada (malla abierta, huecos que se salen…), el resultado queda recordado sin pedir nada al Worker.
+ */
 function passesFilter(mesh: MeshLike): boolean {
   let passes = filtered.get(mesh);
   if (passes === undefined) {
-    const { verdict } = closedParts(mesh);
-    filtered.set(mesh, (passes = verdict === 'check' || verdict === 'unchecked'));
+    const known = realVolumeFromFilter(closedParts(mesh));
+    filtered.set(mesh, (passes = known?.kind !== 'none'));
+    if (known && passes) done.set(mesh, known);
   }
   return passes;
 }
 
 /**
- * Si la pieza podría tener partes que se cruzan. Falso: el volumen es la suma de siempre y no se pide nada. Una malla
- * chica pasa aquí por el filtro del motor; una mayor no se recorre en el hilo principal y la decide el Worker. Sobre
+ * Si el volumen de la pieza podría no ser la suma (partes que se cruzan) o ser aproximado. Falso: el volumen es la suma
+ * y no se pide nada. Una malla chica pasa aquí por el filtro del motor; una mayor no se recorre en el hilo principal y la
+ * decide el Worker. Sobre
  * `ALWAYS_CHECKED_TRIANGLES`, una malla manifold con un solo cuerpo en la cuenta guardada (la de la importación) no se
  * pide: un modelo de una parte no gasta cálculo. Límite conocido: esa cuenta es por vértices, así que dos partes que se
  * cruzan y comparten solo un punto cuentan como una y sale la suma.

@@ -42,6 +42,10 @@ Un modelo de una sola parte, o con partes que ni se tocan, sale igual que hoy y 
 - **Partes soldadas por una cara o una arista (19-dic-2026, de la sesión del lote G).** Se separan por aristas antes de comprobar el cruce. Si comprobarlo se estima en más de unos 10 s (`WELDED_CHECK_LIMIT`), o si dos partes superpuestas no se pueden separar, sale «podrían cruzarse». Por ese tope, una malla soldada de más de unos 2,1 millones de triángulos con algún par de cajas que se cruza sale siempre aproximada. Una malla cerrada no tiene este tope, solo los de Dividir.
 - **Huecos que se superponen (límite conocido, anterior al lote G).** Si los huecos de dos partes se superponen, los dos pueden quedar asignados a la misma, la otra cuenta como maciza y el volumen sale mayor que el real. Si la unión supera a la suma, sale «Volumen aproximado»; si no, el número sale sin aviso. El criterio 2 («Una cavidad nunca se rellena») no se cumple en ese caso. La causa está en `meshCavities.ts`, que comparte Dividir.
 
+- **Malla abierta, modelos al revés y huecos que se salen (26-dic-2026, lote 4 de correcciones; cambia el criterio 4).** Una malla abierta o con caras al revés ya no sale igual que antes: lleva «Volumen aproximado» con su motivo, y el volumen se mide desde el borde del agujero, así que no cambia al centrar o mover la pieza. Un modelo entero al revés se une como si estuviera al derecho. Un hueco que se sale de su parte, o una parte al revés suelta, marca la cifra como aproximada: la real exige rehacer el sólido, y eso es de Reparar.
+- **Partes soldadas e intercaladas (26-dic-2026, lote 4).** El reparto se comprueba antes de usarlo: ninguna parte armada se cruza consigo misma ni queda en parte al revés. Si no se logra un reparto así, la cifra va marcada como aproximada.
+- **Informe de imprimibilidad (26-dic-2026, lote 4).** Usa este mismo volumen, con la misma línea; de él salen el peso y el filamento.
+
 ## Fuera del lote
 
 - Una sola parte que se cruza a sí misma, frecuente en bustos de terceros: exige otro cálculo, más caro. Queda como hoy y se anota en el anexo.

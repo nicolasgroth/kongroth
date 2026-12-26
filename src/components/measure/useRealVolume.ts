@@ -32,6 +32,8 @@ const STATUS_OF_NOTE = {
   'realVolume.limit': 'limit',
   'realVolume.failed': 'failed',
   'realVolume.cavities': 'cavities',
+  'realVolume.uncovered': 'uncovered',
+  'realVolume.open': 'open',
   'realVolume.unverified': 'unverified',
 } as const satisfies Record<NonNullable<RealVolumeShown['noteKey']>, RealVolumeStatus>;
 

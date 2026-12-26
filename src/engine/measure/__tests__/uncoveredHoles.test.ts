@@ -1,0 +1,105 @@
+/**
+ * @file src/engine/measure/__tests__/uncoveredHoles.test.ts
+ * @description Volumen real de modelos con partes al revés (`../closedParts.ts`, `../realVolume.ts`): enteros al revés,
+ * que dan lo mismo que al derecho; huecos que se salen de su parte y partes al revés sueltas, que restan donde no hay
+ * material y van marcados como aproximados; y la comprobación de cáscaras (`../shellWinding.ts`).
+ * @author Nicolás Groth <ngroth@gmail.com>
+ * @organization ISGROTH — Innovación y Soluciones GROTH
+ * @license AGPL-3.0-or-later
+ */
+
+import type { ManifoldToplevel } from 'manifold-3d';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { Vec3 } from '../../../types/kura';
+import { initManifoldEngine } from '../../manifoldKernel';
+import { realVolumeWith } from '../realVolume';
+import { ShellWinding } from '../shellWinding';
+import { boxTriangles, cubesAt, insideOut, looseMesh, shuffled, weldedMesh, type Box } from './sharedCubesFixtures';
+
+let w: ManifoldToplevel;
+beforeAll(async () => {
+  w = await initManifoldEngine();
+});
+
+const CUBE: Box = [[0, 0, 0], [40, 40, 40]];
+const hole = (min: Vec3, side = 20): Vec3[][] => insideOut(boxTriangles([[min, [side, side, side]]]));
+
+describe('Modelo entero al revés', () => {
+  const CROSSED = boxTriangles(cubesAt([[0, 0, 0], [10, 0, 0]], 20));
+
+  it('dos cubos de 20 mm encimados 10: 12 000, igual que con las normales bien', () => {
+    for (const mesh of [weldedMesh, looseMesh]) {
+      const right = realVolumeWith(w, mesh(CROSSED));
+      expect(right).toMatchObject({ kind: 'united', count: 2, realMm3: expect.closeTo(12_000, 3), sumMm3: expect.closeTo(16_000, 3) });
+      expect(realVolumeWith(w, mesh(insideOut(CROSSED)))).toEqual(right);
+    }
+  });
+
+  it('un cubo con su hueco, o dos cubos separados: la suma, sin aviso', () => {
+    for (const tris of [[...boxTriangles([CUBE]), ...hole([10, 10, 10])], boxTriangles(cubesAt([[0, 0, 0], [60, 0, 0]]))]) {
+      const right = realVolumeWith(w, weldedMesh(tris));
+      expect(right.kind).toBe('none');
+      expect(realVolumeWith(w, weldedMesh(insideOut(tris)))).toEqual(right);
+    }
+  });
+});
+
+describe('Huecos que restan donde no hay material', () => {
+  const uncovered: Array<[string, Vec3[][]]> = [
+    ['un hueco que se sale 5 mm de su parte (56 000; son 58 000)', hole([25, 10, 10])],
+    ['un hueco que atraviesa la parte de lado a lado', insideOut(boxTriangles([[[-5, 10, 10], [50, 20, 20]]]))],
+    ['una parte al revés suelta', hole([80, 0, 0])],
+  ];
+  for (const [tag, inner] of uncovered) {
+    it(`${tag}: aproximado con su motivo`, () => {
+      const tris = [...boxTriangles([CUBE]), ...inner];
+      for (const mesh of [weldedMesh(tris), looseMesh(shuffled(tris))]) expect(realVolumeWith(w, mesh).kind).toBe('uncovered');
+    });
+  }
+
+  it('con otras partes que solo comparten caja, también', () => {
+    // Dos barras inclinadas, una al lado de la otra: sus cajas se cruzan, ellas no.
+    const slanted = (dy: number) => boxTriangles([[[0, 0, 0], [40, 5, 5]]]).map((t) => t.map(([x, y, z]): Vec3 => [x + 100, y + x + dy, z]));
+    expect(realVolumeWith(w, weldedMesh([...boxTriangles([CUBE]), ...slanted(0), ...slanted(10), ...hole([25, 10, 10])])).kind).toBe('uncovered');
+  });
+
+  const covered: Array<[string, Vec3[][]]> = [
+    ['un hueco adentro', hole([10, 10, 10])],
+    ['un hueco apoyado por dentro en una cara de la parte', hole([20, 10, 10])],
+    ['dos huecos que se tocan por una cara', [...hole([5, 5, 5], 10), ...hole([15, 5, 5], 10)]],
+    ['un hueco con un cubo dentro', [...hole([5, 5, 5], 30), ...boxTriangles([[[10, 10, 10], [10, 10, 10]]])]],
+  ];
+  for (const [tag, inner] of covered) {
+    it(`${tag}: la suma, sin aviso`, () => {
+      expect(realVolumeWith(w, looseMesh([...boxTriangles([CUBE]), ...inner])).kind).toBe('none');
+    });
+  }
+});
+
+describe('ShellWinding', () => {
+  const winding = (tris: Vec3[][], maxChecks?: number) => {
+    const { positions, indices } = looseMesh(tris);
+    return new ShellWinding(positions, indices, Uint32Array.from(tris.keys()), 1e-4, maxChecks);
+  };
+  const crosses = (a: Box, b: Box, maxChecks?: number) => winding(boxTriangles([a, b]), maxChecks).crosses((i, j) => i < 12 !== j < 12);
+
+  it('dos cajas se cruzan; las que comparten una cara, están una dentro de otra o lejos, no', () => {
+    expect(crosses(CUBE, [[20, 10, 10], [40, 20, 20]])).toBe(true);
+    expect(crosses(CUBE, [[40, 0, 0], [40, 40, 40]])).toBe(false);
+    expect(crosses(CUBE, [[40, 10, 10], [20, 20, 20]])).toBe(false);
+    expect(crosses(CUBE, [[10, 10, 10], [20, 20, 20]])).toBe(false);
+    expect(crosses(CUBE, [[100, 0, 0], [40, 40, 40]])).toBe(false);
+  });
+
+  it('a los lados de cada cara de un cubo: dentro 1 y fuera 0; al revés, −1 y 0', () => {
+    for (const [tris, inside] of [[boxTriangles([CUBE]), 1], [insideOut(boxTriangles([CUBE])), -1]] as const) {
+      const w0 = winding(tris);
+      for (let i = 0; i < 12; i++) expect([...w0.aroundFace(i, () => true)!].sort()).toEqual([0, inside].sort());
+    }
+  });
+
+  it('sobre el tope de comparaciones no se sabe: null', () => {
+    expect(crosses(CUBE, [[20, 10, 10], [40, 20, 20]], 0)).toBeNull();
+    expect(winding(boxTriangles([CUBE]), 0).aroundFace(0, () => true)).toBeNull();
+  });
+});

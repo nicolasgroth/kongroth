@@ -95,11 +95,11 @@ describe('Lo que solo se toca o está abierto sale con la suma, sin Manifold', (
     });
   }
 
-  it('la malla de la cara en común con un triángulo menos, o con uno al revés: none', () => {
+  it('la malla de la cara en común con un triángulo menos, o con uno al revés: aproximado por no estar cerrada', () => {
     const tris = boxTriangles(FACE);
     const oneFlipped = tris.map((t, i) => (i === 4 ? [t[0], t[2], t[1]] : t));
     for (const mesh of [weldedMesh(tris.slice(1)), looseMesh(tris.slice(1)), weldedMesh(oneFlipped)]) {
-      expect(realVolumeWith(NO_MANIFOLD, mesh).kind).toBe('none');
+      expect(realVolumeWith(NO_MANIFOLD, mesh).kind).toBe('open');
     }
   });
 

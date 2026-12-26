@@ -190,12 +190,17 @@ describe('Recuerdo por malla y fallos (criterio 5)', () => {
     expect(peekRealVolume(obj.mesh)).toBeUndefined();
   });
 
-  it('malla chica abierta o de una parte: no hace falta preguntar', async () => {
+  it('malla chica de una parte: no hace falta preguntar; abierta: aproximada, sin pedir nada al Worker', async () => {
     const box = await addBox(10);
     expect(mayHaveCrossingParts(box)).toBe(false);
     const crossed = await crossedCubes();
     const open = { positions: crossed.mesh.positions, indices: crossed.mesh.indices.slice(3) };
-    expect(mayHaveCrossingParts({ mesh: open, stats: engine.computeMeshStats(open) })).toBe(false);
+    const runner = vi.fn(() => job(Promise.reject(new Error('no se debe pedir'))));
+    setRealVolumeRunner(runner);
+    const target = { mesh: open, stats: engine.computeMeshStats(open) };
+    expect(mayHaveCrossingParts(target)).toBe(true);
+    expect(await requestRealVolume(target)).toEqual({ kind: 'open', sumMm3: target.stats.volumeMm3 });
+    expect(runner).not.toHaveBeenCalled();
   });
 
   it('malla grande: no se recorre en el hilo principal; si no es manifold decide el Worker, si lo es basta la cuenta de cuerpos', async () => {

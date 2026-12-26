@@ -8,12 +8,14 @@
  */
 
 import type { MeshData, SceneObject } from '../types/kura';
-import { isMeshClosed } from './repair/meshTopology';
+import { closureAndRim } from './repair/meshTopology';
 
 /**
  * Calcula estadísticas geométricas exactas de una malla:
  * conteo de triángulos/vértices, dimensiones AABB en mm, volumen con signo en mm³
  * y verificación topológica de cierre 2-manifold mediante emparejamiento de semi-aristas.
+ * El volumen de una malla abierta es aproximado y se mide desde el borde de su agujero (`closureAndRim`): desde el
+ * origen dependería de dónde está la malla, y la misma pieza daría otra cifra al centrarla o moverla.
  *
  * @param mesh Malla a analizar.
  * @returns Estadísticas compatibles con `SceneObject['stats']`.
@@ -55,22 +57,26 @@ export function computeMeshStats(mesh: MeshData): SceneObject['stats'] {
     if (z > maxZ) maxZ = z;
   }
 
+  // Definición única de malla cerrada (la misma de avisos, división y exportación).
+  const { closed, rim = [0, 0, 0] } = closureAndRim(mesh.positions, mesh.indices);
+  const [ox, oy, oz] = rim;
+
   for (let t = 0; t < triCount; t++) {
     const i0 = mesh.indices[t * 3];
     const i1 = mesh.indices[t * 3 + 1];
     const i2 = mesh.indices[t * 3 + 2];
 
-    const x0 = mesh.positions[i0 * 3];
-    const y0 = mesh.positions[i0 * 3 + 1];
-    const z0 = mesh.positions[i0 * 3 + 2];
+    const x0 = mesh.positions[i0 * 3] - ox;
+    const y0 = mesh.positions[i0 * 3 + 1] - oy;
+    const z0 = mesh.positions[i0 * 3 + 2] - oz;
 
-    const x1 = mesh.positions[i1 * 3];
-    const y1 = mesh.positions[i1 * 3 + 1];
-    const z1 = mesh.positions[i1 * 3 + 2];
+    const x1 = mesh.positions[i1 * 3] - ox;
+    const y1 = mesh.positions[i1 * 3 + 1] - oy;
+    const z1 = mesh.positions[i1 * 3 + 2] - oz;
 
-    const x2 = mesh.positions[i2 * 3];
-    const y2 = mesh.positions[i2 * 3 + 1];
-    const z2 = mesh.positions[i2 * 3 + 2];
+    const x2 = mesh.positions[i2 * 3] - ox;
+    const y2 = mesh.positions[i2 * 3 + 1] - oy;
+    const z2 = mesh.positions[i2 * 3 + 2] - oz;
 
     const cx = y1 * z2 - z1 * y2;
     const cy = z1 * x2 - x1 * z2;
@@ -78,13 +84,10 @@ export function computeMeshStats(mesh: MeshData): SceneObject['stats'] {
     signedVolume6 += x0 * cx + y0 * cy + z0 * cz;
   }
 
-  // Definición única de malla cerrada (la misma de avisos, división y exportación).
-  const topologyValid = isMeshClosed(mesh.positions, mesh.indices);
-
   return {
     triangles: triCount,
     vertices: vertCount,
-    isManifold: topologyValid,
+    isManifold: closed,
     volumeMm3: Math.abs(signedVolume6 / 6),
     dimensionsMm: [
       Math.max(0, maxX - minX),

@@ -13,13 +13,15 @@ import type { Vec3 } from '../../types/kura';
 import type { RealVolume, RealVolumeKind } from './realVolume';
 
 /** Clave i18n de la línea del volumen real (ninguna sin cruce). */
-export type RealVolumeNoteKey = 'realVolume.united' | 'realVolume.limit' | 'realVolume.failed' | 'realVolume.cavities' | 'realVolume.unverified';
+export type RealVolumeNoteKey = 'realVolume.united' | 'realVolume.limit' | 'realVolume.failed' | 'realVolume.cavities' | 'realVolume.uncovered' | 'realVolume.open' | 'realVolume.unverified';
 
 /** Línea de cada resultado que no se unió. */
 const APPROXIMATE_NOTE = {
   limit: 'realVolume.limit',
   failed: 'realVolume.failed',
   cavities: 'realVolume.cavities',
+  uncovered: 'realVolume.uncovered',
+  open: 'realVolume.open',
   unverified: 'realVolume.unverified',
 } as const satisfies Partial<Record<RealVolumeKind, RealVolumeNoteKey>>;
 
