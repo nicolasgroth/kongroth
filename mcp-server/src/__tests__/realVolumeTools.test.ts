@@ -4,6 +4,8 @@
  * cruzados en un objeto dan 1 640 mm³ en `kura_measure_object` sin la app y con la app conectada (el Command Bus
  * real de la app, por el WebSocket del puente), con el mismo resultado por los dos caminos; separar cuerpos avisa
  * `PARTS_OVERLAP` sin la app (en el resultado) y con la app (en el sobre, al lado del arreglo de piezas, que no cambia).
+ * El inspector, `kura_measure_object` y `kura_analyze_printability` dan el mismo volumen con la misma nota, también con la
+ * malla abierta y las estadísticas que dejó la importación.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -12,8 +14,12 @@
 import { describe, expect, it } from 'vitest';
 import { initManifoldEngine } from '../../../src/engine/manifoldKernel';
 import { makeObject } from '../../../src/engine/__tests__/geometryTestUtils';
-import { boxTriangles, cubesAt, weldedMesh } from '../../../src/engine/measure/__tests__/sharedCubesFixtures';
+import { centerMeshOnBed } from '../../../src/engine/io/meshBuffers';
+import { shownRealVolume } from '../../../src/engine/measure';
+import { boxTriangles, cubesAt, insideOut, weldedMesh } from '../../../src/engine/measure/__tests__/sharedCubesFixtures';
+import { computeMeshStats } from '../../../src/engine/meshStats';
 import { concat } from '../../../src/engine/split/__tests__/crossedShellsFixtures';
+import { mayHaveCrossingParts, requestRealVolume } from '../../../src/store/realVolumeRequest';
 import { useKuraStore } from '../../../src/store/useKuraStore';
 import type { MeshData, Vec3 } from '../../../src/types/kura';
 import { connectApp, session, text } from './mcpSessionTestUtils.js';
@@ -87,6 +93,48 @@ describe('kura_measure_object con partes que se cruzan', () => {
   });
 });
 
+describe('El mismo volumen en el inspector, en measure_object y en el informe de imprimibilidad', () => {
+  const OPEN = 'Approximate volume: the mesh is not closed or has flipped faces. Repair it to get the exact volume';
+  const CROSS = 'The parts of this model intersect; summed separately they would give 16000 mm³';
+  const three = boxTriangles(cubesAt([[0, 0, 0], [60, 0, 0], [120, 0, 0]]));
+  const crossed = boxTriangles(cubesAt([[0, 0, 0], [10, 0, 0]], 20));
+  const cases: Array<[string, Vec3[][], number, boolean, string | undefined]> = [
+    ['tres cubos y un triángulo menos', three.slice(1), 192_000, true, OPEN],
+    ['tres cubos cerrados', three, 192_000, false, undefined],
+    ['dos cubos de 20 mm encimados', crossed, 12_000, false, CROSS],
+    ['los mismos, con las normales al revés', insideOut(crossed), 12_000, false, CROSS],
+  ];
+  for (const [tag, tris, volumeMm3, approximate, note] of cases) {
+    it(tag, async () => {
+      // Como al importar: las estadísticas son del archivo y la malla queda centrada sobre la cama.
+      const file = weldedMesh(tris);
+      const obj = { ...makeObject('cubos', centerMeshOnBed(file).mesh), name: 'Cubes', stats: computeMeshStats(file) };
+
+      const shown = shownRealVolume(obj.stats.volumeMm3, mayHaveCrossingParts(obj) ? await requestRealVolume(obj) : undefined, obj.scale);
+      expect(shown.volumeMm3).toBeCloseTo(volumeMm3, 1);
+      expect(shown.approximate).toBe(approximate);
+
+      const h = await session();
+      h.headless.addObject({ ...obj });
+      const live = await session();
+      useKuraStore.setState({ objects: [{ ...obj }], selectedIds: [], past: [], future: [], engineReady: true, busyOperation: null });
+      await connectApp(live.bridge);
+      const measured = body(await measure(h));
+      expect(measured).toMatchObject({ volumeMm3, volumeApproximate: approximate });
+      expect(measured.volumeNote).toBe(note);
+      expect(body(await measure(live)).result).toEqual(measured);
+
+      const printed = async (s: typeof h) => body(await s.client.callTool({ name: 'kura_analyze_printability', arguments: { objectId: 'cubos' } }));
+      for (const report of [await printed(h), (await printed(live)).result]) {
+        expect(report.volumeCm3).toBeCloseTo(volumeMm3 / 1000, 3);
+        expect(report.volumeApproximate).toBe(approximate);
+        expect(report.volumeNote).toBe(note);
+        expect(report.partsSumMm3).toBe(measured.partsSumMm3);
+      }
+    });
+  }
+});
+
 describe('Separar cuerpos avisa si las partes se cruzan', () => {
   const OVERLAP = { code: 'PARTS_OVERLAP', params: { count: 2, extraMm3: 360 }, message: '2 parts intersect: together they add up to 360 mm³ more than the model.' };
 
@@ -107,6 +155,19 @@ describe('Separar cuerpos avisa si las partes se cruzan', () => {
       expect(r.warnings).toContainEqual(expect.objectContaining(OVERLAP));
     });
   }
+
+  it('huecos que se cruzan: PARTS_UNDECIDED por los dos caminos, con las mismas piezas', async () => {
+    const box = (min: Vec3, side: number) => boxTriangles([[min, [side, side, side]]]);
+    const mesh = weldedMesh([...box([0, 0, 0], 40), ...box([60, 0, 0], 10), ...insideOut(box([5, 5, 5], 20)), ...insideOut(box([15, 15, 15], 20))]);
+    const separate = async (s: Awaited<ReturnType<typeof session>>) => body(await s.client.callTool({ name: 'kura_separate_bodies', arguments: { objectId: 'cubos' } }));
+    const h = await separate(await headlessSession(undefined, mesh));
+    const l = await separate(await liveSession(undefined, { ...mesh }));
+    const warning = expect.objectContaining({ code: 'PARTS_UNDECIDED', message: expect.stringContaining('may not add up to the original') });
+    expect(h.warnings).toContainEqual(warning);
+    expect(l.warnings).toContainEqual(warning);
+    expect(h.parts).toHaveLength(2);
+    expect(l.result).toHaveLength(2);
+  });
 
   it('partes separadas: sin aviso por los dos caminos', async () => {
     const h = body(await (await headlessSession([30, 0, 0])).client.callTool({ name: 'kura_separate_bodies', arguments: { objectId: 'cubos' } }));

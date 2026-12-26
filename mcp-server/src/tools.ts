@@ -44,6 +44,7 @@ import { dispatchWithFallback, enforceSecurityPolicy, failCoded, failError, fail
 import { moduleCommand } from '../../src/core/modules/moduleQueries';
 import type { ObjectRole } from '../../src/types/kura';
 import { HeadlessUnsupportedError } from './headlessEngine.js';
+import { headlessRealVolume } from './headlessRealVolume.js';
 import { asciiStlFromBinary } from './headlessExport.js';
 import {
   exportPayloadSchema,
@@ -440,7 +441,8 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
       description:
         'Splits a mesh made of several separate bodies into independent objects.' +
         ' If the parts of the model intersect each other, the pieces are the same and warnings carries PARTS_OVERLAP ' +
-        '(count, extraMm3 = how much more the parts add up to than the model). With the app connected, result is the list ' +
+        '(count, extraMm3 = how much more the parts add up to than the model). PARTS_UNDECIDED: some faces or cavities could ' +
+        'not be assigned to a part, so the piece volumes may not add up to the original. With the app connected, result is the list ' +
         'of parts and warnings goes next to it.',
       inputSchema: {
         objectId: idSchema.describe('ID of the object to analyze and split.'),
@@ -506,7 +508,8 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         'Splits an object made of several loose bodies (for example a combined object) into separate objects. A closed inner ' +
         'cavity is not a body: it stays in the body that encloses it.' +
         ' If the parts of the model intersect each other, the pieces are the same and warnings carries PARTS_OVERLAP ' +
-        '(count, extraMm3 = how much more the parts add up to than the model). With the app connected, result is the list ' +
+        '(count, extraMm3 = how much more the parts add up to than the model). PARTS_UNDECIDED: some faces or cavities could ' +
+        'not be assigned to a part, so the piece volumes may not add up to the original. With the app connected, result is the list ' +
         'of parts and warnings goes next to it.',
       inputSchema: { objectId: idSchema.describe('ID of the object to separate.') },
     },
@@ -524,7 +527,8 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         'Each non-base color takes a layer of depthMm inward from its painted surface; the base color keeps the rest. ' +
         'The parts do not overlap and their volumes add up to the original.' +
         ' If the parts of the model intersect each other, the pieces are the same and warnings carries PARTS_OVERLAP ' +
-        '(count, extraMm3 = how much more the parts add up to than the model). With the app connected, result is the list ' +
+        '(count, extraMm3 = how much more the parts add up to than the model). PARTS_UNDECIDED: some faces or cavities could ' +
+        'not be assigned to a part, so the piece volumes may not add up to the original. With the app connected, result is the list ' +
         'of parts and warnings goes next to it.',
       inputSchema: {
         objectId: idSchema.describe('ID of the multicolor object to split.'),
@@ -980,7 +984,8 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         'bed plane (Z=0), critical overhangs, volume, estimated weight and printing ' +
         'warnings (`warnings` in English and `issues` with code and parameters). `bed` names the bed it was measured against ' +
         '(the plate\'s own bed or the project\'s) with its size in mm, whether or not the object fits; the sizes are null with the "free-studio" profile, which has no bed limits: ' +
-        'then the fit is not checked. Weight and filament are a very rough estimate ' +
+        'then the fit is not checked. volumeCm3 is the volume of kura_measure_object (the union if the parts intersect), with the same ' +
+        'volumeApproximate, partsSumMm3 and volumeNote; weight and filament come from it. Weight and filament are a very rough estimate ' +
         '(`approximate: true`; the real value depends on the slicer) and do not affect the score. Safe in Read-only mode.',
       inputSchema: {
         objectId: idSchema.describe('ID of the object to inspect.'),
@@ -1010,8 +1015,9 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         ctx,
         'analyze_printability',
         { ...args, id: args.objectId },
-        () =>
+        async () =>
           ctx.headless.analyzePrintability(args.objectId, {
+            real: await headlessRealVolume(ctx.headless, args.objectId),
             materialPreset: args.materialPreset,
             infillPercent: args.infillPercent,
             overhangAngleDeg: args.overhangAngleDeg,

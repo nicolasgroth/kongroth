@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRINTER_PROFILES } from '../../types/kura';
 import { createPrimitiveMesh, flipTriangleWinding, localizePrintWarning } from '../index';
 import { initManifoldEngine, manifoldToMeshData } from '../manifoldKernel';
+import { computeRealVolume, type RealVolume } from '../measure/realVolume';
+import { boxTriangles, cubesAt, weldedMesh } from '../measure/__tests__/sharedCubesFixtures';
 import { analyzePrintability } from '../printability';
 import { makeObject } from './geometryTestUtils';
 
@@ -91,6 +93,19 @@ describe('analyzePrintability', () => {
     // El techo invertido no cuenta como voladizo.
     expect(r.overhangAreaMm2).toBe(0);
     expect(r.score).toBeLessThan(100);
+  });
+
+  it('el volumen y el peso salen del volumen real que recibe, con su nota y la escala del objeto', async () => {
+    const mesh = weldedMesh(boxTriangles(cubesAt([[0, 0, 0], [10, 0, 0]], 20)));
+    const obj = { ...makeObject('encimados', mesh), scale: [2, 1, 1] as [number, number, number] };
+    const report = (real?: RealVolume) => analyzePrintability(obj, bed, 'pla_matte', 15, undefined, undefined, real);
+    const sum = report();
+    expect(sum).toMatchObject({ volumeCm3: expect.closeTo(32, 6), volumeApproximate: false, volumeNote: null });
+    const real = report(await computeRealVolume(mesh));
+    expect(real).toMatchObject({ volumeCm3: expect.closeTo(24, 6), volumeApproximate: false, volumeNote: { key: 'realVolume.united', sumMm3: expect.closeTo(32_000, 3) } });
+    expect(real.estimatedWeightGrams / sum.estimatedWeightGrams).toBeCloseTo(0.75, 6);
+    expect(real.estimatedFilamentMeters / sum.estimatedFilamentMeters).toBeCloseTo(0.75, 6);
+    expect(report({ kind: 'limit', sumMm3: 16_000 })).toMatchObject({ volumeCm3: expect.closeTo(32, 6), volumeApproximate: true, volumeNote: { key: 'realVolume.limit' } });
   });
 
   it('distingue bajo la cama de fuera del volumen', async () => {

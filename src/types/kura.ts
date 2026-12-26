@@ -8,6 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import type { RealVolumeNoteKey } from '../engine/measure/realVolumeShown';
 import type { RecipeProvenance } from './recipeProvenance';
 import type { RestPose } from './plates';
 
@@ -589,7 +590,12 @@ export interface PrintabilityReport {
   /** Índices de triángulos con voladizo crítico (> overhangAngleDeg) para resaltar en rojo en el viewport 3D. */
   overhangFaceIndices: number[];
   overhangAngleDeg: number;
+  /** El volumen del inspector: el real si las partes se cruzan. De él salen el peso y el filamento. */
   volumeCm3: number;
+  /** `volumeCm3` es aproximado (no se pudo unir o comprobar, o la malla está abierta). */
+  volumeApproximate: boolean;
+  /** La línea del inspector que explica el volumen y la suma de las partes; sin cruce ni aproximación, null. */
+  volumeNote: { key: RealVolumeNoteKey; sumMm3: number } | null;
   estimatedWeightGrams: number;
   estimatedFilamentMeters: number;
   triangleCount: number;

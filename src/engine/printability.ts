@@ -3,7 +3,7 @@
  * @description Informe de imprimibilidad de un objeto en espacio de mundo: cierre manifold,
  * normales invertidas, encaje en la cama (bajo la cama y fuera del volumen por separado),
  * flotación, voladizo ponderado por área, paredes delgadas por muestreo, facetado de curvas,
- * peso y filamento con sus supuestos. Los avisos son códigos con parámetros (`PrintWarning`).
+ * peso y filamento con sus supuestos, a partir del volumen que muestra el inspector. Los avisos son códigos con parámetros (`PrintWarning`).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -21,6 +21,8 @@ import {
   type SceneObject,
 } from '../types/kura';
 import { requireOperationRange } from './engineErrors';
+import type { RealVolume } from './measure/realVolume';
+import { shownRealVolume } from './measure/realVolumeShown';
 import { signedVolumeMm3 } from './meshOrientation';
 import { OPERATION_DEFAULTS, OPERATION_RANGES } from './operationLimits';
 import { applyTransformToMesh, computeMeshStats } from './primitives';
@@ -65,6 +67,7 @@ export function localizePrintWarning(lang: Parameters<typeof t>[0], warning: Pri
  * @param infillPercent Relleno 0..100 (por defecto 20).
  * @param overhangAngleDeg Ángulo de voladizo desde la vertical (por defecto 45°).
  * @param minWallMm Espesor mínimo de pared en mm (por defecto 0,8; 0 desactiva la medición).
+ * @param real Volumen real de la malla local (`computeRealVolume`); sin él sale la suma de las partes.
  */
 export function analyzePrintability(
   obj: SceneObject,
@@ -73,6 +76,7 @@ export function analyzePrintability(
   infillPercent: number = OPERATION_DEFAULTS.printability.infillPercent,
   overhangAngleDeg: number = OPERATION_DEFAULTS.printability.overhangAngleDeg,
   minWallMm: number = OPERATION_DEFAULTS.printability.minWallMm,
+  real?: RealVolume,
 ): PrintabilityReport {
   const limits = OPERATION_RANGES.printability;
   const infill = requireOperationRange('infillPercent', infillPercent, limits.infillPercent);
@@ -118,7 +122,8 @@ export function analyzePrintability(
 
   const preset = MATERIAL_PRESETS[materialId] ?? MATERIAL_PRESETS.pla_matte;
   const fillRatio = Math.min(1, PRINT_SHELL_FRACTION + (1 - PRINT_SHELL_FRACTION) * (infill / 100));
-  const volumeCm3 = Math.abs(signedVolume) / 1000;
+  const shown = shownRealVolume(stats.volumeMm3, real, obj.scale);
+  const volumeCm3 = shown.volumeMm3 / 1000;
   const effectiveVolumeCm3 = volumeCm3 * fillRatio;
   const estimatedWeightGrams = effectiveVolumeCm3 * preset.densityGCm3;
   const filamentRadius = PRINT_FILAMENT_DIAMETER_MM / 2;
@@ -194,6 +199,8 @@ export function analyzePrintability(
     wallMeasured: thickness !== null,
     thinWallAreaPercent: thickness?.thinAreaPercent ?? 0,
     volumeCm3,
+    volumeApproximate: shown.approximate,
+    volumeNote: shown.noteKey && { key: shown.noteKey, sumMm3: shown.sumMm3 },
     estimatedWeightGrams,
     estimatedFilamentMeters,
     weightAssumptions: {

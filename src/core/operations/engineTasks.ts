@@ -29,7 +29,7 @@ import type {
   Vec3,
 } from '../../types/kura';
 import { checkCutConnectors, type CutConnectorCheckInput } from '../../engine/cutConnectorSuggest';
-import { computeRealVolume, measureObjectCapacity, type CapacityOptions } from '../../engine/measure';
+import { computeRealVolume, measureObjectCapacity, type CapacityOptions, type RealVolume } from '../../engine/measure';
 import type { ShellUnionLimits } from '../../engine/operationLimits';
 import { OPERATION_DEFAULTS } from '../../engine/operationLimits';
 import type { SimplifyRequest } from '../../engine/simplify';
@@ -105,6 +105,8 @@ export interface PrintabilityTaskArgs {
   infillPercent?: number;
   overhangAngleDeg?: number;
   minWallMm?: number;
+  /** Volumen real de la malla del objeto, si ya se calculó. */
+  real?: RealVolume;
 }
 
 /** Argumentos de la capacidad de un recipiente (solo lectura). */
@@ -222,7 +224,7 @@ export const ENGINE_TASKS = {
   splitByZones: (ctx: OperationContext, a: SplitByZonesTaskArgs) => executeSplitByZones(ctx, a, { cache: zonesBaseCache }),
   export: (_ctx: OperationContext, a: ExportTaskArgs) => exportSceneFiles(a),
   printability: (_ctx: OperationContext, a: PrintabilityTaskArgs) =>
-    engine.analyzePrintability(a.obj, a.bed, a.materialId, a.infillPercent, a.overhangAngleDeg, a.minWallMm),
+    engine.analyzePrintability(a.obj, a.bed, a.materialId, a.infillPercent, a.overhangAngleDeg, a.minWallMm, a.real),
   capacity: (ctx: OperationContext, a: CapacityTaskArgs) =>
     measureObjectCapacity(a.obj, { ...a.options, onProgress: ctx.onProgress }),
 };
