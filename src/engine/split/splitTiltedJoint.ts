@@ -4,7 +4,7 @@
  * girado donde la cara del corte queda recta (la rotación lleva la normal del plano a su eje base): ahí corre
  * el mismo `buildJoint` de siempre (conectores, imanes, solape, marca de pareja, firmeza) y sus sólidos y
  * centros vuelven al mundo con la rotación inversa, así los conectores quedan perpendiculares a la cara
- * inclinada. Las uniones de una misma familia de planos paralelos comparten registro de conectores.
+ * inclinada. Todas las uniones, rectas e inclinadas, comparten la lista de conectores ya puestos (`TiltRooms`).
  *
  * Regla de armado: una espiga, pasador, cola de milano, tarugo o solape en una cara inclinada solo entra moviendo
  * la pieza a lo largo de la normal de ESA cara. Una pieza con uniones en caras de planos que SE CRUZAN (otro eje base
@@ -23,9 +23,9 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { Vec3 } from '../../types/kura';
 import { engineWarning, type EngineWarning } from '../engineErrors';
-import { contactSection, MIN_CONTACT_MM2, SectionCache, type Cell, type SplitBody } from './splitBodies';
+import { contactSection, MIN_CONTACT_MM2, SectionCache, type SplitBody } from './splitBodies';
 import { buildJoint, type JointInput } from './splitJoints';
-import { ConnectorRoom } from './splitConnectorRoom';
+import { ConnectorRoom, type PlacedConnectors } from './splitConnectorRoom';
 import { applyRot, mat4Of, rotationToAxis, transpose } from './splitManualCuts';
 import { demoteToGlue, type PendingJoint } from './splitAssembly';
 import { AXIS_INDEX } from './splitSections';
@@ -61,21 +61,26 @@ export function tiltNeedsGlue(plane: SplitPlane, planes: SplitPlane[], connector
   return planes.some((q) => q !== plane && crosses(q, plane));
 }
 
-/** Registros de conectores por familia de planos paralelos (cada una en su propio marco girado). */
+/**
+ * Registros de conectores por normal (cada una en su propio marco girado), sobre una sola lista de conectores puestos:
+ * la de las uniones rectas si se pasa. Así un conector inclinado también se aleja de los rectos, y al revés.
+ */
 export class TiltRooms {
   private rooms: Array<{ normal: Vec3; room: ConnectorRoom }> = [];
-  for(normal: Vec3): ConnectorRoom {
-    let r = this.rooms.find((x) => parallel(x.normal, normal));
+  constructor(private placed: PlacedConnectors = []) {}
+  for(normal: Vec3, toFrame: number[][]): ConnectorRoom {
+    // La misma normal exacta: el registro guarda las piezas giradas a ese marco
+    let r = this.rooms.find((x) => x.normal.every((v, i) => v === normal[i]));
     if (!r) {
-      r = { normal, room: new ConnectorRoom() };
+      r = { normal, room: new ConnectorRoom(undefined, this.placed, toFrame) };
       this.rooms.push(r);
     }
     return r.room;
   }
 }
 
-/** Datos de la unión como en `JointInput`, sin lo que depende del marco (contacto, caja, tramo, coordenada). */
-export type TiltedJointInput = Omit<JointInput, 'contact' | 'bounds' | 'span' | 'coord' | 'room'>;
+/** Datos de la unión como en `JointInput` (`planes` en el mundo), sin lo que depende del marco (contacto, caja, tramos, coordenada). */
+export type TiltedJointInput = Omit<JointInput, 'contact' | 'bounds' | 'span' | 'lowSpan' | 'coord' | 'room' | 'tilted'>;
 
 /**
  * Arma la unión de `low` y `high` sobre el plano inclinado `plane` (normal · x = offset). Devuelve `null` si no hay
@@ -90,22 +95,22 @@ export async function buildTiltedJoint(
   const back = mat4Of(transpose(rot));
   const lowM = j.low.m.transform(mat4Of(rot));
   const highM = j.high.m.transform(mat4Of(rot));
-  const lowCell = [0, 0, 0] as Cell;
-  const highCell = [0, 0, 0] as Cell;
-  highCell[a] = 1;
-  const tl: SplitBody = { id: -1, cell: lowCell, code: j.low.code, m: lowM, adds: [], subs: [], labels: [] };
-  const th: SplitBody = { id: -2, cell: highCell, code: j.high.code, m: highM, adds: [], subs: [], labels: [] };
-  const cache = new SectionCache(new Map([[-1, tl], [-2, th]]));
+  // Con su id propio: el registro de conectores guarda la malla de cada pieza por id
+  const turned = (b: SplitBody, m: Manifold): SplitBody => ({ id: b.id, cell: b.cell, code: b.code, m, adds: [], subs: [], labels: [] });
+  const tl = turned(j.low, lowM);
+  const th = turned(j.high, highM);
+  const cache = new SectionCache(new Map([[tl.id, tl], [th.id, th]]));
   const lb = lowM.boundingBox();
   const hb = highM.boundingBox();
   const bounds = [0, 1, 2].map((i) => (i === a ? [lb.min[i], plane.offset, hb.max[i]] : [Math.min(lb.min[i], hb.min[i]), Math.max(lb.max[i], hb.max[i])]));
-  const contact = contactSection(cache, -1, -2, j.axis, plane.offset);
+  const contact = contactSection(cache, tl.id, th.id, j.axis, plane.offset);
   const made: Manifold[] = [];
   try {
     const area = contact.area();
     if (area <= MIN_CONTACT_MM2) return null;
     const out = await buildJoint(wasm, {
-      ...j, low: tl, high: th, coord: plane.offset, span: hb.max[a] - plane.offset, contact, bounds, room: rooms.for(plane.normal), tilted: true,
+      ...j, low: tl, high: th, coord: plane.offset, span: hb.max[a] - plane.offset, lowSpan: plane.offset - lb.min[a], contact, bounds,
+      planes: j.planes.map((list) => list.map((p) => ({ normal: applyRot(rot, p.normal), offset: p.offset }))), room: rooms.for(plane.normal, rot), tilted: true,
     }, warnings);
     const toWorld = (list: Manifold[]) => list.map((h) => {
       const w = h.transform(back);
