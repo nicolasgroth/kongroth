@@ -1,12 +1,14 @@
 /**
  * @file src/engine/measure/closedParts.ts
- * @description Filtro lineal del volumen real (`realVolume.ts`): separa una malla en sus partes cerradas, sin Manifold,
+ * @description Filtro del volumen real (`realVolume.ts`): separa una malla en sus partes cerradas, sin Manifold,
  * y dice si alguna podría cruzarse con otra. Una malla sin bordes puede traer varias partes soldadas entre sí: al
  * importar un STL, dos partes que comparten una cara, una arista o un punto quedan con los mismos vértices, y cada
  * arista común tiene cuatro caras o más. Esa malla no es «cerrada» para las estadísticas (`isMeshClosed`), pero encierra
  * volumen: cada arista dirigida aparece tantas veces como su opuesta (`closedOriented`). Las partes se separan por
  * aristas (`partsByEdges.ts`); si dos se superponen de modo que no se pueden separar, o si comprobar una malla soldada
  * costaría más que `WELDED_CHECK_LIMIT`, queda `unchecked`. Una malla con bordes o con caras incoherentes es `open`.
+ * Un modelo entero al revés (volumen total negativo) se mira como si estuviera al derecho. Un hueco que se sale de lo que
+ * lo encierra, o una parte al revés suelta, es `uncovered`: resta volumen donde no hay material (`holeCoverage.ts`).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -16,36 +18,33 @@ import type { MeshData } from '../../types/kura';
 import { closedOriented } from '../io/meshBodies';
 import { WELDED_CHECK_LIMIT } from '../operationLimits';
 import { CLOSURE_WELD_MM, weldGrid } from '../repair/meshTopology';
+import { signedVolumeMm3 } from '../meshOrientation';
+import { computeMeshStats } from '../meshStats';
+import { holesByShape, holesThatCount } from './holeCoverage';
 import { partsByEdges } from './partsByEdges';
+import { MAX_WINDING_CHECKS, type WindingChecks } from './shellWinding';
+import { MIN_PART_MM3 } from './volumeNoise';
 
 type MeshLike = Pick<MeshData, 'positions' | 'indices'>;
 
-/** Volumen bajo el que una parte es ruido (como `MIN_BODY_MM3` de Dividir). */
-const MIN_PART_MM3 = 1e-6;
-
 /**
- * `open`: con bordes; `apart`: ninguna parte puede cruzarse con otra; `check`: hay partes cuyas cajas comparten volumen
- * (hace falta Manifold); `unchecked`: podrían cruzarse y no se comprueba (no se pueden separar o costaría demasiado).
+ * `open`: con bordes; `apart`: ninguna parte puede cruzarse con otra ni hay huecos que se salgan; `check`: hay partes cuyas
+ * cajas comparten volumen, o huecos que tocan la superficie de una parte (hace falta Manifold); `unchecked`: podrían
+ * cruzarse o salirse y no se comprueba (no se pueden separar o costaría demasiado);
+ * `uncovered`: nada más se cruza, pero hay un hueco que se sale de su parte o una parte al revés suelta.
  */
-export type PartsVerdict = 'open' | 'apart' | 'check' | 'unchecked';
+export type PartsVerdict = 'open' | 'apart' | 'check' | 'unchecked' | 'uncovered';
 
 export interface ClosedParts {
   /** Suma con signo de la malla: la misma fórmula que `computeMeshStats`. */
   sumMm3: number;
   verdict: PartsVerdict;
-  /** Solo con `check`: la malla con cada parte en sus propios vértices, como la necesita Manifold. */
+  /** Solo con `check`: la malla con cada parte en sus propios vértices y al derecho, como la necesita Manifold. */
   separated?: MeshLike;
-}
-
-/** Suma con signo de los tetraedros al origen, en valor absoluto. */
-function signedSum(P: ArrayLike<number>, idx: ArrayLike<number>, tris: number): number {
-  let total6 = 0;
-  for (let t = 0; t < tris; t++) {
-    const a = 3 * idx[3 * t], b = 3 * idx[3 * t + 1], c = 3 * idx[3 * t + 2];
-    total6 += P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) + P[a + 1] * (P[b + 2] * P[c] - P[b] * P[c + 2])
-      + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c]);
-  }
-  return Math.abs(total6 / 6);
+  /** Solo con `check`: qué falta comprobar, si las partes se cruzan, si los huecos se salen o las dos cosas. */
+  check?: 'parts' | 'holes' | 'both';
+  /** Solo con `unchecked`: no se pudo decidir a qué parte va cada cara (si no, es por el costo). */
+  undecided?: true;
 }
 
 /**
@@ -81,12 +80,16 @@ function boxPairsMs(parts: number[], lo: Float64Array, hi: Float64Array, size: U
   return total;
 }
 
-/**
- * `boxPairsMs` de las partes de volumen positivo, y entre sí de los huecos (dos que se cruzan cuentan dos veces lo que
- * comparten): volumen con signo (respecto de su primer vértice: precisión
- * lejos del origen) y caja de cada una. 0: nada puede cruzarse.
- */
-function crossingMs(P: ArrayLike<number>, T: ArrayLike<number>, partOfTri: Int32Array, count: number, stopAt: number): number {
+/** Cada parte con su tamaño, su volumen con signo y su caja. */
+interface MeasuredParts {
+  size: Uint32Array;
+  volumes: Float64Array;
+  lo: Float64Array;
+  hi: Float64Array;
+}
+
+/** Mide las partes: el volumen, respecto de su primer vértice (precisión lejos del origen). */
+function measureParts(P: ArrayLike<number>, T: ArrayLike<number>, partOfTri: Int32Array, count: number): MeasuredParts {
   const size = new Uint32Array(count);
   const volumes = new Float64Array(count);
   const ref = new Int32Array(count).fill(-1);
@@ -110,15 +113,30 @@ function crossingMs(P: ArrayLike<number>, T: ArrayLike<number>, partOfTri: Int32
       }
     }
   }
+  return { size, volumes, lo, hi };
+}
+
+/**
+ * `boxPairsMs` de las partes de volumen positivo, y entre sí de los huecos (dos que se cruzan cuentan dos veces lo que
+ * comparten). 0: nada puede cruzarse.
+ */
+function crossingMs({ size, volumes, lo, hi }: MeasuredParts, stopAt: number): number {
   const parts: number[] = [];
   const holes: number[] = [];
-  for (let s = 0; s < count; s++) {
+  for (let s = 0; s < volumes.length; s++) {
     if (volumes[s] > MIN_PART_MM3) parts.push(s);
     else if (volumes[s] < -MIN_PART_MM3) holes.push(s);
   }
   const partsMs = boxPairsMs(parts, lo, hi, size, stopAt);
   if (partsMs > stopAt || holes.length < 2) return partsMs;
   return partsMs + boxPairsMs(holes, lo, hi, size, stopAt - partsMs);
+}
+
+/** Los mismos triángulos recorridos al revés. */
+function turnedOver(T: ArrayLike<number>): Uint32Array {
+  const out = Uint32Array.from(T);
+  for (let t = 0; t < out.length; t += 3) [out[t + 1], out[t + 2]] = [out[t + 2], out[t + 1]];
+  return out;
 }
 
 /** La malla con un vértice por parte donde dos lo compartían (los demás conservan su número). */
@@ -147,19 +165,44 @@ function separateParts(P: Float32Array, T: ArrayLike<number>, partOfTri: Int32Ar
   return { positions, indices };
 }
 
-/** Partes cerradas de la malla y si podrían cruzarse (ver cabecera). Lineal en la malla; no toca Manifold. `maxMs`: solo pruebas. */
-export function closedParts(mesh: MeshLike, maxMs = WELDED_CHECK_LIMIT.maxMs): ClosedParts {
+/** Topes del filtro. */
+export interface ClosedPartsLimits {
+  /** Costo de comprobar con Manifold una malla soldada (solo pruebas). */
+  maxMs?: number;
+  /** Pasos de las comprobaciones de cáscaras (`ShellWinding`), entre todas. */
+  maxChecks?: number;
+}
+
+/** Partes cerradas de la malla y si podrían cruzarse (ver cabecera). No toca Manifold. */
+export function closedParts(mesh: MeshLike, { maxMs = WELDED_CHECK_LIMIT.maxMs, maxChecks = MAX_WINDING_CHECKS }: ClosedPartsLimits = {}): ClosedParts {
   const tris = Math.floor(mesh.indices.length / 3);
-  const sumMm3 = signedSum(mesh.positions, mesh.indices, tris);
-  const T = closedTriangles(mesh);
-  if (!T) return { sumMm3, verdict: 'open' };
-  const parts = partsByEdges(mesh.positions, T);
-  if (!parts) return { sumMm3, verdict: 'unchecked' };
+  if (tris === 0) return { sumMm3: 0, verdict: 'apart' };
+  const closed = closedTriangles(mesh);
+  if (!closed) return { sumMm3: computeMeshStats(mesh).volumeMm3, verdict: 'open' };
+  const sumMm3 = Math.abs(signedVolumeMm3(mesh));
+  const checks: WindingChecks = { left: maxChecks };
+  const parts = partsByEdges(mesh.positions, closed, checks);
+  if (!parts) return { sumMm3, verdict: 'unchecked', ...(checks.left < 0 ? {} : { undecided: true }) };
   const { count, partOfTri, welded } = parts;
+  if (count < 2) return { sumMm3, verdict: 'apart' };
+  const measured = measureParts(mesh.positions, closed, partOfTri, count);
+  let T = closed;
+  if (measured.volumes.reduce((sum, v) => sum + v, 0) < 0) {
+    T = turnedOver(closed);
+    measured.volumes.forEach((v, s) => (measured.volumes[s] = -v));
+  }
   // En una malla cerrada basta el primer par; en una soldada se suma hasta lo que queda del tope.
   const pairsBudget = welded ? Math.max(0, maxMs - WELDED_CHECK_LIMIT.msPerTriangle * tris) : Infinity;
-  const pairsMs = count < 2 ? 0 : crossingMs(mesh.positions, T, partOfTri, count, welded ? pairsBudget : 0);
-  if (pairsMs === 0) return { sumMm3, verdict: 'apart' };
+  const pairsMs = crossingMs(measured, welded ? pairsBudget : 0);
   if (pairsMs > pairsBudget) return { sumMm3, verdict: 'unchecked' };
-  return { sumMm3, verdict: 'check', separated: separateParts(mesh.positions, T, partOfTri, count) };
+  const holes = holesThatCount(measured.volumes);
+  if (pairsMs === 0) {
+    if (holes.size === 0) return { sumMm3, verdict: 'apart' };
+    const where = holesByShape(mesh.positions, T, partOfTri, measured.volumes, holes, checks);
+    if (where === 'inside') return { sumMm3, verdict: 'apart' };
+    if (where === 'outside') return { sumMm3, verdict: 'uncovered' };
+    if (where === 'unknown' || pairsBudget === 0) return { sumMm3, verdict: 'unchecked' };
+  }
+  const check = pairsMs > 0 ? (holes.size > 0 ? 'both' : 'parts') : 'holes';
+  return { sumMm3, verdict: 'check', separated: separateParts(mesh.positions, T, partOfTri, count), check };
 }

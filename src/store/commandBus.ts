@@ -31,6 +31,7 @@ import * as groupSchema from './groupCommandSchemas';
 import { parseUpdatePrimitiveParams } from './parametricCommandSchemas';
 import { parseValidateAssembly } from './splitCommandSchemas';
 import { fitAnalysisToUser, parseFitToBed } from './fitCommandSchemas';
+import { printabilityToUser } from '../core/operations/measureOperations';
 import { MEASURE_HANDLERS } from './measureCommands';
 import { EXPORT_HANDLERS } from './exportCommands';
 import { REPAIR_HANDLERS } from './repairCommands';
@@ -358,7 +359,7 @@ const HANDLERS: Record<KuraCommandRequest['command'], Handler> = {
     const { target, infillPercent, overhangAngleDeg, materialPreset } = schema.parsePrintability(get(), p);
     const report = required(await get().runPrintabilityCheck(target.id, infillPercent, overhangAngleDeg, undefined, materialPreset), command);
     // Peso y filamento son una referencia muy aproximada (el valor real depende del slicer): no entran en el puntaje.
-    return { ...report, approximate: true };
+    return { ...printabilityToUser(report), approximate: true };
   },
 
   // Devuelve el informe aunque no se aplique (sin reducción o «Sin pérdida» rechazado: `applied: false`).

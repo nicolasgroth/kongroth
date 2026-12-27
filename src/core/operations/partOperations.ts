@@ -65,14 +65,18 @@ export function pieceColors(mesh: MeshData, fallback: string): { mesh: MeshData;
 
 /**
  * Separa islas desconectadas. Con una sola isla (o ninguna) no cambia la escena. Si las partes se cruzan, las piezas
- * son las mismas y se agrega `PARTS_OVERLAP` (`partsOverlapWarning`).
+ * son las mismas y se agrega `PARTS_OVERLAP` o, si no se pudo repartir el modelo, `PARTS_UNDECIDED` (`partsOverlapWarning`);
+ * este último también con una sola isla, porque puede ser la razón de que haya una.
  */
 export async function splitDisconnected(
   ctx: OperationContext,
   obj: SceneObject,
 ): Promise<{ pieceCount: number; parts: SceneObject[]; change: SceneChange }> {
   const pieces = await engine.splitDisconnectedParts(obj);
-  if (pieces.length <= 1) return { pieceCount: pieces.length, parts: [], change: change({}) };
+  const warning = await partsOverlapWarning(obj);
+  if (pieces.length <= 1) {
+    return { pieceCount: pieces.length, parts: [], change: change({ warnings: warning?.code === 'PARTS_UNDECIDED' ? [warning] : [] }) };
+  }
   const parts = pieces.map((piece, idx) => {
     const colored = pieceColors(piece.mesh, obj.color);
     return buildWith(ctx, {
@@ -84,8 +88,7 @@ export async function splitDisconnected(
       materialPreset: obj.materialPreset,
     });
   });
-  const overlap = await partsOverlapWarning(obj);
-  return { pieceCount: pieces.length, parts, change: change({ added: parts, removedIds: [obj.id], warnings: overlap ? [overlap] : [] }) };
+  return { pieceCount: pieces.length, parts, change: change({ added: parts, removedIds: [obj.id], warnings: warning ? [warning] : [] }) };
 }
 
 /**

@@ -2,8 +2,9 @@
  * @file src/i18n/locales/cascarasCruzadas.ts
  * @description Avisos de Dividir cuando el modelo tiene cáscaras que se cruzan (`split/splitShellUnion.ts`): se unieron
  * antes de dividir, o no se unieron (con variantes por motivo: el tope impidió comprobarlo o la unión falló), y partes
- * al revés que no entraron en las piezas, y huecos interiores que se cruzan (`cavityAssignment.ts`). También el volumen real del inspector, de Medir y de Separar
- * (`measure/realVolume.ts`, `docs/diseno/VOLUMEN_REAL_INSPECTOR.md`). Seis idiomas.
+ * al revés que no entraron en las piezas, y huecos interiores que se cruzan (`cavityAssignment.ts`). También el volumen
+ * real en el inspector, Medir y el informe de imprimibilidad, y los avisos de Separar (`measure/realVolume.ts`,
+ * `docs/diseno/VOLUMEN_REAL_INSPECTOR.md`). Seis idiomas.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -68,6 +69,15 @@ const CASCARAS_CRUZADAS = {
     hi: '{count} हिस्से आपस में घुसे हुए हैं: साथ मिलकर वे मॉडल से {extra} ज़्यादा होते हैं।',
     zh: '有 {count} 个部分相互穿插：它们合计比模型多 {extra}。',
   },
+  // El reparto en partes o el de los huecos quedó sin decidir (`partsOverlapWarning.ts`): las piezas no cambian.
+  'engineWarning.PARTS_UNDECIDED': {
+    es: 'No se pudo decidir a qué parte van algunas caras o huecos de este modelo: los volúmenes de las piezas pueden no sumar el del original. Revisa las piezas antes de imprimir.',
+    en: 'Could not decide which part some faces or cavities of this model belong to: the piece volumes may not add up to the original. Check the pieces before printing.',
+    de: 'Es konnte nicht entschieden werden, zu welchem Teil einige Flächen oder Hohlräume dieses Modells gehören: Die Volumen der Teile ergeben zusammen möglicherweise nicht das des Originals. Prüfe die Teile vor dem Druck.',
+    fr: 'Impossible de décider à quelle partie appartiennent certaines faces ou cavités de ce modèle : la somme des volumes des pièces peut différer de l’original. Vérifiez les pièces avant d’imprimer.',
+    hi: 'यह तय नहीं हो सका कि इस मॉडल की कुछ सतहें या गुहाएँ किस हिस्से की हैं: भागों के आयतन का जोड़ मूल से अलग हो सकता है। प्रिंट से पहले भागों की जाँच करें।',
+    zh: '无法确定此模型的某些面或空腔属于哪个部分：各零件体积之和可能与原模型不一致。打印前请检查各零件。',
+  },
   'realVolume.united': {
     es: 'Las partes de este modelo se cruzan; sumadas por separado darían {sum}',
     en: 'The parts of this model intersect; summed separately they would give {sum}',
@@ -101,6 +111,24 @@ const CASCARAS_CRUZADAS = {
     fr: 'Volume approximatif : ce modèle a des cavités intérieures qui se croisent ou trop lourdes à vérifier',
     hi: 'अनुमानित आयतन: इस मॉडल में भीतरी गुहाएँ हैं जो आपस में घुसी हुई हैं या जाँचने के लिए बहुत भारी थीं',
     zh: '近似体积：此模型有相互穿插或因过于复杂未能检查的内部空腔',
+  },
+  /** Un hueco resta donde no hay material, o una parte al revés suelta resta del total. */
+  'realVolume.uncovered': {
+    es: 'Volumen aproximado: este modelo tiene huecos que se salen de la pieza o partes al revés (con las caras hacia dentro)',
+    en: 'Approximate volume: this model has cavities that stick out of the part or inside-out parts (faces pointing inward)',
+    de: 'Ungefähres Volumen: Dieses Modell hat Hohlräume, die aus dem Teil herausragen, oder umgestülpte Teile (Flächen nach innen)',
+    fr: 'Volume approximatif : ce modèle a des cavités qui dépassent de la pièce ou des parties à l’envers (faces vers l’intérieur)',
+    hi: 'अनुमानित आयतन: इस मॉडल में ऐसी गुहाएँ हैं जो भाग से बाहर निकलती हैं, या उल्टे हिस्से हैं (सतहें अंदर की ओर)',
+    zh: '近似体积：此模型有超出零件的空腔，或内外颠倒的部分（面朝内）',
+  },
+  /** Malla con bordes o con caras incoherentes: no encierra un volumen definido. */
+  'realVolume.open': {
+    es: 'Volumen aproximado: la malla no está cerrada o tiene caras al revés. Repárala para obtener el volumen exacto',
+    en: 'Approximate volume: the mesh is not closed or has flipped faces. Repair it to get the exact volume',
+    de: 'Ungefähres Volumen: Das Netz ist nicht geschlossen oder hat umgedrehte Flächen. Repariere es, um das genaue Volumen zu erhalten',
+    fr: 'Volume approximatif : le maillage n’est pas fermé ou a des faces inversées. Réparez-le pour obtenir le volume exact',
+    hi: 'अनुमानित आयतन: मेश बंद नहीं है या उसमें उल्टी सतहें हैं। सटीक आयतन पाने के लिए इसे ठीक करें',
+    zh: '近似体积：网格未封闭或有反向的面。请修复网格以获得准确体积',
   },
   /** El cálculo no terminó: no se sabe si hay cruce y no se afirma. */
   'realVolume.unverified': {

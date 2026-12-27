@@ -183,13 +183,14 @@ describe('Inspector: volumen real', () => {
     }
   });
 
-  it('malla abierta: como siempre, sin pedir nada', async () => {
+  it('malla abierta: aproximado con su motivo, sin pedir nada', async () => {
     const runner = vi.fn(() => job(Promise.resolve(UNITED)));
     setRealVolumeRunner(runner);
     const m = cubes();
     show(piece('a', { positions: m.positions, indices: m.indices.slice(3) }));
     await act(async () => {});
-    expect(screen.queryByTestId('real-volume-note')).toBeNull();
+    expect(screen.getByTestId('real-volume-note').textContent).toContain('la malla no está cerrada');
+    expect(screen.getByTestId('real-volume-approx')).toBeTruthy();
     expect(runner).not.toHaveBeenCalled();
   });
 

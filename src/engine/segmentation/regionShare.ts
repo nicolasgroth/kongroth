@@ -2,10 +2,10 @@
  * @file src/engine/segmentation/regionShare.ts
  * @description Porcentaje del modelo que ocupa cada región detectada. Si todas las regiones son
  * cuerpos cerrados (cada arista, con vértices soldados, la comparten exactamente dos triángulos de la
- * región) se mide por volumen con signo: una región con volumen negativo es la pared de una cavidad
- * interior, se descuenta del cuerpo que la encierra y queda con 0 %. Si alguna región no es cerrada, si
- * una cavidad no tiene cuerpo que la encierre o si algún cuerpo queda con volumen ≤ 0, todas se miden
- * por área de superficie. Nunca por cantidad de triángulos: así la cifra no cambia al subdividir la
+ * región, que la recorren en sentidos opuestos: con uno al revés el volumen saldría errado) se mide por
+ * volumen con signo: una región con volumen negativo es la pared de una cavidad interior, se descuenta
+ * del cuerpo que la encierra y queda con 0 %. Si alguna región no es cerrada, si una cavidad no tiene
+ * cuerpo que la encierre o si algún cuerpo queda con volumen ≤ 0, todas se miden por área de superficie. Nunca por cantidad de triángulos: así la cifra no cambia al subdividir la
  * malla. Se redondea a dos decimales por mayor resto, de modo que la suma da exactamente 100 (salvo
  * que el área total sea 0: entonces todas quedan en 0).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -24,10 +24,11 @@ export interface RegionShares {
   basis: StructurePercentBasis;
 }
 
-/** Verdadero si cada arista (soldada) de la región la comparten exactamente dos de sus triángulos. */
+/** Verdadero si cada arista (soldada) de la región la comparten exactamente dos de sus triángulos, uno en cada sentido. */
 function isClosedRegion(mesh: MeshData, graph: TriangleGraphData, tris: readonly number[]): boolean {
   if (tris.length < 4) return false;
-  const uses = new Map<number, number>();
+  /** Por arista, cuántos triángulos la recorren en cada sentido. */
+  const uses = new Map<number, [number, number]>();
   for (const t of tris) {
     const a = graph.weldedIds[mesh.indices[t * 3]];
     const b = graph.weldedIds[mesh.indices[t * 3 + 1]];
@@ -35,10 +36,12 @@ function isClosedRegion(mesh: MeshData, graph: TriangleGraphData, tris: readonly
     for (const [u, v] of [[a, b], [b, c], [c, a]] as const) {
       if (u === v) continue;
       const key = undirectedEdgeKey(u, v);
-      uses.set(key, (uses.get(key) ?? 0) + 1);
+      const both = uses.get(key) ?? [0, 0];
+      both[u < v ? 0 : 1]++;
+      uses.set(key, both);
     }
   }
-  for (const n of uses.values()) if (n !== 2) return false;
+  for (const [forward, back] of uses.values()) if (forward !== 1 || back !== 1) return false;
   return uses.size > 0;
 }
 

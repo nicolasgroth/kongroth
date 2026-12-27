@@ -11,10 +11,10 @@
  */
 
 import {
-  measureDistance, measureObject, shownRealVolume, type CapacityResult, type RealVolume,
+  measureDistance, measureObject, shownRealVolume, type CapacityResult, type RealVolume, type RealVolumeNoteKey,
 } from '../../engine/measure';
 import { t } from '../../i18n';
-import type { SceneObject, Vec3 } from '../../types/kura';
+import type { PrintabilityReport, SceneObject, Vec3 } from '../../types/kura';
 import { fromUserVector, toUserBox } from '../scene/displayAxes';
 import { createKeyedNaming } from '../scene/resultNames';
 import { APP_BUILD_POLICY, makeId } from '../scene/sceneObjects';
@@ -58,7 +58,7 @@ export interface ObjectMeasureResponse {
   /** Volumen real: el de la unión si las partes del objeto se cruzan; si no, la suma de siempre. */
   volumeMm3: number;
   volumeMl: number;
-  /** `volumeMm3` es la suma, aproximada: las partes se cruzan y no se unieron, podrían cruzarse, hay huecos que se cruzan o no se pudo comprobar. */
+  /** `volumeMm3` es la suma, aproximada: las partes se cruzan y no se unieron, podrían cruzarse, hay huecos que se cruzan o se salen, la malla está abierta o no se pudo comprobar. */
   volumeApproximate: boolean;
   /** Solo si las partes se cruzan o el volumen es aproximado: la suma de sus volúmenes (cada una entera). */
   partsSumMm3?: number;
@@ -72,6 +72,9 @@ export interface ObjectMeasureResponse {
   sizeMm: Vec3;
 }
 
+/** La línea del volumen en inglés, con la suma en mm³. */
+const noteInEnglish = (key: RealVolumeNoteKey, sumMm3: number): string => t('en', key, { sum: `${round(sumMm3, 2)} mm³` });
+
 /** Campos del volumen: la suma de siempre (`sumMm3`, en mundo) o la unión, con la línea en inglés (`shownRealVolume`). */
 function volumeFields(sumMm3: number, real: RealVolume | undefined, scale: Vec3) {
   const v = shownRealVolume(sumMm3, real, scale);
@@ -82,7 +85,15 @@ function volumeFields(sumMm3: number, real: RealVolume | undefined, scale: Vec3)
     volumeApproximate: v.approximate,
     partsSumMm3: round(v.sumMm3, 2),
     ...(v.count !== undefined ? { crossingParts: v.count } : {}),
-    volumeNote: t('en', v.noteKey, { sum: `${round(v.sumMm3, 2)} mm³` }),
+    volumeNote: noteInEnglish(v.noteKey, v.sumMm3),
+  };
+}
+
+/** El informe de imprimibilidad para el bus y MCP: la línea del volumen en inglés y la suma, como en `measure_object`. */
+export function printabilityToUser<R extends Pick<PrintabilityReport, 'volumeNote'>>({ volumeNote, ...report }: R) {
+  return {
+    ...report,
+    ...(volumeNote ? { partsSumMm3: round(volumeNote.sumMm3, 2), volumeNote: noteInEnglish(volumeNote.key, volumeNote.sumMm3) } : {}),
   };
 }
 

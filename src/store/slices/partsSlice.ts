@@ -213,13 +213,14 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         const { pieceCount, parts, change } = await runEngine('splitDisconnected', { obj });
         if (parts.length === 0) {
           get().addToast(tr('toast.splitPartsDone', { count: pieceCount }), 'info');
+          reportEngineWarnings(change.warnings);
           return [obj];
         }
         assertCurrent([obj]);
         const cleared = clearOfOthers(change);
         commitChange(cleared, { select: parts.map((c) => c.id) });
         get().addResultToast(tr('toast.splitPartsDone', { count: parts.length }));
-        // Partes que se cruzan (`PARTS_OVERLAP`): en un aviso y en la respuesta del comando.
+        // Partes que se cruzan o que no se pudieron repartir (`partsOverlapWarning`): en un aviso y en la respuesta del comando.
         reportEngineWarnings(change.warnings);
         return byIds(cleared, parts.map((c) => c.id));
       });

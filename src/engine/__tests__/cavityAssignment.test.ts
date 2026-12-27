@@ -409,4 +409,27 @@ describe('Reparto con muchos huecos: el trabajo tiene tope', () => {
     expect(r.undecided).toBe(62);
     expect(r.triangles).toBeLessThanOrEqual(3e6);
   }, 30_000);
+
+  /** Una barra con `count` huecos en fila, cada uno cruzado con el siguiente: cuántos quedan sin decidir y la unión más grande que se hizo. */
+  const chained = (count: number) => {
+    const mesh = boxes([
+      { size: [6 * count + 20, 20, 20], at: [3 * count, 0, 0] },
+      ...Array.from({ length: count }, (_, i) => ({ size: cubed(8), at: [6 * i, 0, 0] as Vec3, hole: true })),
+    ]);
+    return withComps(mesh, (comps) => {
+      const union = vi.spyOn(w.Manifold, 'union');
+      try {
+        const { undecided } = assignCavities(w, comps);
+        return { undecided, united: Math.max(0, ...union.mock.calls.map(([parts]) => (parts as unknown as Manifold[]).length)) };
+      } finally {
+        union.mockRestore();
+      }
+    });
+  };
+
+  it('huecos cruzados entre sí: se unen para comprobarlos hasta 1 000; con más quedan como aproximados sin unirlos', () => {
+    expect(chained(60)).toEqual({ undecided: 60, united: 60 });
+    // Antes se unían todos, sin tope: 55 s con 4 000 esferas (26-dic-2026).
+    expect(chained(1001)).toEqual({ undecided: 1001, united: 0 });
+  }, 60_000);
 });

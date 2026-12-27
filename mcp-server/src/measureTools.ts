@@ -49,9 +49,9 @@ export function registerMeasureTools(server: Pick<McpServer, 'registerTool'>, ct
         'bounding box and size in user axes (Z up) of one object, with its rotation and scale applied. Real volume: if the ' +
         'object has two or more closed parts that intersect, volumeMm3 is the volume of their union (shared space counted ' +
         'once), partsSumMm3 is the plain sum of the parts, crossingParts how many intersect and volumeNote explains it. If ' +
-        'the model is too large to check (it may intersect), the check itself fails, inner cavities intersect or the union ' +
-        'fails, volumeMm3 is the sum, volumeApproximate is true and volumeNote says which (also with a loose inside-out part). Parts that only touch (overlap under 0.001 mm³ or 1e-5 of the sum) ' +
-        'do not count as intersecting. A single part, separate parts, a hollowed part or an open mesh report the plain volume with ' +
+        'the model is too large to check (it may intersect), the check itself fails, inner cavities intersect or stick out of the part, there is a ' +
+        'loose inside-out part, the mesh is open or the union fails, volumeMm3 is not exact, volumeApproximate is true and volumeNote says which. Parts that only touch (overlap under 0.001 mm³ or 1e-5 of the sum) ' +
+        'do not count as intersecting. A single part, separate parts or a hollowed part report the plain volume with ' +
         'volumeApproximate false and no note. Does not change the scene.',
       inputSchema: { objectId: idSchema.describe('ID of the object to measure.') },
       annotations: { readOnlyHint: true },

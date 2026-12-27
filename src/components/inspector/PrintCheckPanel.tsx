@@ -23,6 +23,7 @@ import { printabilityPlacement } from '../../store/printabilityTarget';
 import { currentPrintReport, isPrintReportOutdated } from '../../store/printReportSelectors';
 import type { MeasuredBed, PrintWarningCode, SceneObject } from '../../types/kura';
 import { measuredBedText } from '../../utils/measuredBed';
+import { formatVolume } from '../../utils/units';
 import { PrecisionNumberInput } from '../PrecisionNumberInput';
 import { MeshRepairSummary } from './MeshRepairSummary';
 import { formatLocaleNumber, formatQuantity } from '../../i18n/numberLocale';
@@ -156,6 +157,11 @@ export const PrintCheckPanel: React.FC<{ primary: SceneObject }> = ({ primary })
               {t(language, 'inspector.pro.weight')} ≈ {formatQuantity(language, report.estimatedWeightGrams, 'g', { maxFrac: 1, minFrac: 1 })} · {t(language, 'inspector.pro.filament')} ≈{' '}
               {formatQuantity(language, report.estimatedFilamentMeters, 'm', { maxFrac: 1, minFrac: 1 })}
             </span>
+            {report.volumeNote && (
+              <span className="kura-printcheck-estimate-note" data-testid="print-volume-note">
+                {t(language, report.volumeNote.key, { sum: formatVolume(report.volumeNote.sumMm3, unitSystem, language) })}
+              </span>
+            )}
             <span className="kura-printcheck-estimate-note">{t(language, 'inspector.pro.estimateNote')}</span>
           </div>
 
