@@ -30,24 +30,30 @@ export const MAX_PLATE_DESCRIPTION = 500;
 const graphemes = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
 
 /**
- * Nota de placa sin espacios en los bordes y de a lo sumo `MAX_PLATE_DESCRIPTION` unidades, cortada siempre entre
- * caracteres completos: un emoji (o una secuencia de emoji) en el borde sale entero o no sale, nunca a medias.
+ * Texto de a lo sumo `max` unidades, cortado siempre entre caracteres completos: un emoji compuesto o una letra con su
+ * tilde combinada en el borde salen enteros o no salen. Lo que ya cabe vuelve idéntico.
  */
-export function clipPlateNote(text: string): string {
-  const note = text.trim();
-  if (note.length <= MAX_PLATE_DESCRIPTION) return note;
+function clipWhole(text: string, max: number): string {
+  if (text.length <= max) return text;
+  let end = 0;
   if (graphemes) {
-    let end = 0;
-    for (const { segment } of graphemes.segment(note)) {
-      if (end + segment.length > MAX_PLATE_DESCRIPTION) break;
+    for (const { segment } of graphemes.segment(text)) {
+      if (end + segment.length > max) break;
       end += segment.length;
     }
-    return note.slice(0, end);
   }
-  // Sin segmentador: al menos no se parte una pareja sustituta.
-  const high = note.charCodeAt(MAX_PLATE_DESCRIPTION - 1);
-  return note.slice(0, high >= 0xd800 && high <= 0xdbff ? MAX_PLATE_DESCRIPTION - 1 : MAX_PLATE_DESCRIPTION);
+  if (end > 0) return text.slice(0, end);
+  // Sin segmentador, o con un primer carácter más largo que el máximo: al menos no se parte una pareja sustituta.
+  const high = text.charCodeAt(max - 1);
+  return text.slice(0, high >= 0xd800 && high <= 0xdbff ? max - 1 : max);
 }
+
+/** Nota de placa sin espacios en los bordes y de a lo sumo `MAX_PLATE_DESCRIPTION` unidades. */
+export const clipPlateNote = (text: string): string => clipWhole(text.trim(), MAX_PLATE_DESCRIPTION);
+
+/** Nombre de placa (o de su cama) de a lo sumo `max` unidades; no quita espacios: eso lo decide quien llama. */
+export const clipPlateName = (name: string, max = MAX_PLATE_NAME): string => clipWhole(name, max);
+
 /** Separación entre camas vecinas y placas por fila: las mismas que las placas virtuales de Dividir. */
 export const PLATE_GAP_MM = SPLIT_PLATE_GAP_MM;
 export const PLATE_COLUMNS = SPLIT_PLATE_COLUMNS;
@@ -146,7 +152,7 @@ export function uniquePlateName(plates: readonly ScenePlate[], name: string): st
   const m = /^(.*?)(\d+)\s*$/.exec(base);
   const stem = m ? m[1] : `${base} `;
   for (let n = m ? Number(m[2]) + 1 : 2; n < 1000; n++) {
-    const cand = `${stem.slice(0, MAX_PLATE_NAME - String(n).length)}${n}`;
+    const cand = `${clipPlateName(stem, MAX_PLATE_NAME - String(n).length)}${n}`;
     if (!taken.has(cand.toLowerCase())) return cand;
   }
   return base;
@@ -190,7 +196,7 @@ export interface CreatePlateOptions {
   bed?: PlateBed;
 }
 
-const cleanName = (name: string) => name.trim().slice(0, MAX_PLATE_NAME);
+const cleanName = (name: string) => clipPlateName(name.trim());
 
 /** Hace explícita la placa inicial al editarla o crear una segunda, sin cambiar las poses. */
 function initialPlate(scene: PlateScene, plate: ScenePlate): PlateScene {
@@ -306,7 +312,7 @@ export function reconcilePlates(scene: PlateScene, nameFor: (n: number) => strin
     }
     seen.add(p.id);
     // Un nombre vacío (que `createPlate` rechazaría) se repara con uno por defecto: la placa no se pierde.
-    const name = p.name.trim() ? p.name.slice(0, MAX_PLATE_NAME) : nameFor(plates.length + 1);
+    const name = p.name.trim() ? clipPlateName(p.name) : nameFor(plates.length + 1);
     if (name !== p.name) platesChanged = true;
     plates.push(name === p.name ? p : { ...p, name });
   }

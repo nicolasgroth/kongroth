@@ -1105,7 +1105,8 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
       title: 'Align or distribute objects on bed',
       description:
         'Aligns multiple objects by edges or centers (min/center/max on X/Y/Z; minZ = bottom, maxZ = top, minY = front) ' +
-        'or automatically distributes them in a grid on the bed.',
+        'or automatically distributes them in a grid on the bed. When the grid does not fit, fitsBed is false and unplacedCount and ' +
+        'unplacedIds tell which parts were left without a place on the bed; locked parts never move and nothing lands on them.',
       inputSchema: {
         objectIds: z.array(idSchema).max(256).min(1).describe('IDs of the objects to align or distribute.'),
         mode: z

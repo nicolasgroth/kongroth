@@ -23,7 +23,8 @@ import { createKeyedNaming, localeShortMm } from '../core/scene/resultNames';
 import { APP_BUILD_POLICY, makeId } from '../core/scene/sceneObjects';
 import { inputsAreCurrent } from '../core/scene/sceneRules';
 import { reconcileGroups } from '../core/scene/groups';
-import { projectBed } from '../core/scene/activePlateBed';
+import { copyBedFor, projectBed } from '../core/scene/activePlateBed';
+import { copiesOutsideBed, copiesOutsideWarnings } from '../core/scene/copiesOutside';
 import { separateCopiedPrintPoses } from '../core/scene/layoutPoses';
 import { adoptNewPieces } from '../core/scene/plateAdopt';
 import { reassignMovedPieces } from '../core/scene/plateFollow';
@@ -31,11 +32,11 @@ import { reconcilePlates } from '../core/scene/plates';
 import type { MeshData, SceneGroup, SceneObject } from '../types/kura';
 import { colorName } from '../utils/colorNames';
 import { structureLabel } from '../utils/structureLabels';
-import { placementBedSize } from './bedSize';
 import { StoreOperationError } from './commandErrors';
 import type { CancellableTask } from './ownedCancel';
 import { createActionOutcome, type ActionOutcome } from './actionOutcome';
 import { localizeWarnings } from './operationErrors';
+import { printPosedObjects } from './sceneLayout';
 import { noteFailedPieces, piecesOf } from './failedPiece';
 import type { EngineWarningTarget } from './importResultNotices';
 import { engineWarningKind } from './engineWarningKind';
@@ -99,6 +100,8 @@ export interface StoreContext extends ActionOutcome {
   reportEngineWarnings: (warnings: readonly engine.EngineWarning[] | undefined, targetOf?: EngineWarningTarget) => void;
   /** Guarda avisos para la respuesta del bus sin mostrarlos (la interfaz los resume aparte). */
   recordEngineWarnings: (warnings: readonly engine.EngineWarning[]) => void;
+  /** Avisa, en pantalla y en la respuesta del bus, cuántas de las copias recién puestas no caben en su cama. */
+  reportCopiesOutside: (ids: readonly string[]) => void;
   currentSegmentationFor: (obj: SceneObject) => KuraStoreState['activeSegmentation'];
   projectErrorMessage: (error: unknown) => string;
   /** Contexto de `src/core/operations` con la política, IDs y nombres de la app. */
@@ -214,7 +217,7 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
   const keepCopiesApartInPrint = (before: SceneObject[]) => {
     const state = get();
     if (state.layout !== 'assembly' || state.objects === before) return;
-    const next = separateCopiedPrintPoses(before, state.objects, (plateRef) => placementBedSize(state, plateRef));
+    const next = separateCopiedPrintPoses(before, state.objects, (plateRef) => copyBedFor(state, plateRef));
     if (next) rawSet({ objects: next });
   };
   // Un imán conserva su medida: si su pieza cambia de escala (por cualquier camino), vuelve a su cara a escala propia.
@@ -294,6 +297,17 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
       const target = targetOf?.(warning);
       get().addToast(texts[i], engineWarningKind(warning), target?.action, target && { objectIds: target.objectIds });
     });
+  };
+
+  const reportCopiesOutside: StoreContext['reportCopiesOutside'] = (ids) => {
+    const state = get();
+    const outside = copiesOutsideBed(printPosedObjects(state), new Set(ids), state);
+    if (outside.length === 0) return;
+    const warnings = copiesOutsideWarnings(outside);
+    recordEngineWarnings(warnings);
+    // En pantalla los nombres van abreviados; la respuesta del bus los lleva todos.
+    const [text] = localizeWarnings(state.language, copiesOutsideWarnings(outside, { short: true }), state.unitSystem);
+    state.addToast(text, engineWarningKind(warnings[0]), undefined, { objectIds: outside.map((o) => o.id) });
   };
 
   // Historial y borrado quedan bloqueados durante una operación asíncrona o un arrastre sin confirmar.
@@ -507,7 +521,7 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
 
   return {
     set, get, runtime, tr, pushHistory, pushHistoryStep, limitHistory, isHistoryLocked, ...outcome, ownOutcome,
-    reportEngineWarnings, recordEngineWarnings, currentSegmentationFor, projectErrorMessage, opCtx, assertCurrent, commitChange,
+    reportEngineWarnings, recordEngineWarnings, reportCopiesOutside, currentSegmentationFor, projectErrorMessage, opCtx, assertCurrent, commitChange,
     runEngine, cancelBusyOperation, runEngineDetached, startEngineJob, trackBackground: background.track, cancelRelease, paramsLoss,
     engineWarnings, noteParametersLost: () => undefined,
     // La pone quien ensambla el store: necesita las acciones de todos los slices.

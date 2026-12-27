@@ -11,7 +11,7 @@
  */
 
 import { decodeProjectAsync } from './projectCodecClient';
-import type { ProjectDocument } from './projectSchema';
+import type { OpenedProjectDocument, ProjectDocument } from './projectSchema';
 import {
   BLOCKS, checkInfo, MANIFESTS, readRecoveryDraft, result, transaction, type RecoveryDraftInfo,
 } from './projectRecoveryStorage';
@@ -148,7 +148,7 @@ export async function writeRecoveryDocument(info: RecoveryDraftInfo, document: P
   return { blocksWritten: toWrite.length, bytesWritten, historyDropped };
 }
 
-export interface LoadedRecoveryDraft extends RecoveryDraftInfo { document: ProjectDocument }
+export interface LoadedRecoveryDraft extends RecoveryDraftInfo { document: OpenedProjectDocument }
 
 /** Lee un borrador (v2 o v1) y devuelve el documento validado, o null si ya no existe. */
 export async function loadRecoveryDocument(id: string): Promise<LoadedRecoveryDraft | null> {

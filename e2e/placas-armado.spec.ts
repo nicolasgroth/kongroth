@@ -158,3 +158,62 @@ for (const width of [1024, 1440]) {
     });
   }
 }
+
+/** Aplica un patrón en fila a lo largo de la altura desde el panel, estando en Armado. */
+async function patronEnAltura(page: Page, piezas: string, distancia: string) {
+  await modo(page, 'Armado').click();
+  await page.keyboard.press('Control+K');
+  await page.getByRole('combobox', { name: 'Buscar comandos' }).fill('Patrón');
+  await page.getByRole('option', { name: /Patrón…/ }).first().click();
+  await page.getByTestId('pattern-axis').getByRole('radio', { name: 'Z' }).check({ force: true });
+  for (const [nombre, valor] of [['Piezas en total', piezas], ['Distancia (mm)', distancia]]) {
+    const campo = page.getByRole('spinbutton', { name: nombre, exact: true });
+    await campo.fill(valor);
+    await campo.press('Enter');
+  }
+  await page.getByTestId('pattern-apply').click();
+}
+
+/** En Imprimir: cuántas piezas están fuera de la cama, levantadas o encima de otra. */
+const enLaCama = (page: Page) => store(page, (s) => {
+  const { bedWidthMm: w, bedDepthMm: d } = s.printerProfile;
+  const cajas = s.objects.map((o: any) => {
+    const [dx, dy] = o.stats.dimensionsMm;
+    return { x: o.position[0], y: o.position[1], z: o.position[2], dx, dz: dy };
+  });
+  return {
+    total: cajas.length,
+    fuera: cajas.filter((c: any) => Math.abs(c.x) + c.dx / 2 > w / 2 + 0.05 || Math.abs(c.z) + c.dz / 2 > d / 2 + 0.05).length,
+    levantadas: cajas.filter((c: any) => Math.abs(c.y) > 0.05).length,
+    encimadas: cajas.filter((a: any, i: number) => cajas.some((b: any, j: number) => i !== j
+      && Math.abs(a.x - b.x) < (a.dx + b.dx) / 2 - 0.01 && Math.abs(a.z - b.z) < (a.dz + b.dz) / 2 - 0.01)).length,
+  };
+});
+
+test.describe('copias hechas en Armado y su lugar en la cama', () => {
+  test.use({ viewport: { width: 1280, height: 768 } });
+
+  test('un patrón apilado en Armado vuelve a Imprimir con cada copia apoyada, dentro de la cama y sin encimarse', async ({ page }) => {
+    await abrir(page);
+    await agregarForma(page, 'Cubo');
+    await patronEnAltura(page, '4', '40');
+    await expect.poll(() => store(page, (s) => s.objects.length)).toBe(4);
+    const alturas = await store(page, (s) => new Set(s.objects.map((o: any) => Math.round(o.position[1]))).size);
+    expect(alturas).toBe(4);
+    await modo(page, 'Imprimir').click();
+    expect(await enLaCama(page)).toEqual({ total: 4, fuera: 0, levantadas: 0, encimadas: 0 });
+  });
+
+  test('si las copias no caben en la cama, un aviso dice cuántas quedaron fuera', async ({ page }) => {
+    await abrir(page);
+    await agregarForma(page, 'Cubo');
+    await patronEnAltura(page, '200', '40');
+    await expect.poll(() => store(page, (s) => s.objects.length)).toBe(200);
+    await expect.poll(() => store(page, (s) => s.toastHistory.map((t: any) => t.text).join(' '))).toMatch(/\d+ copias no caben en la cama y quedaron fuera/);
+    const avisadas = await store(page, (s) => Number(/(\d+) copias no caben/.exec(s.toastHistory.map((t: any) => t.text).join(' '))![1]));
+    await modo(page, 'Imprimir').click();
+    const cama = await enLaCama(page);
+    expect(cama.fuera).toBe(avisadas);
+    expect(cama.encimadas).toBe(0);
+  });
+});

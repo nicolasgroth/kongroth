@@ -20,7 +20,7 @@ import type { PlateBed, SceneLayout, ScenePlate } from '../../types/plates';
 import { layoutPoseOf, type LayoutContext } from './layoutPoses';
 import { followersOf } from './plateMove';
 import {
-  bedsSeparated, findPlate, MAX_PLATE_NAME, nextPlateOrigin, PLATE_GAP_MM, plateBed, validPlateBed, type PlateScene, type ProjectBed,
+  bedsSeparated, clipPlateName, findPlate, nextPlateOrigin, PLATE_GAP_MM, plateBed, validPlateBed, type PlateScene, type ProjectBed,
 } from './plates';
 
 export interface PlateBedChangeOptions {
@@ -41,7 +41,7 @@ export interface PlateBedChangeResult {
 export function plateBedFromProfile(profile: PrinterProfile): PlateBed {
   return {
     profileId: profile.id,
-    name: profile.name.trim().slice(0, MAX_PLATE_NAME),
+    name: clipPlateName(profile.name.trim()),
     widthMm: profile.bedWidthMm,
     depthMm: profile.bedDepthMm,
     heightMm: profile.maxHeightMm,
@@ -59,7 +59,7 @@ export function samePlateBed(a: PlateBed | undefined, b: PlateBed | undefined): 
 const clean = (n: number) => (Math.abs(n) < 1e-9 ? 0 : n);
 
 function cleanBed(bed: PlateBed): PlateBed | null {
-  const name = bed.name.trim().slice(0, MAX_PLATE_NAME);
+  const name = clipPlateName(bed.name.trim());
   const out: PlateBed = {
     ...(bed.profileId ? { profileId: bed.profileId.slice(0, 64) } : {}),
     name, widthMm: bed.widthMm, depthMm: bed.depthMm, heightMm: bed.heightMm,

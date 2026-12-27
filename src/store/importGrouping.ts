@@ -30,6 +30,10 @@ export interface ImportGrouping {
   plateOffers: Array<{ fileName: string; count: number; groupIds: string[]; notice: number }>;
 }
 
+/** Nombre visible de una bandeja: el que le puso el laminador o «Placa N». */
+export const trayName = (tray: { name?: string; plateNumber: number }, tr: Translate): string =>
+  tray.name ?? tr('importReal.plateName', { n: tray.plateNumber });
+
 /** Ancho y fondo (mm) de la huella XZ de unas piezas colocadas. */
 function footprintSize(placed: engine.PlacedPart[]): [number, number] {
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -79,7 +83,7 @@ export function groupImported(
       if (members.length === 0 || (cluster.kind === 'assembly' && members.length < 2)) continue;
       if (existingGroups + groups.length >= MAX_GROUPS) break;
       const name = cluster.kind === 'plate'
-        ? cluster.name ?? tr('importReal.plateName', { n: cluster.plateNumber })
+        ? trayName(cluster, tr)
         : assemblies > 0 ? `${base} ${assemblies + 1}` : base;
       const group: SceneGroup = { id: makeId('grp'), name: name.slice(0, MAX_GROUP_NAME), visible: true, locked: false, collapsed: false };
       groups.push(group);

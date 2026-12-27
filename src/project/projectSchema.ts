@@ -54,6 +54,11 @@ export interface ProjectDocument extends ProjectSceneSnapshot {
   info?: ProjectInfo;
 }
 
+/** Documento recién leído: con los nombres de las placas cuya nota se recortó al máximo, para avisarlo al abrir. */
+export interface OpenedProjectDocument extends ProjectDocument {
+  clippedPlateNotes?: string[];
+}
+
 export class ProjectCodecError extends Error {
   /** Causa técnica opcional (campo u objeto que no pasó la validación). */
   constructor(public readonly code: 'invalid' | 'unsupported' | 'too-large' | 'stalled', public readonly detail?: string) {

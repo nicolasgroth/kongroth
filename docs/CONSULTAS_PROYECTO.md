@@ -8,7 +8,7 @@ Actualizado el 27 de diciembre de 2026.
 
 ## Preguntas por responder
 
-**Pregunta abierta: la 63 (lote 4, Separar y Dividir), aquí abajo.** El autor vuelve el 27-dic cerca de las 12:00.
+**Pregunta abierta: la 63 (lote 4, Separar, Dividir y la 0.6.5), aquí abajo.** El autor vuelve el 27-dic cerca de las 12:00.
 
 ### 63. Lote 4 sin unir tras su tercera ronda: ¿una cuarta que solo quita, dejarlo o unirlo así? ¿Y Separar?
 La tercera ronda del lote 4 (volumen y partes) terminó el 27-dic con código 82 y funcional 80; antes tenía 89 y 83. Sigue **sin unir**, en la rama `fix/lote-4-volumen`. Sus notas: 64 y 86, 82 y 90, 89 y 83, 82 y 80. Ninguna vuelta tuvo 85 en los dos.
@@ -28,6 +28,11 @@ Lo que pediste corregir en esa ronda quedó bien: la pieza agrandada con «Escal
 - **A (recomendada):** un solo lote corto, después del 7, para las dos: Separar y Dividir comparan lo que entregan con lo que informan, y corrigen o avisan. Cerca de 2 horas.
 - **B:** dos lotes, uno por cada una.
 - **C:** dejar la de Dividir para después de las correcciones, por lo rara.
+
+**Cuarta pregunta (agregada el 27-dic, 07:05): ¿cuándo sale la 0.6.5?** Le corresponden los lotes 3 a 7. El 7 (Placas) ya está unido, con código 85 y funcional 92. Dejó un retroceso: un hueco suelto, sin agrupar, en las copias de un Patrón hecho en Armado queda lejos de su pieza al volver a Imprimir. Lo está corrigiendo un lote corto, el 7b, que partí sin esperarte. No publiqué la 0.6.5 porque falta saber qué pasa con el lote 4.
+
+- **A (recomendada):** publicarla cuando cierre el 7b y esté resuelto lo del lote 4, entre o no entre.
+- **B:** publicarla apenas cierre el 7b, sin el lote 4.
 
 **Respondidas antes.** La 61 (lote 6) y la 62 (evaluadores) el 27-dic: «Apruebo tus recomendaciones para el lote 6 y dile a los evaluadores las limitaciones conocidas». La 60 (lote 4) el 26-dic: «Tercera ronda corta». La 59 (lote 3d: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 10:15, ver `DECISIONES.md`. La 58 (lote 3b: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 08:00, ver `DECISIONES.md`. La 52 (publicar las versiones al cerrarlas: sí), la 55 (barra de vista a 1280 px: solo iconos) y la 57 (cambio de nombre: después de las correcciones) las respondió el autor el 25-dic a las 23:50, ver `DECISIONES.md`. La 56 (lote W) la respondió el autor el 25-dic a las 13:15: un lote nuevo solo con los cuatro arreglos que pasan, ver `DECISIONES.md`. La 54 (lote W) la respondió el autor el 25-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 51 (Linux y macOS) y la 53 (el «0.5.0» del título) las respondió el autor el 24-dic a las 11:25, ver `DECISIONES.md`. La 50 (lote K) la respondió el autor el 22-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 49 (qué hacer con el lote M, y con el J) la respondió el autor el 22-dic: se unen por excepción, ver `DECISIONES.md`. La 47 (OBJ con Z arriba) y la 48 (clavija cuadrada) las respondió el autor el 20-dic y van en el lote de motor I; las tres dudas del QA (Cortador desde imagen, tolerancia inicial de Simplificar y porcentaje de la segmentación) también, ver `DECISIONES.md`. De la 39 queda la lista de referencia para después del 24.
 

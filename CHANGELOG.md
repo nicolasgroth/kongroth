@@ -43,6 +43,13 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - **Dividir, por qué una unión queda para pegar:** distingue la sección delgada, la falta de fondo, los otros cortes muy cerca y que no haya un lugar con pared suficiente, y se ve en el detalle de la unión. Antes culpaba casi siempre a la sección. En columnas de hasta unos 15 mm todavía dice «demasiado delgada» aunque un conector cabría.
 - **Cortes a mano inclinados (experimental):** los conectores de caras que se cruzan ya no chocan entre sí, y el solape de borde no deja piezas encimadas.
 - **Firmeza de las uniones:** cada frase aparece una sola vez.
+- **Patrón en Armado:** al volver a Imprimir, cada copia queda apoyada en la cama de su original, sin encimarse. Antes quedaba donde estaba en Armado: una fila a lo alto dejaba las cuatro encimadas.
+- **Duplicar piezas de varias placas:** cada copia va a la placa de su original.
+- **Copias que no caben en la cama:** al duplicar o aplicar un Patrón, un aviso dice cuántas quedaron fuera, también en Armado, por comando y por MCP. «Estudio 3D Libre» no avisa.
+- **Distribuir con una pieza bloqueada:** dice cuántas piezas quedaron sin ubicar (`unplacedCount` y `unplacedIds` en comandos y MCP) y ya no las deja encima de otra.
+- **Proyecto con una nota de placa de más de 500 caracteres:** abre, con esa nota recortada y un aviso que nombra la placa. Antes se rechazaba entero como dañado. Vale también para el borrador de recuperación.
+- **Nombres de placa largos:** se recortan sin partir un emoji ni una letra con tilde.
+- **Importar un 3MF con bandejas en un proyecto con placas:** cada bandeja queda entera en una sola placa y dentro de su cama; si alguna no cabe, el aviso la nombra. Antes se repartían: en un pedido de llaveros, 46 de 95 piezas quedaban fuera. Con «posición original» no se mueve nada.
 
 ## [0.6.4] — 2026-12-25
 

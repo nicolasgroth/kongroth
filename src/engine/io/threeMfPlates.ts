@@ -8,6 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { clipPlateName } from '../../core/scene/plates';
 import type { ImportedPart, ImportedPlate } from './importTypes';
 import { parseXmlAttrs } from './threeMfPackage';
 import { forEachElement, forEachLeaf } from './xmlScan';
@@ -44,7 +45,7 @@ export function readSlicerPlates(xml: string): SlicerPlate[] {
     forEachLeaf(own + body.slice(cursor), 'metadata', (raw) => {
       const attrs = parseXmlAttrs(raw);
       if (attrs.key === 'plater_id') id = parseInt(attrs.value ?? '', 10) || id;
-      if (attrs.key === 'plater_name' && attrs.value?.trim()) name = attrs.value.trim().slice(0, 80);
+      if (attrs.key === 'plater_name' && attrs.value?.trim()) name = clipPlateName(attrs.value.trim());
     }, { skipOversized: true });
     plates.push({ id, name, instances });
   });

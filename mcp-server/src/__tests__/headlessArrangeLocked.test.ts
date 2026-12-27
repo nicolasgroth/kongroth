@@ -49,6 +49,21 @@ describe('distribuir sin la app con una pieza bloqueada', () => {
     expect(overlaps(h.getObject(small.id), h.getObject(locked.id))).toBe(false);
   });
 
+  it('más piezas de las que caben: dice cuántas y cuáles, y ninguna queda encimada', async () => {
+    const h = new KuraHeadlessEngine();
+    const locked = await box(h, 120);
+    const others = [];
+    for (let i = 0; i < 20; i++) others.push(await h.createPrimitive({ primitiveType: 'box', params: { width: 40, height: 40, depth: 40 }, position: [i * 3 - 30, 0, 0] }));
+    h.transformObject(locked.id, { locked: true });
+    const res = h.alignObjects(others.map((o) => o.id), 'arrange_grid');
+    const all = [locked, ...others].map((o) => h.getObject(o.id));
+    const outside = all.filter((o) => Math.max(Math.abs(o.position[0]), Math.abs(o.position[1])) + 20 > 128.05 && o.id !== locked.id);
+    expect(outside.length).toBeGreaterThan(0);
+    expect(res).toMatchObject({ fitsBed: false, unplacedCount: outside.length });
+    expect([...res.unplacedIds!].sort()).toEqual(outside.map((o) => o.id).sort());
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)));
+  });
+
   it('sin bloqueadas cabe y se informa fitsBed: true', async () => {
     const h = new KuraHeadlessEngine();
     const a = await box(h, 20);

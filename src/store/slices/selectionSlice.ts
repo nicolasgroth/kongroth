@@ -14,7 +14,8 @@ import { computeBedPositionY, copySceneObject, makeId } from '../../core/scene/s
 import { PIECE_ID_PREFIX, relinkCopies, withoutPieceRef } from '../../core/scene/pieceLinks';
 import { dependentAddonIds, remapAddonHosts } from '../../core/addons/addonFollow';
 import { resolveAlignTargets } from '../../core/scene/sceneRules';
-import { keepClearOfOthers } from '../../core/scene/freeSpot';
+import { copyFootprint, platesOfCopies } from '../../core/scene/copySpots';
+import { keepClearOfOthers, keepClearPerPlate } from '../../core/scene/freeSpot';
 import { placementBedSize } from '../bedSize';
 import { plateFrameFor } from '../../core/scene/plateFrame';
 import { alignPerPlate, groupTargetsByPlate } from '../../core/scene/plateAlign';
@@ -222,8 +223,14 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
           ...(src.groupRef ? { groupRef: src.groupRef } : {}),
         },
       }));
-      // Las copias quedan corridas 15 mm; si así pisan al original o a otro objeto, van juntas al primer hueco libre.
-      const spot = keepClearOfOthers(get().objects, pairs.map((p) => p.copy), placementBedSize(get(), sourceObjs[0]?.plateRef));
+      // Las copias quedan corridas 15 mm; si así pisan al original o a otro objeto, van juntas al primer hueco libre: las de
+      // cada placa, en la suya. En armado no hay placas a la vista y la figura copiada no se separa.
+      const placed = pairs.map((p) => p.copy);
+      const bedFor = (plateRef: string | undefined) => placementBedSize(get(), plateRef);
+      const plates = platesOfCopies(sourceObjs.map((o) => ({ copy: o, cell: 0, box: copyFootprint(o) })));
+      const spot = get().layout === 'assembly'
+        ? keepClearOfOthers(get().objects, placed, bedFor(sourceObjs[0].plateRef))
+        : keepClearPerPlate(get().objects, placed, plates, bedFor);
       pairs.forEach((p, i) => {
         p.copy.position = spot.parts[i].position;
       });
@@ -243,7 +250,7 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
       );
       set({ objects: next.objects, groups: next.groups, selectedIds: created.map((c) => c.id), selectionByUser: false });
       get().addResultToast(tr('toast.duplicated'), 'info');
-      if (!spot.fits) get().addToast(tr('toast.placedOutsideBed'), 'warning');
+      ctx.reportCopiesOutside(created.map((c) => c.id));
       if (spot.moved) get().requestCameraPreset('ensure', created.map((c) => c.id));
       return created;
     },
@@ -320,12 +327,16 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
       if (targetObjs.length === 0) return null;
 
       // Con placas, cada pieza se alinea o acomoda en la cama de SU placa (agrupadas por placa, un solo paso).
-      const { change, moved, fitsBed, overflow } = alignPerPlate(objects, targetObjs, mode, printerProfile, get());
+      const { change, moved, fitsBed, unplaced, overflow } = alignPerPlate(objects, targetObjs, mode, printerProfile, get());
+      const result = { moved, fitsBed, ...(unplaced.length ? { unplaced } : {}) };
+      const warnOverflow = () => get().addToast(tr('store.align.overflow', {
+        width: overflow?.bed.widthMm ?? printerProfile.bedWidthMm, depth: overflow?.bed.depthMm ?? printerProfile.bedDepthMm, count: unplaced.length,
+      }), 'error', undefined, { objectIds: unplaced });
       if (moved === 0) {
         // Sin movimiento no hay paso de historial, pero tampoco silencio: con placas, los sólidos sin placa no se acomodan.
         if ((get().plates?.length ?? 0) > 0 && groupTargetsByPlate(get(), targetObjs).length === 0) get().addToast(tr('plates.align.noPlate'), 'info');
-        if (!fitsBed) get().addToast(tr('store.align.overflow', { width: overflow?.bed.widthMm ?? printerProfile.bedWidthMm, depth: overflow?.bed.depthMm ?? printerProfile.bedDepthMm }), 'error');
-        return { moved, fitsBed };
+        if (!fitsBed) warnOverflow();
+        return result;
       }
       pushHistory();
       set((state) => ({ objects: ops.applySceneChange(state.objects, change) }));
@@ -333,13 +344,10 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
       if (fitsBed) {
         get().addResultToast(tr(`toast.alignedDone.${mode}`));
       } else {
-        get().addToast(
-          tr('store.align.overflow', { width: overflow?.bed.widthMm ?? printerProfile.bedWidthMm, depth: overflow?.bed.depthMm ?? printerProfile.bedDepthMm }),
-          'error',
-        );
+        warnOverflow();
       }
       get().requestCameraPreset('ensure', targetObjs.map((o) => o.id));
-      return { moved, fitsBed };
+      return result;
     },
   };
 }

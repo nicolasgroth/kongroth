@@ -12,6 +12,7 @@
 
 import { projectBed } from '../../core/scene/activePlateBed';
 import { overlappingPlates } from '../../core/scene/plateOverlap';
+import { MAX_PLATE_DESCRIPTION } from '../../core/scene/plates';
 import * as engine from '../../engine';
 import { decodeProjectAsync, encodeProjectAsync, prewarmProjectCodec } from '../../project/projectCodecClient';
 import { normalizeFileName, openProjectFile, PROJECT_NAME_MAX, saveProjectFile, SaveNotConfirmedError } from '../../project/projectFiles';
@@ -114,6 +115,11 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
     get().addToast(tr('plates.overlap.opened', { names }), 'info');
   };
 
+  /** Notas de placa que venían más largas que el máximo: se dice de qué placas eran. */
+  const warnClippedNotes = (names: readonly string[] | undefined, key: 'plates.note.clippedOnOpen' | 'plates.note.clippedOnRestore') => {
+    if (names?.length) get().addToast(tr(key, { names: names.join(', '), max: MAX_PLATE_DESCRIPTION }), 'warning');
+  };
+
   return {
     engineReady: false,
     engineError: null,
@@ -202,7 +208,7 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
         cancel = claimCancel(ctx.runtime);
         if (!get().busyProgress) set({ busyProgress: { name: OPEN_OPERATION, phase: null, startedAt: Date.now(), cancellable: cancel.registered } });
         phase(OPEN_PHASE_DECODE);
-        const document = await decodeProjectAsync(file.bytes, cancel.signal);
+        const { clippedPlateNotes, ...document } = await decodeProjectAsync(file.bytes, cancel.signal);
         throwIfCancelled(cancel.signal);
         cancel.block();
         phase(OPEN_PHASE_SCENE, { cancellable: false });
@@ -211,6 +217,7 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
         replaceProject(document, file.name, { location: file.location });
         get().addToast(tr('fileProject.opened', { name: file.name }), 'success');
         noticeNotes();
+        warnClippedNotes(clippedPlateNotes, 'plates.note.clippedOnOpen');
         warnOverlappingPlates();
         get().offerPreferredBed();
         return true;
@@ -235,7 +242,7 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
         if (!stored || stored.updatedAt !== draft.updatedAt) {
           throw new Error(tr('recovery.status.changedElsewhere'));
         }
-        const { document } = stored;
+        const { clippedPlateNotes, ...document } = stored.document;
         if (!canChangeDocument()) throw new Error(tr('fileProject.busy'));
 
         const previousState = get();
@@ -253,6 +260,7 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
         replaceProject(document, stored.name, { recoveredDraftId });
         get().addToast(tr('recovery.status.restored'), 'success');
         noticeNotes();
+        warnClippedNotes(clippedPlateNotes, 'plates.note.clippedOnRestore');
         warnOverlappingPlates();
         return true;
       } catch (error) {

@@ -90,6 +90,28 @@ describe('duplicar en Armado', () => {
     expect(byId(p2.id)!.position).toEqual(p2.position);
   });
 
+  for (const layout of ['assembly', 'print'] as const) {
+    it(`un grupo con piezas en dos placas (${layout}): cada copia queda en la placa de su original`, async () => {
+      const a = await addBox(20, [0, 0, 0], { name: 'A' });
+      store().createPlate();
+      const [first, second] = store().plates;
+      const b = await addBox(20, [second.origin[0], 0, second.origin[1]], { name: 'B' });
+      useKuraStore.setState({ objects: store().objects.map((o) => ({ ...o, plateRef: o.id === a.id ? first.id : second.id })) });
+      store().groupObjects([a.id, b.id], 'Grupo');
+      store().setLayout(layout);
+      store().setSelection([a.id, b.id]);
+      const [ca, cb] = store().duplicateObjects().map((c) => c.id);
+      store().setLayout('print');
+      noOverlaps(store().objects);
+      for (const [id, plate] of [[ca, first], [cb, second]] as const) {
+        const o = byId(id)!;
+        expect(o.plateRef).toBe(plate.id);
+        expect(Math.abs(o.position[0] - plate.origin[0])).toBeLessThan(100);
+        expect(Math.abs(o.position[2] - plate.origin[1])).toBeLessThan(100);
+      }
+    });
+  }
+
   it('en Imprimir, duplicar da lo de siempre (+15 mm en X y Z, o el primer hueco libre)', async () => {
     const a = await addBox(10, [0, 0, 0], { name: 'A' });
     store().setSelection([a.id]);
