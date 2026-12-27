@@ -531,7 +531,7 @@ export class KuraHeadlessEngine {
     objectIds: string[],
     mode: AlignMode,
     spacingMm?: number
-  ): { objects: SceneObjectSummary[]; mode: AlignMode; fitsBed: boolean; spacingMm?: number; ignoredParams?: string[]; note?: string } {
+  ): { objects: SceneObjectSummary[]; mode: AlignMode; fitsBed: boolean; unplacedCount?: number; unplacedIds?: string[]; spacingMm?: number; ignoredParams?: string[]; note?: string } {
     if (objectIds.length === 0) {
       throw new ToolError('invalid-params', 'At least one object is required in `objectIds` to align.');
     }
@@ -550,8 +550,9 @@ export class KuraHeadlessEngine {
     this.apply(aligned.change);
     return {
       mode,
-      // false = lo distribuido no cabe en la cama; lo que no cupo junto a una bloqueada se queda donde estaba (como el bus).
+      // false = lo distribuido no cabe en la cama; `unplacedCount` y `unplacedIds` dicen qué quedó sin ubicar (como el bus).
       fitsBed: aligned.fitsBed,
+      ...ops.unplacedFields(aligned.unplaced),
       ...(mode === 'arrange_grid' ? { spacingMm: ENGINE_GRID_SPACING_MM } : {}),
       ...(mode !== 'arrange_grid' && spacingMm !== undefined
         ? { ignoredParams: ['spacingMm'], note: 'spacingMm only applies to mode "arrange_grid"; it was ignored.' }
@@ -741,6 +742,7 @@ export class KuraHeadlessEngine {
       ctx: this.ctx,
       apply: (change) => this.apply(change),
       bedState: () => this.plates.bedState(),
+      warnCopiesOutside: (ids) => this.pendingWarnings.push(...this.plates.copiesOutside(ids)),
     });
   }
 

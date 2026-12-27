@@ -108,6 +108,14 @@ const PLATES_EXPORT_TABLE = {
     '3MF में {names} अपने बेड के बाहर {count?है|हैं}; फ़ाइल फिर भी निर्यात होती है। {count?इसे|इन्हें} बेड के अंदर ले जाएँ या बड़ा बेड चुनें और फिर से निर्यात करें।',
     '在 3MF 中，{names} 位于其热床之外；文件仍会导出。请将其移到热床内或选择更大的热床，然后重新导出。',
   ],
+  'engineWarning.EXPORT_OUTSIDE_BED.copies': [
+    '{count} {count?copia no cabe en la cama y quedó|copias no caben en la cama y quedaron} fuera: {names}. {count?Muévela|Muévelas} a un lugar libre o a otra placa, o elige una cama más grande.',
+    '{count} {count?copy does|copies do} not fit on the bed and {count?was|were} left outside: {names}. Move {count?it|them} to a free spot or another plate, or choose a larger bed.',
+    '{count} {count?Kopie passt|Kopien passen} nicht auf das Druckbett und {count?liegt|liegen} außerhalb: {names}. Verschiebe sie auf eine freie Stelle oder eine andere Platte oder wähle ein größeres Druckbett.',
+    '{count} {count?copie ne tient pas|copies ne tiennent pas} sur le plateau et {count?est restée|sont restées} en dehors : {names}. Déplacez-{count?la|les} vers un endroit libre ou un autre plateau, ou choisissez un plateau plus grand.',
+    '{count} {count?कॉपी|कॉपियाँ} बेड पर नहीं {count?समाती और बाहर रह गई|समातीं और बाहर रह गईं}: {names}। {count?इसे|इन्हें} खाली जगह या किसी दूसरी प्लेट पर ले जाएँ, या बड़ा बेड चुनें।',
+    '{count} 个副本放不进热床，留在了外面：{names}。请将其移到空位或另一块打印板，或选择更大的热床。',
+  ],
   'dialog.export.slicer.legend': [
     'Laminador',
     'Slicer',

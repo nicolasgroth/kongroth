@@ -26,7 +26,7 @@ import type { ScenePlate } from '../../types/plates';
 import { footprintOf } from './freeSpot';
 import { descendantObjectIds, effectiveLocked, groupMap } from './groups';
 import { isNegative } from './objectRole';
-import { assignable, MAX_PLATE_NAME, MAX_PLATES, nextPlateOrigin, uniquePlateName, type PlateScene, type ProjectBed } from './plates';
+import { assignable, clipPlateName, MAX_PLATES, nextPlateOrigin, uniquePlateName, type PlateScene, type ProjectBed } from './plates';
 
 export interface ConvertGroupsScene extends PlateScene {
   groups: SceneGroup[];
@@ -124,7 +124,7 @@ export function convertGroupsToPlates(scene: ConvertGroupsScene, groupIds: reado
     // Los grupos que solo repiten el número del laminador reciben el siguiente nombre correlativo (sin saltos como
     // «Placa 2», «Placa 7», «Placa 8»); el menor libre desde la posición de la placa conserva la regla de no repetir
     // un nombre visible de la tira.
-    const own = job.group.name.trim().slice(0, MAX_PLATE_NAME);
+    const own = clipPlateName(job.group.name.trim());
     const name = uniquePlateName(plates, job.auto || !own ? opts.nameFor(plates.length + 1) : own);
     const plate: ScenePlate = { id: opts.makeId(), name, origin };
     plates = [...plates, plate];

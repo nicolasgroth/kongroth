@@ -4,32 +4,24 @@ Aquí queda solo lo que espera algo del autor: preguntas por responder y tareas 
 Se conversan en la conversación vigente del orquestador (desde el 20-dic, la del relevo de ese día), no en otras sesiones.
 Lo ya decidido vive en [DECISIONES.md](DECISIONES.md), que parte con el índice de las consultas respondidas. Lo que prepara el orquestador antes de preguntar está en [TRASPASO.md](TRASPASO.md), sección «En preparación».
 
-Actualizado el 26 de diciembre de 2026.
+Actualizado el 27 de diciembre de 2026.
 
 ## Preguntas por responder
 
-**Preguntas abiertas: la 61 (lote 6) y la 62 (evaluadores), aquí abajo.** El autor vuelve el 27-dic cerca de las 12:00.
+**Pregunta abierta: la 64 (lote 7b), aquí abajo.**
 
-### 61. Lote 6 (uniones de Dividir) sin unir y con un bloqueo: ¿qué se hace, y sigue la cola?
-El lote 6 quedó **sin unir** el 26-dic: código 88 y funcional 80 tras tres rondas (la tercera fue automática, según tu regla del mismo día). La tercera ronda introdujo una falla grave, que cuenta como pérdida de datos: al fundir una tira chica con su cuerpo, la pieza a veces sale con un trozo menos y sin aviso (11 de 200 modelos en L con cortes a mano). Con el código de la segunda ronda eso no pasa (0 de 200) y las notas eran 90 y 80. `main` no se tocó; todo está en la rama `fix/lote-6-uniones`.
+### 64. Lote 7b sin unir, con una falla en su rama: ¿se deja, se retoma ahora o se retiene la 0.6.5?
+El lote 7b corregía el retroceso que dejó el lote 7: las copias de un Patrón hecho en Armado pierden su hueco suelto al volver a Imprimir. Terminó el 27-dic con código 83 y funcional 76 tras dos rondas, **sin unir**, en la rama `fix/lote-7b-hueco`.
 
-Lo que funciona en la rama: conectores sobre el contacto real cuando forma una L, sin choques en caras inclinadas, el motivo real de cada unión «para pegar» y cada frase de firmeza una sola vez. Lo que falla es una sola parte: fundir un fragmento con la pieza que toca.
+Lo pedido funciona en la rama. Pero cada evaluación encontró un caso nuevo que `main` hace bien y la rama no. El último: correr en Armado solo la pieza y después agruparla con su hueco deja el hueco corrido en Imprimir, sin aviso. Por eso no se unió.
 
-**Primera pregunta: ¿qué se hace con el lote 6?**
+En `main` sigue el retroceso del lote 7. Solo afecta a un hueco suelto, sin agrupar, en un Patrón hecho en Armado; si agrupas el hueco con la pieza antes, queda bien.
 
-- **A (recomendada):** una cuarta ronda que solo quita. Se saca del lote la parte de fundir fragmentos (queda como está hoy en `main` y anotada para después) y se evalúa el resto una vez. Cerca de 1 hora y 1 punto del límite semanal. Es una cuarta ronda: necesita tu sí. Riesgo: la nota funcional fue 80 dos veces y puede no llegar.
-- **B:** dejarlo sin unir y seguir. Las uniones de Dividir vuelven a la cola como lote nuevo, después del 12.
-- **C:** unir por excepción el código de la segunda ronda (90 y 80, sin la falla grave). No lo recomiendo: esa versión puede fundir un fragmento con la pieza equivocada, cosa que hoy no pasa.
+- **A (recomendada):** dejarlo sin unir por ahora. La 0.6.5 sale diciendo ese caso en sus notas. Se retoma al terminar la cola, con un diseño corto escrito antes de programar, porque en tres evaluaciones apareció cada vez un caso distinto.
+- **B:** una tercera ronda ahora. Cerca de 1 hora y cuarto. Necesita tu sí, porque quedó fuera de la regla automática (funcional 76 y con una falla).
+- **C:** retener la 0.6.5 hasta que esto esté resuelto.
 
-**La segunda pregunta (si la cola seguía esa noche) ya está respondida:** el 27-dic a las 00:50 dijiste que partiera la tercera ronda del lote 4 y que siguiera con todo (fila del 27-dic en `DECISIONES.md`). Queda abierta solo la primera.
-
-### 62. Evaluadores: ¿se les puede decir qué limitaciones conocidas quedan fuera del lote?
-En los lotes 4 y 6 un evaluador nuevo bajó la nota por casos que ya fallaban en `main` y que el lote no tocó (en el 4, de 90 a 83). Hoy el evaluador recibe solo qué evaluar y cómo ejecutarlo.
-
-- **A (recomendada):** agregar al alcance una lista corta de «limitaciones conocidas, fuera de este lote», tomada del anexo. El evaluador sigue a ciegas en todo lo demás: no ve notas, umbrales ni qué se corrigió. Riesgo: una lista larga puede esconder fallas que sí importan; por eso solo entra lo que ya está escrito en el anexo antes de empezar el lote.
-- **B:** dejarlo como está. Las notas siguen midiendo la función completa, con el costo de más rondas.
-
-**Respondidas antes.** La 60 (lote 4) el 26-dic: «Tercera ronda corta». La 59 (lote 3d: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 10:15, ver `DECISIONES.md`. La 58 (lote 3b: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 08:00, ver `DECISIONES.md`. La 52 (publicar las versiones al cerrarlas: sí), la 55 (barra de vista a 1280 px: solo iconos) y la 57 (cambio de nombre: después de las correcciones) las respondió el autor el 25-dic a las 23:50, ver `DECISIONES.md`. La 56 (lote W) la respondió el autor el 25-dic a las 13:15: un lote nuevo solo con los cuatro arreglos que pasan, ver `DECISIONES.md`. La 54 (lote W) la respondió el autor el 25-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 51 (Linux y macOS) y la 53 (el «0.5.0» del título) las respondió el autor el 24-dic a las 11:25, ver `DECISIONES.md`. La 50 (lote K) la respondió el autor el 22-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 49 (qué hacer con el lote M, y con el J) la respondió el autor el 22-dic: se unen por excepción, ver `DECISIONES.md`. La 47 (OBJ con Z arriba) y la 48 (clavija cuadrada) las respondió el autor el 20-dic y van en el lote de motor I; las tres dudas del QA (Cortador desde imagen, tolerancia inicial de Simplificar y porcentaje de la segmentación) también, ver `DECISIONES.md`. De la 39 queda la lista de referencia para después del 24.
+**Respondidas antes.** La 63 (lote 4, Separar, Dividir y la 0.6.5) el 27-dic: «Aplica todas tus recomendaciones», ver `DECISIONES.md`. La 61 (lote 6) y la 62 (evaluadores) el 27-dic: «Apruebo tus recomendaciones para el lote 6 y dile a los evaluadores las limitaciones conocidas». La 60 (lote 4) el 26-dic: «Tercera ronda corta». La 59 (lote 3d: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 10:15, ver `DECISIONES.md`. La 58 (lote 3b: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 08:00, ver `DECISIONES.md`. La 52 (publicar las versiones al cerrarlas: sí), la 55 (barra de vista a 1280 px: solo iconos) y la 57 (cambio de nombre: después de las correcciones) las respondió el autor el 25-dic a las 23:50, ver `DECISIONES.md`. La 56 (lote W) la respondió el autor el 25-dic a las 13:15: un lote nuevo solo con los cuatro arreglos que pasan, ver `DECISIONES.md`. La 54 (lote W) la respondió el autor el 25-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 51 (Linux y macOS) y la 53 (el «0.5.0» del título) las respondió el autor el 24-dic a las 11:25, ver `DECISIONES.md`. La 50 (lote K) la respondió el autor el 22-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 49 (qué hacer con el lote M, y con el J) la respondió el autor el 22-dic: se unen por excepción, ver `DECISIONES.md`. La 47 (OBJ con Z arriba) y la 48 (clavija cuadrada) las respondió el autor el 20-dic y van en el lote de motor I; las tres dudas del QA (Cortador desde imagen, tolerancia inicial de Simplificar y porcentaje de la segmentación) también, ver `DECISIONES.md`. De la 39 queda la lista de referencia para después del 24.
 
 ### 39. Fallas anotadas sin lote: ¿cuál se mira después?
 Reparar quedó arreglado y cerrado el 13-dic en dos lotes: orientación de las partes (código 86, funcional 90) y muchas partes y mallas grandes (código 85, funcional 92); ver `DECISIONES.md` y `EVALUACIONES.md`. No hay lote abierto y la cola que aprobaste (consulta 40) quedó completa. El volumen de los modelos que se cruzan (inspector, Medir, separar cuerpos y por color) se resolvió en el lote 5 del plan de cierre, el 17-dic.
@@ -42,6 +34,7 @@ Del segundo lote de Reparar (13-dic): que Reparar quita partes chicas ya se midi
 
 ## Tareas del autor (no son preguntas)
 
+- **Decir si llegaron los colores** en `2-dos-placas-con-colores.3mf` al abrirlo en Elegoo Slicer (ya dijiste que carga con una sola placa y que las figuras se ven bien).
 - **Abrir en el laminador** los archivos exportados de `.eval-tmp/flujo-principal/` (carpetas `pieza-hueca`, `multicolor` y `corte-en-z`; el mismo contenido está en el artefacto `flujo-principal` de GitHub, que vence el 22-dic) e imprimir una pieza. Bambu Studio sigue sin probar.
 - **Imprimir una pieza** de las exportadas, cuando puedas: el OBJ con Z arriba ya lo abriste el 24-dic («se ve bien»).
 - **PR 29 y 30 de Dependabot y la alerta baja 17 de `hono`:** quedaron para después del 24 por decisión tuya; siguen abiertos y sin tocar. Falta que digas cuándo se miran.

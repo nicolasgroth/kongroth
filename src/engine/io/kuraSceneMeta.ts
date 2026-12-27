@@ -16,7 +16,7 @@ import type { SceneGroup, SceneObject, Vec3 } from '../../types/kura';
 import { MAX_PART_NAME } from './importErrors';
 import { isNegative } from '../../core/scene/objectRole';
 import { TRANSFORM_LIMITS } from '../operationLimits';
-import { clipPlateNote, MAX_PLATE_NAME, MAX_PLATES, validPlateBed } from '../../core/scene/plates';
+import { clipPlateName, clipPlateNote, MAX_PLATES, validPlateBed } from '../../core/scene/plates';
 import type { PlateBed } from '../../types/plates';
 
 /** Ruta del archivo dentro del paquete. */
@@ -163,7 +163,7 @@ export function buildKuraSceneMeta(
  * (`description`) que no es texto se ignora; la larga se recorta. */
 function plateMetaOf(v: unknown): KuraScenePlateMeta | null {
   if (!isRecord(v)) return null;
-  const name = typeof v.name === 'string' ? v.name.trim().slice(0, MAX_PLATE_NAME) : '';
+  const name = typeof v.name === 'string' ? clipPlateName(v.name.trim()) : '';
   // La nota es texto libre que no afecta lo impreso: si no es texto se descarta sola y la placa se conserva.
   const description = typeof v.description === 'string' ? clipPlateNote(v.description) : undefined;
   const o = v.origin;
@@ -173,7 +173,7 @@ function plateMetaOf(v: unknown): KuraScenePlateMeta | null {
   if (v.bed !== undefined) {
     if (!isRecord(v.bed)) return null;
     const b = v.bed;
-    const bedName = typeof b.name === 'string' ? b.name.trim().slice(0, MAX_PLATE_NAME) : '';
+    const bedName = typeof b.name === 'string' ? clipPlateName(b.name.trim()) : '';
     const profileId = typeof b.profileId === 'string' && b.profileId.length > 0 && b.profileId.length <= 64 ? b.profileId : undefined;
     if (b.profileId !== undefined && !profileId) return null;
     const candidate: PlateBed = {

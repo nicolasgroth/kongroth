@@ -31,7 +31,9 @@ export function registerPatternTools(server: Pick<McpServer, 'registerTool'>, ct
         `(max ${MAX_PATTERN_COPIES} new pieces and a triangle cap). The copies share color, material, role (solid or negative) and plate ` +
         'of the original; in the app they land in a named group, in one undo step; locked originals are copied but never moved, ' +
         `removed or regrouped. union: true merges original and copies with a boolean union (needs unlocked solid parts, up to ${MAX_PATTERN_UNION_PIECES} pieces). ` +
-        'dryRun: true returns the positions without creating anything. Reports overlapCells when copies may overlap. Write tool even with dryRun.',
+        'dryRun: true returns the positions without creating anything. Reports overlapCells when copies may overlap, and an `EXPORT_OUTSIDE_BED` ' +
+        'warning (reason `copies`, with count, names and ids) when copies do not fit on the bed of their plate. In assembly view each ' +
+        'copy also gets its own print pose. Write tool even with dryRun.',
       inputSchema: {
         ids,
         count: rangeSchema(PATTERN_RANGES.count).optional().describe('Pieces along the main direction, original included (default 3).'),
@@ -58,7 +60,7 @@ export function registerPatternTools(server: Pick<McpServer, 'registerTool'>, ct
         'the selection center or a point [x, y, z] in mm. totalAngleDeg 360 (default) spreads count pieces over the full circle; ' +
         'less than 360 spreads them over an arc with the last at the end; negative reverses the direction. rotateCopies (default ' +
         'true) turns each copy with the pattern; false keeps every orientation. count includes the original (min 2, ' +
-        `max ${MAX_PATTERN_COPIES} new pieces). Same result, grouping, locking, union and dryRun rules as kura_pattern_linear. ` +
+        `max ${MAX_PATTERN_COPIES} new pieces). Same result, grouping, warnings, locking, union and dryRun rules as kura_pattern_linear. ` +
         'Fails with precondition when the center is the part itself and copies do not rotate (they would coincide).',
       inputSchema: {
         ids,

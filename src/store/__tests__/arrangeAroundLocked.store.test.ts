@@ -104,12 +104,48 @@ describe('distribuir en cama con una pieza bloqueada', () => {
     lock(locked.id);
     const steps = store().past.length;
     const res = arrange([a.id, b.id]);
-    expect(res).toEqual({ moved: 0, fitsBed: false });
+    expect(res).toEqual({ moved: 0, fitsBed: false, unplaced: [a.id, b.id].sort() });
     expect(store().past.length).toBe(steps);
     expect(byId(a.id)!.position).toEqual(a.position);
     expect(byId(b.id)!.position).toEqual(b.position);
     expect(byId(locked.id)!.position).toEqual(locked.position);
     expect(toastTexts().some((t) => /no cabe/i.test(t)), toastTexts().join(' | ')).toBe(true);
+  });
+
+  for (const plates of [false, true]) {
+    it(`más piezas de las que caben (${plates ? 'con' : 'sin'} placas): dice cuántas quedaron sin ubicar y ninguna se encima`, async () => {
+      const locked = await addBox(120, [0, 0, 0], { name: 'Bloq' });
+      for (let i = 0; i < 20; i++) await addBox(40, [i * 3 - 30, 0, 0], { name: `P${i}` });
+      if (plates) {
+        store().createPlate();
+        store().setActivePlate(store().plates[0].id);
+      }
+      lock(locked.id);
+      const res = await store().executeCommand({ id: 'x', command: 'align_objects', params: { mode: 'arrange_grid' } } as never);
+      expect(res.ok, res.error).toBe(true);
+      const half = store().printerProfile.bedWidthMm / 2 + 0.05;
+      const outside = store().objects.filter((o) => Math.max(-fp(o).minX, fp(o).maxX, -fp(o).minZ, fp(o).maxZ) > half);
+      expect(outside.length).toBeGreaterThan(0);
+      const result = res.result as { fitsBed: boolean; unplacedCount: number; unplacedIds: string[] };
+      expect(result).toMatchObject({ fitsBed: false, unplacedCount: outside.length });
+      expect([...result.unplacedIds].sort()).toEqual(outside.map((o) => o.id).sort());
+      expect(toastTexts().some((t) => t.includes(`${outside.length} piezas quedaron sin ubicar`)), toastTexts().join(' | ')).toBe(true);
+      expect(byId(locked.id)!.position).toEqual(locked.position);
+      store().objects.forEach((a, i) => store().objects.slice(i + 1).forEach((b) => expect(overlaps(a, b), `${a.name} / ${b.name}`).toBe(false)));
+      // Lo que no cabe queda al costado de su cama, nunca sobre la de otra placa.
+      const other = store().plates[1];
+      if (other) for (const o of outside) expect(fp(o).maxX <= other.origin[0] - half || fp(o).minX >= other.origin[0] + half).toBe(true);
+    });
+  }
+
+  it('sin bloqueadas y sin espacio: la cuenta son las piezas que sobresalen de la cama', async () => {
+    const pieces = [];
+    for (let i = 0; i < 8; i++) pieces.push(await addBox(100, [i * 5, 0, 0], { name: `P${i}` }));
+    const res = arrange(pieces.map((p) => p.id));
+    const half = store().printerProfile.bedWidthMm / 2 + 0.05;
+    const outside = store().objects.filter((o) => Math.max(-fp(o).minX, fp(o).maxX, -fp(o).minZ, fp(o).maxZ) > half);
+    expect(outside.length).toBeGreaterThan(0);
+    expect([...res!.unplaced!].sort()).toEqual(outside.map((o) => o.id).sort());
   });
 
   it('sin piezas bloqueadas el resultado es el de siempre', async () => {

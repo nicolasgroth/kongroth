@@ -21,6 +21,7 @@ import { capsules, exteriorWall, segmentDistance, type Capsule } from './assembl
 import { worldPositions } from './assemblyVoxels';
 import type { SplitBody } from './splitBodies';
 import { orientedToWorld } from './splitLabels';
+import { applyRot, transpose } from './splitManualCuts';
 import { orientForAxis } from './splitSections';
 import type { SplitAxis, SplitConnectorOptions } from './splitTypes';
 
@@ -28,12 +29,27 @@ import type { SplitAxis, SplitConnectorOptions } from './splitTypes';
 const SAFETY_MM = 0.02;
 const BIG = 1e5;
 
+/** Conectores ya puestos en todas las uniones de una división, en el mundo: los comparten los marcos rectos e inclinados. */
+export type PlacedConnectors = Capsule[];
+
+/**
+ * Registro visto desde el marco de una unión. `toFrame` es la rotación del mundo al marco (planos inclinados); sin
+ * ella, el marco es el mundo. Las mallas de las piezas se guardan por id en ese marco, así que cada plano inclinado
+ * necesita su propio registro (`TiltRooms`), con la misma lista `placed`.
+ */
 export class ConnectorRoom {
-  private placed: Capsule[] = [];
   private world: Float64Array[] = [];
   private meshes: MeshData[] = [];
 
-  constructor(readonly wallMm: number = ASSEMBLY_LIMITS.minWallMm) {}
+  constructor(
+    readonly wallMm: number = ASSEMBLY_LIMITS.minWallMm, readonly placed: PlacedConnectors = [], private toFrame?: number[][],
+  ) {}
+
+  /** Lo ya puesto, en el marco de esta unión. */
+  private inFrame(): Array<Pick<Capsule, 'joint' | 'p' | 'q' | 'r'>> {
+    const rot = this.toFrame;
+    return rot ? this.placed.map((o) => ({ joint: o.joint, r: o.r, p: applyRot(rot, o.p), q: applyRot(rot, o.q) })) : this.placed;
+  }
 
   /** Malla lisa (sin conectores) de un cuerpo, indexada por su id, como la usa `exteriorWall`. */
   private ensure(b: SplitBody): void {
@@ -56,8 +72,9 @@ export class ConnectorRoom {
     this.ensure(low);
     this.ensure(high);
     const need = this.wallMm + SAFETY_MM;
+    const placed = this.inFrame();
     return caps.map((cap) => {
-      for (const o of this.placed) {
+      for (const o of placed) {
         if (o.joint === cap.joint) continue;
         if (segmentDistance(cap.p, cap.q, o.p, o.q) - cap.r - o.r < need) return false;
       }
@@ -67,12 +84,8 @@ export class ConnectorRoom {
 
   /** Registra los conectores aceptados de una unión. */
   add(caps: Capsule[]): void {
-    this.placed.push(...caps);
-  }
-
-  /** Quita los conectores de una unión (pasó a pegar o se rehízo). */
-  remove(label: string): void {
-    this.placed = this.placed.filter((c) => c.joint !== label);
+    const back = this.toFrame && transpose(this.toFrame);
+    this.placed.push(...(back ? caps.map((c) => ({ ...c, p: applyRot(back, c.p), q: applyRot(back, c.q) })) : caps));
   }
 
   /**
@@ -83,7 +96,7 @@ export class ConnectorRoom {
   keepOut(wasm: ManifoldToplevel, axis: SplitAxis, from: number, to: number, radius: number, margin: number): Manifold | null {
     const a = axis === 'x' ? 0 : axis === 'y' ? 1 : 2;
     const solids: Manifold[] = [];
-    for (const o of this.placed) {
+    for (const o of this.inFrame()) {
       const grow = Math.max(0.05, o.r + radius + this.wallMm - margin) + 0.15;
       if (Math.min(o.p[a], o.q[a]) - grow > to || Math.max(o.p[a], o.q[a]) + grow < from) continue;
       const s = wasm.Manifold.sphere(grow, 24);

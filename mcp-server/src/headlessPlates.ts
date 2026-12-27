@@ -21,8 +21,9 @@ import { DEFAULT_PRINTER_PROFILES } from '../../src/types/kura';
 import { CommandError } from '../../src/core/bus/commandErrors';
 import type { RawParams } from '../../src/core/bus/commandValidation';
 import { arrangeOnPlatesTask } from '../../src/core/operations/plateArrangeOperations';
-import { activePlateBed, projectBed, type PlateBedSource } from '../../src/core/scene/activePlateBed';
+import { activePlateBed, projectBed, type CopyBedSource } from '../../src/core/scene/activePlateBed';
 import { applyArrangePlan, firstUsedPlate, reportWithPlateIds } from '../../src/core/scene/arrangeApply';
+import { copiesOutsideBed, copiesOutsideWarnings } from '../../src/core/scene/copiesOutside';
 import type { BedSize } from '../../src/core/scene/freeSpot';
 import { applyLayoutPatches, switchLayoutPatches } from '../../src/core/scene/layoutPoses';
 import { isPrintable } from '../../src/core/scene/objectRole';
@@ -69,7 +70,7 @@ export class HeadlessPlates {
 
   private readonly makeId = () => `kura_plate_${++this.counter}`;
 
-  private source(): PlateBedSource {
+  private source(): CopyBedSource {
     const p = this.host.profile();
     return { printerProfile: p, customBedDimensions: null, plates: this.plates, activePlateId: this.activePlateId };
   }
@@ -92,6 +93,11 @@ export class HeadlessPlates {
   private printObjects(): HeadlessSceneObject[] {
     const state = { ...this.source(), objects: this.host.objects(), layout: this.layout };
     return printPosedObjects(state);
+  }
+
+  /** Aviso de las copias que no caben en su cama (la misma función que la app). */
+  copiesOutside(ids: readonly string[]) {
+    return copiesOutsideWarnings(copiesOutsideBed(this.printObjects(), new Set(ids), this.source()));
   }
 
   /** Una pieza en su pose de impresión (la misma regla que la app). */

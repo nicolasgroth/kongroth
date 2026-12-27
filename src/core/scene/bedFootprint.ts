@@ -18,7 +18,7 @@ export interface BedArea {
 }
 
 /** Holgura del borde: la misma con que el visor marca una pieza fuera de volumen. */
-const EDGE_MM = 0.05;
+export const EDGE_MM = 0.05;
 
 /** true si la pieza se sale del ancho o del fondo de la cama centrada en el origen. */
 export function outsideBed(o: SceneObject, bed: BedArea): boolean {
