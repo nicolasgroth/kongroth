@@ -100,11 +100,11 @@ describe('PARTS_OVERLAP', () => {
     expect(text).toContain('los volúmenes de las piezas pueden no sumar el del original');
   });
 
-  it('si por no poder repartir sale una sola pieza, avisa igual; una pieza que es una sola de verdad, no', async () => {
+  it('si no se pudo decidir a qué parte van las caras, avisa; una pieza que es una sola de verdad, no', async () => {
     const [[a, b]] = rimPairs(1);
     const glued = makeObject('contorno', weldedMesh(shuffled([...a, ...b], 1)));
     const out = await splitDisconnected(measureEngineContext(), glued);
-    expect(out).toMatchObject({ pieceCount: 1, parts: [] });
+    expect(out.pieceCount).toBe(2);
     expect(out.change.warnings.map((x) => x.code)).toEqual(['PARTS_UNDECIDED']);
     const cube = await splitDisconnected(measureEngineContext(), makeObject('cubo', weldedMesh(boxTriangles([[[0, 0, 0], [40, 40, 40]]]))));
     expect(cube.change.warnings).toEqual([]);
