@@ -39,6 +39,10 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - **Pieza de varias partes con una fuera del grupo:** ya no se desarma al exportar un 3MF con bandejas.
 - **Exportar 3MF por comando y MCP:** `plateCount` dice las placas que trae el archivo; antes decía 1 con las bandejas de un 3MF importado.
 - **Pieza vaciada con forma redonda:** al reabrir su 3MF ya no avisa «orientación mezclada»; la malla siempre estuvo bien.
+- **Dividir, conectores en el contacto real:** si una pieza absorbió restos chicos y su cara de unión tiene forma de L, los conectores quedan lejos de la esquina que ninguna de las dos piezas ocupa. En las demás uniones quedan donde siempre.
+- **Dividir, por qué una unión queda para pegar:** distingue la sección delgada, la falta de fondo, los otros cortes muy cerca y que no haya un lugar con pared suficiente, y se ve en el detalle de la unión. Antes culpaba casi siempre a la sección. En columnas de hasta unos 15 mm todavía dice «demasiado delgada» aunque un conector cabría.
+- **Cortes a mano inclinados (experimental):** los conectores de caras que se cruzan ya no chocan entre sí, y el solape de borde no deja piezas encimadas.
+- **Firmeza de las uniones:** cada frase aparece una sola vez.
 
 ## [0.6.4] — 2026-12-25
 
