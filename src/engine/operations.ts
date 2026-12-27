@@ -31,6 +31,8 @@ import {
 } from './cutConnectorChecks';
 import { layoutForCut } from './cutConnectorLayout';
 import { buildConnectorSolid } from './cutConnectorSolid';
+import { countMeshShells } from './io/meshBodies';
+import { withOwnVertices } from './io/pinchedShells';
 import { bodiesWithCavities } from './meshCavities';
 import { EngineError, engineWarning, type EngineWarning } from './engineErrors';
 import {
@@ -405,6 +407,8 @@ export async function planeCutWithConnectors(
  * Separa un objeto compuesto por múltiples islas topológicamente desconectadas
  * en mallas independientes usando `manifold.decompose()`. Una cavidad cerrada no es una isla: queda en el
  * cuerpo que la encierra (`bodiesWithCavities`); un casco invertido suelto sí sale como pieza.
+ * Dos cuerpos que comparten una arista llegan a Manifold con vértices propios (`withOwnVertices`): si no, mezcla sus
+ * caras y las piezas no suman el original.
  *
  * @param obj Objeto de escena origen.
  * @returns Arreglo de partes independientes normalizadas a cama con su posición mundial. Si el origen
@@ -415,7 +419,8 @@ export async function splitDisconnectedParts(
 ): Promise<Array<{ mesh: MeshData; position: Vec3 }>> {
   const wasm = await initManifoldEngine();
   const worldMesh = applyTransformToMesh(
-    obj.mesh,
+    // Solo si parece un cuerpo (`countMeshBodies` mira lo mismo) y tiene alguna arista de más de dos caras.
+    !obj.stats.isManifold && countMeshShells(obj.mesh) === 1 ? withOwnVertices(obj.mesh) : obj.mesh,
     obj.position,
     obj.rotation,
     obj.scale
