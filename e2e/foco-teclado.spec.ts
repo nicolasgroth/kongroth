@@ -59,6 +59,59 @@ test('O enfoca el buscador y Escape primero borra y luego cierra la lista', asyn
   await expect(contador).toBeFocused();
 });
 
+test('Esc en el árbol limpia el filtro antes de cerrar y F2 y F3 conservan el contador', async ({ page }) => {
+  const pieza = await cmd(page, 'create_primitive', { type: 'box', name: 'Base' });
+  await seleccionar(page, [pieza.id]);
+  const antes = await pasos(page);
+  const contador = page.locator('.foco-counter');
+  const buscar = page.getByPlaceholder('Buscar objeto…');
+  const arbol = page.getByRole('tree');
+  await contador.press('Enter');
+  await expect(buscar).toBeFocused();
+  await buscar.fill('Bas');
+  await arbol.press('Escape');
+  await expect(buscar).toHaveValue('');
+  await expect(arbol).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(contador).toBeFocused();
+
+  for (const tecla of ['F2', 'F3']) {
+    await contador.click();
+    await expect(contador).toBeFocused();
+    await page.keyboard.press(tecla);
+    if (tecla === 'F2') {
+      await expect(page.locator('.kura-scene-rename')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.kura-scene-rename')).toBeHidden();
+      await expect(arbol).toBeFocused();
+    } else await expect(buscar).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(buscar, 'Cerrar tras ' + tecla).toBeHidden();
+    await expect(contador).toBeFocused();
+  }
+  expect(await page.evaluate(() => (window as any).__s.getState().selectedIds)).toEqual([pieza.id]);
+  expect(await pasos(page)).toBe(antes);
+});
+
+for (const cierre of ['Escape', 'o']) {
+  test(`Supr desde el contador permite cerrar la lista vacía con ${cierre}`, async ({ page }) => {
+    const pieza = await cmd(page, 'create_primitive', { type: 'box', name: 'Base' });
+    await seleccionar(page, [pieza.id]);
+    const contador = page.locator('.foco-counter');
+    const boton = page.locator('[data-foco-scene-button]');
+    await contador.click();
+    await expect(contador).toBeFocused();
+    await page.keyboard.press('Delete');
+    await expect(contador).toBeHidden();
+    await expect(boton).toHaveAttribute('aria-pressed', 'true');
+    await expect(boton).toBeFocused();
+    await page.keyboard.press(cierre);
+    await expect(boton).toHaveAttribute('aria-pressed', 'false');
+    await expect(boton).toBeFocused();
+    expect(await page.evaluate(() => (window as any).__s.getState().objects)).toHaveLength(0);
+  });
+}
+
 test('Cambiar de pieza en Clásico antes de F8 descarta el Proyecto anterior', async ({ page }) => {
   await page.keyboard.press('F8');
   await expect(page.locator('.foco-spaces')).toBeHidden();
@@ -97,11 +150,17 @@ test('En un grupo Esc limpia el filtro, cierra la lista y luego sale del grupo',
   const buscar = page.getByPlaceholder('Buscar objeto…');
   const seleccion = () => page.evaluate(() => (window as any).__s.getState().selectedIds);
   const piezas = await seleccion();
-  for (const origen of ['tecla', 'contador', 'árbol']) {
-    const boton = page.locator(origen === 'contador' ? '.foco-counter' : 'button[aria-keyshortcuts="O"]');
-    if (origen !== 'contador') await page.keyboard.press('o');
-    else await boton.press('Enter');
-    await expect(buscar).toBeFocused();
+  for (const origen of ['tecla', 'contador', 'árbol', 'clic en barra', 'clic en contador']) {
+    const boton = page.locator(origen.includes('contador') ? '.foco-counter' : 'button[aria-keyshortcuts="O"]');
+    if (origen.startsWith('clic')) {
+      await boton.click();
+      await expect(buscar).toBeVisible();
+      await expect(boton).toBeFocused();
+    } else {
+      if (origen === 'contador') await boton.press('Enter');
+      else await page.keyboard.press('o');
+      await expect(buscar).toBeFocused();
+    }
     if (origen === 'contador') {
       await buscar.fill('Dos');
       await page.keyboard.press('Escape');
@@ -120,6 +179,39 @@ test('En un grupo Esc limpia el filtro, cierra la lista y luego sale del grupo',
   }
   await page.keyboard.press('Escape');
   await expect.poll(grupo).toBeNull();
+  expect(await pasos(page)).toBe(antes);
+});
+
+test('Cerrar con O, renombrar desde la tarjeta y abrir la ficha con clic conservan el foco', async ({ page }) => {
+  const pieza = await cmd(page, 'create_primitive', { type: 'box', name: 'Base' });
+  await seleccionar(page, [pieza.id]);
+  const antes = await pasos(page);
+  const contador = page.locator('.foco-counter');
+  const nombre = page.locator('.foco-name');
+  const ficha = page.locator('.foco-dock .foco-more');
+  const lista = page.locator('#kura-shapes-panel');
+
+  await contador.press('Enter');
+  await expect(page.getByPlaceholder('Buscar objeto…')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('tree')).toBeFocused();
+  await page.keyboard.press('o');
+  await expect(lista).toBeHidden();
+  await expect(contador).toBeFocused();
+
+  await nombre.click();
+  await expect(page.locator('.kura-scene-rename')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.kura-scene-rename')).toBeHidden();
+  await expect(lista).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(lista).toBeHidden();
+  await expect(nombre).toBeFocused();
+
+  await ficha.click();
+  await expect(page.locator('#kura-inspector-panel .kura-ctx-heading')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(ficha).toBeFocused();
   expect(await pasos(page)).toBe(antes);
 });
 

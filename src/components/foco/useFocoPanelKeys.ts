@@ -8,17 +8,29 @@
 import { useEffect, useRef } from 'react';
 import { panelEscapeBlocker } from '../shell/usePanelEscape';
 import { useFocoLayout } from '../../store/focoLayout';
+import { useKuraStore } from '../../store/useKuraStore';
 import { focusWithRing } from '../shell/focusRing';
 
 export const SCENE_BUTTON = '[data-foco-scene-button]';
 const COUNTER = '.foco-counter';
+const RENAME = '.foco-dock .foco-name';
 const DETAILS_BUTTON = '[data-foco-details]';
 const TREE = '#kura-shapes-panel [role="tree"]';
 
 function returnFocus(button: string, dockButton?: string) {
   const dock = dockButton && document.querySelector<HTMLElement>(dockButton);
-  const target = dock && dock.getClientRects().length ? dock : document.querySelector<HTMLElement>(button);
+  const target = dock && !dock.matches(':disabled') && dock.getClientRects().length ? dock : document.querySelector<HTMLElement>(button);
   focusWithRing(target, { preventScroll: true });
+}
+
+/** O y Esc comparten el origen. Si la ficha ya no está disponible, queda la barra. */
+export function closeFocoScene(restoreFocus: boolean) {
+  const { sceneOrigin } = useFocoLayout.getState();
+  useFocoLayout.setState({ scene: false });
+  if (restoreFocus) {
+    const origin = sceneOrigin === 'rename' ? RENAME : sceneOrigin === 'counter' ? COUNTER : undefined;
+    returnFocus(SCENE_BUTTON, origin);
+  }
 }
 
 function takesEscape(e: KeyboardEvent, scope: string): boolean {
@@ -27,8 +39,8 @@ function takesEscape(e: KeyboardEvent, scope: string): boolean {
   const el = e.target;
   if (!(el instanceof HTMLElement) || !el.closest(scope)) return false;
   const blocker = panelEscapeBlocker(el, 'panel');
-  // El árbol consumiría Esc antes que App y vaciaría la selección del grupo.
-  if (blocker && !(blocker === 'group' && el.closest(TREE))) return false;
+  // Al abrir con clic, el foco sigue en el botón. Cerrar la lista precede a salir del grupo.
+  if (blocker && !(blocker === 'group' && el.closest(`${TREE}, ${SCENE_BUTTON}, ${COUNTER}`))) return false;
   e.preventDefault();
   e.stopPropagation();
   return true;
@@ -40,9 +52,12 @@ export function useFocoPanelKeys(scene: boolean, inspector: boolean, project: bo
     if (!scene) return;
     const closeScene = (e: KeyboardEvent) => {
       if (!takesEscape(e, `#kura-shapes-panel, ${SCENE_BUTTON}, ${COUNTER}`)) return;
-      const origin = useFocoLayout.getState().sceneFromDock ? COUNTER : undefined;
-      useFocoLayout.setState({ scene: false });
-      returnFocus(SCENE_BUTTON, origin);
+      const state = useKuraStore.getState();
+      if (state.sceneFilter && e.target instanceof HTMLElement && e.target.closest(TREE)) {
+        state.setSceneFilter('');
+        return;
+      }
+      closeFocoScene(true);
     };
     // Solo el árbol necesita captura: su Esc quita la selección. F2 conserva su propio Esc.
     const protectSelection = (e: KeyboardEvent) => {
@@ -52,7 +67,16 @@ export function useFocoPanelKeys(scene: boolean, inspector: boolean, project: bo
     // Recibir solo el Esc que el buscador compartido deje pasar tras tratar su filtro.
     document.addEventListener('keydown', protectSelection, true);
     document.addEventListener('keydown', closeScene);
+    // Supr puede desmontar el contador o vaciar el árbol. Antes de perder el foco,
+    // conservarlo en el botón de la lista para que Esc y O sigan disponibles.
+    const unsubscribe = useKuraStore.subscribe((state, prev) => {
+      if (state.objects.length >= prev.objects.length) return;
+      const active = document.activeElement;
+      if ((active?.closest(COUNTER) && !state.selectedIds.length) ||
+          (active?.closest(TREE) && !state.objects.length)) returnFocus(SCENE_BUTTON);
+    });
     return () => {
+      unsubscribe();
       document.removeEventListener('keydown', protectSelection, true);
       document.removeEventListener('keydown', closeScene);
     };

@@ -10,7 +10,7 @@ import { abrir, cmd, seleccionar, pasos } from './qa25a-helpers';
 
 test.use({ locale: 'es-CL', viewport: { width: 1440, height: 900 } });
 
-test('Rótulos de Foco en seis anchos y seis idiomas', async ({ page }, info) => {
+for (const lista of [false, true]) test(`Rótulos de Foco en seis anchos y seis idiomas, lista ${lista ? 'abierta' : 'cerrada'}`, async ({ page }, info) => {
   await page.addInitScript(() => {
     localStorage.setItem('kurra-studio-layout', 'foco');
     localStorage.setItem('kurra-foco-labels', 'on');
@@ -29,12 +29,15 @@ test('Rótulos de Foco en seis anchos y seis idiomas', async ({ page }, info) =>
     expect(nombre.trim()).not.toBe('');
     await expect(acciones.nth(i)).toHaveAccessibleName(nombre);
   }
+  if (lista) await page.locator('[data-foco-scene-button]').click();
+  await expect(page.locator('.kura-sidebar-left')).toBeVisible({ visible: lista });
+  await expect(page.locator('.kura-sidebar-right')).toBeVisible();
   for (const width of [1440, 1280, 1240, 1141, 1111, 1024]) {
     await page.setViewportSize({ width, height: width === 1024 ? 768 : 900 });
     for (const lang of ['es', 'en', 'de', 'fr', 'hi', 'zh']) {
       await page.evaluate(l => (window as any).__s.getState().setLanguage(l), lang);
       await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-      await expect.poll(() => page.evaluate(() => {
+      await expect.poll(() => page.evaluate(conLista => {
         const visibles = (s: string) => Array.from(document.querySelectorAll<HTMLElement>(s)).filter(el => el.getClientRects().length);
         const barra = visibles('.kura-topbar')[0];
         const menus = visibles('.kura-insert-trigger, .kura-actions-trigger');
@@ -44,7 +47,18 @@ test('Rótulos de Foco en seis anchos y seis idiomas', async ({ page }, info) =>
         const cortes = [barra, ...menus, ...riel, ...panel, ...visibles('.kura-bed-badge, .kura-hud-bottom')]
           .filter(el => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().width > el.parentElement!.clientWidth + 1)
           .map(el => el.className + ' ' + el.scrollWidth + '/' + el.clientWidth);
+        if (conLista) {
+          const escala = visibles('.kura-tool-rail [data-help="tool.scale"]')[0];
+          const rect = escala.getBoundingClientRect();
+          const asa = visibles('.kura-sidebar-left .kura-panel-edge-btn.is-left')[0].getBoundingClientRect();
+          if (asa.left < rect.right) cortes.push('Escalar');
+          if (asa.top < rect.bottom && asa.bottom > rect.top) {
+            const y = (Math.max(asa.top, rect.top) + Math.min(asa.bottom, rect.bottom)) / 2;
+            if (!escala.contains(document.elementFromPoint(rect.right - 2, y))) cortes.push('Área táctil de Escalar');
+          }
+        }
         const rotulados = menus.filter(el => el.innerText.trim() === el.getAttribute('aria-label')
+          && parseFloat(getComputedStyle(el).fontSize) >= 12
           && el.querySelector('.kura-btn-label') && getComputedStyle(el, '::after').content === 'none');
         const archivos = visibles('.kura-topbar-cluster .kura-btn-label').filter(el => el.innerText.trim());
         const [medidas, cama] = visibles('.kura-hud-bottom > .kura-hud-card, .kura-hud-bottom-end')
@@ -55,7 +69,7 @@ test('Rótulos de Foco en seis anchos y seis idiomas', async ({ page }, info) =>
           impresora: !!impresora && impresora.clientWidth > 0 && getComputedStyle(impresora).textOverflow === 'ellipsis'
             && !!impresora.parentElement?.title.includes(impresora.innerText),
         };
-      }), { message: `Foco en ${lang} a ${width} px` }).toEqual({ riel: 9, archivos: 3, menus: 2, panel: 2, impresora: true, cortes: [] });
+      }, lista), { message: `Foco en ${lang} a ${width} px` }).toEqual({ riel: 9, archivos: 3, menus: 2, panel: 2, impresora: true, cortes: [] });
       if ((lang === 'de' || lang === 'es') && (width === 1024 || width === 1440)) {
         await page.screenshot({ path: info.outputPath(`rotulos-${width}-${lang}.png`) });
       }
@@ -68,6 +82,19 @@ test('Rótulos de Foco en seis anchos y seis idiomas', async ({ page }, info) =>
   for (const [i, nombre] of nombres.entries()) {
     await expect(acciones.nth(i)).toBeVisible();
     await expect(acciones.nth(i)).toHaveAccessibleName(nombre);
+  }
+  if (lista) {
+    // Sin rótulos el riel es más estrecho y el tirador conserva su objetivo táctil.
+    for (const width of [1024, 1023, 901]) {
+      await page.setViewportSize({ width, height: 768 });
+      await expect.poll(() => page.evaluate(() => {
+        const asa = document.querySelector('.kura-sidebar-left .kura-panel-edge-btn.is-left')!;
+        const escala = document.querySelector('.kura-tool-rail [data-help="tool.scale"]')!;
+        const r = escala.getBoundingClientRect();
+        return r.width > 0 && asa.getBoundingClientRect().left >= r.right
+          && escala.contains(document.elementFromPoint(r.right - 2, r.top + r.height / 2));
+      }), { message: `Escalar sin rótulos a ${width} px` }).toBe(true);
+    }
   }
   expect(await pasos(page)).toBe(antes);
 });

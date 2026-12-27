@@ -24,6 +24,7 @@ function initialLayout(): boolean {
   } catch { return false; }
 }
 
+export type SceneOrigin = 'toolbar' | 'counter' | 'rename';
 export type FocoMultiPanel = 'group' | 'boolean' | 'align' | 'joints';
 
 interface FocoLayout {
@@ -35,7 +36,7 @@ interface FocoLayout {
   scene: boolean;
   inspector: boolean;
   /** Origen de la apertura actual para devolver el foco incluso si Proyecto cubre la ficha. */
-  sceneFromDock: boolean;
+  sceneOrigin: SceneOrigin;
   inspectorFromDock: boolean;
   plane: FocoPlane;
   switchLayout: () => void;
@@ -43,7 +44,7 @@ interface FocoLayout {
 
 export const useFocoLayout = create<FocoLayout>((set, get) => ({
   enabled: initialLayout(), multiPanel: null, groupMode: 'translate', scene: false, inspector: false, plane: 'auto',
-  sceneFromDock: false, inspectorFromDock: false,
+  sceneOrigin: 'toolbar', inspectorFromDock: false,
   labels: readStorage('kurra-foco-labels') === 'on',
   toggleLabels() {
     const labels = !get().labels;
@@ -52,7 +53,7 @@ export const useFocoLayout = create<FocoLayout>((set, get) => ({
   },
   switchLayout() {
     const enabled = !get().enabled;
-    set({ enabled, scene: false, inspector: false, sceneFromDock: false, inspectorFromDock: false,
+    set({ enabled, scene: false, inspector: false, sceneOrigin: 'toolbar', inspectorFromDock: false,
       multiPanel: null, groupMode: 'translate' });
     try {
       writeStorage(KEY, enabled ? 'foco' : 'classic');
