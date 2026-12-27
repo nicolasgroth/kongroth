@@ -3097,6 +3097,7 @@ Solo quitó. Primero se unió `main` (`a53fe541`, con los lotes 6 y 7); chocaron
 | Las mismas, sin marca y distintas de la cifra en mm | 10.276; 4.742; 4.742 | 1; 1; 1 | 1; 1; 1 (exacta; en mm sale marcada de más) |
 | Tiempo de esas cuatro series | | 32,6; 17,3; 17,2; 16,4 s | 32,5; 17,3; 17,2; 16,5 s |
 | Pelusa, busto, Frieren, Saitama | | 2.575, 1.128, 347 y 9.943 ms | 2.552, 1.162, 361 y 9.828 ms, misma cifra |
+| **Excepción:** dos esferas de radio 20 que comparten un punto, 257.760 triángulos, en la app (se explica abajo) | 67.012 sin nota | 56.542, correcto | **67.012 sin nota, como en `main`** |
 
 En los otros objetos del AT-AT, la misma cifra y el tiempo dentro de ±10 %. Las ocho filas de la tabla del lote y el caso de la escala (1.500.000 mm³ y 699 g, en el inspector, Medir, comando y MCP) siguen en sus pruebas y en el recorrido, en verde. Semillas de Separar: órdenes 1 a 200 de `shuffled`; cajas al azar con semilla 5 (2.000) y 400 pares de `rimPairs`.
 
