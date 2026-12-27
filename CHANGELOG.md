@@ -37,7 +37,7 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - **Volumen de una malla abierta o con caras al revés:** el inspector, Medir y MCP dan la misma cifra, marcada como aproximada y con el motivo. Antes daban números distintos y sin aviso (tres cubos sin un triángulo: 192.000 y 186.667 mm³).
 - **Volumen de partes que se cruzan:** un modelo entero al revés se une como al derecho (12.000 mm³ en vez de 16.000); dos cuerpos que comparten un contorno ya no pueden dar una cifra equivocada sin aviso, según el orden de sus caras; y un hueco que se sale de su parte marca el volumen como aproximado.
 - **Volumen y peso de un modelo en metros o pulgadas corregido con «Escalar»:** descuentan lo que se cruza y avisan de un hueco que se sale, como en milímetros. Dos cubos de 10 cm encimados daban 932 g y son 699.
-- **Miles de huecos que se cruzan:** ya no se unen todos; con más de 1.000 el volumen va aproximado. Con 2.000 huecos en forma de caja tardaba 25 s y ahora menos de uno; con huecos de mucho detalle todavía puede tardar.
+- **Miles de huecos que se cruzan:** ya no se unen todos; con más de 1.000 el volumen va aproximado. Unir 2.000 tardaba 25 s y ya no se hace; con huecos de mucho detalle la comprobación todavía puede tardar.
 - **Informe de imprimibilidad:** el volumen y el peso son los del inspector, también si las partes se cruzan. Dos cubos encimados pesaban 7,46 g y son 5,6 g.
 - **Separar cuerpos:** si no se pudo decidir a qué parte van algunas caras o huecos, avisa que los volúmenes de las piezas pueden no sumar el original (por MCP, `PARTS_UNDECIDED`).
 - **Partes detectadas:** con caras mal orientadas el porcentaje se mide por área; antes salía una cifra equivocada por volumen.
