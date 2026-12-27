@@ -34,6 +34,7 @@ const { initManifoldEngine, manifoldToMeshData } = await import('../../manifoldK
 const { signedVolumeMm3 } = await import('../../meshOrientation');
 const { computeMeshStats } = await import('../../meshStats');
 const { executeBedSplitGeometry, planBedSplit } = await import('..');
+const { rebuildParts } = await import('../splitFinish');
 
 let w: ManifoldToplevel;
 beforeAll(async () => {
@@ -101,5 +102,17 @@ describe('la malla entregada tiene el volumen informado', () => {
     const warnings = res.warnings.filter((x) => x.code === 'SPLIT_PART_LESS_MATERIAL');
     expect(warnings).toEqual([{ code: 'SPLIT_PART_LESS_MATERIAL', params: { code: bad.code, missingMm3: expect.closeTo(missing, 0) } }]);
     expect(localizeEngineWarning('es', warnings[0])).toBe(`A la pieza ${bad.code} le faltan ${warnings[0].params.missingMm3} mm³ de material respecto del corte: revísala antes de imprimir o mueve un poco los cortes.`);
+  });
+
+  it('al rehacer una pieza, su aviso anterior se retira y el de las demás queda', async () => {
+    const m = w.Manifold.cube([40, 30, 15]);
+    const body = { id: 0, code: 'A1', cell: [0, 0, 0], m, adds: [], subs: [], labels: [] } as unknown as Parameters<typeof rebuildParts>[1] extends Map<number, infer B> ? B : never;
+    const less = (code: string) => ({ code: 'SPLIT_PART_LESS_MATERIAL' as const, params: { code, missingMm3: 5 } });
+    const warnings = [less('A1'), less('B1')];
+    const parts = [] as unknown as Parameters<typeof rebuildParts>[3];
+    rebuildParts(w, new Map([[0, body]]), [0], parts, new Map([[0, 0]]), warnings);
+    m.delete();
+    expect(parts[0].volumeMm3).toBeCloseTo(18_000, 2);
+    expect(warnings).toEqual([less('B1')]);
   });
 });
