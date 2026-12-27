@@ -10,9 +10,11 @@
  */
 
 import * as THREE from 'three';
+import type { FootprintXZ } from '../../engine/io/importPlacement';
 import type { SceneObject, Vec3 } from '../../types/kura';
 import type { RestPose } from '../../types/plates';
 import { copyFootprint, settleCopies, type CopyBed, type CopyToSettle } from './copySpots';
+import { shiftedXZ } from './footprints';
 import { posedObjects, type LayoutContext } from './layoutPoses';
 import { isReference, isSolid } from './objectRole';
 
@@ -45,10 +47,9 @@ function mirroredPrintPose(live: SceneObject, printed: SceneObject, copy: SceneO
   return { position: [position.x, position.y, position.z], rotation: [euler.x, euler.y, euler.z] };
 }
 
-const centerOf = (o: SceneObject, pose?: RestPose): [number, number] => {
-  const b = copyFootprint(o, pose);
-  return [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2];
-};
+const centerOf = (b: FootprintXZ): [number, number] => [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2];
+/** Huella reflejada de lado, como la pose de impresión de la copia de un espejo. */
+const mirroredBox = (b: FootprintXZ): FootprintXZ => ({ ...b, minX: -b.maxX, maxX: -b.minX });
 const posesDiffer = (a: RestPose, b: RestPose) =>
   a.position.some((v, i) => v !== b.position[i]) || a.rotation.some((v, i) => v !== b.rotation[i]);
 
@@ -74,21 +75,23 @@ export function patternPrintPoses(
   });
 
   const items: CopyToSettle[] = [];
-  const [fromX, fromZ] = centerOf(sources[lead]);
-  const [printX, printZ] = centerOf(printed[lead]);
+  const from = centerOf(copyFootprint(sources[lead]));
+  const printAt = centerOf(copyFootprint(printed[lead]));
+  // La malla reflejada trae horneado el giro de armado: su caja girada de nuevo sale más grande que la pieza. Se usa la
+  // huella del original en impresión, que es la misma.
+  const boxes = printed.map((p) => (mirror ? mirroredBox(copyFootprint(p)) : copyFootprint(p)));
   copied.forEach((row, cell) => {
     const wanted = row.map((copy, i): RestPose => (mirror
       ? mirroredPrintPose(sources[i], printed[i], copy, mirror)
       : { position: printed[i].position, rotation: printed[i].rotation }));
     // La copia entera se corre lo mismo que en armado, medido en su primera pieza sólida: sus partes no se separan.
-    const [toX, toZ] = centerOf(row[lead]);
-    const [atX, atZ] = centerOf(row[lead], wanted[lead]);
-    const dx = printX + toX - fromX - atX;
-    const dz = printZ + toZ - fromZ - atZ;
+    const to = centerOf(copyFootprint(row[lead]));
+    const at = centerOf(boxes[lead]);
+    const move: [number, number] = [printAt[0] + to[0] - from[0] - at[0], printAt[1] + to[1] - from[1] - at[1]];
     row.forEach((copy, i) => {
       if (isReference(copy)) return;
       const { position: p, rotation } = wanted[i];
-      items.push({ copy, cell, pose: { position: [p[0] + dx, p[1], p[2] + dz], rotation } });
+      items.push({ copy, cell, pose: { position: [p[0] + move[0], p[1], p[2] + move[1]], rotation }, box: shiftedXZ(boxes[i], move) });
     });
   });
 

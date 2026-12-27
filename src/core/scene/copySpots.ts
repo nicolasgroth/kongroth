@@ -26,11 +26,15 @@ export interface CopyBed {
   unlimited: boolean;
 }
 
-/** Copia por ubicar: su objeto, la celda a la que pertenece (sus partes no se separan) y su pose de impresión deseada. */
+/**
+ * Copia por ubicar: su objeto, la celda a la que pertenece (sus partes no se separan) y su pose de impresión deseada.
+ * `box` es su huella en esa pose, si quien llama la sabe mejor que midiendo la malla.
+ */
 export interface CopyToSettle {
   copy: SceneObject;
   cell: number;
   pose: RestPose;
+  box?: FootprintXZ;
 }
 type Item = CopyToSettle & { box: FootprintXZ };
 
@@ -112,7 +116,7 @@ export function settleCopies(
 ): Map<string, RestPose> {
   const poses = new Map<string, RestPose>();
   const occupied = sceneFootprints(others);
-  const all = copies.map((c) => ({ ...c, box: copyFootprint(c.copy, c.pose) }));
+  const all = copies.map((c) => ({ ...c, box: c.box ?? copyFootprint(c.copy, c.pose) }));
   const plates = platesOfCopies(all);
   for (const plateRef of new Set(plates)) {
     const items = all.filter((_, i) => plates[i] === plateRef);

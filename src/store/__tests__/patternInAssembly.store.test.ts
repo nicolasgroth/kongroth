@@ -101,6 +101,26 @@ describe('Patrón en Armado', () => {
     expectClear(store().objects);
   });
 
+  it('espejo con copia de tres piezas giradas en Armado: los reflejos caben en la cama, sin pisarse ni aviso', async () => {
+    const parts = [];
+    for (const [i, name] of ['Brazo', 'Pierna', 'Mano'].entries()) parts.push(await addBox(40, [i * 50 - 50, 0, 0], { name }));
+    store().setLayout('assembly');
+    parts.forEach((p, i) => setPose(p.id, [30, 20 + i * 45, 0], [0.52, 0.3, 0.7]));
+    const { createdIds } = await run('mirror_object', { ids: parts.map((p) => p.id), axis: 'x', at: 'bed', keepOriginal: true });
+    store().setLayout('print');
+    const { bedWidthMm, bedDepthMm } = store().printerProfile;
+    for (const id of createdIds) {
+      const b = exactWorldBounds(byId(id)!)!;
+      expect(Math.max(-b.minX, b.maxX)).toBeLessThanOrEqual(bedWidthMm / 2);
+      expect(Math.max(-b.minZ, b.maxZ)).toBeLessThanOrEqual(bedDepthMm / 2);
+      expect(b.minY).toBeCloseTo(0, 3);
+    }
+    const placed = store().objects.map((o) => exactWorldBounds(o)!);
+    placed.forEach((p, i) => placed.slice(i + 1).forEach((q) => {
+      expect(p.minX < q.maxX - 1e-3 && q.minX < p.maxX - 1e-3 && p.minZ < q.maxZ - 1e-3 && q.minZ < p.maxZ - 1e-3).toBe(false);
+    }));
+  });
+
   it('deshacer es un solo paso y deja la escena como estaba, sin poses de más', async () => {
     const a = await addBox(30, [0, 0, 0], { name: 'A' });
     store().setLayout('assembly');
