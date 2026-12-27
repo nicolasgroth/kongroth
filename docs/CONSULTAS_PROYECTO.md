@@ -8,7 +8,7 @@ Actualizado el 26 de diciembre de 2026.
 
 ## Preguntas por responder
 
-**Pregunta abierta: la 61 (lote 6 y la cola), aquí abajo.**
+**Preguntas abiertas: la 61 (lote 6) y la 62 (evaluadores), aquí abajo.** El autor vuelve el 27-dic cerca de las 12:00.
 
 ### 61. Lote 6 (uniones de Dividir) sin unir y con un bloqueo: ¿qué se hace, y sigue la cola?
 El lote 6 quedó **sin unir** el 26-dic: código 88 y funcional 80 tras tres rondas (la tercera fue automática, según tu regla del mismo día). La tercera ronda introdujo una falla grave, que cuenta como pérdida de datos: al fundir una tira chica con su cuerpo, la pieza a veces sale con un trozo menos y sin aviso (11 de 200 modelos en L con cortes a mano). Con el código de la segunda ronda eso no pasa (0 de 200) y las notas eran 90 y 80. `main` no se tocó; todo está en la rama `fix/lote-6-uniones`.
@@ -21,7 +21,13 @@ Lo que funciona en la rama: conectores sobre el contacto real cuando forma una L
 - **B:** dejarlo sin unir y seguir. Las uniones de Dividir vuelven a la cola como lote nuevo, después del 12.
 - **C:** unir por excepción el código de la segunda ronda (90 y 80, sin la falla grave). No lo recomiendo: esa versión puede fundir un fragmento con la pieza equivocada, cosa que hoy no pasa.
 
-**Segunda pregunta: ¿sigue la cola esta noche?** Un bloqueo detiene la cadena (regla 5 de «Trabajo de noche»). La falla está solo en la rama del lote 6; la tercera ronda del lote 4, que ya aprobaste, no depende de ella. Con tu sí, parte de inmediato.
+**La segunda pregunta (si la cola seguía esa noche) ya está respondida:** el 27-dic a las 00:50 dijiste que partiera la tercera ronda del lote 4 y que siguiera con todo (fila del 27-dic en `DECISIONES.md`). Queda abierta solo la primera.
+
+### 62. Evaluadores: ¿se les puede decir qué limitaciones conocidas quedan fuera del lote?
+En los lotes 4 y 6 un evaluador nuevo bajó la nota por casos que ya fallaban en `main` y que el lote no tocó (en el 4, de 90 a 83). Hoy el evaluador recibe solo qué evaluar y cómo ejecutarlo.
+
+- **A (recomendada):** agregar al alcance una lista corta de «limitaciones conocidas, fuera de este lote», tomada del anexo. El evaluador sigue a ciegas en todo lo demás: no ve notas, umbrales ni qué se corrigió. Riesgo: una lista larga puede esconder fallas que sí importan; por eso solo entra lo que ya está escrito en el anexo antes de empezar el lote.
+- **B:** dejarlo como está. Las notas siguen midiendo la función completa, con el costo de más rondas.
 
 **Respondidas antes.** La 60 (lote 4) el 26-dic: «Tercera ronda corta». La 59 (lote 3d: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 10:15, ver `DECISIONES.md`. La 58 (lote 3b: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 08:00, ver `DECISIONES.md`. La 52 (publicar las versiones al cerrarlas: sí), la 55 (barra de vista a 1280 px: solo iconos) y la 57 (cambio de nombre: después de las correcciones) las respondió el autor el 25-dic a las 23:50, ver `DECISIONES.md`. La 56 (lote W) la respondió el autor el 25-dic a las 13:15: un lote nuevo solo con los cuatro arreglos que pasan, ver `DECISIONES.md`. La 54 (lote W) la respondió el autor el 25-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 51 (Linux y macOS) y la 53 (el «0.5.0» del título) las respondió el autor el 24-dic a las 11:25, ver `DECISIONES.md`. La 50 (lote K) la respondió el autor el 22-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 49 (qué hacer con el lote M, y con el J) la respondió el autor el 22-dic: se unen por excepción, ver `DECISIONES.md`. La 47 (OBJ con Z arriba) y la 48 (clavija cuadrada) las respondió el autor el 20-dic y van en el lote de motor I; las tres dudas del QA (Cortador desde imagen, tolerancia inicial de Simplificar y porcentaje de la segmentación) también, ver `DECISIONES.md`. De la 39 queda la lista de referencia para después del 24.
 
