@@ -4,7 +4,9 @@
  * borde contra paredes curvas o inclinadas (codo toroidal, reducción cónica) dejan aristas de largo
  * casi nulo y triángulos degenerados que, al soldar la malla (como hace un lector de STL), quedan
  * como aristas no pareadas. Se reutiliza la limpieza de la proyección (`collapseShortEdges`): colapso
- * por distancia y, si no basta, reconstrucción con Manifold y nuevo colapso. El veredicto final usa la
+ * por distancia y, si no basta, reconstrucción con Manifold y nuevo colapso. Donde la pieza se toca a sí misma en una
+ * arista, la reconstrucción puede perder un pedazo entero: solo vale un paso que conserve el volumen
+ * (`closureVolumeToleranceMm3`), y uno que no lo conserve queda de último recurso (lo avisa `splitFinish.ts`). El veredicto final usa la
  * definición única de malla cerrada (`isMeshClosed`, la misma de las estadísticas); si aún no cierra,
  * la pieza pasa por "Reparar malla" antes de entregarse (`repaired: true`); si la reparación no cierra o quitaría todas
  * sus partes (`MESH_REPAIR_EMPTY`), la pieza sigue como estaba y sin cerrar. Los colores por cara siguen a cada
@@ -20,7 +22,9 @@ import type { MeshData } from '../../types/kura';
 import { manifoldToMeshData, meshDataToManifold } from '../manifoldKernel';
 import { countUnpairedEdges } from '../meshClosure';
 import { isEngineError } from '../engineErrors';
-import { collapseShortEdges } from '../projectionCleanup';
+import { surfaceArea } from '../measure/measureGeometry';
+import { signedVolumeMm3 } from '../meshOrientation';
+import { collapseShortEdges, PROJECTION_COLLAPSE_MM } from '../projectionCleanup';
 import { repairMeshData } from '../repair/meshRepair';
 import { isMeshClosed } from '../repair/meshTopology';
 import { dropBaseOnlyColors, type SplitPaint } from './splitPaint';
@@ -30,6 +34,11 @@ export interface ClosedSplitMesh {
   closed: boolean;
   /** La pieza solo cerró tras "Reparar malla" (se avisa `SPLIT_PART_REPAIRED`). */
   repaired?: boolean;
+}
+
+/** Cuánto puede cambiar el volumen (mm³) al cerrar: la superficie corrida la distancia a la que se funden dos vértices. */
+export function closureVolumeToleranceMm3(mesh: MeshData): number {
+  return surfaceArea(mesh) * PROJECTION_COLLAPSE_MM;
 }
 
 const closedBoth = (m: MeshData) => countUnpairedEdges(m) === 0 && isMeshClosed(m.positions, m.indices);
@@ -57,16 +66,26 @@ export function closeSplitMesh(wasm: ManifoldToplevel, mesh: MeshData, paint?: S
   let originalClosed: boolean | undefined;
   const closedByDefinition = () => (originalClosed ??= isMeshClosed(mesh.positions, mesh.indices));
   if (countUnpairedEdges(mesh) === 0 && closedByDefinition()) return { mesh, closed: true };
+  const volume = signedVolumeMm3(mesh);
+  const tolerance = closureVolumeToleranceMm3(mesh);
+  const keepsVolume = (m: MeshData) => Math.abs(signedVolumeMm3(m) - volume) <= tolerance;
+  let lossy: ClosedSplitMesh | null = null;
   const collapsed = collapseShortEdges(mesh);
   // Sin vértices fundidos es la misma malla: ya se sabe que no cierra
-  if (collapsed !== mesh && closedBoth(collapsed)) return { mesh: collapsed, closed: true };
+  if (collapsed !== mesh && closedBoth(collapsed)) {
+    if (keepsVolume(collapsed)) return { mesh: collapsed, closed: true };
+    lossy = { mesh: collapsed, closed: true };
+  }
   try {
     const colors = paint && collapsed.faceColors ? paint : undefined;
     const solid = meshDataToManifold(wasm, collapsed, colors?.colorToId, colors?.base);
     try {
       const out = colors ? dropBaseOnlyColors(manifoldToMeshData(solid, colors.idToColor, true), colors.base) : manifoldToMeshData(solid);
       const rebuilt = collapseShortEdges(out);
-      if (closedBoth(rebuilt)) return { mesh: rebuilt, closed: true };
+      if (closedBoth(rebuilt)) {
+        if (keepsVolume(rebuilt)) return { mesh: rebuilt, closed: true };
+        lossy ??= { mesh: rebuilt, closed: true };
+      }
     } finally {
       solid.delete();
     }
@@ -80,9 +99,11 @@ export function closeSplitMesh(wasm: ManifoldToplevel, mesh: MeshData, paint?: S
     fixed = repairMeshData(mesh);
   } catch (err) {
     // La reparación quitaría todas las partes: la pieza queda como estaba y el llamador avisa que no cierra.
-    if (isEngineError(err) && err.code === 'MESH_REPAIR_EMPTY') return { mesh, closed: false };
+    if (isEngineError(err) && err.code === 'MESH_REPAIR_EMPTY') return lossy ?? { mesh, closed: false };
     throw err;
   }
-  if (fixed.report.after.closed && accepted(wasm, fixed.mesh)) return { mesh: fixed.mesh, closed: true, repaired: true };
-  return { mesh, closed: false };
+  if (fixed.report.after.closed && accepted(wasm, fixed.mesh)) {
+    if (lossy === null || keepsVolume(fixed.mesh)) return { mesh: fixed.mesh, closed: true, repaired: true };
+  }
+  return lossy ?? { mesh, closed: false };
 }

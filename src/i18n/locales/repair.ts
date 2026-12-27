@@ -160,6 +160,14 @@ const REPAIR_TABLE = {
     'मेश पहले से बंद ठोस था, फिर भी मरम्मत ने आयतन {pct} % बदला ({beforeMm3} से {afterMm3} mm³): जाँचें कि कोई हिस्सा गायब न हो।',
     '网格原本已是封闭实体，修复仍使体积变化了 {pct} %（从 {beforeMm3} 到 {afterMm3} mm³）：请检查是否缺少部分。',
   ],
+  'engineWarning.SPLIT_PART_LESS_MATERIAL': [
+    'A la pieza {code} le faltan {extra} de material respecto del corte: revísala antes de imprimir o mueve un poco los cortes.',
+    'Part {code} is missing {extra} of material compared with the cut: check it before printing or move the cuts slightly.',
+    'Teil {code} fehlen gegenüber dem Schnitt {extra} Material: Prüfe es vor dem Drucken oder verschiebe die Schnitte etwas.',
+    'Il manque {extra} de matière à la pièce {code} par rapport à la découpe : vérifiez-la avant d’imprimer ou déplacez légèrement les coupes.',
+    'कट की तुलना में हिस्सा {code} में {extra} सामग्री कम है: प्रिंट से पहले जाँचें या कटों को थोड़ा खिसकाएँ।',
+    '与切割结果相比，零件 {code} 缺少 {extra} 材料：打印前请检查，或稍微移动切割位置。',
+  ],
   'engineWarning.SPLIT_PART_REPAIRED': [
     'La pieza {code} quedó con la malla abierta al cortar y se reparó antes de entregarla.',
     'Part {code} had an open mesh after cutting and was repaired before delivery.',

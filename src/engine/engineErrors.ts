@@ -166,6 +166,8 @@ export const ENGINE_WARNING_CODES = [
   'SPLIT_JOINT_PARTIAL_GLUE',
   'SPLIT_JOINT_MESH_OPEN',
   'SPLIT_PART_NOT_CLOSED',
+  // La malla entregada de una pieza tiene menos material que el corte (`code`, `missingMm3`).
+  'SPLIT_PART_LESS_MATERIAL',
   'SPLIT_CONNECTOR_REINFORCED',
   'SPLIT_CONNECTOR_DEPTH_REDUCED',
   'SPLIT_JOINT_WEAK',
@@ -344,9 +346,9 @@ export function localizeEngineError(lang: LanguageCode, err: unknown): string {
   return meshCauseText(lang, message) ? errorText(lang, 'MESH_INVALID', { cause: message }) : message;
 }
 
-/** El volumen (mm³) que da un aviso: lo que sobra al separar, o lo que no se vacía; `null` si no da ninguno. */
+/** El volumen (mm³) que da un aviso: lo que sobra al separar, lo que no se vacía o lo que le falta a una pieza; `null` si no da ninguno. */
 export function warningVolumeMm3({ params }: EngineWarning): number | null {
-  const volume = params.extraMm3 ?? params.pooledMm3;
+  const volume = params.extraMm3 ?? params.pooledMm3 ?? params.missingMm3;
   return typeof volume === 'number' ? volume : null;
 }
 

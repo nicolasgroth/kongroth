@@ -5,8 +5,10 @@
  * (`closeSplitMesh`) y arma la pieza. Si una malla no cierra ni tras la limpieza, sus uniones pasan a
  * corte liso para pegar (sin conector ni solape, `SPLIT_JOINT_MESH_OPEN`) y se rehacen las piezas
  * afectadas; si aun así queda abierta (p. ej. por la marca), se avisa `SPLIT_PART_NOT_CLOSED`. Nunca
- * se entrega una pieza abierta en silencio. El cierre se puede inyectar (`SplitCloser`, por omisión `closeSplitMesh`): lo
- * usan las pruebas y el gancho de desarrollo de «Dividir por zonas» (`engine/zones/devOpenPiece.ts`); Dividir no lo cambia.
+ * se entrega una pieza abierta en silencio. El volumen de la malla entregada se compara con el del sólido: si le falta
+ * material se avisa `SPLIT_PART_LESS_MATERIAL` y la pieza informa el de su malla. El cierre se puede inyectar
+ * (`SplitCloser`, por omisión `closeSplitMesh`): lo usan las pruebas y el gancho de desarrollo de «Dividir por zonas»
+ * (`engine/zones/devOpenPiece.ts`); Dividir no lo cambia.
  * Con un modelo pintado (`SplitPaint`), cada pieza sale con la pintura de sus caras originales y lo nuevo (tapas,
  * conectores, marcas) del color base; el cierre conserva esos colores (`splitPaint.ts`).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -17,10 +19,11 @@
 import type { ManifoldToplevel } from 'manifold-3d';
 import type { MeshData, Vec3 } from '../../types/kura';
 import { engineWarning, type EngineWarning } from '../engineErrors';
+import { signedVolumeMm3 } from '../meshOrientation';
 import { normalizeMeshToBed } from '../primitives';
 import { demoteToGlue, type PendingJoint } from './splitAssembly';
 import type { SplitBody } from './splitBodies';
-import { closeSplitMesh, type ClosedSplitMesh } from './splitMeshClean';
+import { closeSplitMesh, closureVolumeToleranceMm3, type ClosedSplitMesh } from './splitMeshClean';
 import { paintedMesh, type SplitPaint } from './splitPaint';
 import type { SplitPart } from './splitTypes';
 
@@ -36,7 +39,10 @@ interface Built {
   repaired?: boolean;
   min: Vec3;
   max: Vec3;
+  /** El del sólido, o el de la malla si se apartan más que la tolerancia del cierre. */
   volume: number;
+  /** Material (mm³) que le falta a la malla entregada. */
+  missing?: number;
 }
 
 function buildBody(wasm: ManifoldToplevel, b: SplitBody, close: SplitCloser | undefined, paint: SplitPaint | undefined): Built {
@@ -55,10 +61,21 @@ function buildBody(wasm: ManifoldToplevel, b: SplitBody, close: SplitCloser | un
   try {
     const { mesh, closed, repaired } = (close ?? defaultCloser(paint))(wasm, normalizeMeshToBed(paintedMesh(m, paint)), b);
     const bb = m.boundingBox();
-    return { mesh, closed, repaired, min: bb.min as Vec3, max: bb.max as Vec3, volume: m.volume() };
+    const built: Built = { mesh, closed, repaired, min: bb.min as Vec3, max: bb.max as Vec3, volume: m.volume() };
+    // Una malla abierta no tiene volumen que comparar: ya lleva su propio aviso.
+    const delivered = signedVolumeMm3(mesh);
+    if (!closed || Math.abs(built.volume - delivered) <= closureVolumeToleranceMm3(mesh)) return built;
+    return { ...built, volume: delivered, missing: built.volume > delivered ? built.volume - delivered : undefined };
   } finally {
     if (m !== b.m) m.delete();
   }
+}
+
+/** Avisos de una pieza terminada: abierta, con menos material o reparada. */
+function warnPart(warnings: EngineWarning[], code: string, r: Built): void {
+  if (!r.closed) warnings.push(engineWarning('SPLIT_PART_NOT_CLOSED', { code }));
+  if (r.missing !== undefined) warnings.push(engineWarning('SPLIT_PART_LESS_MATERIAL', { code, missingMm3: r.missing }));
+  if (r.closed && r.repaired) warnings.push(engineWarning('SPLIT_PART_REPAIRED', { code }));
 }
 
 /**
@@ -92,8 +109,7 @@ export function finishParts(
   const index = new Map<number, number>();
   for (const b of order) {
     const r = built.get(b.id)!;
-    if (!r.closed) warnings.push(engineWarning('SPLIT_PART_NOT_CLOSED', { code: b.code }));
-    else if (r.repaired) warnings.push(engineWarning('SPLIT_PART_REPAIRED', { code: b.code }));
+    warnPart(warnings, b.code, r);
     index.set(b.id, parts.length);
     parts.push(toPart(b, r));
   }
@@ -125,8 +141,10 @@ export function rebuildParts(
   for (const id of ids) {
     const b = bodies.get(id)!;
     const r = buildBody(wasm, b, undefined, paint);
-    if (!r.closed) warnings.push(engineWarning('SPLIT_PART_NOT_CLOSED', { code: b.code }));
-    else if (r.repaired) warnings.push(engineWarning('SPLIT_PART_REPAIRED', { code: b.code }));
+    // La pieza anterior ya no existe: su aviso de material tampoco.
+    const stale = warnings.findIndex((w) => w.code === 'SPLIT_PART_LESS_MATERIAL' && w.params.code === b.code);
+    if (stale >= 0) warnings.splice(stale, 1);
+    warnPart(warnings, b.code, r);
     parts[index.get(id)!] = toPart(b, r);
   }
 }
