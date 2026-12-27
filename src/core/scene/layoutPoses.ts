@@ -176,8 +176,8 @@ export function layoutPoseOf(objects: readonly SceneObject[], o: SceneObject, cu
  * Copias hechas en armado (duplicar, pegar, patrón, Alt-arrastre): llegan con la `restPose` de su original y al volver
  * a imprimir quedarían encima de él. Cada pieza nueva de `after` que comparte malla y pose de impresión exacta con una
  * que ya estaba en `before` recibe su propia pose de impresión: la del original corrida en planta lo mismo que la copia
- * en armado y, si así pisa algo o sale de la cama de su placa, el hueco libre que da `settleCopies` (`copySpots.ts`). La pose de armado no cambia. Devuelve null
- * si no hay copias que separar.
+ * en armado y, si así pisa algo o sale de la cama de su placa, el hueco libre que da `settleCopies` (`copySpots.ts`). La
+ * pose de armado no cambia. Devuelve null si no hay copias que separar.
  */
 export function separateCopiedPrintPoses(
   before: readonly SceneObject[], after: readonly SceneObject[], bedFor: (plateRef: string | undefined) => CopyBed,

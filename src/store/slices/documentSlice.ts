@@ -117,7 +117,7 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
 
   /** Notas de placa que venían más largas que el máximo: se dice de qué placas eran. */
   const warnClippedNotes = (names: readonly string[] | undefined) => {
-    if (names?.length) get().addToast(tr('plates.note.clippedOnOpen', { names: names.join(', '), count: names.length, max: MAX_PLATE_DESCRIPTION }), 'warning');
+    if (names?.length) get().addToast(tr('plates.note.clippedOnOpen', { names: names.join(', '), max: MAX_PLATE_DESCRIPTION }), 'warning');
   };
 
   return {
