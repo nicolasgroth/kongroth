@@ -3053,6 +3053,8 @@ Aprobada por el autor el 26-dic, acotada a dos puntos. Primero se unió `main` (
 
 El mismo límite está en la cuenta de cuerpos: dos cubos unidos por una arista, uno con un hueco interior, siguen con «Separar piezas sueltas» deshabilitada, y por MCP salen dos piezas. **El criterio 2.1 queda cumplido a medias.** No se corrigió: la ronda daba una sola evaluación. Tampoco hay cifras de volumen erradas sin aviso en ninguna de las dos evaluaciones (6.000 cajas y 1.600 contornos en una; unos 650 casos y 28 piezas reales en la otra).
 
+**La lista de limitaciones conocidas (consulta 62) no se aplicó:** el aviso llegó con las dos evaluaciones ya terminadas y no se repitieron. Los evaluadores solo tuvieron los tres límites declarados de las vueltas anteriores: sobre 100.000 triángulos la app no pide el cálculo si la malla es manifold con un solo cuerpo contado; una pieza que se cruza a sí misma da su suma; un hueco que se sale se marca, no se calcula. Lo que más bajó las notas no estaba en el anexo de antes de esta ronda.
+
 | Antes (`c7b89101`) y después, mismas semillas | Antes | Después |
 |---|---|---|
 | 24.580 mallas con escala 1: cifra y marca | | idénticas |
