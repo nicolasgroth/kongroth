@@ -199,6 +199,19 @@ export interface ArrangeLayout {
   footprintMm: [number, number];
   /** false si la huella o la pieza más alta exceden la cama/altura de la impresora. */
   fitsBed: boolean;
+  /** Piezas (con sus huecos) que no quedaron dentro de la cama, en el orden en que se colocan. */
+  unplaced: UnplacedPiece[];
+}
+
+/** Pieza que «Distribuir» no pudo dejar dentro de la cama. Sin posición en `positions`, sigue donde estaba. */
+export interface UnplacedPiece {
+  id: string;
+  /** Ids que se mueven juntos: la pieza y los huecos que la perforan. */
+  memberIds: string[];
+  /** Huella y base que tenía antes de distribuir, en coordenadas de mundo. */
+  box: FootprintXZ;
+  minY: number;
+  tooTall: boolean;
 }
 
 /** Pieza a colocar: un sólido (o hueco suelto) y los huecos que lo perforan. */
@@ -243,6 +256,13 @@ function makeGroup(anchor: WorldBoundsEntry): ArrangeGroup {
   };
 }
 
+const tooTallFor = (g: ArrangeGroup, bed: PrinterProfile | undefined) => !!bed && g.anchor.maxY - g.anchor.minY > bed.maxHeightMm + 1e-6;
+
+const unplacedPiece = (g: ArrangeGroup, bed: PrinterProfile | undefined): UnplacedPiece => ({
+  id: g.anchor.obj.id, memberIds: g.members.map((m) => m.obj.id), minY: g.anchor.minY, tooTall: tooTallFor(g, bed),
+  box: { minX: g.minX, maxX: g.maxX, minZ: g.minZ, maxZ: g.maxZ },
+});
+
 function addMember(group: ArrangeGroup, entry: WorldBoundsEntry): void {
   group.members.push(entry);
   group.minX = Math.min(group.minX, entry.minX);
@@ -264,7 +284,7 @@ export function computeArrangeLayout(
   obstacles: readonly FootprintXZ[] = [],
 ): ArrangeLayout {
   const positions: Record<string, Vec3> = {};
-  if (objects.length === 0) return { positions, footprintMm: [0, 0], fitsBed: true };
+  if (objects.length === 0) return { positions, footprintMm: [0, 0], fitsBed: true, unplaced: [] };
 
   const spacing = 8;
   const entries = objects.map(computeObjectWorldBounds);
@@ -336,25 +356,28 @@ export function computeArrangeLayout(
     totalMaxZ <= bed.bedDepthMm + tolerance &&
     tallest <= bed.maxHeightMm + tolerance
   );
-  return { positions, footprintMm: [totalMaxX, totalMaxZ], fitsBed };
+  // Las filas van centradas: si la huella excede la cama, sobresalen las piezas de los bordes.
+  const outside = ({ group: g, x, z }: (typeof placed)[number]) => !!bed && (tooTallFor(g, bed)
+    || Math.max(-(x + shiftX), x + shiftX + width(g)) > (bed.bedWidthMm + tolerance) / 2
+    || Math.max(-(z + shiftZ), z + shiftZ + depth(g)) > (bed.bedDepthMm + tolerance) / 2);
+  return { positions, footprintMm: [totalMaxX, totalMaxZ], fitsBed, unplaced: fitsBed ? [] : placed.filter(outside).map((p) => unplacedPiece(p.group, bed)) };
 }
 
 /**
  * Lo ocupado (piezas bloqueadas) choca con los estantes: cada pieza va sola al hueco libre más cercano al centro; la
- * que no cabe (en planta o en altura) se queda donde estaba y la distribución se informa como «no cabe».
+ * que no cabe (en planta o en altura) se queda donde estaba y vuelve en `unplaced`.
  */
 function arrangeAroundObstacles(groups: ArrangeGroup[], obstacles: readonly FootprintXZ[], bed: PrinterProfile | undefined, spacing: number): ArrangeLayout {
   const positions: Record<string, Vec3> = {};
   const size = bed ? { width: bed.bedWidthMm, depth: bed.bedDepthMm } : null;
-  const tooTall = (g: ArrangeGroup) => !!bed && g.anchor.maxY - g.anchor.minY > bed.maxHeightMm + 1e-6;
-  const candidates = groups.filter((g) => !tooTall(g));
+  const candidates = groups.filter((g) => !tooTallFor(g, bed));
   const offsets = packAroundObstacles(candidates, obstacles, size, spacing);
-  let fitsBed = candidates.length === groups.length;
+  const unplaced = groups.filter((g) => tooTallFor(g, bed));
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   candidates.forEach((group, i) => {
     const offset = offsets[i];
     if (!offset) {
-      fitsBed = false;
+      unplaced.push(group);
       return;
     }
     const [dx, dz] = offset;
@@ -367,5 +390,5 @@ function arrangeAroundObstacles(groups: ArrangeGroup[], obstacles: readonly Foot
     }
   });
   const footprintMm: [number, number] = Number.isFinite(minX) ? [maxX - minX, maxZ - minZ] : [0, 0];
-  return { positions, footprintMm, fitsBed };
+  return { positions, footprintMm, fitsBed: unplaced.length === 0, unplaced: unplaced.map((g) => unplacedPiece(g, bed)) };
 }

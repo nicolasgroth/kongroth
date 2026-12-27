@@ -17,8 +17,8 @@
  * @license AGPL-3.0-or-later
  */
 
-import { alignObjects, lockedFootprints } from '../operations/alignOperations';
-import { change, type SceneChange } from '../operations/operationTypes';
+import { alignObjects, lockedFootprints, solidFootprints } from '../operations/alignOperations';
+import { applySceneChange, change, type SceneChange } from '../operations/operationTypes';
 import type { AlignMode, PrinterProfile, SceneObject } from '../../types/kura';
 import { activePlateBed, projectBed, type PlateBedSource } from './activePlateBed';
 import { footprintOf } from './freeSpot';
@@ -31,9 +31,14 @@ export interface PlateAlignResult {
   change: SceneChange;
   moved: number;
   fitsBed: boolean;
+  /** Ids de las piezas que quedaron sin ubicar en la cama de su placa. */
+  unplaced: string[];
   /** Cama del primer grupo que no cabe (para el aviso), o null si todo cabe. */
   overflow: PlateFrame | null;
 }
+
+const bedFootprint = ({ bed, origin: [x, z] }: PlateFrame) =>
+  ({ minX: x - bed.widthMm / 2, maxX: x + bed.widthMm / 2, minZ: z - bed.depthMm / 2, maxZ: z + bed.depthMm / 2 });
 
 /** Grupos de piezas por placa, en el orden de las placas (sin placas: un grupo con todo). */
 export function groupTargetsByPlate(source: PlateBedSource, targets: readonly SceneObject[]): Array<{ frame: PlateFrame; targets: SceneObject[] }> {
@@ -69,6 +74,7 @@ export function alignPerPlate(
     return { ...aligned, overflow: aligned.fitsBed ? null : { bed: { widthMm: profile.bedWidthMm, depthMm: profile.bedDepthMm, heightMm: profile.maxHeightMm }, origin: [0, 0], plateId: null } };
   }
   const patches: SceneChange['patches'] = [];
+  const unplaced: string[] = [];
   let moved = 0;
   let overflow: PlateFrame | null = null;
   for (const group of groupTargetsByPlate(source, targets)) {
@@ -76,11 +82,15 @@ export function alignPerPlate(
     const own: PrinterProfile = { ...profile, bedWidthMm: bed.widthMm, bedDepthMm: bed.depthMm, maxHeightMm: bed.heightMm };
     const plateId = group.frame.plateId;
     const occupied = lockedFootprints(scene.filter((o) => o.plateRef !== undefined && o.plateRef === plateId), group.frame.origin);
-    const aligned = alignObjects(scene, group.targets, mode, own, occupied);
+    // Lo que no cabe puede ir al costado de su cama, pero nunca sobre la de otra placa.
+    const otherBeds = source.plates.filter((p) => p.id !== plateId).map((p) => bedFootprint(plateFrameFor(source, [{ plateRef: p.id }])));
+    const around = mode === 'arrange_grid' ? [...solidFootprints(applySceneChange([...scene], change({ patches })), group.targets), ...otherBeds] : [];
+    const aligned = alignObjects(scene, group.targets, mode, own, occupied, { origin: group.frame.origin, around });
     const shifted = mode === 'arrange_grid' ? shiftChangeXZ(aligned.change, group.frame.origin) : aligned.change;
     patches.push(...shifted.patches);
     moved += aligned.moved;
+    unplaced.push(...aligned.unplaced);
     if (!aligned.fitsBed && !overflow) overflow = group.frame;
   }
-  return { change: change({ patches }), moved, fitsBed: overflow === null, overflow };
+  return { change: change({ patches }), moved, fitsBed: overflow === null, unplaced, overflow };
 }

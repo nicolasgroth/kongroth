@@ -9,9 +9,11 @@
  * @license AGPL-3.0-or-later
  */
 
-import { computeAlignmentPositions, computeArrangeLayout } from '../../engine/alignment';
+import { computeAlignmentPositions, computeArrangeLayout, type ArrangeLayout } from '../../engine/alignment';
 import type { AlignMode, PrinterProfile, SceneObject } from '../../types/kura';
-import { sceneFootprints, type FootprintXZ } from '../scene/freeSpot';
+import { findFreeSpot, sceneFootprints, type FootprintXZ } from '../scene/freeSpot';
+import { insideBed, overlapXZ, shiftedXZ } from '../scene/footprints';
+import { isNegative } from '../scene/objectRole';
 import { holeCompanions } from '../scene/sceneRules';
 import { change, type SceneChange } from './operationTypes';
 
@@ -28,10 +30,59 @@ export function lockedFootprints(objects: readonly SceneObject[], origin: readon
   }));
 }
 
+/** Cuántas y cuáles quedaron sin ubicar, para la respuesta de `align_objects` (nada si todas se ubicaron). */
+export const unplacedFields = (ids: readonly string[] = []) => (ids.length ? { unplacedCount: ids.length, unplacedIds: [...ids] } : {});
+
+/** Huellas de mundo de lo visible que ocupa cama, sin negativos ni las piezas `except`. */
+export function solidFootprints(scene: readonly SceneObject[], except: readonly SceneObject[]): FootprintXZ[] {
+  const ids = new Set(except.map((o) => o.id));
+  return sceneFootprints(scene.filter((o) => !ids.has(o.id) && !isNegative(o)));
+}
+
+/** Marco de la cama donde se distribuye: su centro en el mundo y todo lo que hay alrededor (huellas de mundo). */
+export interface ArrangeFrame {
+  origin: readonly [number, number];
+  around: readonly FootprintXZ[];
+}
+
+/**
+ * Lo que no cupo junto a una pieza bloqueada: sigue donde estaba si ahí no pisa nada; si pisa algo, va al hueco libre más
+ * cercano o, sin hueco, al costado de la cama. Agrega sus posiciones a `layout` y devuelve los ids de las que quedaron
+ * fuera de la cama (o no caben en altura).
+ */
+function settleUnplaced(layout: ArrangeLayout, movable: readonly SceneObject[], companions: readonly SceneObject[], profile: PrinterProfile, frame: ArrangeFrame): string[] {
+  const stuck = layout.unplaced.filter((u) => !(u.id in layout.positions));
+  const left = layout.unplaced.filter((u) => u.id in layout.positions).map((u) => u.id);
+  if (stuck.length === 0) return left;
+  const [ox, oz] = frame.origin;
+  const local = (f: FootprintXZ) => shiftedXZ(f, [-ox, -oz]);
+  const byId = new Map([...movable, ...companions].map((o) => [o.id, o]));
+  const placed = movable.filter((o) => o.id in layout.positions && !isNegative(o)).map((o) => ({ ...o, position: layout.positions[o.id] }));
+  const occupied = [...frame.around.map(local), ...sceneFootprints(placed)];
+  const bed = { width: profile.bedWidthMm, depth: profile.bedDepthMm };
+  for (const { id, memberIds, box: world, minY, tooTall } of stuck) {
+    let box = local(world);
+    if (occupied.some((o) => overlapXZ(box, o))) {
+      const spot = findFreeSpot(occupied, [box.maxX - box.minX, box.maxZ - box.minZ], bed);
+      const dx = spot.x - (box.minX + box.maxX) / 2;
+      const dz = spot.z - (box.minZ + box.maxZ) / 2;
+      box = shiftedXZ(box, [dx, dz]);
+      for (const memberId of memberIds) {
+        const [x, y, z] = byId.get(memberId)!.position;
+        layout.positions[memberId] = [x - ox + dx, y - minY, z - oz + dz];
+      }
+    }
+    occupied.push(box);
+    if (tooTall || !insideBed(box, bed)) left.push(id);
+  }
+  return left;
+}
+
 /**
  * Alinea `targets` según `mode` frente a la cama `profile`. `scene` son todos los objetos (para
  * encontrar los huecos acompañantes). `occupied` es lo que no se puede usar al distribuir, en el marco de la cama
- * (por defecto, las piezas bloqueadas de `scene`). Devuelve los parches y si la distribución cabe en la cama.
+ * (por defecto, las piezas bloqueadas de `scene`). Devuelve los parches, si la distribución cabe en la cama y los ids de
+ * las piezas que quedaron sin ubicar en ella.
  */
 export function alignObjects(
   scene: readonly SceneObject[],
@@ -39,19 +90,20 @@ export function alignObjects(
   mode: AlignMode,
   profile: PrinterProfile,
   occupied: readonly FootprintXZ[] = lockedFootprints(scene),
-): { change: SceneChange; moved: number; fitsBed: boolean } {
+  frame?: ArrangeFrame,
+): { change: SceneChange; moved: number; fitsBed: boolean; unplaced: string[] } {
   const movable = targets.filter((o) => !o.locked) as SceneObject[];
-  if (movable.length === 0) return { change: change({}), moved: 0, fitsBed: true };
+  if (movable.length === 0) return { change: change({}), moved: 0, fitsBed: true, unplaced: [] };
   let positions: Record<string, SceneObject['position']>;
-  let fitsBed = true;
+  let unplaced: string[] = [];
   if (mode === 'arrange_grid') {
     const companions = holeCompanions([...scene], movable);
     const layout = computeArrangeLayout(movable, profile, companions, occupied);
+    unplaced = settleUnplaced(layout, movable, companions, profile, frame ?? { origin: [0, 0], around: solidFootprints(scene, movable) });
     positions = layout.positions;
-    fitsBed = layout.fitsBed;
   } else {
     positions = computeAlignmentPositions(movable, mode, profile);
   }
   const patches = Object.entries(positions).map(([id, position]) => ({ id, patch: { position: [...position] as SceneObject['position'] } }));
-  return { change: change({ patches }), moved: patches.length, fitsBed };
+  return { change: change({ patches }), moved: patches.length, fitsBed: unplaced.length === 0, unplaced };
 }

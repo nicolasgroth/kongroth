@@ -16,6 +16,7 @@ import type { FootprintXZ } from '../../engine/io/importPlacement';
 import type { SceneObject } from '../../types/kura';
 import type { RestPose } from '../../types/plates';
 import { addonHostId } from '../addons/addonFollow';
+import { insideBed, overlapXZ, shiftedXZ, unionXZ } from './footprints';
 import { findFreeSpot, footprintOf, sceneFootprints, type BedSize } from './freeSpot';
 
 /** Cama donde se ubican las copias; `unlimited` = «Estudio 3D Libre»: sirve para buscar hueco, no para medir si cabe. */
@@ -32,34 +33,18 @@ export interface CopyToSettle {
 }
 type Item = CopyToSettle & { box: FootprintXZ };
 
-const EPS = 1e-6;
 const NO_AREA: FootprintXZ = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 };
-const EDGE_MM = 0.05;
 
 /** Huella en planta de `o` en la pose `pose` (la viva si se omite). */
 export const copyFootprint = (o: SceneObject, pose: RestPose = o): FootprintXZ => footprintOf(o.mesh, pose.position, pose.rotation, o.scale) ?? NO_AREA;
 
-const overlap = (a: FootprintXZ, b: FootprintXZ) =>
-  a.minX < b.maxX - EPS && a.maxX > b.minX + EPS && a.minZ < b.maxZ - EPS && a.maxZ > b.minZ + EPS;
-const shifted = (b: FootprintXZ, [dx, dz]: readonly [number, number]): FootprintXZ =>
-  ({ minX: b.minX + dx, maxX: b.maxX + dx, minZ: b.minZ + dz, maxZ: b.maxZ + dz });
-const unionOf = (boxes: readonly FootprintXZ[]): FootprintXZ => ({
-  minX: Math.min(...boxes.map((b) => b.minX)), maxX: Math.max(...boxes.map((b) => b.maxX)),
-  minZ: Math.min(...boxes.map((b) => b.minZ)), maxZ: Math.max(...boxes.map((b) => b.maxZ)),
-});
-
-function insideBed(b: FootprintXZ, { bed, unlimited }: CopyBed): boolean {
-  if (!bed || unlimited) return true;
-  const [ox, oz] = bed.origin ?? [0, 0];
-  return b.minX >= ox - bed.width / 2 - EDGE_MM && b.maxX <= ox + bed.width / 2 + EDGE_MM
-    && b.minZ >= oz - bed.depth / 2 - EDGE_MM && b.maxZ <= oz + bed.depth / 2 + EDGE_MM;
-}
+const fitsWhereItIs = (b: FootprintXZ, { bed, unlimited }: CopyBed) => !bed || unlimited || insideBed(b, bed);
 
 /** Índices de `items` por bloque, en el orden de su primera pieza. */
 function rigidBlocks(items: readonly Item[]): number[][] {
   const blocks: number[][] = [];
   const together = (a: Item, b: Item) => a.cell === b.cell && (
-    overlap(a.box, b.box)
+    overlapXZ(a.box, b.box)
     || (a.copy.pieceRef !== undefined && a.copy.pieceRef === b.copy.pieceRef)
     || addonHostId(a.copy) === b.copy.id || addonHostId(b.copy) === a.copy.id);
   items.forEach((item, i) => {
@@ -77,9 +62,9 @@ function rigidBlocks(items: readonly Item[]): number[][] {
 
 /** Desplazamiento [dx, dz] de cada copia. `occupied` son las huellas, en pose de impresión, de todo lo demás. */
 function settleInBed(occupied: readonly FootprintXZ[], items: readonly Item[], target: CopyBed): Array<[number, number]> {
-  const blocks = rigidBlocks(items).map((members) => ({ members, box: unionOf(members.map((i) => items[i].box)) }));
-  const apart = blocks.every((a, i) => blocks.every((b, j) => j <= i || !overlap(a.box, b.box)));
-  const free = items.every((item) => insideBed(item.box, target) && !occupied.some((o) => overlap(item.box, o)));
+  const blocks = rigidBlocks(items).map((members) => ({ members, box: unionXZ(members.map((i) => items[i].box)) }));
+  const apart = blocks.every((a, i) => blocks.every((b, j) => j <= i || !overlapXZ(a.box, b.box)));
+  const free = items.every((item) => fitsWhereItIs(item.box, target) && !occupied.some((o) => overlapXZ(item.box, o)));
   if (apart && free) return items.map(() => [0, 0]);
 
   const spotFor = (box: FootprintXZ, taken: readonly FootprintXZ[]) => {
@@ -88,14 +73,14 @@ function settleInBed(occupied: readonly FootprintXZ[], items: readonly Item[], t
     return { move, fits: spot.fits };
   };
   if (apart) {
-    const whole = spotFor(unionOf(blocks.map((b) => b.box)), occupied);
+    const whole = spotFor(unionXZ(blocks.map((b) => b.box)), occupied);
     if (whole.fits) return items.map(() => whole.move);
   }
   const taken = [...occupied];
   const moves: Array<[number, number]> = items.map(() => [0, 0]);
   for (const { members, box } of blocks) {
     const { move } = spotFor(box, taken);
-    taken.push(shifted(box, move));
+    taken.push(shiftedXZ(box, move));
     for (const i of members) moves[i] = move;
   }
   return moves;
@@ -116,7 +101,7 @@ export function settleCopies(
     items.forEach(({ copy, pose, box }, i) => {
       const [x, y, z] = pose.position;
       poses.set(copy.id, { position: [x + moves[i][0], y, z + moves[i][1]], rotation: pose.rotation });
-      occupied.push(shifted(box, moves[i]));
+      occupied.push(shiftedXZ(box, moves[i]));
     });
   }
   return poses;

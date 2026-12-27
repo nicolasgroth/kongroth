@@ -326,12 +326,16 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
       if (targetObjs.length === 0) return null;
 
       // Con placas, cada pieza se alinea o acomoda en la cama de SU placa (agrupadas por placa, un solo paso).
-      const { change, moved, fitsBed, overflow } = alignPerPlate(objects, targetObjs, mode, printerProfile, get());
+      const { change, moved, fitsBed, unplaced, overflow } = alignPerPlate(objects, targetObjs, mode, printerProfile, get());
+      const result = { moved, fitsBed, ...(unplaced.length ? { unplaced } : {}) };
+      const warnOverflow = () => get().addToast(tr('store.align.overflow', {
+        width: overflow?.bed.widthMm ?? printerProfile.bedWidthMm, depth: overflow?.bed.depthMm ?? printerProfile.bedDepthMm, count: unplaced.length,
+      }), 'error', undefined, { objectIds: unplaced });
       if (moved === 0) {
         // Sin movimiento no hay paso de historial, pero tampoco silencio: con placas, los sólidos sin placa no se acomodan.
         if ((get().plates?.length ?? 0) > 0 && groupTargetsByPlate(get(), targetObjs).length === 0) get().addToast(tr('plates.align.noPlate'), 'info');
-        if (!fitsBed) get().addToast(tr('store.align.overflow', { width: overflow?.bed.widthMm ?? printerProfile.bedWidthMm, depth: overflow?.bed.depthMm ?? printerProfile.bedDepthMm }), 'error');
-        return { moved, fitsBed };
+        if (!fitsBed) warnOverflow();
+        return result;
       }
       pushHistory();
       set((state) => ({ objects: ops.applySceneChange(state.objects, change) }));
@@ -339,13 +343,10 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
       if (fitsBed) {
         get().addResultToast(tr(`toast.alignedDone.${mode}`));
       } else {
-        get().addToast(
-          tr('store.align.overflow', { width: overflow?.bed.widthMm ?? printerProfile.bedWidthMm, depth: overflow?.bed.depthMm ?? printerProfile.bedDepthMm }),
-          'error',
-        );
+        warnOverflow();
       }
       get().requestCameraPreset('ensure', targetObjs.map((o) => o.id));
-      return { moved, fitsBed };
+      return result;
     },
   };
 }
