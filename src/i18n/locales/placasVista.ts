@@ -172,6 +172,14 @@ const PLATES_VIEW_TABLE = {
     'कुछ प्लेटें एक-दूसरे पर चढ़ी हैं: {names}। उन्हें हिलाया नहीं गया; प्रिंट से पहले उन्हें अलग करें या उनका बेड बदलें।',
     '有打印板相互重叠：{names}。未移动它们；打印前请将其分开或调整其打印平台。',
   ],
+  'plates.note.clippedOnOpen': [
+    'La nota de {names} pasaba de {max} caracteres y se recortó al abrir. El resto del proyecto está completo; el archivo original conserva la nota entera hasta que lo guardes.',
+    'The note of {names} was longer than {max} characters and was shortened on opening. The rest of the project is complete; the original file keeps the full note until you save it.',
+    'Die Notiz von {names} war länger als {max} Zeichen und wurde beim Öffnen gekürzt. Der Rest des Projekts ist vollständig; die Originaldatei behält die ganze Notiz, bis du sie speicherst.',
+    'La note de {names} dépassait {max} caractères et a été raccourcie à l’ouverture. Le reste du projet est complet ; le fichier d’origine garde la note entière jusqu’à ce que vous l’enregistriez.',
+    '{names} का नोट {max} अक्षरों से लंबा था और खोलते समय छोटा कर दिया गया। बाकी प्रोजेक्ट पूरा है; जब तक आप सहेजते नहीं, मूल फ़ाइल में पूरा नोट रहता है।',
+    '{names} 的备注超过 {max} 个字符，打开时已截短。项目其余内容完整；在你保存之前，原文件仍保留完整备注。',
+  ],
 } as const satisfies Record<string, Row>;
 
 type PlatesViewKey = keyof typeof PLATES_VIEW_TABLE;

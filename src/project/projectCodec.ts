@@ -17,12 +17,13 @@ import { geometryBudget, MAX_HISTORY, MAX_MANIFEST_BYTES, MAX_MESHES, MAX_OBJECT
 import { FILE_HISTORY_MAX_STEPS } from './historyBudget';
 import {
   check, color, id, limit, MAX_PROJECT_BYTES, nat, ProjectCodecError, record, shape, validSettings, validStoredGroups, validStoredLayout, validStoredObject, validStoredPlates,
-  type ObjectMetadata, type ProjectDocument, type ProjectSceneSnapshot,
+  type ObjectMetadata, type OpenedProjectDocument, type ProjectDocument, type ProjectSceneSnapshot,
 } from './projectSchema';
 import { compactInfo, validStoredInfo, type ProjectInfo } from './projectInfo';
 import { migrateStoredRole, ROLE_FORMAT_VERSION } from './projectRoleMigration';
 import { withBoundedParams } from './primitiveParamsBounds';
 import { reconcileSceneStructure } from './sceneStructure';
+import { clippedNotesField, clipStoredNotes, type ClippedNotes } from './storedPlateNotes';
 import { crc32 as checksum } from './crc32';
 import { compressImage, compressImageSync, COMPRESSED_FORMAT_VERSION, hasKuraMagic, inflateImage, KURA_HEADER_SIZE, KURA_MAGIC, kuraVersion } from './kuraEnvelope';
 
@@ -107,7 +108,7 @@ function asBytes(words: Words) {
   return new Uint8Array(words.buffer, words.byteOffset, words.byteLength);
 }
 
-function mapSnapshot<I, O extends { id: string }>(snapshot: Snapshot<I>, mapObject: (obj: I) => O): Snapshot<O> {
+function mapSnapshot<I, O extends { id: string }>(snapshot: Snapshot<I>, mapObject: (obj: I) => O, clippedNotes?: ClippedNotes): Snapshot<O> {
   check(validSnapshot(snapshot));
   limit(snapshot.objects.length <= MAX_OBJECTS);
   check(snapshot.selectedIds.length <= snapshot.objects.length);
@@ -132,8 +133,10 @@ function mapSnapshot<I, O extends { id: string }>(snapshot: Snapshot<I>, mapObje
   if (snapshot.plates !== undefined && snapshot.plates.length > 0) {
     // Placas: igual que los grupos; ids repetidos y referencias rotas se sanean (la pieza no se pierde).
     limit(snapshot.plates.length <= MAX_PLATES);
-    check(validStoredPlates(snapshot.plates), 'plates');
-    out.plates = snapshot.plates.map((p) => ({ ...p, origin: [p.origin[0], p.origin[1]], ...(p.bed ? { bed: { ...p.bed } } : {}) }));
+    // Una nota más larga que el máximo se recorta (al leer y al escribir): no puede costar el proyecto entero.
+    const plates = clipStoredNotes(snapshot.plates, clippedNotes);
+    check(validStoredPlates(plates), 'plates');
+    out.plates = plates.map((p) => ({ ...p, origin: [p.origin[0], p.origin[1]], ...(p.bed ? { bed: { ...p.bed } } : {}) }));
   }
   // Modo de vista: solo se escribe 'assembly' ('print' es el de siempre y equivale a no tenerlo).
   if (snapshot.layout === 'assembly') out.layout = 'assembly';
@@ -306,7 +309,7 @@ export function encodeProjectImage(doc: ProjectDocument): Uint8Array {
 }
 
 /** Abre un .kura v1 a v8. Lanza siempre `ProjectCodecError` ante datos dañados, truncados o fuera de límites. */
-export function decodeProject(bytes: Uint8Array): ProjectDocument {
+export function decodeProject(bytes: Uint8Array): OpenedProjectDocument {
   limit(bytes.byteLength <= MAX_PROJECT_BYTES);
   check(hasKuraMagic(bytes));
   const version = new DataView(bytes.buffer, bytes.byteOffset, HEADER_SIZE).getUint32(4, true);
@@ -322,7 +325,7 @@ export function decodeProject(bytes: Uint8Array): ProjectDocument {
   return decodeImage(image);
 }
 
-function decodeImage(bytes: Uint8Array): ProjectDocument {
+function decodeImage(bytes: Uint8Array): OpenedProjectDocument {
   check(hasKuraMagic(bytes));
   const header = new DataView(bytes.buffer, bytes.byteOffset, HEADER_SIZE);
   const version = header.getUint32(4, true);
@@ -410,15 +413,16 @@ function decodeImage(bytes: Uint8Array): ProjectDocument {
     }
     return { ...withBoundedParams(stored), mesh, stats: { ...cache, dimensionsMm: [...cache.dimensionsMm] } };
   }
+  const clippedNotes: ClippedNotes = new Map();
   function snapshot(s: unknown) {
     check(validSnapshot(s));
     check(version >= PLATES_FORMAT_VERSION || s.plates === undefined, 'plates');
     check(version >= PLATES_FORMAT_VERSION || s.layout === undefined, 'layout');
-    const restored = mapSnapshot(s, restoreObject);
+    const restored = mapSnapshot(s, restoreObject, clippedNotes);
     check(version >= PLATE_DESCRIPTION_FORMAT_VERSION || !usesPlateDescriptions(restored), 'plates.description');
     return reconcileSceneStructure(restored);
   }
   const document = { ...settings, ...snapshot(current), past: past.map(snapshot), future: future.map(snapshot), ...(info ? { info } : {}) };
   check(usedMeshes.size === assets.length);
-  return document;
+  return { ...document, ...clippedNotesField(clippedNotes) };
 }

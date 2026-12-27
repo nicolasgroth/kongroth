@@ -12,7 +12,7 @@
  */
 
 import type { EncodeProgress } from './projectCodec';
-import { MAX_PROJECT_BYTES, ProjectCodecError, type ProjectDocument } from './projectSchema';
+import { MAX_PROJECT_BYTES, ProjectCodecError, type OpenedProjectDocument, type ProjectDocument } from './projectSchema';
 
 export type ProjectCodecRequest = { id: number } & (
   | { operation: 'encode'; document: ProjectDocument }
@@ -172,7 +172,7 @@ export async function encodeProjectAsync(document: ProjectDocument, onProgress?:
 }
 
 /** Consumes the supplied file buffer, including any sibling views on it. */
-export async function decodeProjectAsync(bytes: Uint8Array, signal?: AbortSignal): Promise<ProjectDocument> {
+export async function decodeProjectAsync(bytes: Uint8Array, signal?: AbortSignal): Promise<OpenedProjectDocument> {
   if (bytes.byteLength > MAX_PROJECT_BYTES) throw new ProjectCodecError('too-large');
   if (typeof Worker === 'undefined') {
     const document = await (await import('./projectCodec')).decodeProject(bytes);
@@ -180,5 +180,5 @@ export async function decodeProjectAsync(bytes: Uint8Array, signal?: AbortSignal
     return document;
   }
   const owned = bytes.buffer instanceof ArrayBuffer ? bytes : new Uint8Array(bytes);
-  return runWorker<ProjectDocument>({ id: nextId++, operation: 'decode', bytes: owned }, [owned.buffer as ArrayBuffer], undefined, signal);
+  return runWorker<OpenedProjectDocument>({ id: nextId++, operation: 'decode', bytes: owned }, [owned.buffer as ArrayBuffer], undefined, signal);
 }

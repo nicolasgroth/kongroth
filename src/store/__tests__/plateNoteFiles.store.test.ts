@@ -55,7 +55,6 @@ async function openScene() {
 describe('.kura con una nota hostil', () => {
   it.each([
     ['número', 23], ['objeto', { a: 1 }], ['lista', ['x']], ['null', null], ['booleano', true],
-    ['501 caracteres', 'x'.repeat(MAX_PLATE_DESCRIPTION + 1)],
   ])('nota de tipo %s: se rechaza como dañado sin tocar la escena abierta', async (_label, value) => {
     const bytes = await kuraWithNote(value);
     const { snapshot, past } = await openScene();
@@ -64,6 +63,14 @@ describe('.kura con una nota hostil', () => {
     expect(store().past.length).toBe(past);
     const error = store().toasts.filter((x) => x.kind === 'error').map((x) => x.text).join(' ');
     expect(error).toContain(t('es', 'fileProject.invalid'));
+  });
+
+  it('una nota de 501 caracteres abre recortada a 500 y se avisa de qué placa era', async () => {
+    const bytes = await kuraWithNote('x'.repeat(MAX_PLATE_DESCRIPTION + 1));
+    await openScene();
+    expect(await store().openProject(async () => ({ name: 'larga.kura', bytes }))).toBe(true);
+    expect(store().plates[0]).toMatchObject({ name: 'Base', description: 'x'.repeat(MAX_PLATE_DESCRIPTION) });
+    expect(store().toasts.some((x) => x.text.includes('Base') && x.text.includes('500'))).toBe(true);
   });
 
   it('una nota de 500 caracteres justos abre idéntica', async () => {
