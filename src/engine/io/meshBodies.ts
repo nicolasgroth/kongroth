@@ -1,12 +1,11 @@
 /**
  * @file src/engine/io/meshBodies.ts
  * @description Cuenta los cuerpos sueltos de una malla indexada. Un casco es un componente conexo por vértices
- * compartidos (unión-búsqueda en arreglos tipados); si la malla entera parece uno solo, se mira si son varios que nada
- * más comparten vértices (`pinchedShells.ts`), que el motor sí separa. Un cuerpo es un casco que no es cavidad de otro.
- * Cavidad: un casco cerrado, orientado hacia adentro (volumen con signo negativo) y contenido en un casco de volumen
- * positivo (la misma regla que usan Dividir y «Separar cuerpos», `../shellNesting.ts`). Un casco invertido suelto o
- * abierto sigue contando: no se esconden mallas rotas. Sirve para avisar al importar que un archivo trae varios cuerpos
- * separados en una sola pieza (se calcula en el Worker de importación) y para ofrecer «Separar cuerpos».
+ * compartidos (unión-búsqueda en arreglos tipados); un cuerpo es un casco que no es cavidad de otro. Cavidad: un casco
+ * cerrado, orientado hacia adentro (volumen con signo negativo) y contenido en un casco de volumen positivo (la misma
+ * regla que usan Dividir y «Separar cuerpos», `../shellNesting.ts`). Un casco invertido suelto o abierto sigue contando:
+ * no se esconden mallas rotas. Sirve para avisar al importar que un archivo trae varios cuerpos separados en una sola
+ * pieza (se calcula en el Worker de importación) y para ofrecer «Separar cuerpos».
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -14,7 +13,6 @@
 
 import type { MeshData } from '../../types/kura';
 import { enclosingShells, pointInsideShell, type ShellBox } from '../shellNesting';
-import { pinchedShells } from './pinchedShells';
 
 /** Tope de triángulos para contar en el hilo principal sin trabar la interfaz (más: no se cuenta). */
 export const MAX_BODY_COUNT_TRIANGLES = 3_000_000;
@@ -112,10 +110,8 @@ export function countMeshBodies(mesh: MeshLike): number | null {
   const tris = Math.floor(mesh.indices.length / 3);
   if (tris === 0) return 0;
   if (tris > MAX_BODY_COUNT_TRIANGLES) return null;
-  const byVertices = meshShells(mesh, tris);
-  const pinched = byVertices.count === 1 ? pinchedShells(mesh) : null;
-  const { count, shellOfTri } = pinched ?? byVertices;
-  if (count <= 1) return 1;
+  const { count, shellOfTri } = meshShells(mesh, tris);
+  if (count === 1) return 1;
 
   // Volumen con signo de cada casco (respecto de su primer vértice, para no perder precisión lejos del origen).
   const P = mesh.positions, idx = mesh.indices;
@@ -164,10 +160,7 @@ export function countMeshBodies(mesh: MeshLike): number | null {
   const host = enclosingShells({
     volumes,
     boxes,
-    pointOf: (s) => {
-      const at = pinched ? 3 * pinched.ownVertex[s] : ref[s];
-      return P.subarray(at, at + 3);
-    },
+    pointOf: (s) => P.subarray(ref[s], ref[s] + 3),
     contains: (s, p) => {
       work += start[s + 1] - start[s];
       return pointInsideShell(P, 3, trisOf(s), p);

@@ -16,13 +16,12 @@ import { initManifoldEngine } from '../../../src/engine/manifoldKernel';
 import { makeObject } from '../../../src/engine/__tests__/geometryTestUtils';
 import { centerMeshOnBed } from '../../../src/engine/io/meshBuffers';
 import { shownRealVolume } from '../../../src/engine/measure';
-import { boxTriangles, cubesAt, insideOut, shuffled, weldedMesh } from '../../../src/engine/measure/__tests__/sharedCubesFixtures';
+import { boxTriangles, cubesAt, insideOut, weldedMesh } from '../../../src/engine/measure/__tests__/sharedCubesFixtures';
 import { computeMeshStats } from '../../../src/engine/meshStats';
 import { concat } from '../../../src/engine/split/__tests__/crossedShellsFixtures';
-import { actionAvailability } from '../../../src/store/actionsCatalog';
 import { mayHaveCrossingParts, requestRealVolume } from '../../../src/store/realVolumeRequest';
 import { useKuraStore } from '../../../src/store/useKuraStore';
-import type { MeshData, SceneObject, Vec3 } from '../../../src/types/kura';
+import type { MeshData, Vec3 } from '../../../src/types/kura';
 import { connectApp, session, text } from './mcpSessionTestUtils.js';
 
 /** Dos cubos de 10 mm, el segundo desplazado `offset`, en una sola malla sin unir. */
@@ -162,33 +161,6 @@ describe('Separar cuerpos avisa si las partes se cruzan', () => {
       expect(r.warnings).toContainEqual(expect.objectContaining(OVERLAP));
     });
   }
-
-  it('dos cubos que comparten una arista: la acción de la app se ofrece y separa las mismas piezas que por MCP', async () => {
-    const mesh = weldedMesh(shuffled(boxTriangles(cubesAt([[0, 0, 0], [40, 40, 0]])), 3));
-    /** Volumen y centro de cada pieza de la escena; todas cerradas. */
-    const pieces = (objects: SceneObject[]) => objects.map((o) => {
-      const stats = computeMeshStats(o.mesh);
-      expect(stats.isManifold).toBe(true);
-      return [Math.round(stats.volumeMm3), ...o.position.map(Math.round)].join(' ');
-    }).sort();
-    const separate = (s: Awaited<ReturnType<typeof session>>) => s.client.callTool({ name: 'kura_separate_bodies', arguments: { objectId: 'cubos' } });
-
-    const h = await headlessSession(undefined, mesh);
-    body(await separate(h));
-    const headless = pieces(h.headless.getSceneState().objects.map((o) => h.headless.getObject(o.id)));
-    const live = await liveSession(undefined, mesh);
-    body(await separate(live));
-    const byBridge = pieces(useKuraStore.getState().objects);
-
-    await liveSession(undefined, mesh);
-    useKuraStore.getState().setSelection(['cubos']);
-    expect(actionAvailability(useKuraStore.getState(), 'splitParts')).toEqual({ enabled: true });
-    await useKuraStore.getState().splitDisconnectedObject('cubos');
-    expect(pieces(useKuraStore.getState().objects)).toEqual(byBridge);
-    expect(headless).toEqual(byBridge);
-    expect(byBridge).toHaveLength(2);
-    for (const p of byBridge) expect(p).toMatch(/^64000 /);
-  });
 
   it('huecos que se cruzan: PARTS_UNDECIDED por los dos caminos, con las mismas piezas', async () => {
     const box = (min: Vec3, side: number) => boxTriangles([[min, [side, side, side]]]);

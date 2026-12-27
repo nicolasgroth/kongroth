@@ -24,7 +24,7 @@ import { isReference } from '../../core/scene/objectRole';
 import { hasPaintedFaces } from '../../core/scene/parametric';
 import { hasLiveParameters } from '../../core/scene/parametersLost';
 import { attachNotesToParts, buildGroupNotes } from '../../core/scene/splitGroupNotes';
-import { cachedMeshBodies, countMeshShells } from '../../core/scene/meshBodies';
+import { countMeshShells } from '../../engine/io/meshBodies';
 import { segmentationMatchesMesh } from '../../engine/segmentationGuards';
 import { tCount } from '../../utils/plural';
 import type { StructuralSegmentationResult, Vec3 } from '../../types/kura';
@@ -206,7 +206,7 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
       const obj = shapeable(id);
       if (!obj) return [];
       // Una sola pieza suelta: no hay nada que separar y no se pierde nada.
-      const single = hasLiveParameters(obj) && countMeshShells(obj.mesh) === 1 && cachedMeshBodies(obj.mesh) === 1;
+      const single = hasLiveParameters(obj) && countMeshShells(obj.mesh) === 1;
       const asked = single ? null : paramsLoss.confirm({ operation: 'rediseno.action.splitParts', pieces: [obj] });
       if (asked && !(await asked)) return [];
       return runExclusive('split_parts', [], async () => {
