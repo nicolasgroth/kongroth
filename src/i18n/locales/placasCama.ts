@@ -243,6 +243,14 @@ const PLATES_BED_TABLE = {
     'जो समूह नहीं बदले गए (लॉक हिस्से या कोई ठोस हिस्सा नहीं): {names}।',
     '未转换的组（含锁定零件或没有实体零件）：{names}。',
   ],
+  'plates.import.outside': [
+    'No caben en las placas del proyecto: {names}. Lo que no cupo quedó al costado de las camas, con sus piezas juntas; «Convertir en placas» le da una cama propia a cada placa del laminador.',
+    'Does not fit on the project plates: {names}. What did not fit was left beside the beds, with its parts kept together; “Convert into plates” gives each slicer plate its own bed.',
+    'Passt nicht auf die Platten des Projekts: {names}. Was nicht passte, liegt neben den Druckbetten, die Teile bleiben zusammen; „In Platten umwandeln“ gibt jeder Slicer-Platte ihr eigenes Druckbett.',
+    'Ne tient pas sur les plateaux du projet : {names}. Ce qui n’a pas trouvé de place est à côté des plateaux, pièces regroupées ; « Convertir en plateaux » donne son propre plateau à chaque plateau du slicer.',
+    'प्रोजेक्ट की प्लेटों पर नहीं समाया: {names}। जो नहीं समाया वह बेड के बगल में है, उसके हिस्से साथ हैं; “प्लेटों में बदलें” हर स्लाइसर प्लेट को अपना बेड देता है।',
+    '项目的打印板放不下：{names}。放不下的部分位于平台旁边，其零件保持在一起；“转换为打印板”会为每个切片软件打印板提供自己的平台。',
+  ],
   'plates.convert.importOffer': [
     '{name} trae {count} placas del laminador y quedaron como grupos. ¿Convertirlas en placas reales?',
     '{name} has {count} slicer plates; they were imported as groups. Convert them into real plates?',
