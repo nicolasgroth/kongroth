@@ -9,8 +9,10 @@
  * @license AGPL-3.0-or-later
  */
 
+import { printabilityToUser } from '../../src/core/operations/measureOperations';
 import { toUserSize } from '../../src/core/scene/displayAxes';
 import * as engine from '../../src/engine/index';
+import type { RealVolume } from '../../src/engine/measure';
 import { OPERATION_DEFAULTS } from '../../src/engine/operationLimits';
 import { t } from '../../src/i18n/index';
 import type { HeadlessSceneObject } from './headlessSupport.js';
@@ -20,6 +22,8 @@ export interface PrintabilityInput {
   materialPreset?: MaterialPresetId;
   infillPercent?: number;
   overhangAngleDeg?: number;
+  /** Volumen real de la malla del objeto (`headlessRealVolume`); sin él, la suma de sus partes. */
+  real?: RealVolume;
 }
 
 /** Informe de imprimibilidad de `obj` frente a la cama de `profile`, centrada en el origen (solo lectura; ver `printabilityTarget`). */
@@ -31,9 +35,11 @@ export function headlessPrintabilityReport(
   const d = OPERATION_DEFAULTS.printability;
   const materialPreset = options.materialPreset ?? obj.materialPreset ?? 'pla_matte';
   const infillPercent = options.infillPercent ?? d.infillPercent;
-  const report = engine.analyzePrintability(obj, profile, materialPreset, infillPercent, options.overhangAngleDeg ?? d.overhangAngleDeg);
+  const report = engine.analyzePrintability(
+    obj, profile, materialPreset, infillPercent, options.overhangAngleDeg ?? d.overhangAngleDeg, undefined, options.real,
+  );
   const world = engine.applyTransformToMesh(obj.mesh, obj.position, obj.rotation, obj.scale);
-  const { overhangFaceIndices: _omitted, ...rest } = report;
+  const { overhangFaceIndices: _omitted, ...rest } = printabilityToUser(report);
   return {
     ...rest,
     // `warnings` en inglés para leer; `issues` trae código y parámetros para tratarlos por programa.

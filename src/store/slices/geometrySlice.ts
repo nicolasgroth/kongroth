@@ -33,6 +33,7 @@ import { formatLocaleNumber } from '../../i18n/numberLocale';
 import { holeScopeLines, subtractScopeLines } from '../holeScopeLabel';
 import { useOffscreenPieces } from '../offscreenPieces';
 import { printabilityPlacement, printabilityTarget } from '../printabilityTarget';
+import { requestRealVolume } from '../realVolumeRequest';
 import { currentPrintReport } from '../printReportSelectors';
 import { printPosedObject } from '../sceneLayout';
 import { undoToastAction } from '../toastActionState';
@@ -375,13 +376,17 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
       try {
         // Antes de esperar: si la cama cambia mientras se analiza, el informe nace desactualizado.
         const placement = printabilityPlacement(get(), obj);
+        const target = printabilityTarget(get(), obj);
+        // El volumen que muestra el inspector (recordado por malla): de él salen el peso y el filamento.
+        const real = await requestRealVolume(obj);
         // Solo lectura: corre en el Worker sin tomar el bloqueo de operaciones.
         const report = await ctx.runEngineDetached('printability', {
-          ...printabilityTarget(get(), obj),
+          ...target,
           materialId: materialPreset ?? obj.materialPreset ?? 'pla_matte',
           infillPercent,
           overhangAngleDeg,
           minWallMm,
+          real,
         });
         // Si la pieza cambió mientras se analizaba, el informe ya no corresponde y no se muestra (la misma regla que lo
         // oculta después: que la placa entera se recoloque no la cambia).

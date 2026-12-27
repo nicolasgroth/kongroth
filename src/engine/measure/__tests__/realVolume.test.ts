@@ -128,17 +128,10 @@ describe('Volumen real con escala, giro y espejo (criterio 3)', () => {
 });
 
 describe('Lo que no se cruza sale como hoy (criterio 4)', () => {
-  /** Cubo de 10 mm al que le falta un triángulo (malla abierta). */
-  function openCubePair(): MeshData {
-    const m = crossedCubes();
-    return { positions: m.positions, indices: m.indices.slice(3) };
-  }
-
   for (const [tag, mesh] of [
     ['una parte', () => caseMesh(w, oneSphere)],
     ['varias separadas', () => caseMesh(w, separateSpheres)],
     ['una ahuecada', () => caseMesh(w, hollowSphere)],
-    ['malla abierta', openCubePair],
     ['malla vacía', () => ({ positions: new Float32Array(0), indices: new Uint32Array(0) })],
   ] as const) {
     it(`${tag}: none, sin tocar Manifold y con la suma de hoy`, () => {
@@ -150,6 +143,14 @@ describe('Lo que no se cruza sale como hoy (criterio 4)', () => {
       expect(r.sumMm3).toBeCloseTo(computeMeshStats(m).volumeMm3, 6);
     });
   }
+
+  it('malla abierta: la suma, marcada como aproximada y sin tocar Manifold', () => {
+    const closed = crossedCubes();
+    const m = { positions: closed.positions, indices: closed.indices.slice(3) };
+    expect(realVolumeNeedsCheck(m)).toBe(false);
+    expect(realVolumeWith(null as unknown as ManifoldToplevel, m)).toEqual({ kind: 'open', sumMm3: computeMeshStats(m).volumeMm3 });
+    expect(computeMeshStats(m).volumeMm3).toBeCloseTo(2000, 6);
+  });
 
   it('un sólido dentro de la cavidad de otro: se comprueba pero no se cruza (none)', () => {
     const shells: ShellSpec[] = [...hollowSphere(w), { solid: w.Manifold.sphere(10, 48) }];

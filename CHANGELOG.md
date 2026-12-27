@@ -10,6 +10,12 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+## [0.6.5] — 2026-12-27
+
+Solo correcciones: el volumen de partes que se cruzan, de mallas abiertas y de modelos escalados; roscas; Reparar; exportar e importar 3MF con bandejas; las uniones de Dividir; placas, copias y Patrón en Armado; y el servidor MCP, que ahora cumple o rechaza lo que se le pide. Los proyectos guardados se abren igual.
+
+**Limitación conocida de esta versión:** un hueco suelto, sin agrupar con su pieza, puede quedar lejos de ella al volver a Imprimir después de moverlos en Armado. Desde esta versión les pasa también a las copias de un Patrón hecho en Armado. Si agrupas el hueco con la pieza antes de moverlos, queda bien.
+
 ### Corregido
 
 - **Enderezar un OBJ:** lo que ya giraste a mano no se toca; se endereza solo el resto y el mensaje lo dice. Antes, con varios archivos importados juntos, giraba todos y el corregido volvía a quedar acostado. Si no queda nada por enderezar, no gira nada y lo dice.
@@ -34,6 +40,13 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - **Pareja de roscas que no agarra:** un solo aviso dice que se creó, que no enrosca y hasta cuánta holgura usar, con **Deshacer**. Antes salían dos y el «Creado» quedaba en Mensajes.
 - **Roscas de paso fino (0,25 mm o menos):** la holgura por defecto ahora agarra (0,1 mm en 0,25), y el diálogo avisa si el paso es demasiado fino para imprimir.
 - **Recetas:** el aviso de rosca que casi no agarra llega también con la app abierta.
+- **Volumen de una malla abierta o con caras al revés:** el inspector, Medir y MCP dan la misma cifra, marcada como aproximada y con el motivo. Antes daban números distintos y sin aviso (tres cubos sin un triángulo: 192.000 y 186.667 mm³).
+- **Volumen de partes que se cruzan:** un modelo entero al revés se une como al derecho (12.000 mm³ en vez de 16.000); dos cuerpos que comparten un contorno ya no pueden dar una cifra equivocada sin aviso, según el orden de sus caras; y un hueco que se sale de su parte marca el volumen como aproximado.
+- **Volumen y peso de un modelo en metros o pulgadas corregido con «Escalar»:** descuentan lo que se cruza y avisan de un hueco que se sale, como en milímetros. Dos cubos de 10 cm encimados daban 932 g y son 699.
+- **Miles de huecos que se cruzan:** ya no se unen todos; con más de 1.000 el volumen va aproximado. Unir 2.000 tardaba 25 s y ya no se hace; con huecos de mucho detalle la comprobación todavía puede tardar.
+- **Informe de imprimibilidad:** el volumen y el peso son los del inspector, también si las partes se cruzan. Dos cubos encimados pesaban 7,46 g y son 5,6 g.
+- **Separar cuerpos:** si no se pudo decidir a qué parte van algunas caras o huecos, avisa que los volúmenes de las piezas pueden no sumar el original (por MCP, `PARTS_UNDECIDED`).
+- **Partes detectadas:** con caras mal orientadas el porcentaje se mide por área; antes salía una cifra equivocada por volumen.
 - **Exportar a 3MF una bandeja importada:** al exportar solo una bandeja de un 3MF de laminador, o la única que queda, las piezas salen dentro de la cama. Antes salían donde las dejó la importación, hasta 105 mm afuera en un pedido de llaveros. Lo que ya salía dentro sale igual.
 - **Piezas fuera de su cama en el 3MF:** la app, los comandos y MCP las nombran en una advertencia (`EXPORT_OUTSIDE_BED`); el archivo se escribe igual. «Estudio 3D Libre» no avisa, salvo que la placa tenga cama propia.
 - **Pieza de varias partes con una fuera del grupo:** ya no se desarma al exportar un 3MF con bandejas.

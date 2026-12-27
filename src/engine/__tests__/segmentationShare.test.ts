@@ -101,6 +101,20 @@ describe('porcentaje de cada parte detectada', () => {
     expect(share.percents[0] + share.percents[1]).toBeCloseTo(100, 6);
   });
 
+  it('dos cubos con un triángulo al revés en cualquiera de los dos: por área, suman 100 y ninguna cifra se sale de 0 a 100', () => {
+    // Antes, por volumen: 84,21 / 15,79 o 92,31 / 7,69 según el triángulo.
+    const graph = buildTriangleAdjacencyGraph(twoCubes, 28);
+    const regions = [Array.from({ length: 12 }, (_, i) => i), Array.from({ length: 12 }, (_, i) => 12 + i)];
+    expect(regionShares(twoCubes, graph, regions)).toEqual({ basis: 'volume', percents: [88.89, 11.11] });
+    for (let t = 0; t < 24; t++) {
+      const indices = Uint32Array.from(twoCubes.indices);
+      [indices[3 * t + 1], indices[3 * t + 2]] = [indices[3 * t + 2], indices[3 * t + 1]];
+      const share = regionShares({ ...twoCubes, indices }, graph, regions);
+      expect(share.basis, String(t)).toBe('area');
+      expect(share.percents, String(t)).toEqual([80, 20]);
+    }
+  });
+
   it('las cifras suman exactamente 100 tras redondear a dos decimales (mayor resto)', () => {
     const w = (n: number) => Array.from({ length: n }, (_, i) => i);
     // Tres cubos iguales: 33,33 + 33,33 + 33,34

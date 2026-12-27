@@ -217,10 +217,19 @@ export function closureCounts(
   indices: ArrayLike<number>,
   weldMm = CLOSURE_WELD_MM,
 ): ClosureCounts {
+  return closureTable(positions, indices, weldMm).counts;
+}
+
+/** Los conteos con la tabla de donde salen: `tris` indexa vértices únicos y `first`, un vértice original de cada uno. */
+function closureTable(
+  positions: ArrayLike<number>, indices: ArrayLike<number>, weldMm: number,
+): { counts: ClosureCounts; tris: Uint32Array; edges: EdgeTable; first?: Uint32Array } {
   const tris = new Uint32Array(indices.length);
+  let first: Uint32Array | undefined;
   if (weldMm > 0) {
-    const { canon } = weldGrid(positions, weldMm);
-    for (let i = 0; i < indices.length; i++) tris[i] = canon[indices[i]];
+    const weld = weldGrid(positions, weldMm);
+    first = weld.first;
+    for (let i = 0; i < indices.length; i++) tris[i] = weld.canon[indices[i]];
   } else tris.set(indices);
   let collapsedTriangles = 0;
   for (let t = 0; t < tris.length; t += 3) {
@@ -236,7 +245,7 @@ export function closureCounts(
     else if (c > 2) nonManifoldEdges++;
     else if (heFrom(tris, edges.he0[e]) === heFrom(tris, edges.he1[e])) misorientedEdges++;
   }
-  return { boundaryEdges, nonManifoldEdges, misorientedEdges, collapsedTriangles };
+  return { counts: { boundaryEdges, nonManifoldEdges, misorientedEdges, collapsedTriangles }, tris, edges, first };
 }
 
 const clean = (c: ClosureCounts) =>
@@ -250,4 +259,28 @@ const clean = (c: ClosureCounts) =>
 export function isMeshClosed(positions: ArrayLike<number>, indices: ArrayLike<number>, weldMm = CLOSURE_WELD_MM): boolean {
   if (indices.length < 12 || indices.length % 3 !== 0) return false;
   return clean(closureCounts(positions, indices, 0)) || clean(closureCounts(positions, indices, weldMm));
+}
+
+/**
+ * `isMeshClosed` y, si no cierra, `rim`: el promedio de los extremos de sus aristas sin pareja (las que no se recorren
+ * igual de veces en cada sentido), que está en el plano del agujero si es uno solo y plano. Se mueve, gira y escala con
+ * la malla. Sin aristas sin pareja (partes que se tocan) no hay `rim`.
+ */
+export function closureAndRim(positions: ArrayLike<number>, indices: ArrayLike<number>): { closed: boolean; rim?: [number, number, number] } {
+  if (indices.length % 3 !== 0) return { closed: false };
+  if (indices.length >= 12 && clean(closureCounts(positions, indices, 0))) return { closed: true };
+  const { counts, tris, edges, first } = closureTable(positions, indices, CLOSURE_WELD_MM);
+  if (indices.length >= 12 && clean(counts)) return { closed: true };
+  const sum = [0, 0, 0];
+  let ends = 0;
+  for (let e = 0; e < edges.numEdges; e++) {
+    const isFwd = (h: number): number => (heFrom(tris, h) === edges.lo[e] ? 1 : -1);
+    let net = isFwd(edges.he0[e]);
+    if (edges.count[e] > 1) net += isFwd(edges.he1[e]);
+    if (edges.count[e] > 2) for (const h of edges.extra.get(e)!) net += isFwd(h);
+    if (net === 0) continue;
+    for (const v of [edges.lo[e], edges.hi[e]]) for (let d = 0; d < 3; d++) sum[d] += positions[3 * first![v] + d];
+    ends += 2;
+  }
+  return ends === 0 ? { closed: false } : { closed: false, rim: [sum[0] / ends, sum[1] / ends, sum[2] / ends] };
 }

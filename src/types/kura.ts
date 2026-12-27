@@ -575,6 +575,17 @@ export interface MeasuredBed {
   heightMm: number | null;
 }
 
+/**
+ * Qué salió del cálculo del volumen real (`engine/measure/realVolume.ts`): sin cruce, unidas, sin comprobar por tamaño o porque la malla no se puede repartir (`limit`),
+ * cruce confirmado que no se pudo unir (`failed`), huecos sin parte segura (`cavities`: se cruzan o no se alcanzaron a
+ * comprobar), huecos que se salen o partes al revés sueltas (`uncovered`), malla abierta (`open`), o el cálculo no
+ * terminó y no se sabe si hay cruce (`unverified`).
+ */
+export type RealVolumeKind = 'none' | 'united' | 'limit' | 'failed' | 'cavities' | 'uncovered' | 'open' | 'unverified';
+
+/** Clave i18n de la línea del volumen real (ninguna si es la suma, exacta). */
+export type RealVolumeNoteKey = `realVolume.${Exclude<RealVolumeKind, 'none'>}`;
+
 /** Informe completo del Validador Estructural de Imprimibilidad 3D. */
 export interface PrintabilityReport {
   objectId: string;
@@ -589,7 +600,12 @@ export interface PrintabilityReport {
   /** Índices de triángulos con voladizo crítico (> overhangAngleDeg) para resaltar en rojo en el viewport 3D. */
   overhangFaceIndices: number[];
   overhangAngleDeg: number;
+  /** El volumen del inspector: el real si las partes se cruzan. De él salen el peso y el filamento. */
   volumeCm3: number;
+  /** `volumeCm3` es aproximado (no se pudo unir o comprobar, o la malla está abierta). */
+  volumeApproximate: boolean;
+  /** La línea del inspector que explica el volumen y la suma de las partes; sin cruce ni aproximación, null. */
+  volumeNote: { key: RealVolumeNoteKey; sumMm3: number } | null;
   estimatedWeightGrams: number;
   estimatedFilamentMeters: number;
   triangleCount: number;

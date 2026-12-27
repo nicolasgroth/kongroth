@@ -26,9 +26,9 @@ function cubes(offset: Vec3 = [5, 1, 2]): MeshData {
   return { positions: new Float32Array([...cube([0, 0, 0]), ...cube(offset)]), indices: new Uint32Array([...f, ...f.map((i) => i + 8)]) };
 }
 
-const piece = (offset?: Vec3): Pick<SceneObject, 'mesh' | 'stats'> => {
+const piece = (offset?: Vec3): Pick<SceneObject, 'mesh' | 'stats' | 'scale'> => {
   const mesh = cubes(offset);
-  return { mesh, stats: computeMeshStats(mesh) };
+  return { mesh, stats: computeMeshStats(mesh), scale: [1, 1, 1] };
 };
 
 const UNITED: RealVolume = { kind: 'united', sumMm3: 2000, realMm3: 1640, count: 2 };

@@ -11,7 +11,8 @@
  * 3. Si no existe (dos huecos que se cruzan dentro de una sola parte), el modelo no dice qué volumen encierra: queda el
  *    reparto de `cavityHosts` y `undecided` cuenta esos huecos, para que quien informe un volumen lo dé como aproximado.
  * Las comprobaciones son booleanas, varias por vez, con un tope según el tamaño del modelo; lo que no se alcanza a
- * comprobar también queda en `undecided`. Sin huecos en común no hay booleanos y el resultado es el de `cavityHosts`.
+ * comprobar también queda en `undecided`; más de `MAX_LINKED_HOLES` huecos que podrían cruzarse no se unen. Sin huecos en
+ * común no hay booleanos y el resultado es el de `cavityHosts`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -166,7 +167,7 @@ class Sharing {
   }
 
   /** Los de `holes` cuya caja comparte volumen con la de otro, barriendo en X para no comparar todos contra todos. */
-  private withSharedBox(holes: readonly number[]): number[] {
+  withSharedBox(holes: readonly number[]): number[] {
     const order = [...holes].sort((p, q) => this.boxes[p].min[0] - this.boxes[q].min[0]);
     const touching = new Set<number>();
     let open: number[] = [];
@@ -178,10 +179,14 @@ class Sharing {
     return holes.filter((h) => touching.has(h));
   }
 
-  /** Si alguno de `holes` se cruza con otro: con una sola unión, sin mirar par por par. Fuera del tope: se pide una vez por parte. */
-  anyCross(holes: readonly number[]): boolean {
+  /**
+   * Si alguno de `holes` se cruza con otro: con una sola unión, sin mirar par por par. `null` si los que podrían cruzarse
+   * pasan de `MAX_LINKED_HOLES` o del tope de triángulos.
+   */
+  anyCross(holes: readonly number[]): boolean | null {
     const touching = this.withSharedBox(holes);
     if (touching.length < 2) return false;
+    if (touching.length > MAX_LINKED_HOLES || !this.spend(touching)) return null;
     const union = volumeOf((own) => own(this.wasm.Manifold.union(touching.map((h) => this.fill(h)))));
     const sum = touching.reduce((s, h) => s + Math.abs(this.volumes[h]), 0);
     const smallest = touching.reduce((s, h) => Math.min(s, Math.abs(this.volumes[h])), Infinity);
@@ -266,7 +271,10 @@ export function assignCavities(
     for (const part of [...groups.keys()]) {
       // Los de ahora: un reparto anterior pudo traer o llevarse huecos de esta parte.
       const together = groups.get(part) ?? [];
-      if (together.some((h) => settled.has(h)) || !sharing.anyCross(together)) continue;
+      if (together.some((h) => settled.has(h))) continue;
+      const crossing = sharing.anyCross(together);
+      if (crossing === null) for (const h of sharing.withSharedBox(together)) undecided.add(h);
+      if (!crossing) continue;
       const options = linkedHoles(together, groups, (h) => sharing.hostsFor(h, holes));
       for (const h of options?.keys() ?? together) settled.add(h);
       const found = options && shareOut(options, (h, k) => sharing.cross(h, k));
