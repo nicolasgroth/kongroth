@@ -30,6 +30,8 @@ export interface PatternHost {
   objects(): HeadlessSceneObject[];
   ctx: OperationContext;
   apply(change: SceneChange): void;
+  /** Avisa cuántas de las copias recién agregadas no caben en su cama. */
+  warnCopiesOutside(ids: readonly string[]): void;
   /** Estado de cama y placas para el plan. */
   bedState(): Omit<PatternSceneState, 'objects' | 'selectedIds'> & { layout: SceneLayout };
 }
@@ -79,6 +81,7 @@ export async function runHeadlessPattern(command: HeadlessPatternCommand, p: Raw
       : new Map();
     const patches = sources.filter((s) => poses.has(s.id)).map((s) => ({ id: s.id, patch: { restPose: poses.get(s.id) } }));
     host.apply({ ...ops.emptyChange(), patches, added: withPrintPoses(copies, poses) });
+    host.warnCopiesOutside(copies.map((c) => c.id));
     return { dryRun: false, ...patternSummary(request, resolved), createdIds: copies.map((c) => c.id), groupId: null, overlapCells: plan.overlapCells };
   }
   const pieces = [...sources, ...copies];

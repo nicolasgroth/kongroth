@@ -740,6 +740,7 @@ export class KuraHeadlessEngine {
       ctx: this.ctx,
       apply: (change) => this.apply(change),
       bedState: () => this.plates.bedState(),
+      warnCopiesOutside: (ids) => this.pendingWarnings.push(...this.plates.copiesOutside(ids)),
     });
   }
 

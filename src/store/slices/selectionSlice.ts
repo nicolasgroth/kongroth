@@ -249,7 +249,7 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
       );
       set({ objects: next.objects, groups: next.groups, selectedIds: created.map((c) => c.id), selectionByUser: false });
       get().addResultToast(tr('toast.duplicated'), 'info');
-      if (!spot.fits) get().addToast(tr('toast.placedOutsideBed'), 'warning');
+      ctx.reportCopiesOutside(created.map((c) => c.id));
       if (spot.moved) get().requestCameraPreset('ensure', created.map((c) => c.id));
       return created;
     },

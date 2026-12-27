@@ -25,6 +25,9 @@ export interface PlateBedSource {
   activePlateId?: string | null;
 }
 
+/** Estado de la cama con lo que dice si el perfil tiene una cama que medir. */
+export type CopyBedSource = PlateBedSource & { printerProfile: { showPrintVolume?: boolean } };
+
 /** Cama de la placa activa con su ubicación en el mundo. */
 export interface ActivePlateBed {
   bed: ProjectBed;
@@ -44,11 +47,13 @@ export function projectBed(source: Pick<PlateBedSource, 'printerProfile' | 'cust
 
 /**
  * Cama donde se ubican copias nuevas: la de la placa de su original (o la activa si no tiene). «Estudio 3D Libre»
- * (`showPrintVolume: false`) da medidas para buscar hueco, pero no una cama de la que algo pueda quedar fuera.
+ * (`showPrintVolume: false`) da medidas para buscar hueco, pero no una cama de la que algo pueda quedar
+ * fuera, salvo que la placa tenga una propia.
  */
-export function copyBedFor(source: PlateBedSource & { printerProfile: { showPrintVolume?: boolean } }, plateRef?: string): CopyBed {
-  const { bed, origin } = activePlateBed(plateRef ? { ...source, activePlateId: plateRef } : source);
-  return { bed: { width: bed.widthMm, depth: bed.depthMm, origin }, unlimited: source.printerProfile.showPrintVolume === false };
+export function copyBedFor(source: CopyBedSource, plateRef?: string): CopyBed {
+  const { bed, origin, plateId } = activePlateBed(plateRef ? { ...source, activePlateId: plateRef } : source);
+  const ownBed = source.plates?.find((p) => p.id === plateId)?.bed !== undefined;
+  return { bed: { width: bed.widthMm, depth: bed.depthMm, origin }, unlimited: source.printerProfile.showPrintVolume === false && !ownBed };
 }
 
 /** Cama, origen e id de la placa activa (la implícita en el origen si no hay placas). */

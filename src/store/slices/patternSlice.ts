@@ -135,6 +135,7 @@ export function createPatternSlice(ctx: StoreContext): Partial<KuraStoreState> {
         const groupId = place(scene, added, sources, groupName);
         get().addResultToast(tr('pattern.toast.done', { count: copies.length, name: groupName ?? '' }));
         if (plan.overlapCells > 0 && request.kind !== 'mirror') get().addToast(tr('pattern.warn.overlap', { count: plan.overlapCells }), 'info');
+        ctx.reportCopiesOutside(copies.map((c) => c.id));
         return { createdIds: copies.map((c) => c.id), groupId, groupName, cells, overlapCells: plan.overlapCells };
       }
 

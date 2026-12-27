@@ -24,6 +24,7 @@ import { APP_BUILD_POLICY, makeId } from '../core/scene/sceneObjects';
 import { inputsAreCurrent } from '../core/scene/sceneRules';
 import { reconcileGroups } from '../core/scene/groups';
 import { copyBedFor, projectBed } from '../core/scene/activePlateBed';
+import { copiesOutsideWarnings } from '../core/scene/copiesOutside';
 import { separateCopiedPrintPoses } from '../core/scene/layoutPoses';
 import { adoptNewPieces } from '../core/scene/plateAdopt';
 import { reassignMovedPieces } from '../core/scene/plateFollow';
@@ -35,6 +36,7 @@ import { StoreOperationError } from './commandErrors';
 import type { CancellableTask } from './ownedCancel';
 import { createActionOutcome, type ActionOutcome } from './actionOutcome';
 import { localizeWarnings } from './operationErrors';
+import { printPosedObjects } from './sceneLayout';
 import { noteFailedPieces, piecesOf } from './failedPiece';
 import type { EngineWarningTarget } from './importResultNotices';
 import { engineWarningKind } from './engineWarningKind';
@@ -98,6 +100,8 @@ export interface StoreContext extends ActionOutcome {
   reportEngineWarnings: (warnings: readonly engine.EngineWarning[] | undefined, targetOf?: EngineWarningTarget) => void;
   /** Guarda avisos para la respuesta del bus sin mostrarlos (la interfaz los resume aparte). */
   recordEngineWarnings: (warnings: readonly engine.EngineWarning[]) => void;
+  /** Avisa, en pantalla y en la respuesta del bus, cuántas de las copias recién puestas no caben en su cama. */
+  reportCopiesOutside: (ids: readonly string[]) => void;
   currentSegmentationFor: (obj: SceneObject) => KuraStoreState['activeSegmentation'];
   projectErrorMessage: (error: unknown) => string;
   /** Contexto de `src/core/operations` con la política, IDs y nombres de la app. */
@@ -293,6 +297,18 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
       const target = targetOf?.(warning);
       get().addToast(texts[i], engineWarningKind(warning), target?.action, target && { objectIds: target.objectIds });
     });
+  };
+
+  const reportCopiesOutside: StoreContext['reportCopiesOutside'] = (ids) => {
+    const state = get();
+    const printed = printPosedObjects(state);
+    const copies = new Set(ids);
+    const warnings = copiesOutsideWarnings(printed, copies, state);
+    if (warnings.length === 0) return;
+    recordEngineWarnings(warnings);
+    // En pantalla los nombres van abreviados; la respuesta del bus los lleva todos.
+    const [text] = localizeWarnings(state.language, copiesOutsideWarnings(printed, copies, state, { short: true }), state.unitSystem);
+    state.addToast(text, engineWarningKind(warnings[0]), undefined, { objectIds: String(warnings[0].params.ids).split(', ') });
   };
 
   // Historial y borrado quedan bloqueados durante una operación asíncrona o un arrastre sin confirmar.
@@ -506,7 +522,7 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
 
   return {
     set, get, runtime, tr, pushHistory, pushHistoryStep, limitHistory, isHistoryLocked, ...outcome, ownOutcome,
-    reportEngineWarnings, recordEngineWarnings, currentSegmentationFor, projectErrorMessage, opCtx, assertCurrent, commitChange,
+    reportEngineWarnings, recordEngineWarnings, reportCopiesOutside, currentSegmentationFor, projectErrorMessage, opCtx, assertCurrent, commitChange,
     runEngine, cancelBusyOperation, runEngineDetached, startEngineJob, trackBackground: background.track, cancelRelease, paramsLoss,
     engineWarnings, noteParametersLost: () => undefined,
     // La pone quien ensambla el store: necesita las acciones de todos los slices.
