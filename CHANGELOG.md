@@ -10,6 +10,12 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+## [0.6.5] — 2026-12-27
+
+Solo correcciones: el volumen de partes que se cruzan, de mallas abiertas y de modelos escalados; roscas; Reparar; exportar e importar 3MF con bandejas; las uniones de Dividir; placas, copias y Patrón en Armado; y el servidor MCP, que ahora cumple o rechaza lo que se le pide. Los proyectos guardados se abren igual.
+
+**Limitación conocida de esta versión:** un hueco suelto, sin agrupar con su pieza, puede quedar lejos de ella al volver a Imprimir después de moverlos en Armado. Desde esta versión les pasa también a las copias de un Patrón hecho en Armado. Si agrupas el hueco con la pieza antes de moverlos, queda bien.
+
 ### Corregido
 
 - **Enderezar un OBJ:** lo que ya giraste a mano no se toca; se endereza solo el resto y el mensaje lo dice. Antes, con varios archivos importados juntos, giraba todos y el corregido volvía a quedar acostado. Si no queda nada por enderezar, no gira nada y lo dice.
