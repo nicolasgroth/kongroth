@@ -2,7 +2,7 @@
  * @file src/engine/__tests__/meshBodies.perf.test.ts
  * @description Costo de la cuenta de cuerpos (criterio 9 del lote fix/flujo-principal-defectos): una malla de
  * ~1 millón de triángulos con 3 cascos (una esfera con dos cavidades esféricas) se cuenta como 1 cuerpo, y lo que la
- * clasificación de cavidades agrega a la cuenta de cascos queda bajo 0,5 s.
+ * clasificación de cavidades agrega a la cuenta de cascos queda bajo 0,5 s. También, dos cuerpos que comparten un vértice.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -87,6 +87,21 @@ describe('cuenta de cuerpos (perf)', () => {
     console.info(`[perf] cuerpos con ${tris} triángulos: cascos ${shellsMs.toFixed(0)} ms, cuerpos ${bodiesMs.toFixed(0)} ms (+${(bodiesMs - shellsMs).toFixed(0)} ms)`);
     expect(bodies).toBe(1);
     expect(bodiesMs - shellsMs).toBeLessThan(500);
+  });
+
+  it('dos esferas de 250 mil triángulos que comparten un vértice: son 2, y revisarlo no traba la interfaz', () => {
+    const [a, b] = [sphere([0, 0, 0], 20, 500, 251), sphere([0, -40, 0], 20, 500, 251)];
+    const mesh = merge(a, b);
+    // El polo de arriba de la segunda es el de abajo de la primera.
+    const south = a.positions.length / 3 - 1, north = south + 1;
+    for (let i = 0; i < mesh.indices.length; i++) if (mesh.indices[i] === north) mesh.indices[i] = south;
+    let bodies: number | null = null;
+    const ms = best(() => {
+      bodies = countMeshBodies(mesh);
+    });
+    console.info(`[perf] cuerpos que comparten un vértice, ${mesh.indices.length / 3} triángulos: ${ms.toFixed(0)} ms`);
+    expect(bodies).toBe(2);
+    expect(ms).toBeLessThan(500);
   });
 
   it('caso degenerado: 400 cavidades chicas dentro de una esfera de 330 mil triángulos, con tiempo acotado', () => {
