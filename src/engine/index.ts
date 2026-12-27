@@ -37,9 +37,9 @@ export {
   hollowMesh,
   planeCutWithConnectors,
   runBooleanOperation,
-  splitDisconnectedParts,
   splitMeshByColor,
 } from './operations';
+export { separateBodies, splitDisconnectedParts } from './separateBodies';
 
 export {
   applyProceduralTexture,
