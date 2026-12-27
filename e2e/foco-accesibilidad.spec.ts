@@ -5,7 +5,7 @@
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { abrir, cmd, pasos, seleccionar } from './qa25a-helpers';
 import { camaraQuieta, enlazarVisor } from './visor-helpers';
 
@@ -13,13 +13,17 @@ test.use({ locale: 'es-CL', viewport: { width: 1280, height: 720 } });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kurra-studio-layout', 'foco'));
   await abrir(page);
+});
+
+async function seleccionarCuerpo(page: Page) {
   const pieza = await cmd(page, 'create_primitive', { type: 'box', name: 'Cuerpo', width: 30,
     height: 30, depth: 30, position: [0, 15, 0] });
   await seleccionar(page, [pieza.id]);
   await expect(page.getByTestId('foco-dock')).toBeVisible();
-});
+}
 
 test('El teclado identifica la pieza y al cerrar Proyecto recupera la tarjeta que estaba visible', async ({ page }) => {
+  await seleccionarCuerpo(page);
   const tarjeta = page.getByTestId('foco-dock');
   const antes = await pasos(page);
   await expect(tarjeta.locator('.foco-name')).toHaveAttribute('aria-keyshortcuts', 'F2');
@@ -51,6 +55,7 @@ test('El teclado identifica la pieza y al cerrar Proyecto recupera la tarjeta qu
 
 for (const largo of [false, true]) {
   test(`Dos avisos ${largo ? 'largos' : 'cortos'} dejan libre la barra flotante de Foco`, async ({ page }) => {
+    await seleccionarCuerpo(page);
     await page.keyboard.press('s');
     await enlazarVisor(page);
     await camaraQuieta(page);
@@ -96,6 +101,7 @@ for (const largo of [false, true]) {
 }
 
 test('La pila respeta el área de vista en una ventana baja con el Consejo expandido', async ({ page }) => {
+  await seleccionarCuerpo(page);
   await page.setViewportSize({ width: 1280, height: 640 });
   const plegado = page.locator('.kura-protip-collapsed');
   if (await plegado.isVisible()) await plegado.click();
@@ -114,3 +120,70 @@ test('La pila respeta el área de vista en una ventana baja con el Consejo expan
     return pila.height > 0 && pila.top >= arriba.bottom && pila.bottom <= consejo.top;
   })).toBe(true);
 });
+
+// Reproducir la sonda original (30 y 20 mm, redimensionando desde 640 px) y
+// el caso descrito en el informe (dos cubos de 30 mm a su altura final).
+// Comparamos rectángulos sin mover la cámara: elementFromPoint atraviesa texto pasivo.
+for (const [alto, lado] of [[640, 20], [720, 20], [640, 30], [720, 30]] as const) {
+  test(`La barra sigue accesible con dos avisos a 1280 × ${alto} y tapa de ${lado} mm`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1280, height: lado === 20 ? 640 : alto });
+    await enlazarVisor(page);
+    const id = await page.evaluate(async segundo => {
+      const store = (window as any).__s;
+      const cubo = (name: string, x: number, size: number) => store.getState().createPrimitive('box',
+        { width: size, height: size, depth: size }, { name, position: [x, size / 2, 0] });
+      const pieza = await cubo('Soporte', 0, 30);
+      await cubo('Tapa', 60, segundo);
+      store.setState({ selectedIds: [pieza.id] });
+      return pieza.id;
+    }, lado);
+    await camaraQuieta(page);
+    await page.setViewportSize({ width: 1280, height: alto });
+    await camaraQuieta(page);
+    const barra = page.getByTestId('floating-action-bar');
+    await expect(barra).toBeVisible();
+    await expect(barra).toHaveAttribute('data-side', 'below', { timeout: 4000 });
+    const toggle = page.getByTestId('protip-expand');
+    const plegado = page.locator('.kura-protip-collapsed');
+    if (await plegado.isVisible()) await plegado.click();
+    if ((await toggle.getAttribute('aria-expanded')) === 'true') await toggle.click();
+    await page.mouse.move(5, 5);
+    await page.evaluate(() => {
+      const s = (window as any).__s.getState();
+      for (const aviso of s.toasts) s.expireToast(aviso.id);
+      for (const n of [1, 2]) s.addToast('Aviso ' + n + ' ' + 'texto largo que explica un problema de la pieza y su arreglo. '.repeat(6), 'error');
+    });
+    const pila = page.locator('.kura-toast-stack');
+    await expect(pila.locator('.kura-toast')).toHaveCount(2);
+    await pila.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).filter(a => a.effect?.getTiming().iterations === 1)
+      .map(a => a.finished.catch(() => undefined))).then(() => undefined));
+
+    for (const expandido of [false, true]) {
+      if (expandido) await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', String(expandido));
+      const medir = () => barra.evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        const avisos = document.querySelector('.kura-toast-stack')!.getBoundingClientRect();
+        const consejo = document.querySelector('.kura-protip-wrap')!.getBoundingClientRect();
+        const cabecera = document.querySelector('.kura-hud-top-stack')!.getBoundingClientRect();
+        const solapa = (a: DOMRect, b: DOMRect) =>
+          Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+          Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+        return {
+          posicion: el.getAttribute('data-side'),
+          visible: rect.width > 0 && rect.height > 0 && avisos.height > 0,
+          areaTapada: solapa(rect, avisos), cabe: avisos.top >= cabecera.bottom && avisos.bottom <= consejo.top,
+        };
+      });
+      await expect.poll(medir, { message: 'Consejo expandido = ' + expandido, timeout: 3000 })
+        .toEqual({ posicion: 'below', visible: true, areaTapada: 0, cabe: true });
+      await expect(pila.locator('.kura-toast')).toHaveCount(2);
+      await page.screenshot({ path: info.outputPath(`avisos-${alto}-${expandido}-${lado}.png`) });
+      const antes = await pasos(page);
+      const texto = pila.locator('.kura-toast > span').first();
+      await texto.click({ timeout: 3000 });
+      expect(await pasos(page)).toBe(antes);
+      expect(await page.evaluate(() => (window as any).__s.getState().selectedIds)).toEqual([id]);
+    }
+  });
+}

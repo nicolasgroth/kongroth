@@ -58,7 +58,6 @@
 .kura-app[data-foco] .kura-tool-rail-btn.is-active { background: var(--foco-soft); color: var(--foco-accent); border-color: var(--foco-accent); }
 .kura-app[data-foco] .kura-tool-rail-btn.is-active::before { display: none; }
 .kura-app[data-foco] .kura-tool-rail-label { display: none; }
-.kura-app[data-foco] .kura-panel-edge-btn.is-left { right: -13px; }
 .kura-app[data-foco] .kura-topbar { background: var(--foco-bg); padding: 0 15px; gap: 10px; }
 .kura-app[data-foco] .kura-topbar .kura-btn { border-radius: 8px; }
 .kura-app[data-foco] .kura-topbar .kura-btn-icon { width: 32px; height: 32px; }
@@ -253,15 +252,20 @@
   .kura-app[data-foco] .kura-topbar { gap: 8px; padding-inline: 10px; }
   .kura-app[data-foco] .kura-topbar .kura-topbar-group { gap: 5px; }
 }
-/* En Foco el pie cambia de altura con las medidas y los avisos de volumen.
-   Apoyar la pila sobre él deja libre el primer botón flotante en portátiles bajos. */
+/* El pie marca la posición inicial. Si hay colisión, useToastBarRoom mide
+   el espacio sobre la barra y debajo de ella sin desplazar los controles. */
 @media (min-width: 901px) {
   .kura-app[data-foco] .kura-viewport-wrap > .kura-toast-stack:not(.kura-toast-stack-modal) {
     --foco-toast-bottom: calc(var(--kura-hud-bottom-h, 56px) + 66px);
-    bottom: var(--foco-toast-bottom);
-    max-height: calc(100% - var(--foco-toast-bottom) - 72px);
+    bottom: var(--kura-toast-bar-bottom, var(--foco-toast-bottom));
+    max-height: var(--foco-toast-height, calc(100% - var(--foco-toast-bottom) - 72px));
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  /* También durante una transición un clic en el aviso debe terminar allí,
+     nunca en la acción de la barra situada detrás. */
+  .kura-app[data-foco] .kura-viewport-wrap:has(.kura-floating-bar) > .kura-toast-stack:not(.kura-toast-stack-modal) .kura-toast {
+    pointer-events: auto;
   }
   .kura-app[data-foco] .kura-viewport-wrap:has(.kura-protip-text.is-expanded) > .kura-toast-stack:not(.kura-toast-stack-modal) {
     --foco-toast-bottom: calc(var(--kura-hud-bottom-h, 56px) + 128px);
