@@ -1,0 +1,245 @@
+/**
+ * @file src/engine/simplify/simplifySurfaceSweep.ts
+ * @description Recorrido de una malla contra otra para la desviación densa de Simplificar, en dos pasos: los puntos
+ * (vértices, centroides y puntos repartidos por área) y las aristas completas. Medir solo puntos sueltos informaba un
+ * tercio del largo de un hilo finísimo eliminado cuando lo real es la mitad: su punto más lejano está a mitad de arista.
+ *
+ * Se apoya en que la distancia a UN triángulo es una función convexa: si los extremos de una arista (o los tres vértices
+ * de una cara) están a `limit` o menos del mismo triángulo, todo lo que hay entre ellos también. Con eso una cara cubierta
+ * no gasta consultas y una arista se recorre saltando de triángulo en triángulo, sin puntos a intervalos fijos.
+ * - Con `raise` (medir) el límite es el máximo hallado y sube con cada punto más lejano.
+ * - Sin `raise` (decidir) el límite es fijo y la respuesta puede ser «dudosa» cuando una arista roza el límite: quien
+ *   pregunta la resuelve midiendo, así decidir y medir nunca se contradicen.
+ * @author Nicolás Groth <ngroth@gmail.com>
+ * @organization ISGROTH — Innovación y Soluciones GROTH
+ * @license AGPL-3.0-or-later
+ */
+
+import { Vector3 } from 'three';
+import type { MeshBVH } from 'three-mesh-bvh';
+import type { MeshData } from '../../types/kura';
+
+/**
+ * - `stepRel`: avance mínimo por una arista, relativo al límite. Entre dos puntos medidos a esa distancia la superficie no
+ *   se aparta más de medio avance sobre el mayor de los dos: la cifra informada queda corta a lo más en 0,05 %.
+ * - `cutRel`: una consulta puede terminar en cuanto halla un triángulo a esta fracción del límite.
+ */
+export const SURFACE_SWEEP = { stepRel: 0.001, cutRel: 0.5 } as const;
+
+/** ¿La superficie recorrida pasa del límite fijo? `unsure`: una arista queda a menos de `stepRel` del límite. */
+export type SweepAnswer = 'within' | 'over' | 'unsure';
+
+/** Un punto de la otra malla ya hallado: distancia y triángulo. */
+interface Near { distance: number; face: number }
+
+export class SurfaceSweep {
+  /** Mayor distancia medida en esta dirección (exacta con `raise`). */
+  worst: number;
+  /** Puntos medidos o cubiertos por una cara ya comprobada. */
+  samples = 0;
+  private limit: number;
+  /** Triángulo de `to` hallado para cada vértice de `from`. */
+  private readonly vertexFace: Int32Array;
+  /** 1 en las caras de `from` que un solo triángulo de `to` cubre hasta el límite. */
+  private readonly covered: Uint8Array;
+  private readonly toPositions: ArrayLike<number>;
+  private readonly toIndices: ArrayLike<number>;
+  private readonly p = new Vector3();
+  private readonly hit = { point: new Vector3(), distance: 0, faceIndex: 0 };
+
+  /** `limit`: el tope (sin `raise`) o el piso bajo el que una diferencia no importa (con `raise`). */
+  constructor(private readonly from: MeshData, private readonly to: MeshBVH, limit: number, private readonly raise: boolean, worst = 0) {
+    this.worst = worst;
+    this.limit = Math.max(limit, worst);
+    this.vertexFace = new Int32Array(from.positions.length / 3);
+    this.covered = new Uint8Array(from.indices.length / 3);
+    this.toPositions = to.geometry.attributes.position.array;
+    this.toIndices = to.geometry.index!.array;
+  }
+
+  /** Mide vértices, centroides y `surface` puntos por área. true si alguno se pasa del límite (solo sin `raise`). */
+  points(surface: number): boolean {
+    const P = this.from.positions, I = this.from.indices;
+    const tris = I.length / 3;
+    for (let v = 0; v < this.vertexFace.length; v++) {
+      this.p.set(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+      const near = this.measure();
+      if (!near) return true;
+      this.vertexFace[v] = near.face;
+    }
+    const area = new Float64Array(tris);
+    let total = 0;
+    const e1 = new Vector3(), e2 = new Vector3();
+    for (let t = 0; t < tris; t++) {
+      const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+      e1.set(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]);
+      e2.set(P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]);
+      area[t] = e1.cross(e2).length() / 2;
+      total += area[t];
+    }
+    // Los centroides de todos los triángulos (los triángulos chicos casi no reciben puntos por área).
+    for (let t = 0; t < tris; t++) {
+      if (this.coverFace(t)) { this.samples++; continue; }
+      if (!this.atBarycentric(t, 1 / 3, 1 / 3)) return true;
+    }
+    if (!(total > 0)) return false;
+    // Reparto por área con arrastre del resto (determinista) y puntos baricéntricos de una secuencia R2.
+    let carry = 0, seq = 0;
+    for (let t = 0; t < tris; t++) {
+      carry += (area[t] / total) * surface;
+      const n = Math.floor(carry);
+      carry -= n;
+      if (this.covered[t]) { seq += n; this.samples += n; continue; }
+      for (let k = 0; k < n; k++, seq++) {
+        let r1 = (0.5 + 0.7548776662 * seq) % 1, r2 = (0.5 + 0.5698402910 * seq) % 1;
+        if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
+        if (!this.atBarycentric(t, r1, r2)) return true;
+      }
+    }
+    return false;
+  }
+
+  /** Recorre las aristas de las caras sin cubrir (después de `points`). `floor`: máximo ya hallado en la otra dirección. */
+  edges(floor = 0): SweepAnswer {
+    if (this.raise) this.lift(floor);
+    const I = this.from.indices;
+    const n = this.vertexFace.length;
+    const seen = new Set<number>();
+    let answer: SweepAnswer = 'within';
+    for (let t = 0; t < this.covered.length; t++) {
+      if (this.covered[t]) continue;
+      for (let k = 0; k < 3; k++) {
+        const u = I[t * 3 + k], v = I[t * 3 + ((k + 1) % 3)];
+        const key = u < v ? u * n + v : v * n + u;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const edge = this.walkEdge(u, v);
+        if (edge === 'over') return edge;
+        if (edge === 'unsure') answer = edge;
+      }
+    }
+    return answer;
+  }
+
+  private lift(distance: number): void {
+    if (distance > this.worst) this.worst = distance;
+    if (distance > this.limit) this.limit = distance;
+  }
+
+  /** Distancia de `p` a la otra malla; null si se pasa del límite fijo. Con `exact`, el triángulo más cercano de verdad. */
+  private measure(exact = false): Near | null {
+    this.samples++;
+    const h = this.to.closestPointToPoint(this.p, this.hit, exact ? 0 : this.limit * SURFACE_SWEEP.cutRel)!;
+    if (h.distance > this.limit && !this.raise) return null;
+    // Bajo el límite la consulta puede haberse cortado antes: no es una medida exacta y tampoco cambia el máximo.
+    if (this.raise && h.distance > this.limit * SURFACE_SWEEP.cutRel) this.lift(h.distance);
+    return { distance: h.distance, face: h.faceIndex };
+  }
+
+  private atBarycentric(t: number, r1: number, r2: number): boolean {
+    const P = this.from.positions, I = this.from.indices;
+    const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+    const w = 1 - r1 - r2;
+    this.p.set(w * P[a] + r1 * P[b] + r2 * P[c], w * P[a + 1] + r1 * P[b + 1] + r2 * P[c + 1], w * P[a + 2] + r1 * P[b + 2] + r2 * P[c + 2]);
+    return this.measure() !== null;
+  }
+
+  /** ¿Algún triángulo hallado para sus vértices cubre la cara `t` completa? */
+  private coverFace(t: number): boolean {
+    const P = this.from.positions, I = this.from.indices;
+    const max = this.limit * this.limit;
+    for (let k = 0; k < 3; k++) {
+      const face = this.vertexFace[I[t * 3 + k]];
+      let all = true;
+      for (let j = 0; j < 3 && all; j++) {
+        const v = I[t * 3 + j] * 3;
+        all = this.distanceSq(P[v], P[v + 1], P[v + 2], face) <= max;
+      }
+      if (all) { this.covered[t] = 1; return true; }
+    }
+    return false;
+  }
+
+  /** Recorre la arista `u`–`v` saltando de triángulo en triángulo. */
+  private walkEdge(u: number, v: number): SweepAnswer {
+    const P = this.from.positions;
+    const ax = P[u * 3], ay = P[u * 3 + 1], az = P[u * 3 + 2];
+    const dx = P[v * 3] - ax, dy = P[v * 3 + 1] - ay, dz = P[v * 3 + 2] - az;
+    const length = Math.hypot(dx, dy, dz);
+    if (!(length > 0)) return 'within';
+    const reaches = (s: number, face: number) => this.distanceSq(ax + s * dx, ay + s * dy, az + s * dz, face) <= this.limit * this.limit;
+    const measureAt = (s: number, exact: boolean) => { this.p.set(ax + s * dx, ay + s * dy, az + s * dz); return this.measure(exact); };
+    if (reaches(1, this.vertexFace[u]) || (reaches(0, this.vertexFace[v]) && reaches(1, this.vertexFace[v]))) return 'within';
+    let s = 0;
+    let face = this.vertexFace[u];
+    let exact = false;
+    for (;;) {
+      if (reaches(1, face)) return 'within';
+      const step = (SURFACE_SWEEP.stepRel * this.limit) / length;
+      // Hasta dónde llega este triángulo: los puntos a `limit` o menos de él son un tramo de la arista (convexidad).
+      let lo = s, hi = 1;
+      while (hi - lo > step / 4 && hi - lo > 1e-12) {
+        const mid = (lo + hi) / 2;
+        if (reaches(mid, face)) lo = mid; else hi = mid;
+      }
+      if (lo - s >= step) {
+        s = lo;
+        exact = false;
+      } else if (!exact) {
+        exact = true;
+      } else {
+        // Ni el triángulo más cercano avanza: aquí la distancia está en el límite.
+        if (!this.raise) return 'unsure';
+        s = this.climb(s, step, measureAt);
+        if (s >= 1) return 'within';
+      }
+      const near = measureAt(s, exact);
+      if (!near) return this.hit.distance > this.limit * (1 + SURFACE_SWEEP.stepRel) ? 'over' : 'unsure';
+      face = near.face;
+    }
+  }
+
+  /**
+   * Al medir, desde un punto `s` que ya está en el máximo: busca más adelante (a la mitad de lo que queda, a un cuarto…)
+   * un punto que lo suba y sigue desde `s` con el máximo nuevo; si no hay, avanza un paso.
+   */
+  private climb(s: number, step: number, measureAt: (s: number, exact: boolean) => Near | null): number {
+    const before = this.limit;
+    for (let ahead = (1 - s) / 2; ahead > step; ahead /= 2) {
+      measureAt(s + ahead, false);
+      if (this.limit > before) return s;
+    }
+    const next = Math.min(1, s + step);
+    measureAt(next, true);
+    return next;
+  }
+
+  /** Distancia al cuadrado de un punto al triángulo `face` de la otra malla (regiones de Voronoi; Ericson, 5.1.5). */
+  private distanceSq(px: number, py: number, pz: number, face: number): number {
+    const Q = this.toPositions, J = this.toIndices;
+    const a = J[face * 3] * 3, b = J[face * 3 + 1] * 3, c = J[face * 3 + 2] * 3;
+    const ax = Q[a], ay = Q[a + 1], az = Q[a + 2];
+    const abx = Q[b] - ax, aby = Q[b + 1] - ay, abz = Q[b + 2] - az;
+    const acx = Q[c] - ax, acy = Q[c + 1] - ay, acz = Q[c + 2] - az;
+    const apx = px - ax, apy = py - ay, apz = pz - az;
+    const away = (v: number, w: number) => (apx - v * abx - w * acx) ** 2 + (apy - v * aby - w * acy) ** 2 + (apz - v * abz - w * acz) ** 2;
+    const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
+    if (d1 <= 0 && d2 <= 0) return away(0, 0);
+    const abab = abx * abx + aby * aby + abz * abz, abac = abx * acx + aby * acy + abz * acz, acac = acx * acx + acy * acy + acz * acz;
+    const d3 = d1 - abab, d4 = d2 - abac;
+    if (d3 >= 0 && d4 <= d3) return away(1, 0);
+    const vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) return away(d1 / (d1 - d3 || 1), 0);
+    const d5 = d1 - abac, d6 = d2 - acac;
+    if (d6 >= 0 && d5 <= d6) return away(0, 1);
+    const vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) return away(0, d2 / (d2 - d6 || 1));
+    const va = d3 * d6 - d5 * d4;
+    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+      const w = (d4 - d3) / (d4 - d3 + (d5 - d6) || 1);
+      return away(1 - w, w);
+    }
+    const sum = va + vb + vc;
+    return sum > 0 ? away(vb / sum, vc / sum) : Math.min(away(0, 0), away(1, 0), away(0, 1));
+  }
+}

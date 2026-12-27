@@ -19,7 +19,7 @@ import { Vector3 } from 'three';
 import { maxDistanceTo } from './simplifyDeviation';
 import { BuiltSolid, BuiltSolidHold } from './simplifyBuiltSolid';
 import { genusAndBodies } from './simplifyGenus';
-import { denseDeviation, denseExceeds } from './simplifyDenseDeviation';
+import { DENSE_NEGLIGIBLE_MM, denseDeviation, denseExceeds } from './simplifyDenseDeviation';
 import { SIMPLIFY_WARN_LIMITS, type SimplifyRunOptions } from './simplifyTypes';
 
 /** Lanza `AbortError` si la señal ya se abortó. */
@@ -215,7 +215,7 @@ export class CandidatePool {
   }
 
   private checkDense(c: Candidate, b: BuiltSolid, limitMm: number): void {
-    if (denseExceeds(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh, limitMm / this.ctx.maxScale)) {
+    if (denseExceeds(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh, limitMm / this.ctx.maxScale, DENSE_NEGLIGIBLE_MM / this.ctx.maxScale)) {
       c.denseFailMm = Math.max(c.denseFailMm ?? -Infinity, limitMm);
     } else {
       c.densePassMm = Math.min(c.densePassMm ?? Infinity, limitMm);
@@ -236,7 +236,7 @@ export class CandidatePool {
   /** Desviación densa (`denseDeviation`) del candidato en mm de mundo: la que se informa y la que decide. */
   dense(c: Candidate): number {
     if (c.denseMm === undefined) {
-      const d = this.withBuilt(c, (b) => denseDeviation(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh));
+      const d = this.withBuilt(c, (b) => denseDeviation(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh, DENSE_NEGLIGIBLE_MM / this.ctx.maxScale));
       c.denseMm = d.maxMm * this.ctx.maxScale;
       c.denseSamples = d.samples;
     }

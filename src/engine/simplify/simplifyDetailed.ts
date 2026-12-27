@@ -4,7 +4,7 @@
  * «Por cantidad» y «Por tolerancia» decimam con meshoptimizer (`simplifySearch`) y TODA salida pasa por la limpieza
  * y verificación de Manifold (estado NoError, sólido cerrado con volumen): si un intento no pasa, no se entrega.
  * «Sin pérdida» sigue con `Manifold.simplify` a 0,001 mm (forma idéntica: solo quita lo coplanar). El resultado se
- * mide contra el original: triángulos, volumen, género, cuerpos y desviación muestreada; el informe trae avisos
+ * mide contra el original: triángulos, volumen, género, cuerpos y desviación densa (`simplifyDenseDeviation`); el informe trae avisos
  * tipados, la regla destructiva y la versión segura. La tolerancia es en mm de mundo (dividida por la mayor escala en
  * la malla local).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -19,7 +19,8 @@ import { EngineError, requireOperationRange } from '../engineErrors';
 import { OPERATION_RANGES } from '../operationLimits';
 import { dropFlatBodies, ensureMeshopt, meshoptInputOf, runMeshopt, type MeshoptInput } from './meshoptDecimate';
 import { CandidatePool, SIMPLIFY_ERROR_GRID, throttleProgress, throwIfAborted, type Candidate } from './simplifyCandidates';
-import { bvhOf, manifoldMesh, sampledDeviation } from './simplifyDeviation';
+import { DENSE_NEGLIGIBLE_MM, denseDeviation } from './simplifyDenseDeviation';
+import { bvhOf, manifoldMesh } from './simplifyDeviation';
 import { genusAndBodies } from './simplifyGenus';
 import { findSafeOnLevels, searchByCount, searchByTolerance } from './simplifySearch';
 import { destructiveDeviationMm, destructiveReasons, isUsefulSafeReduction, noticeReasons, partLimits, worldPartSize, type PartSize } from './simplifySafety';
@@ -192,7 +193,8 @@ export async function simplifyMeshDetailed(
       opts.onProgress?.('simplify:verify');
       throwIfAborted(opts.signal);
       if (trianglesAfter < trianglesBefore) {
-        const dev = sampledDeviation(originalMesh(), manifoldMesh(simplified), SIMPLIFY_WARN_LIMITS.maxDeviationSamples, originalBvh());
+        const result = manifoldMesh(simplified);
+        const dev = denseDeviation(originalMesh(), originalBvh(), result, bvhOf(result), DENSE_NEGLIGIBLE_MM / maxScale);
         deviation = { maxMm: dev.maxMm * maxScale, samples: dev.samples };
       }
     } else {
@@ -221,7 +223,7 @@ export async function simplifyMeshDetailed(
       opts.onProgress?.('simplify:verify');
       throwIfAborted(opts.signal);
       if (chosen) {
-        // Lo informado es la desviación densa (todos los vértices y puntos por área, en ambos sentidos).
+        // Lo informado es la desviación densa (vértices, puntos por área y aristas completas, en ambos sentidos).
         pool.dense(chosen);
         throwIfAborted(opts.signal);
         deviation = { maxMm: chosen.denseMm!, samples: chosen.denseSamples ?? 0 };
