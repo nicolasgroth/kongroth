@@ -14,6 +14,7 @@
 import type { FootprintXZ } from '../../engine/io/importPlacement';
 import { PLACEMENT_GAP_MM } from '../../engine/io/importPlacement';
 import type { MeshData, SceneObject, Vec3 } from '../../types/kura';
+import { overlapXZ } from './footprints';
 import { computeBedPositionY } from './sceneObjects';
 import { placedBox } from './meshBox';
 import { occupiesBed } from './objectRole';
@@ -206,9 +207,6 @@ function placeGroupInFootprints(
   };
 }
 
-const overlapsXZ = (a: FootprintXZ, b: FootprintXZ) =>
-  a.minX < b.maxX - EPS && a.maxX > b.minX + EPS && a.minZ < b.maxZ - EPS && a.maxZ > b.minZ + EPS;
-
 type Placeable = Pick<SceneObject, 'mesh' | 'position' | 'rotation' | 'scale'>;
 
 /**
@@ -233,7 +231,7 @@ export function placePartsInFreeSpot<T extends Placeable>(
       position: [part.position[0] + group.offset[0], part.position[1], part.position[2] + group.offset[2]],
     };
     const fp = footprintOf(next.mesh, next.position, next.rotation, next.scale);
-    if (fp && placedFps.some((other) => overlapsXZ(fp, other))) {
+    if (fp && placedFps.some((other) => overlapXZ(fp, other))) {
       const spot = placeInFootprints([...occupied, ...placedFps], next.mesh, next.rotation, next.scale, bed);
       fits = fits && spot.fits;
       next = { ...next, position: spot.position };
@@ -282,7 +280,7 @@ export function overlapsOthers(others: readonly SceneObject[], parts: readonly P
   const occupied = sceneFootprints(others);
   return parts.some((part) => {
     const fp = footprintOf(part.mesh, part.position, part.rotation, part.scale);
-    return fp !== null && occupied.some((other) => overlapsXZ(fp, other));
+    return fp !== null && occupied.some((other) => overlapXZ(fp, other));
   });
 }
 

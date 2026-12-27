@@ -31,6 +31,7 @@ import { projectMetaOf } from '../project/projectMeta3mf';
 import { hasSplitParts, printLayoutTargets, zipPerPiece, type SplitExportMode } from './splitExport';
 import { MAX_GROUP_NAME, objectAncestors, reconcileGroups } from '../core/scene/groups';
 import { groupImported, importedPieceRefs } from './importGrouping';
+import type { CopyBedSource } from '../core/scene/activePlateBed';
 import { inTray, settleImportedTrays } from './importTrays';
 import { exportNotices, importErrorMessage } from './modelImportNotices';
 import { fullSceneObjects, onlyPlate, otherBedNotice, singleFilePlan, slicerBedOf, slicerOptionsOf, threeMfReportOf, threeMfSceneOf, zipPerPlate, type PlateExportMode } from './plateExportFlow';
@@ -149,6 +150,8 @@ export interface ModelIoDeps extends Pick<ActionOutcome, 'refuse' | 'noteCancell
   batchTriangles?: number;
   /** Cama activa para buscar el hueco libre de las piezas importadas (null = sin límite). */
   bedSize?: () => BedSize | null;
+  /** Cama de cada placa, para repartir las bandejas de un 3MF (ausente en pruebas que no lo usan). */
+  plateBeds?: () => CopyBedSource;
   /** Genera los archivos de exportación (la app usa el Worker del motor; por defecto en proceso). */
   exportFiles?: (args: ExportTaskArgs) => Promise<ExportTaskResult>;
   /** Antes de guardar lo exportado: corta si se canceló; el cuadro apaga Cancelar o se retira (selector nativo). */
@@ -252,7 +255,8 @@ export function createModelIoActions(deps: ModelIoDeps) {
       blockFits = spot.fits;
     }
     // Con placas en el proyecto, cada bandeja del 3MF va entera a una de ellas (si el bloque no quedaba ya bien).
-    const trays = placement === 'bed' && !options.asReference ? settleImportedTrays(plainModels, placed, state, tr) : null;
+    const beds = placement === 'bed' && !options.asReference ? deps.plateBeds?.() : undefined;
+    const trays = beds ? settleImportedTrays(plainModels, placed, state, beds, tr) : null;
     if (trays) {
       if (trays.outside.length > 0) get().addToast(tr('plates.import.outside', { names: trays.outside.join(', ') }), 'warning');
     } else if (!blockFits) get().addToast(tr('toast.placedOutsideBed'), 'warning');

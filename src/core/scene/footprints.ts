@@ -8,11 +8,9 @@
  */
 
 import type { FootprintXZ } from '../../engine/io/importPlacement';
+import { EDGE_MM } from './bedFootprint';
 
 const EPS = 1e-6;
-/** Holgura del borde de la cama: la misma con que el visor marca una pieza fuera de volumen. */
-const EDGE_MM = 0.05;
-
 export const overlapXZ = (a: FootprintXZ, b: FootprintXZ): boolean =>
   a.minX < b.maxX - EPS && a.maxX > b.minX + EPS && a.minZ < b.maxZ - EPS && a.maxZ > b.minZ + EPS;
 
@@ -24,9 +22,12 @@ export const unionXZ = (boxes: readonly FootprintXZ[]): FootprintXZ => ({
   minZ: Math.min(...boxes.map((b) => b.minZ)), maxZ: Math.max(...boxes.map((b) => b.maxZ)),
 });
 
+/** Rectángulo que ocupa una cama centrada en `origin` (o en [0, 0]). */
+export const bedRect = ({ width, depth, origin: [x, z] = [0, 0] }: { width: number; depth: number; origin?: readonly [number, number] }): FootprintXZ =>
+  ({ minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 });
+
 /** true si la huella cabe donde está dentro de la cama (centrada en `origin`, o en [0, 0]). */
 export function insideBed(b: FootprintXZ, bed: { width: number; depth: number; origin?: readonly [number, number] }): boolean {
-  const [ox, oz] = bed.origin ?? [0, 0];
-  return b.minX >= ox - bed.width / 2 - EDGE_MM && b.maxX <= ox + bed.width / 2 + EDGE_MM
-    && b.minZ >= oz - bed.depth / 2 - EDGE_MM && b.maxZ <= oz + bed.depth / 2 + EDGE_MM;
+  const area = bedRect(bed);
+  return b.minX >= area.minX - EDGE_MM && b.maxX <= area.maxX + EDGE_MM && b.minZ >= area.minZ - EDGE_MM && b.maxZ <= area.maxZ + EDGE_MM;
 }

@@ -12,7 +12,7 @@
 import type { FootprintXZ } from '../../engine/io/importPlacement';
 import type { ScenePlate } from '../../types/plates';
 import { copyBedFor, projectBed, type CopyBedSource } from './activePlateBed';
-import { insideBed, overlapXZ, shiftedXZ, unionXZ } from './footprints';
+import { bedRect, insideBed, overlapXZ, shiftedXZ, unionXZ } from './footprints';
 import { findFreeSpot, type BedSize } from './freeSpot';
 import { plateAtPoint } from './plateMove';
 import { resolveActivePlate } from './plates';
@@ -40,9 +40,6 @@ function slotsOf(source: CopyBedSource, active: ScenePlate): Slot[] {
   });
 }
 
-const bedArea = ({ width, depth, origin: [x, z] = [0, 0] }: BedSize): FootprintXZ => (
-  { minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 });
-
 /** true si cada bandeja ya cae entera en una sola placa, dentro de su cama y sin pisar nada. */
 function alreadyGood(trays: readonly ImportedTray[], occupied: readonly FootprintXZ[], source: CopyBedSource, active: ScenePlate): boolean {
   const project = projectBed(source);
@@ -62,7 +59,7 @@ export function placeTrays(trays: readonly ImportedTray[], occupied: readonly Fo
   const active = resolveActivePlate(source.plates ?? [], source.activePlateId);
   if (!active || alreadyGood(trays, occupied, source, active)) return null;
   const slots = slotsOf(source, active);
-  const beds = (source.plates ?? []).flatMap((p) => copyBedFor(source, p.id).bed ?? []).map(bedArea);
+  const beds = (source.plates ?? []).flatMap((p) => copyBedFor(source, p.id).bed ?? []).map(bedRect);
   const taken = [...occupied];
   return trays.map(({ boxes }) => {
     const box = unionXZ(boxes);

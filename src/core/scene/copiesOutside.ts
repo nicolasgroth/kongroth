@@ -16,14 +16,12 @@ import { isPrintable } from './objectRole';
 import { adoptNewPieces } from './plateAdopt';
 import { outsideBedWarnings } from './threeMfReport';
 
-/** Avisos (ninguno o uno) por las piezas `ids` de `printObjects`, la escena en pose de impresión con las copias ya puestas. */
-export function copiesOutsideWarnings(
-  printObjects: readonly SceneObject[], ids: ReadonlySet<string>, source: CopyBedSource, options?: { short?: boolean },
-): EngineWarning[] {
+/** Copias `ids` que no caben en la cama de su placa. `printObjects` es la escena en pose de impresión con ellas ya puestas. */
+export function copiesOutsideBed(printObjects: readonly SceneObject[], ids: ReadonlySet<string>, source: CopyBedSource): SceneObject[] {
   // Una copia sin placa se mide contra la que le tocará: la que tiene debajo o la activa.
   const before = printObjects.filter((o) => !ids.has(o.id));
   const placed = adoptNewPieces(before, printObjects, source.plates ?? [], source.activePlateId, projectBed(source)) ?? printObjects;
-  const outside = placed.filter((o) => {
+  return placed.filter((o) => {
     if (!ids.has(o.id) || !isPrintable(o)) return false;
     const { bed, unlimited } = copyBedFor(source, o.plateRef);
     if (!bed || unlimited) return false;
@@ -31,5 +29,9 @@ export function copiesOutsideWarnings(
     const [x, y, z] = o.position;
     return outsideBed({ ...o, position: [x - ox, y, z - oz] }, { widthMm: bed.width, depthMm: bed.depth });
   });
+}
+
+/** Aviso (ninguno o uno) por las copias que devuelve `copiesOutsideBed`; `short` abrevia los nombres, para la pantalla. */
+export function copiesOutsideWarnings(outside: readonly SceneObject[], options?: { short?: boolean }): EngineWarning[] {
   return outsideBedWarnings(outside, options).map((w) => ({ ...w, params: { ...w.params, reason: 'copies' } }));
 }

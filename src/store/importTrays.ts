@@ -19,7 +19,7 @@ import { trayName } from './importGrouping';
 import type { Translate } from './modelImportNotices';
 import { printPosedObjects } from './sceneLayout';
 
-/** Escena donde se importa: lo que se lee antes de saber si hay placas. */
+/** Escena donde se importa. */
 export interface ImportScene { objects: SceneObject[]; plates?: ScenePlate[]; layout?: SceneLayout }
 
 /** Pose de impresión de una pieza importada y su placa (sin placa, los huecos). */
@@ -51,7 +51,7 @@ function trayUnits(models: readonly engine.ImportedModel[], placed: readonly eng
  * proyecto no tiene placas, ningún archivo trae bandejas o todo quedaba bien donde estaba.
  */
 export function settleImportedTrays(
-  models: readonly engine.ImportedModel[], placed: readonly engine.PlacedPart[], state: ImportScene, tr: Translate,
+  models: readonly engine.ImportedModel[], placed: readonly engine.PlacedPart[], state: ImportScene, beds: CopyBedSource, tr: Translate,
 ): SettledTrays | null {
   if (!state.plates?.length || !models.some((m) => engine.clustersOf(m).some((c) => c.kind === 'plate'))) return null;
   const units = trayUnits(models, placed, tr);
@@ -62,8 +62,7 @@ export function settleImportedTrays(
     return { boxes: (solids.length ? solids : members).map(boxOf).filter((b): b is FootprintXZ => b !== null) };
   });
   if (trays.some((t) => t.boxes.length === 0)) return null;
-  // Con placas es el estado del store, que siempre trae perfil y medidas de cama.
-  const spots = placeTrays(trays, sceneFootprints(printPosedObjects(state)), state as unknown as CopyBedSource);
+  const spots = placeTrays(trays, sceneFootprints(printPosedObjects(state)), beds);
   if (!spots) return null;
 
   const patches: TrayPatch[] = placed.map(() => ({}));

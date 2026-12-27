@@ -47,13 +47,16 @@ export interface ArrangeFrame {
 
 /**
  * Lo que no cupo junto a una pieza bloqueada: sigue donde estaba si ahí no pisa nada; si pisa algo, va al hueco libre más
- * cercano o, sin hueco, al costado de la cama. Agrega sus posiciones a `layout` y devuelve los ids de las que quedaron
- * fuera de la cama (o no caben en altura).
+ * cercano o, sin hueco, al costado de la cama. Devuelve las posiciones de todo lo distribuido y los ids de las que
+ * quedaron fuera de la cama (o no caben en altura).
  */
-function settleUnplaced(layout: ArrangeLayout, movable: readonly SceneObject[], companions: readonly SceneObject[], profile: PrinterProfile, frame: ArrangeFrame): string[] {
+function settleUnplaced(
+  layout: ArrangeLayout, movable: readonly SceneObject[], companions: readonly SceneObject[], profile: PrinterProfile, frame: ArrangeFrame,
+): { positions: ArrangeLayout['positions']; unplaced: string[] } {
   const stuck = layout.unplaced.filter((u) => !(u.id in layout.positions));
   const left = layout.unplaced.filter((u) => u.id in layout.positions).map((u) => u.id);
-  if (stuck.length === 0) return left;
+  if (stuck.length === 0) return { positions: layout.positions, unplaced: left };
+  const positions = { ...layout.positions };
   const [ox, oz] = frame.origin;
   const local = (f: FootprintXZ) => shiftedXZ(f, [-ox, -oz]);
   const byId = new Map([...movable, ...companions].map((o) => [o.id, o]));
@@ -69,13 +72,13 @@ function settleUnplaced(layout: ArrangeLayout, movable: readonly SceneObject[], 
       box = shiftedXZ(box, [dx, dz]);
       for (const memberId of memberIds) {
         const [x, y, z] = byId.get(memberId)!.position;
-        layout.positions[memberId] = [x - ox + dx, y - minY, z - oz + dz];
+        positions[memberId] = [x - ox + dx, y - minY, z - oz + dz];
       }
     }
     occupied.push(box);
     if (tooTall || !insideBed(box, bed)) left.push(id);
   }
-  return left;
+  return { positions, unplaced: left };
 }
 
 /**
@@ -99,8 +102,7 @@ export function alignObjects(
   if (mode === 'arrange_grid') {
     const companions = holeCompanions([...scene], movable);
     const layout = computeArrangeLayout(movable, profile, companions, occupied);
-    unplaced = settleUnplaced(layout, movable, companions, profile, frame ?? { origin: [0, 0], around: solidFootprints(scene, movable) });
-    positions = layout.positions;
+    ({ positions, unplaced } = settleUnplaced(layout, movable, companions, profile, frame ?? { origin: [0, 0], around: solidFootprints(scene, movable) }));
   } else {
     positions = computeAlignmentPositions(movable, mode, profile);
   }

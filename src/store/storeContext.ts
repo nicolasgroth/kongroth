@@ -24,7 +24,7 @@ import { APP_BUILD_POLICY, makeId } from '../core/scene/sceneObjects';
 import { inputsAreCurrent } from '../core/scene/sceneRules';
 import { reconcileGroups } from '../core/scene/groups';
 import { copyBedFor, projectBed } from '../core/scene/activePlateBed';
-import { copiesOutsideWarnings } from '../core/scene/copiesOutside';
+import { copiesOutsideBed, copiesOutsideWarnings } from '../core/scene/copiesOutside';
 import { separateCopiedPrintPoses } from '../core/scene/layoutPoses';
 import { adoptNewPieces } from '../core/scene/plateAdopt';
 import { reassignMovedPieces } from '../core/scene/plateFollow';
@@ -301,14 +301,13 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
 
   const reportCopiesOutside: StoreContext['reportCopiesOutside'] = (ids) => {
     const state = get();
-    const printed = printPosedObjects(state);
-    const copies = new Set(ids);
-    const warnings = copiesOutsideWarnings(printed, copies, state);
-    if (warnings.length === 0) return;
+    const outside = copiesOutsideBed(printPosedObjects(state), new Set(ids), state);
+    if (outside.length === 0) return;
+    const warnings = copiesOutsideWarnings(outside);
     recordEngineWarnings(warnings);
     // En pantalla los nombres van abreviados; la respuesta del bus los lleva todos.
-    const [text] = localizeWarnings(state.language, copiesOutsideWarnings(printed, copies, state, { short: true }), state.unitSystem);
-    state.addToast(text, engineWarningKind(warnings[0]), undefined, { objectIds: String(warnings[0].params.ids).split(', ') });
+    const [text] = localizeWarnings(state.language, copiesOutsideWarnings(outside, { short: true }), state.unitSystem);
+    state.addToast(text, engineWarningKind(warnings[0]), undefined, { objectIds: outside.map((o) => o.id) });
   };
 
   // Historial y borrado quedan bloqueados durante una operación asíncrona o un arrastre sin confirmar.

@@ -21,6 +21,7 @@ import { alignObjects, lockedFootprints, solidFootprints } from '../operations/a
 import { applySceneChange, change, type SceneChange } from '../operations/operationTypes';
 import type { AlignMode, PrinterProfile, SceneObject } from '../../types/kura';
 import { activePlateBed, projectBed, type PlateBedSource } from './activePlateBed';
+import { bedRect } from './footprints';
 import { footprintOf } from './freeSpot';
 import { isNegative } from './objectRole';
 import { plateAtPoint } from './plateMove';
@@ -37,8 +38,7 @@ export interface PlateAlignResult {
   overflow: PlateFrame | null;
 }
 
-const bedFootprint = ({ bed, origin: [x, z] }: PlateFrame) =>
-  ({ minX: x - bed.widthMm / 2, maxX: x + bed.widthMm / 2, minZ: z - bed.depthMm / 2, maxZ: z + bed.depthMm / 2 });
+const areaOf = ({ bed, origin }: PlateFrame) => bedRect({ width: bed.widthMm, depth: bed.depthMm, origin });
 
 /** Grupos de piezas por placa, en el orden de las placas (sin placas: un grupo con todo). */
 export function groupTargetsByPlate(source: PlateBedSource, targets: readonly SceneObject[]): Array<{ frame: PlateFrame; targets: SceneObject[] }> {
@@ -83,7 +83,7 @@ export function alignPerPlate(
     const plateId = group.frame.plateId;
     const occupied = lockedFootprints(scene.filter((o) => o.plateRef !== undefined && o.plateRef === plateId), group.frame.origin);
     // Lo que no cabe puede ir al costado de su cama, pero nunca sobre la de otra placa.
-    const otherBeds = source.plates.filter((p) => p.id !== plateId).map((p) => bedFootprint(plateFrameFor(source, [{ plateRef: p.id }])));
+    const otherBeds = source.plates.filter((p) => p.id !== plateId).map((p) => areaOf(plateFrameFor(source, [{ plateRef: p.id }])));
     const around = mode === 'arrange_grid' ? [...solidFootprints(applySceneChange([...scene], change({ patches })), group.targets), ...otherBeds] : [];
     const aligned = alignObjects(scene, group.targets, mode, own, occupied, { origin: group.frame.origin, around });
     const shifted = mode === 'arrange_grid' ? shiftChangeXZ(aligned.change, group.frame.origin) : aligned.change;
