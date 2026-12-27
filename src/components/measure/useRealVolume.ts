@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { RealVolume, RealVolumeKind } from '../../engine/measure/realVolume';
 import { shownRealVolume, type RealVolumeShown } from '../../engine/measure/realVolumeShown';
+import { meshForVolume } from '../../engine/measure/volumeMesh';
 import { mayHaveCrossingParts, peekRealVolume, watchRealVolume } from '../../store/realVolumeRequest';
 import type { SceneObject } from '../../types/kura';
 
@@ -40,19 +41,23 @@ const STATUS_OF_NOTE = {
 type Piece = Pick<SceneObject, 'mesh' | 'stats' | 'scale'>;
 
 export function useRealVolume(obj: Piece | undefined): RealVolumeView | null {
-  const mesh = obj?.mesh;
+  /** La malla que se mide: cambia con la pieza y, si es chica y está muy agrandada, con su escala. */
+  const mesh = obj && meshForVolume(obj);
   const stats = obj?.stats;
-  const wanted = useMemo(() => (mesh && stats ? mayHaveCrossingParts({ mesh, stats }) : false), [mesh, stats]);
+  // De la escala solo importa la malla que se mide: mientras sea la misma, la pieza también (arrastrar no pide de nuevo).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const piece = useMemo(() => obj && { mesh: obj.mesh, stats: obj.stats, scale: obj.scale }, [mesh, stats]);
+  const wanted = useMemo(() => (piece ? mayHaveCrossingParts(piece) : false), [piece]);
   const [got, setGot] = useState<{ mesh: object; r: RealVolume } | null>(null);
   const [late, setLate] = useState<object | null>(null);
   const cached = mesh && wanted ? peekRealVolume(mesh) : undefined;
 
   useEffect(() => {
-    if (!mesh || !stats || !wanted || cached) return;
+    if (!mesh || !piece || !wanted || cached) return;
     let live = true;
     const timer = setTimeout(() => live && setLate(mesh), PENDING_MARK_MS);
     // Al cambiar de pieza (o cerrarse) se suelta: si nadie más la mira, el pedido se quita de la cola o se cancela.
-    const watch = watchRealVolume({ mesh, stats });
+    const watch = watchRealVolume(piece);
     void watch.promise.then((r) => {
       if (live) setGot({ mesh, r });
     });
@@ -61,7 +66,7 @@ export function useRealVolume(obj: Piece | undefined): RealVolumeView | null {
       clearTimeout(timer);
       watch.release();
     };
-  }, [mesh, stats, wanted, cached]);
+  }, [mesh, piece, wanted, cached]);
 
   if (!obj) return null;
   const sumMm3 = obj.stats.volumeMm3 * Math.abs(obj.scale[0] * obj.scale[1] * obj.scale[2]);

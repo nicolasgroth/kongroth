@@ -2,7 +2,7 @@
  * @file src/store/realVolumeRequest.ts
  * @description Volumen real de una pieza (partes que se cruzan unidas, `engine/measure/realVolume.ts`) pedido al
  * Worker del motor y recordado por malla. Las mallas son inmutables (cada edición crea otra) y el cálculo es por malla
- * local, así que mover, girar o escalar no lo repite. Sin pedir nada al Worker: una malla vacía, una chica que el filtro
+ * local, así que mover, girar o escalar no lo repite, salvo un modelo chico muy agrandado (`meshForVolume`). Sin pedir nada al Worker: una malla vacía, una chica que el filtro
  * resuelve aquí mismo (`closedParts`: va al Worker si hace falta Manifold o si pasa de su tope) o una grande y manifold con un solo
  * cuerpo ya contado (`peekMeshBodies`, la cuenta que dejó la importación). Un fallo del Worker o del WASM no rechaza:
  * resuelve `unverified` (la suma, sin afirmar un cruce). Ni ese ni `failed` (la unión falló) se recuerdan, porque pueden
@@ -19,12 +19,11 @@
 import { getEngineClient, type EngineClientWithLoad } from '../core/operations/engineClient';
 import { measureEngineContext } from '../core/operations/measureOperations';
 import { peekMeshBodies } from '../core/scene/meshBodies';
-import { closedParts } from '../engine/measure/closedParts';
-import { isLastingRealVolume, realVolumeFromFilter, type RealVolume } from '../engine/measure/realVolume';
-import type { MeshData, SceneObject } from '../types/kura';
+import { isLastingRealVolume, realVolumeByFilter, type RealVolume } from '../engine/measure/realVolume';
+import { meshForVolume, type VolumeMesh } from '../engine/measure/volumeMesh';
+import type { SceneObject } from '../types/kura';
 
-type MeshLike = Pick<MeshData, 'positions' | 'indices'>;
-type Piece = Pick<SceneObject, 'mesh' | 'stats'>;
+type Piece = Pick<SceneObject, 'mesh' | 'stats' | 'scale'>;
 
 /** Un cálculo en el motor. */
 export interface RealVolumeJob {
@@ -33,7 +32,7 @@ export interface RealVolumeJob {
   cancel(): boolean;
 }
 
-type Runner = (mesh: MeshLike) => RealVolumeJob;
+type Runner = (mesh: VolumeMesh) => RealVolumeJob;
 
 /**
  * Pedido al Worker de `client`; solo posiciones e índices viajan (el cliente los copia y transfiere). Cancelar es la
@@ -45,7 +44,7 @@ type Runner = (mesh: MeshLike) => RealVolumeJob;
 export function realVolumeWorkerRunner(client: () => EngineClientWithLoad): Runner {
   return (mesh) => {
     const engine = client();
-    const job = engine.run(measureEngineContext(), 'realVolume', { mesh: { positions: mesh.positions, indices: mesh.indices } });
+    const job = engine.run(measureEngineContext(), 'realVolume', { mesh: { positions: mesh.positions, indices: mesh.indices, enlargedBy: mesh.enlargedBy } });
     return {
       promise: job.promise,
       cancel: () => {
@@ -71,7 +70,7 @@ export function setRealVolumeRunner(next?: Runner): void {
 
 /** Un pedido vivo (en esta cola o en el motor) y cuántos lo miran. */
 interface Entry {
-  mesh: MeshLike;
+  mesh: VolumeMesh;
   sumMm3: number;
   holders: number;
   promise: Promise<RealVolume>;
@@ -108,10 +107,10 @@ const filtered = new WeakMap<object, boolean>();
  * dar una cifra aproximada (malla abierta, huecos que se salen), el resultado queda recordado sin pedir nada al Worker;
  * `limit` no se recuerda, porque puede ser solo el tope de aquí.
  */
-function passesFilter(mesh: MeshLike): boolean {
+function passesFilter(mesh: VolumeMesh): boolean {
   let passes = filtered.get(mesh);
   if (passes === undefined) {
-    const known = realVolumeFromFilter(closedParts(mesh, { maxChecks: MAIN_THREAD_CHECKS }));
+    const known = realVolumeByFilter(mesh, { maxChecks: MAIN_THREAD_CHECKS });
     filtered.set(mesh, (passes = known?.kind !== 'none'));
     if (known && passes && known.kind !== 'limit') done.set(mesh, known);
   }
@@ -127,14 +126,14 @@ function passesFilter(mesh: MeshLike): boolean {
  */
 export function mayHaveCrossingParts(obj: Piece): boolean {
   if (obj.stats.triangles === 0) return false;
-  if (obj.stats.triangles <= MAIN_THREAD_FILTER_TRIANGLES) return passesFilter(obj.mesh);
+  if (obj.stats.triangles <= MAIN_THREAD_FILTER_TRIANGLES) return passesFilter(meshForVolume(obj));
   if (obj.stats.triangles <= ALWAYS_CHECKED_TRIANGLES || !obj.stats.isManifold) return true;
   const bodies = peekMeshBodies(obj.mesh);
   return bodies === undefined || bodies === null || bodies > 1;
 }
 
-/** El resultado ya calculado para la malla, si lo hay. */
-export function peekRealVolume(mesh: MeshLike): RealVolume | undefined {
+/** El resultado ya calculado para la malla que se mide (`meshForVolume`), si lo hay. */
+export function peekRealVolume(mesh: VolumeMesh): RealVolume | undefined {
   return done.get(mesh);
 }
 
@@ -192,7 +191,7 @@ const NOOP = (): void => {};
  * sin que nadie más lo mire, lo que se descarta resuelve `unverified` sin recordarse (nadie espera ese valor).
  */
 export function watchRealVolume(obj: Piece): RealVolumeWatch {
-  const { mesh } = obj;
+  const mesh = meshForVolume(obj);
   const known = done.get(mesh);
   if (known) return { promise: Promise.resolve(known), release: NOOP };
   if (!mayHaveCrossingParts(obj)) return { promise: Promise.resolve({ kind: 'none', sumMm3: obj.stats.volumeMm3 }), release: NOOP };

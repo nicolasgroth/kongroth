@@ -87,6 +87,25 @@ describe('measure_object con partes que se cruzan (criterios 1 y 8)', () => {
   });
 });
 
+describe('modelo en metros agrandado con «Escalar ×1000»', () => {
+  beforeEach(() => resetStore());
+
+  it('el volumen y el peso son los de la unión, también si se midió antes de escalar', async () => {
+    const tris = boxTriangles(cubesAt([[0, 0, 0], [0.05, 0, 0]], 0.1));
+    await store().importModelFiles([{ name: 'metros.stl', read: async () => stlOf(tris) }]);
+    const { id } = store().objects[0];
+    await run('measure_object', { id });
+    store().setObjectTransform(id, { scale: [1000, 1000, 1000] });
+    const measured = (await run('measure_object', { id })).result as { volumeMm3: number; partsSumMm3: number; volumeApproximate: boolean };
+    expect(measured.volumeMm3 / 1_500_000).toBeCloseTo(1, 5);
+    expect(measured.partsSumMm3 / 2_000_000).toBeCloseTo(1, 5);
+    expect(measured.volumeApproximate).toBe(false);
+    const report = (await run('analyze_printability', { id })).result as { volumeCm3: number; estimatedWeightGrams: number };
+    expect(report.volumeCm3).toBeCloseTo(1500, 1);
+    expect(report.estimatedWeightGrams).toBeCloseTo(699.4, 0);
+  });
+});
+
 /** Tres cubos de 40 importados por STL: el primero y el tercero comparten la cara x = 40, el segundo los cruza. */
 async function importedSharedFace(at: Vec3[] = [[0, 0, 0], [20, 0, 0], [40, 0, 0]]): Promise<SceneObject> {
   const stl = stlOf(boxTriangles(cubesAt(at)));
@@ -130,7 +149,7 @@ describe('STL importado con partes que comparten una cara (lote G)', () => {
     expect(stats).toMatchObject({ isManifold: true });
     expect(stats.triangles).toBeGreaterThan(30_000);
     primeMeshBodies(mesh, 1);
-    const r = await requestRealVolume({ mesh, stats });
+    const r = await requestRealVolume({ mesh, stats, scale: [1, 1, 1] });
     expect(r.kind).toBe('united');
     expect(r.realMm3! / expected).toBeCloseTo(1, 5);
   });
@@ -138,7 +157,7 @@ describe('STL importado con partes que comparten una cara (lote G)', () => {
   it('malla chica cuyas partes no se pueden separar: se pide y sale aproximada, nunca la suma a secas', async () => {
     // Una caja es la mitad exacta de la otra, con los triángulos intercalados.
     const mesh = weldedMesh(shuffled(boxTriangles([[[0, 0, 0], [40, 20, 20]], [[20, 0, 0], [20, 20, 20]]]), 4));
-    const piece = { mesh, stats: engine.computeMeshStats(mesh) };
+    const piece = { mesh, stats: engine.computeMeshStats(mesh), scale: [1, 1, 1] as Vec3 };
     expect(mayHaveCrossingParts(piece)).toBe(true);
     expect((await requestRealVolume(piece)).kind).toBe('limit');
   });
@@ -198,7 +217,7 @@ describe('Recuerdo por malla y fallos (criterio 5)', () => {
     const open = { positions: crossed.mesh.positions, indices: crossed.mesh.indices.slice(3) };
     const runner = vi.fn(() => job(Promise.reject(new Error('no se debe pedir'))));
     setRealVolumeRunner(runner);
-    const target = { mesh: open, stats: engine.computeMeshStats(open) };
+    const target = { mesh: open, stats: engine.computeMeshStats(open), scale: [1, 1, 1] as Vec3 };
     expect(mayHaveCrossingParts(target)).toBe(true);
     expect(await requestRealVolume(target)).toEqual({ kind: 'open', sumMm3: target.stats.volumeMm3 });
     expect(runner).not.toHaveBeenCalled();
@@ -211,7 +230,7 @@ describe('Recuerdo por malla y fallos (criterio 5)', () => {
         return Array.from({ length: p.count / 3 }, (_, t) => [0, 1, 2].map((k): Vec3 => [p.getX(3 * t + k), p.getY(3 * t + k), p.getZ(3 * t + k)]));
       };
       const mesh = looseMesh([...side(20, 60), ...insideOut(side(18, 56))]);
-      return { mesh, stats: engine.computeMeshStats(mesh) };
+      return { mesh, stats: engine.computeMeshStats(mesh), scale: [1, 1, 1] as Vec3 };
     };
     expect(mayHaveCrossingParts(tube(0))).toBe(false);
     const tilted = tube(0.5);
@@ -224,7 +243,7 @@ describe('Recuerdo por malla y fallos (criterio 5)', () => {
     const box = await addBox(10);
     // Una malla que lanza si se lee: la respuesta sale solo de las estadísticas y de la cuenta guardada.
     const unreadable = (): SceneObject['mesh'] => new Proxy({} as SceneObject['mesh'], { get: () => { throw new Error('se recorrió la malla'); } });
-    const big = (isManifold: boolean, mesh = unreadable()) => ({ mesh, stats: { ...box.stats, triangles: 2_000_000, isManifold } });
+    const big = (isManifold: boolean, mesh = unreadable()) => ({ mesh, stats: { ...box.stats, triangles: 2_000_000, isManifold }, scale: [1, 1, 1] as Vec3 });
     expect(mayHaveCrossingParts(big(false))).toBe(true);
     const one = unreadable(), two = unreadable();
     primeMeshBodies(one, 1);

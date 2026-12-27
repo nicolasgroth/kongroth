@@ -3,7 +3,8 @@
  * @description Volumen real de un modelo cuyas partes cerradas se cruzan (`docs/diseno/VOLUMEN_REAL_INSPECTOR.md`).
  * La suma de las partes cuenta dos veces lo que comparten; aquí se calcula el volumen de su unión con la misma
  * comprobación, los mismos topes y la misma unión que Dividir (`uniteCrossedShells`, `SHELL_UNION_LIMITS`). Es por
- * malla local: el volumen de mundo es el local por |sx·sy·sz| (`worldRealVolume`; el giro no cambia volumen).
+ * malla local: el volumen de mundo es el local por |sx·sy·sz| (`worldRealVolume`; el giro no cambia volumen). Se mide en
+ * la malla de `meshForVolume`, que agranda la de un modelo chico con una escala grande; la cifra vuelve a la malla local.
  * Antes de tocar Manifold, un filtro sobre la malla (`closedParts.ts`: partes cerradas, también las que la
  * importación dejó soldadas por una cara, una arista o un punto, con su volumen y su caja) descarta lo que no puede
  * cruzarse: una parte, partes cuyas cajas no comparten volumen y una parte con su cavidad (la cavidad tiene volumen
@@ -22,15 +23,14 @@
  */
 
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
-import type { MeshData, RealVolumeKind, Vec3 } from '../../types/kura';
+import type { RealVolumeKind, Vec3 } from '../../types/kura';
 import { initManifoldEngine, isEngineModuleBroken } from '../manifoldLifecycle';
 import type { EngineWarning } from '../engineErrors';
 import { uniteCrossedShells, type ShellUnionOptions } from '../split/splitShellUnion';
-import { closedParts, type ClosedParts, type PartsVerdict } from './closedParts';
+import { closedParts, type ClosedParts, type ClosedPartsLimits, type PartsVerdict } from './closedParts';
 import { holesTakeMaterial } from './holeCoverage';
+import type { VolumeMesh } from './volumeMesh';
 import { crossingThresholdMm3 } from './volumeNoise';
-
-type MeshLike = Pick<MeshData, 'positions' | 'indices'>;
 
 export type { RealVolumeKind };
 
@@ -56,7 +56,7 @@ export function isLastingRealVolume(r: Pick<RealVolume, 'kind'>): boolean {
 }
 
 /** Si la malla necesita Manifold para saber si sus partes se cruzan (falso: `none` sin cálculo caro). */
-export function realVolumeNeedsCheck(mesh: MeshLike): boolean {
+export function realVolumeNeedsCheck(mesh: VolumeMesh): boolean {
   return closedParts(mesh).verdict === 'check';
 }
 
@@ -65,7 +65,7 @@ export function realVolumeNeedsCheck(mesh: MeshLike): boolean {
  * medición es de solo lectura y no debe dejar avisos a la operación siguiente). Manifold copia los arreglos a su memoria
  * y no los cambia. Null si rechaza la malla.
  */
-function solidOf(wasm: ManifoldToplevel, mesh: MeshLike): Manifold | null {
+function solidOf(wasm: ManifoldToplevel, mesh: VolumeMesh): Manifold | null {
   const m = new wasm.Mesh({
     numProp: 3,
     vertProperties: mesh.positions as Float32Array<ArrayBuffer>,
@@ -130,21 +130,32 @@ function afterFilter(wasm: ManifoldToplevel, { sumMm3, separated, check }: Close
   }
 }
 
-/** Lo que sale solo del filtro, sin Manifold; null si hay partes que comprobar. */
-export function realVolumeFromFilter({ verdict, sumMm3, undecided }: Pick<ClosedParts, 'verdict' | 'sumMm3' | 'undecided'>): RealVolume | null {
+/** Lo que sale solo del filtro; null si hay partes que comprobar. */
+function fromFilter({ verdict, sumMm3, undecided }: ClosedParts): RealVolume | null {
   return verdict === 'check' ? null : { kind: KIND_OF_VERDICT[verdict], sumMm3, ...(undecided ? { undecided } : {}) };
 }
 
+/** El resultado de una malla agrandada (`meshForVolume`), en la malla del objeto. */
+function inObjectMesh(r: RealVolume, { enlargedBy }: VolumeMesh): RealVolume {
+  return enlargedBy === undefined ? r : worldRealVolume(r, [1 / enlargedBy, 1 / enlargedBy, 1 / enlargedBy]);
+}
+
+/** Volumen real si basta el filtro, sin Manifold; null si hay partes que comprobar. */
+export function realVolumeByFilter(mesh: VolumeMesh, limits: ClosedPartsLimits = {}): RealVolume | null {
+  const known = fromFilter(closedParts(mesh, limits));
+  return known && inObjectMesh(known, mesh);
+}
+
 /** Volumen real de la malla local con el módulo de Manifold dado (síncrono; no lo toca si no hace falta). */
-export function realVolumeWith(wasm: ManifoldToplevel, mesh: MeshLike, opts: ShellUnionOptions = {}): RealVolume {
+export function realVolumeWith(wasm: ManifoldToplevel, mesh: VolumeMesh, opts: ShellUnionOptions = {}): RealVolume {
   const parts = closedParts(mesh);
-  return realVolumeFromFilter(parts) ?? afterFilter(wasm, parts, opts);
+  return inObjectMesh(fromFilter(parts) ?? afterFilter(wasm, parts, opts), mesh);
 }
 
 /** Volumen real de la malla local; carga Manifold solo si hay partes que podrían cruzarse. */
-export async function computeRealVolume(mesh: MeshLike, opts: ShellUnionOptions = {}): Promise<RealVolume> {
+export async function computeRealVolume(mesh: VolumeMesh, opts: ShellUnionOptions = {}): Promise<RealVolume> {
   const parts = closedParts(mesh);
-  return realVolumeFromFilter(parts) ?? afterFilter(await initManifoldEngine(), parts, opts);
+  return inObjectMesh(fromFilter(parts) ?? afterFilter(await initManifoldEngine(), parts, opts), mesh);
 }
 
 /** El volumen local llevado a mundo: por |sx·sy·sz| (positivo también con espejo por escala negativa). */

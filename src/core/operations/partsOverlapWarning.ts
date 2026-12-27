@@ -14,6 +14,7 @@
 import { engineWarning, type EngineWarning } from '../../engine/engineErrors';
 import { isEngineModuleBroken } from '../../engine/manifoldLifecycle';
 import { computeRealVolume, worldRealVolume, type RealVolume } from '../../engine/measure/realVolume';
+import { meshForVolume } from '../../engine/measure/volumeMesh';
 import type { ShellUnionOptions } from '../../engine/split/splitShellUnion';
 import type { SceneObject } from '../../types/kura';
 
@@ -30,7 +31,7 @@ function isUndecided({ kind, undecided }: RealVolume): boolean {
  */
 export async function partsOverlapWarning(obj: Pick<SceneObject, 'mesh' | 'scale'>, opts: ShellUnionOptions = {}): Promise<EngineWarning | null> {
   try {
-    const local = await computeRealVolume(obj.mesh, opts);
+    const local = await computeRealVolume(meshForVolume(obj), opts);
     if (isUndecided(local)) return engineWarning('PARTS_UNDECIDED');
     if (local.kind !== 'united') return null;
     const r = worldRealVolume(local, obj.scale);

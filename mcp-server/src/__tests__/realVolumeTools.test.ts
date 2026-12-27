@@ -98,19 +98,24 @@ describe('El mismo volumen en el inspector, en measure_object y en el informe de
   const CROSS = 'The parts of this model intersect; summed separately they would give 16000 mm³';
   const three = boxTriangles(cubesAt([[0, 0, 0], [60, 0, 0], [120, 0, 0]]));
   const crossed = boxTriangles(cubesAt([[0, 0, 0], [10, 0, 0]], 20));
+  const leaking = [...boxTriangles(cubesAt([[0, 0, 0]])), ...insideOut(boxTriangles(cubesAt([[25, 10, 10]], 20)))];
+  const LEAK = 'Approximate volume: this model has cavities that stick out of the part or inside-out parts (faces pointing inward)';
   const cases: Array<[string, Vec3[][], number, boolean, string | undefined]> = [
     ['tres cubos y un triángulo menos', three.slice(1), 192_000, true, OPEN],
     ['tres cubos cerrados', three, 192_000, false, undefined],
     ['dos cubos de 20 mm encimados', crossed, 12_000, false, CROSS],
     ['los mismos, con las normales al revés', insideOut(crossed), 12_000, false, CROSS],
+    ['un hueco que se sale de su cubo', leaking, 56_000, true, LEAK],
   ];
-  for (const [tag, tris, volumeMm3, approximate, note] of cases) {
-    it(tag, async () => {
+  // El mismo modelo en milímetros y dibujado en metros, corregido con «Escalar ×1000».
+  for (const unit of [1, 1000]) for (const [tag, drawn, volumeMm3, approximate, note] of cases) {
+    it(unit === 1 ? tag : `${tag}, en metros y con escala 1000`, async () => {
+      const tris = drawn.map((t) => t.map((p) => p.map((x) => x / unit) as Vec3));
       // Como al importar: las estadísticas son del archivo y la malla queda centrada sobre la cama.
       const file = weldedMesh(tris);
-      const obj = { ...makeObject('cubos', centerMeshOnBed(file).mesh), name: 'Cubes', stats: computeMeshStats(file) };
+      const obj = { ...makeObject('cubos', centerMeshOnBed(file).mesh), name: 'Cubes', stats: computeMeshStats(file), scale: [unit, unit, unit] as Vec3 };
 
-      const shown = shownRealVolume(obj.stats.volumeMm3, mayHaveCrossingParts(obj) ? await requestRealVolume(obj) : undefined, obj.scale);
+      const shown = shownRealVolume(obj.stats.volumeMm3 * unit ** 3, mayHaveCrossingParts(obj) ? await requestRealVolume(obj) : undefined, obj.scale);
       expect(shown.volumeMm3).toBeCloseTo(volumeMm3, 1);
       expect(shown.approximate).toBe(approximate);
 
@@ -120,7 +125,8 @@ describe('El mismo volumen en el inspector, en measure_object y en el informe de
       useKuraStore.setState({ objects: [{ ...obj }], selectedIds: [], past: [], future: [], engineReady: true, busyOperation: null });
       await connectApp(live.bridge);
       const measured = body(await measure(h));
-      expect(measured).toMatchObject({ volumeMm3, volumeApproximate: approximate });
+      expect(measured.volumeApproximate).toBe(approximate);
+      expect(measured.volumeMm3).toBeCloseTo(volumeMm3, 1);
       expect(measured.volumeNote).toBe(note);
       expect(body(await measure(live)).result).toEqual(measured);
 

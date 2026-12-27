@@ -9,7 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { computeRealVolume, isLastingRealVolume, type RealVolume } from '../../src/engine/measure';
+import { computeRealVolume, isLastingRealVolume, meshForVolume, type RealVolume } from '../../src/engine/measure';
 import type { KuraHeadlessEngine } from './headlessEngine.js';
 
 const known = new WeakMap<object, RealVolume>();
@@ -17,10 +17,11 @@ const known = new WeakMap<object, RealVolume>();
 /** Volumen real de la malla local del objeto `objectId` (un id que no existe lanza el error de siempre). */
 export async function headlessRealVolume(headless: KuraHeadlessEngine, objectId: string): Promise<RealVolume> {
   const stored = headless.readonlyObjects().find((o) => o.id === objectId) ?? headless.getObject(objectId);
-  const hit = known.get(stored.mesh);
+  const mesh = meshForVolume(stored);
+  const hit = known.get(mesh);
   if (hit) return hit;
-  const r = await computeRealVolume(stored.mesh);
+  const r = await computeRealVolume(mesh);
   // Un fallo puede ser pasajero: no se recuerda y la medición siguiente lo intenta de nuevo.
-  if (isLastingRealVolume(r)) known.set(stored.mesh, r);
+  if (isLastingRealVolume(r)) known.set(mesh, r);
   return r;
 }

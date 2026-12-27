@@ -23,3 +23,6 @@ export const NOISE_VOLUME_FRACTION = 1e-5;
 export function crossingThresholdMm3(sumMm3: number): number {
   return Math.max(SPLIT_OVERLAP_EPS_MM3, NOISE_VOLUME_FRACTION * Math.abs(sumMm3));
 }
+
+/** Volumen desde el que la parte de la suma es mayor que el umbral de Dividir, y el de un cruce es relativo. */
+export const VOLUME_WITH_RELATIVE_NOISE_MM3 = SPLIT_OVERLAP_EPS_MM3 / NOISE_VOLUME_FRACTION;
