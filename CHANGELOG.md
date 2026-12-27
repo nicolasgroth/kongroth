@@ -10,6 +10,13 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+### Corregido
+
+- **Separar piezas sueltas:** dos cuerpos que se tocan en una arista salen con su volumen completo, vengan como vengan los triángulos en el archivo, también si hay otro cuerpo suelto o un hueco. Antes, en cerca de la mitad de los órdenes, las piezas no sumaban el original y no se avisaba. Si alguna vez no suman, ahora se avisa.
+- **«Separar piezas sueltas» ya no aparece deshabilitada** cuando los cuerpos comparten vértices («El objeto es una sola pieza»).
+- **Volumen de modelos grandes en la app:** dos cuerpos que se cruzan y comparten un solo punto muestran el volumen real también sobre 100.000 triángulos; antes salía la suma, sin nota.
+- **Dividir:** una pieza que se toca a sí misma en una arista sale completa. En algunos cuerpos con dos tiras y cortes a mano perdía hasta un tercio del material, sin aviso, y su unión quedaba para pegar aunque admitía espiga. Si a una malla le faltara material, la app, los comandos y MCP dicen cuánto (`SPLIT_PART_LESS_MATERIAL`).
+
 ## [0.6.5] — 2026-12-27
 
 Solo correcciones: el volumen de partes que se cruzan, de mallas abiertas y de modelos escalados; roscas; Reparar; exportar e importar 3MF con bandejas; las uniones de Dividir; placas, copias y Patrón en Armado; y el servidor MCP, que ahora cumple o rechaza lo que se le pide. Los proyectos guardados se abren igual.

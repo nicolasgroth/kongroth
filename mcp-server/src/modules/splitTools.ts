@@ -62,6 +62,7 @@ export function registerSplitModuleTools(server: Pick<McpServer, 'registerTool'>
         'Error SPLIT_TOO_MANY_PIECES (with needed = pieces required) if more than maxPieces would be needed; ' +
         'maxPieces="auto" raises the limit to 400. A section thinner than minWallForConnectorMm becomes a flat cut to glue ' +
         '(kind="glue", with a warning); connectorType="lap" (edge overlap, changes the joint shape) uses it on all joints. ' +
+        'Warning SPLIT_PART_LESS_MATERIAL (code, missingMm3): the mesh of that piece has less material than the cut; its volume is the one of the mesh. ' +
         'Modules: the tool belongs to kura.split (on by default); cuts needs kura.split-manual and strategy="natural" needs ' +
         'kura.split-natural (experimental, off by default): while off, using them answers module-disabled naming the module.',
       inputSchema: {

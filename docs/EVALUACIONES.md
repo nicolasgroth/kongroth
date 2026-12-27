@@ -3331,3 +3331,94 @@ En unas pocas escenas quedan más piezas fuera que antes, siempre con aviso o co
 | `eval-funcional`, ronda 1 | Opus | 13 min | 280 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 03:54; sus tokens no se midieron.
+
+## 27-dic-2026 · Lote 4b de correcciones: Separar y Dividir entregan lo que informan (código 89, funcional 89; unido)
+
+Aprobado por el autor el 27-dic en la consulta 63. Carril funcional. Rama `fix/lote-4b-separar-dividir` desde `23196f80`, con una ronda de corrección. Un commit por arreglo, y las mismas semillas en `main` y en la rama antes de evaluar, midiendo siempre el volumen de la malla entregada y si es cerrada.
+
+**Qué hace:** (1) cada cuerpo llega a Manifold con sus propios vértices y las piezas de Separar suman el original; si no suman, avisa `PARTS_UNDECIDED`; (2) «Separar piezas sueltas» se habilita si los cuerpos comparten vértices, y esa cuenta pide el volumen real de dos cuerpos grandes que comparten un solo punto; (3) al cerrar la malla de una pieza de Dividir solo vale un paso que conserve el volumen, y si ninguno lo conserva sale `SPLIT_PART_LESS_MATERIAL` con lo que falta.
+
+| Separar, 3.600 mallas | `main` | Rama |
+|---|---|---|
+| Dos cajas que comparten una arista: órdenes en que no suman, de 200 | 96 | 0 |
+| Las mismas y una tercera suelta; y un hueco | 100; 100 | 0; 0 |
+| Dos cubos en una arista; con uno suelto; con un hueco | 105; 90; 90 | 0; 0; 0 |
+| Cajas al azar que no suman, de 2.000 | 55 | 0 |
+| Pares con un contorno común que no suman, de 400 | 79 | 2, con aviso |
+| Mallas que sumaban y dejan de sumar; piezas abiertas | | 0; 0 |
+| Dos cubos en una arista: habilitada, de 200 | 0 | 200 |
+| Cajas con más de una pieza y la acción deshabilitada | 232 | 0 |
+| 134 objetos de 14 modelos reales: piezas, cifras y avisos | | iguales |
+| Dos esferas de radio 20 que comparten un punto (257.760 triángulos), en la app | 67.012 sin nota | 56.542 |
+
+Dos cajas al azar pasan de 2 a 3 piezas (son tres cajas) y 96 contornos cambian de piezas (en `main` salían juntos en una).
+
+| Dividir | `main` | Rama |
+|---|---|---|
+| 600 modelos con dos tiras, girados, en 4 variantes (8.962 piezas): piezas con menos material que el informado | 56, sin aviso | 0: las 56 corregidas y ninguna avisada |
+| Piezas abiertas; piezas que cambian además de esas | 0 | 0; 0 |
+| Las seis familias del lote 6 (1.249 modelos): piezas, fusiones y uniones | | iguales; otros 28 dan el mismo error en los dos |
+
+En unas pocas de las corregidas la unión conserva su espiga: en `main` pasaba a pegar porque la malla dañada la hacía chocar.
+
+**Los modelos reales que cambiaban de número de piezas** (criterio 1.3): el pie del AT-AT (5 a 6) y `obj_1_censup` (62 a 63). La pieza de más era una lámina de 4 a 6 triángulos, de 0,0003 mm o menos y volumen cero. Quedan como en `main`, que ya suma.
+
+**Tiempos**, `main` y rama alternados sobre las mismas mallas (mediana de 3 a 11; el equipo tenía otra compilación corriendo, así que las cifras valen de a pares):
+
+| Separar | Triángulos | `main` | Rama, final |
+|---|---|---|---|
+| Pedido, pieza 1 | 4.273.452 | 18.666 ms | 20.288 ms (+9 %) |
+| `obj_1_censup` | 2.359.298 | 17.325 ms | 18.959 ms (+9 %) |
+| `infinito`, del mismo 3MF | 414.540 | 2.218 ms | 2.394 ms (+8 %) |
+| Tinker | 183.156 | 903 ms | 1.040 ms (+15 %) |
+| Busto de Anubis (se rechaza por malla abierta) | 325.650 | 743 ms | 869 ms (+17 %) |
+| Frieren; cuerpo del AT-AT | 477.684; 235.004 | 1.727; 978 ms | +3; +5 % |
+| Pelusa y Saitama, antes de la ronda 1 | 1.995.274; 1.200.078 | 9.159; 6.239 ms | +14; +3 % |
+
+Dividir, en seis objetos de cuatro modelos (38 mil a 235 mil triángulos, de 0,9 a 7,8 s): entre −1 y +1 %. Los evaluadores, midiendo por su cuenta y con otras pruebas en paralelo, anotaron hasta 27 % (Phoenix; la sesión midió +8 %). Contar cuerpos, una vez por malla: con 500.000 triángulos, 120 ms (56 en `main`); con 1,2 millones, cerca de 1 s (0,34), con el equipo cargado.
+
+| Evaluación (a ciegas, Opus) | Código | Nota | Bloqueos |
+|---|---|---|---|
+| `eval-codigo` | `f6a812b6` | 86 (84, 89 y 88 por punto) | No |
+| `eval-funcional` | `f6a812b6` | 88 (82, 94 y 96 por punto) | No |
+| `eval-codigo`, nuevo | tras la ronda 1 (`3ca99aeb`) | 89 (89, 87 y 90 por punto) | No |
+| `eval-funcional`, nuevo | tras la ronda 1 (`3ca99aeb`) | 89 (87, 87 y 94 por punto) | No |
+
+**Ronda 1.** La primera evaluación pasaba, pero al medir los modelos que faltaban dos pasaban el 20 % de tiempo del criterio 1.5 (tinker +22,9 % y el pedido +22,6 %). El recuento por aristas se rehízo con los datos de cada vértice juntos en memoria: los mismos cascos en 2.400 mallas al azar y 4 modelos reales. Además: si la única forma de que las piezas sumen deja dos cuerpos en una, ahora avisa (antes la acción contaba dos y entregaba uno, sin decirlo); y pruebas de dónde se ve el aviso de Dividir y de que se retira al rehacer la pieza. La batería dio lo mismo que antes de la ronda.
+
+**Limitaciones conocidas que se dieron a los evaluadores,** tal cual:
+- Dividir, fundir fragmentos: un fragmento que solo toca lo que otra pieza absorbió queda como pieza propia, con una unión para pegar.
+- Dividir, fundir fragmentos: una tira puede no fundirse con su cuerpo si el objeto está fuera del origen, por un redondeo.
+- Dividir: «Demasiado delgada» sale en secciones compactas (columnas de hasta unos 15 × 17 mm).
+- Dividir: «Sin fondo» puede salir cuando lo que falta es distancia a otro corte.
+- Volumen: un hueco que se sale de su parte y entra en otra que se cruza con ella da una cifra errada sin aviso.
+- Volumen: un hueco pegado a la pared, junto a otro cuerpo que se cruza y con las caras mezcladas, puede dar una cifra errada sin nota.
+- Volumen: agrandar la malla para medir corre en pantalla; una malla sin soldar, con ruido y escala 1000, puede salir «no cerrada»; miles de huecos de mucho detalle tardan.
+- Volumen: mientras calcula, con un solo cuerpo y un hueco que se sale, dice por un momento que las partes podrían cruzarse.
+- Más de 1.000 huecos cercanos que no se cruzan salen con volumen aproximado.
+- Separar avisa de más (`PARTS_UNDECIDED`) si las partes se cruzan y un hueco bien contenido toca la pared.
+- Dos cuerpos con un contorno común y las caras mezcladas al azar: el volumen casi siempre queda aproximado, y la suma puede superar mucho a la real.
+- Una pieza que se cruza a sí misma da su suma, sin nota. Una malla abierta da una cifra aproximada, marcada.
+- Unas pocas ramas de costo del volumen no tienen prueba propia, y hay código repetido menor en `src/engine/measure/`.
+- Medir tras importar: Escape no cierra el panel si el foco quedó en «Importar».
+
+**Lo que encontró la evaluación** (al anexo, sin otra corrección). Lo más importante: un cuerpo que se toca a sí mismo en una arista, y además toca a otro, todavía puede salir con el volumen errado, con aviso; y con muchos cubos en contacto pueden salir piezas pegadas sin aviso. En cubos al azar los dos evaluadores midieron cerca de 1,6 % de fallas, contra 39 a 49 % en `main`, donde ninguna avisa. Además, contar cuerpos de una malla de más de un millón de triángulos puede tomar cerca de un segundo en pantalla. La sesión repitió el caso de los dos cuerpos entregados en uno: `main` hace lo mismo sin avisar. Ninguna separación que suma en `main` puede dejar de sumar, porque ese resultado se acepta siempre.
+
+**Suites** (`3ca99aeb`): `npx vitest run` con los modelos reales, 7.954 en verde y 1 omitida; `npm run mcp:test` 753; `build`, `docs:enlaces`, `docs:mcp -- --comprobar` y `cargo check`, correctos. Rendimiento de Dividir y Separar: cinco archivos en verde. **`splitShellUnion.perf` falla hoy en este equipo, igual con el código de `main`:** 2 cáscaras de 3,8 millones de triángulos tardan 10,8 s en la rama y 11,7 s en `main`, y el tope es 10. No usa código del lote, y el anexo ya decía que queda justo (9,0 s).
+
+**Recorridos en navegador** (con ventana, `--workers=1`, sobre `e8952b0c`): 109 de 109 y 1 omitido: `dividir-*`, `volumen-real` y `volumen-real-pausas`, `ux3-edicion-menu`, `qa38-avisos-motor-2`, `qa26-dividir`, `qa27-dividir-avanzado`, `qa27-herramientas`, `ux7-dividir`, `pulido7-dividir-pegar`, `qa25e-dividir-imanes`, `flujo-principal`, `qa26-patron-color-medir` y `reales-ui-dividir`. Tras la ronda 1 se repitieron, con el servidor reiniciado, `volumen-real`, `dividir-union-contacto`, `dividir-manual`, `ux3-edicion-menu` y `qa38-avisos-motor-2`: 20 de 20. Dos son nuevos: separar dos cubos que comparten una arista (y un cubo solo, deshabilitado con su motivo), y una pieza de Dividir que se toca a sí misma, que sale con sus 15.950 mm³ (en `main`, 10.918). **El aviso `SPLIT_PART_LESS_MATERIAL` no se vio en el navegador:** ningún modelo conocido lo dispara.
+
+**Pruebas revisadas y actualizadas.** Nuevas: `pinchedShells` y `splitDeliveredVolume`. Ampliadas: `realVolume.store`, `importBodiesSeed`, `meshBodies.perf`, `mensajesUsab`, `splitJointStatus`, `realVolumeTools` y los recorridos `volumen-real` y `dividir-union-contacto`. Las de `src/engine/split/` y volumen no cambiaron lo que esperan. Una lo cambió a propósito:
+
+| Prueba | Antes | Después |
+|---|---|---|
+| `partsOverlapWarning`, dos cuerpos con un contorno común y caras mezcladas | 1 pieza, con aviso | 2 piezas, con el mismo aviso |
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, inicial | Opus | 7 min | 176 mil |
+| `eval-funcional`, inicial | Opus | 9 min | 177 mil |
+| `eval-codigo`, ronda 1 | Opus | 8 min | 173 mil |
+| `eval-funcional`, ronda 1 | Opus | 16 min | 185 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 12:20; sus tokens no se midieron.

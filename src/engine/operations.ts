@@ -2,7 +2,7 @@
  * @file src/engine/operations.ts
  * @description Operaciones CSG booleanas (unión, resta, intersección), ahuecado paramétrico,
  * corte por plano con conectores mecánicos automáticos (dowel, peg, dovetail), separación
- * de islas desconectadas, separación por color y borrado esférico sobre Manifold-3D.
+ * por color y borrado esférico sobre Manifold-3D. Separar cuerpos sueltos está en `separateBodies.ts`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -31,7 +31,6 @@ import {
 } from './cutConnectorChecks';
 import { layoutForCut } from './cutConnectorLayout';
 import { buildConnectorSolid } from './cutConnectorSolid';
-import { bodiesWithCavities } from './meshCavities';
 import { EngineError, engineWarning, type EngineWarning } from './engineErrors';
 import {
   applyTransformToMesh,
@@ -397,59 +396,6 @@ export async function planeCutWithConnectors(
     }
     posHalf?.delete();
     negHalf?.delete();
-    manifold?.delete();
-  }
-}
-
-/**
- * Separa un objeto compuesto por múltiples islas topológicamente desconectadas
- * en mallas independientes usando `manifold.decompose()`. Una cavidad cerrada no es una isla: queda en el
- * cuerpo que la encierra (`bodiesWithCavities`); un casco invertido suelto sí sale como pieza.
- *
- * @param obj Objeto de escena origen.
- * @returns Arreglo de partes independientes normalizadas a cama con su posición mundial. Si el origen
- *   tenía colores por cara, cada parte trae sus `faceColors` (aunque sea de un solo color).
- */
-export async function splitDisconnectedParts(
-  obj: SceneObject
-): Promise<Array<{ mesh: MeshData; position: Vec3 }>> {
-  const wasm = await initManifoldEngine();
-  const worldMesh = applyTransformToMesh(
-    obj.mesh,
-    obj.position,
-    obj.rotation,
-    obj.scale
-  );
-  const registry = obj.mesh.faceColors?.length
-    ? createColorRegistry(wasm, [
-        { color: obj.color, faceColors: worldMesh.faceColors },
-      ])
-    : null;
-
-  let manifold: Manifold | null = null;
-  let parts: Manifold[] = [];
-
-  try {
-    manifold = meshDataToManifold(
-      wasm,
-      worldMesh,
-      registry?.colorToId,
-      obj.color
-    );
-    const live: Manifold[] = [];
-    for (const p of manifold.decompose()) {
-      if (!p.isEmpty() && p.numTri() > 0) live.push(p);
-      else p.delete();
-    }
-    // Cada cuerpo con las cavidades cerradas que encierra (no salen como piezas sueltas ni se rellenan). Consume `live`.
-    parts = bodiesWithCavities(wasm, live, 0, { keepLooseCavities: true });
-    return parts.map((p) =>
-      extractPositionAndNormalize(manifoldToMeshData(p, registry?.idToColor, true))
-    );
-  } finally {
-    for (const p of parts) {
-      p.delete();
-    }
     manifold?.delete();
   }
 }

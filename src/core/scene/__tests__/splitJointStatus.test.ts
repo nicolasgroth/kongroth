@@ -43,6 +43,13 @@ describe('buildJointRows', () => {
     expect(rows[2].warnings.map((w) => w.code)).toEqual(['SPLIT_LAP_NOT_PRINTABLE']);
   });
 
+  it('una pieza con menos material lo dice en sus uniones y no en las demás', () => {
+    const rows = buildJointRows(group([rec('1'), rec('2', { a: 'A2', b: 'A3' })]), {
+      warnings: [{ code: 'SPLIT_PART_LESS_MATERIAL', params: { code: 'A1', missingMm3: 12 } }], suggestions: [], weakJoints: [], gluedByFix: [], changedByFix: [],
+    }, null);
+    expect(rows.map((r) => r.warnings.map((w) => w.code))).toEqual([['SPLIT_PART_LESS_MATERIAL'], []]);
+  });
+
   it('una unión con conector que la validación sugiere arreglar traba el montaje y trae las opciones del motor', () => {
     const rows = buildJointRows(group([rec('1')]), null, report({
       ok: false,

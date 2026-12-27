@@ -8,6 +8,7 @@
  */
 
 import * as engine from '../../engine';
+import { engineWarning } from '../../engine/engineErrors';
 import type {
   DetectedStructureRegion,
   MeshData,
@@ -64,16 +65,16 @@ export function pieceColors(mesh: MeshData, fallback: string): { mesh: MeshData;
 }
 
 /**
- * Separa islas desconectadas. Con una sola isla (o ninguna) no cambia la escena. Si las partes se cruzan, las piezas
- * son las mismas y se agrega `PARTS_OVERLAP` o, si no se pudo repartir el modelo, `PARTS_UNDECIDED` (`partsOverlapWarning`);
- * este último también con una sola isla, porque puede ser la razón de que haya una.
+ * Separa islas desconectadas. Con una sola isla (o ninguna) no cambia la escena. Si las piezas no suman el volumen del
+ * original, o no se pudo repartir el modelo, se agrega `PARTS_UNDECIDED`, también con una sola isla, porque puede ser la
+ * razón de que haya una; si las partes se cruzan, `PARTS_OVERLAP` (`partsOverlapWarning`). Las piezas son las mismas.
  */
 export async function splitDisconnected(
   ctx: OperationContext,
   obj: SceneObject,
 ): Promise<{ pieceCount: number; parts: SceneObject[]; change: SceneChange }> {
-  const pieces = await engine.splitDisconnectedParts(obj);
-  const warning = await partsOverlapWarning(obj);
+  const { parts: pieces, decided } = await engine.separateBodies(obj);
+  const warning = decided ? await partsOverlapWarning(obj) : engineWarning('PARTS_UNDECIDED');
   if (pieces.length <= 1) {
     return { pieceCount: pieces.length, parts: [], change: change({ warnings: warning?.code === 'PARTS_UNDECIDED' ? [warning] : [] }) };
   }

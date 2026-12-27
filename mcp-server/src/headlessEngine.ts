@@ -398,7 +398,7 @@ export class KuraHeadlessEngine {
     return { parts: placed.map(userSummary), note: ENGINE_NOTE, warnings: ua.userWarnings(change.warnings) };
   }
 
-  /** Separa islas desconectadas con `splitDisconnectedParts` del motor; si las partes se cruzan, con `PARTS_OVERLAP`. */
+  /** Separa islas desconectadas con `separateBodies` del motor; si las partes se cruzan, con `PARTS_OVERLAP`. */
   async splitDisconnected(objectId: string): Promise<{
     parts: SceneObjectSummary[];
     note: string;

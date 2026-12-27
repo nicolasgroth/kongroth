@@ -49,6 +49,9 @@ export interface SplitValidationReport {
   warnings: EngineWarning[];
 }
 
+/** Avisos sobre una pieza: llevan su código (`code`). */
+const PART_WARNING_CODES: ReadonlySet<EngineWarningCode> = new Set<EngineWarningCode>(['SPLIT_PART_NOT_CLOSED', 'SPLIT_PART_LESS_MATERIAL']);
+
 /** Códigos de aviso que se muestran junto a la unión afectada (llevan `label` en sus parámetros). */
 const JOINT_WARNING_CODES: ReadonlySet<EngineWarningCode> = new Set<EngineWarningCode>([
   'ASSEMBLY_JOINT_GLUED_FOR_ORDER',
@@ -64,8 +67,8 @@ const JOINT_WARNING_CODES: ReadonlySet<EngineWarningCode> = new Set<EngineWarnin
   'SPLIT_CONNECTOR_REINFORCED',
   'SPLIT_LABEL_DOTS',
   'SPLIT_JOINT_MESH_OPEN',
-  // Lleva el código de la pieza (no la etiqueta): se muestra en las uniones de esa pieza.
-  'SPLIT_PART_NOT_CLOSED',
+  // Llevan el código de la pieza (no la etiqueta): se muestran en las uniones de esa pieza.
+  ...PART_WARNING_CODES,
 ]);
 
 /** Avisos que, sin otro motivo en `reason`, culpan a la sección de la unión. */
@@ -163,7 +166,7 @@ export function buildJointRows(
       if (w.code === 'SPLIT_CONNECTOR_REINFORCED' && !stillConnector) return false;
       // El ancho de la sección ya lo dice la firmeza, con su medida, si guardó las partes descartadas
       if (SECTION_WARNINGS.has(w.code) && w.params.reason === undefined && r.strength?.discarded.length) return false;
-      const mine = w.code === 'SPLIT_PART_NOT_CLOSED' ? [r.a, r.b].includes(String(w.params.code)) : labelOf(w) === r.label;
+      const mine = PART_WARNING_CODES.has(w.code) ? [r.a, r.b].includes(String(w.params.code)) : labelOf(w) === r.label;
       const key = `${w.code}:${w.params.code ?? ''}`;
       if (!mine || seen.has(key)) return false;
       seen.add(key);
