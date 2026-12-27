@@ -7,14 +7,14 @@
  * se lee en la interfaz. Con STL importados por el botón: una malla abierta dice que su volumen es aproximado y por qué, y
  * deja de decirlo al repararla; dos cubos encimados con las normales al revés dan el volumen de su unión; y el informe de
  * imprimibilidad da el peso de ese volumen, con la misma línea que el inspector. Un modelo en metros agrandado con
- * «Escalar ×1000» da el volumen de la unión.
+ * «Escalar ×1000» da el volumen de la unión, y dos cubos que solo comparten una arista se pueden separar (un cubo solo, no).
  * Ejecuta con `KURA_URL=http://127.0.0.1:5189 npx playwright test e2e/volumen-real.spec.ts --workers=1`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
 import { expect, test, type Page } from '@playwright/test';
-import { boxTriangles, cubesAt, insideOut, stlOf } from '../src/engine/measure/__tests__/sharedCubesFixtures';
+import { boxTriangles, cubesAt, insideOut, shuffled, stlOf } from '../src/engine/measure/__tests__/sharedCubesFixtures';
 import type { Vec3 } from '../src/types/kura';
 import { itemAccion } from './acciones-helpers';
 import { abrir, crear } from './ux4-helpers';
@@ -95,6 +95,19 @@ test('modelo en metros agrandado con «Escalar ×1000»: el volumen de la unión
   await expect(volumen.getByTestId('real-volume-approx')).toHaveCount(0);
   await page.keyboard.press('d');
   await expect(page.getByTestId('measure-object-totals')).toContainText(/1\.500\.000(,1)? mm³/, { timeout: 15_000 });
+  expect(errs, errs.join('\n')).toEqual([]);
+});
+
+test('dos cubos que comparten una arista: «Separar piezas sueltas» está habilitada y entrega los dos; un cubo solo, no', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errs = await importarStl(page, shuffled(boxTriangles(cubesAt([[0, 0, 0], [40, 40, 0]])), 3));
+  await (await itemAccion(page, 'Separar piezas sueltas')).click();
+  const piezas = () => page.evaluate(() => (window as any).__s.getState().objects.map((o: any) => [Math.round(o.stats.volumeMm3), o.stats.isManifold]));
+  await expect.poll(piezas, { timeout: 30_000 }).toEqual([[64_000, true], [64_000, true]]);
+  await page.evaluate(() => { const s = (window as any).__s.getState(); s.selectObject(s.objects[0].id, false); });
+  const deshabilitada = await itemAccion(page, 'Separar piezas sueltas');
+  await expect(deshabilitada).toBeDisabled();
+  await expect(deshabilitada).toHaveAttribute('title', /una sola pieza/);
   expect(errs, errs.join('\n')).toEqual([]);
 });
 

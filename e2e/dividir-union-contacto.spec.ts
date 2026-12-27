@@ -6,17 +6,36 @@
  * 2. Un marco de paredes de 4 mm cortado al medio (dos partes del mismo ancho): el detalle de la unión dice cada frase
  *    una vez, en los 6 idiomas, en el resumen previo y en las piezas ya divididas.
  * 3. Una tapa de 5 mm sin fondo para el conector: el detalle de la unión dice que falta fondo, una sola vez.
+ * 4. Un cuerpo importado con dos tiras, girado: la pieza que se toca a sí misma en una arista sale completa (perdía un
+ *    tercio del material sin aviso) y su unión conserva la espiga.
  * Evidencia en `.eval-tmp/dividir-union/`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
 import { expect, test, type Page } from '@playwright/test';
+import { stlOf } from '../src/engine/measure/__tests__/sharedCubesFixtures';
 import { itemAccion } from './acciones-helpers';
 import { abrir, cmd, libre, seleccionar } from './qa25a-helpers';
+import type { Vec3 } from '../src/types/kura';
 
 const EV = 'G:/proyectos/kura3d/.eval-tmp/dividir-union';
 const LANGS = ['es', 'en', 'de', 'fr', 'hi', 'zh'] as const;
+
+/** Prisma de 56,3 mm de alto: un cuerpo de 33,7 × 18 mm con una tira de 0,7 mm a la derecha y otra de 1,9 mm adelante. */
+const CON_TIRAS: Vec3[][] = (() => {
+  const contorno = [[-33.7, -1.9], [0, -1.9], [0, 0], [0.7, 0], [0.7, 18], [-33.7, 18]];
+  const punto = (i: number, z: number): Vec3 => [contorno[i][0], contorno[i][1], z];
+  const tapa = [[0, 1, 2], [0, 2, 5], [2, 3, 4], [2, 4, 5]];
+  return [
+    ...tapa.map(([a, b, c]) => [punto(c, 0), punto(b, 0), punto(a, 0)]),
+    ...tapa.map(([a, b, c]) => [punto(a, 56.3), punto(b, 56.3), punto(c, 56.3)]),
+    ...contorno.flatMap((_, i) => {
+      const j = (i + 1) % contorno.length;
+      return [[punto(i, 0), punto(j, 0), punto(j, 56.3)], [punto(i, 0), punto(j, 56.3), punto(i, 56.3)]];
+    }),
+  ];
+})();
 
 /** Caja en ejes de usuario (X derecha, Y fondo, Z alto), apoyada en `position`. */
 const caja = (page: Page, name: string, [width, height, depth]: number[], position: number[]): Promise<{ id: string }> =>
@@ -58,6 +77,34 @@ test('contacto en L: el conector queda sobre el contacto y lejos de la esquina v
   // La esquina x > 0, z > 0 (ejes internos) no es de ninguna de las dos piezas
   for (const c of union.connectorCenters) expect(Math.hypot(Math.min(0, c[0]), Math.min(0, c[2]))).toBeGreaterThan(union.connector.size + 7);
   await page.screenshot({ path: `${EV}/contacto-en-l.png` });
+  expect(errs, errs.join('\n')).toEqual([]);
+});
+
+test('una pieza que se toca a sí misma en una arista: sale completa y con su espiga', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errs = await abrir(page);
+  await page.getByRole('button', { name: 'Importar', exact: true }).first().waitFor();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Importar', exact: true }).first().click();
+  await (await chooser).setFiles({ name: 'cuerpo.stl', mimeType: 'model/stl', buffer: Buffer.from(stlOf(CON_TIRAS)) });
+  await expect.poll(() => page.evaluate(() => (window as any).__s.getState().objects.length), { timeout: 60_000 }).toBe(1);
+  await libre(page);
+  const id = await page.evaluate(() => (window as any).__s.getState().objects[0].id as string);
+  await cmd(page, 'split_for_bed', {
+    id, connectorType: 'dowel', connectorSize: 3, connectorDepth: 6, connectorCount: 1, tolerance: 0.25, labels: 'none',
+    cuts: [{ axis: 'x', positionMm: 16.5 }, { axis: 'y', positionMm: -8.05 }, { axis: 'z', positionMm: 23.1 }],
+  });
+  await libre(page);
+  const piezas = await page.evaluate(() => (window as any).__s.getState().objects.filter((o: any) => o.metadata?.split)
+    .map((o: any) => ({ id: o.id, volumen: o.stats.volumeMm3, cerrada: o.stats.isManifold, unida: o.metadata.split.joints[0].kind })));
+  expect(piezas).toHaveLength(3);
+  expect(piezas.every((p) => p.cerrada)).toBe(true);
+  expect(piezas[0].unida).toBe('connector');
+  expect(piezas[0].volumen).toBeCloseTo(15_950, -1);
+  await seleccionar(page, [piezas[0].id]);
+  await expect(page.locator('#kura-inspector-panel').getByTestId('inspector-volume')).toContainText(/15\.9\d\d(,\d)? mm³/, { timeout: 30_000 });
+  await page.screenshot({ path: `${EV}/pieza-completa.png` });
   expect(errs, errs.join('\n')).toEqual([]);
 });
 
