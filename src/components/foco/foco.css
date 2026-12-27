@@ -17,6 +17,8 @@
   --foco-soft: light-dark(#ebe5ff, #41365e);
   --foco-raised: light-dark(#f2f3f8, #2b303d);
   --kura-rail-w: 60px;
+  --foco-rail-start: 16px;
+  --foco-rail-end: 10px;
   --bg-panel: var(--foco-panel);
   --bg-canvas: var(--foco-bg);
   --accent-cyan: var(--foco-accent);
@@ -38,9 +40,19 @@
   border: 1px solid var(--foco-border);
   border-radius: 17px;
   padding: 6px;
-  margin: 0 10px 0 16px;
+  margin: 0 var(--foco-rail-end) 0 var(--foco-rail-start);
   box-shadow: 0 8px 32px #08081824;
   background: var(--foco-panel);
+}
+/* El tirador y su zona táctil empiezan después del riel flotante. */
+@media (min-width: 901px) {
+  .kura-app[data-foco]:not([data-density='zen']) .kura-panel-edge-btn.is-left {
+    right: calc(-24px - var(--kura-rail-w) - var(--foco-rail-start) - var(--foco-rail-end));
+  }
+  .kura-app[data-foco] .kura-panel-edge-btn.is-left::after {
+    left: 0;
+    transform: translateY(-50%);
+  }
 }
 .kura-app[data-foco] .kura-tool-rail-btn { min-height: 39px; border-radius: 10px; color: var(--foco-muted); }
 .kura-app[data-foco] .kura-tool-rail-btn.is-active { background: var(--foco-soft); color: var(--foco-accent); border-color: var(--foco-accent); }
@@ -155,7 +167,7 @@
   .kura-app[data-foco] .kura-topbar .kura-btn-icon { width: 27px; }
   .foco-spaces button { padding: 0 6px; gap: 4px; }
   .kura-app[data-foco] .kura-topbar .kura-project-trigger .kura-btn-label { display: none; }
-  .kura-app[data-foco] .kura-tool-rail { margin: 0 5px 0 8px; }
+  .kura-app[data-foco] { --foco-rail-start: 8px; --foco-rail-end: 5px; }
   .foco-dock { margin: 0 8px 0 5px; flex-basis: 284px; width: 284px; padding: 12px; }
 }
 @media (max-width: 1000px) {
@@ -178,6 +190,7 @@
 }
 /* En Foco el rótulo es texto del botón. La barra mide el ancho de cada idioma. */
 @media (min-width: 1024px) {
+  .kura-app[data-foco-labels] .kura-topbar .kura-btn-sm { font-size: 12px; }
   .kura-app[data-foco-labels] .kura-topbar :is(.kura-insert-trigger, .kura-actions-trigger, .kura-project-trigger) .kura-btn-label {
     display: inline;
   }
@@ -185,16 +198,15 @@
 @media (min-width: 1024px) and (max-width: 1240px) {
   .kura-app[data-foco-labels] .kura-topbar.is-compact .kura-btn-sm:not(.kura-btn-icon) { padding-inline: 4px; gap: 3px; }
   .kura-app[data-foco-labels] .kura-topbar.is-compact .foco-spaces button { padding-inline: 4px; }
+  .kura-app[data-foco-labels] .kura-topbar.is-compact .foco-switch svg,
   .kura-app[data-foco-labels] .kura-topbar.is-compact .foco-spaces svg { display: none; }
   .kura-app[data-foco-labels] .kura-topbar.is-compact .kura-topbar-cluster { padding-left: 3px; gap: 2px; }
   /* Al agotar los niveles de ajuste, priorizar el texto sin perder las flechas de menú. */
+  .kura-app[data-foco-labels] .kura-topbar[data-fit-last] { gap: 4px; padding-inline: 4px; }
+  .kura-app[data-foco-labels] .kura-topbar[data-fit-last] .kura-topbar-group { gap: 2px; }
   .kura-app[data-foco-labels] .kura-topbar[data-fit-last]
     :is(.kura-import-split > button:first-child, .kura-project-trigger, [data-kura-export-button],
         .kura-insert-trigger, .kura-actions-trigger) > svg:first-child { display: none; }
-}
-@media (min-width: 1024px) and (max-width: 1110px) {
-  .kura-app[data-foco-labels] .kura-topbar.is-compact :is(.kura-btn-sm, .foco-spaces button) { font-size: 11px; }
-  .kura-app[data-foco-labels] .kura-topbar.is-compact .foco-switch svg { display: none; }
 }
 .kura-app[data-foco-labels] .kura-tool-rail .kura-tool-rail-label { display: inline; }
 .kura-app[data-foco-labels] .kura-tool-rail-btn { min-height: 51px; }
@@ -220,10 +232,18 @@
 }
 
 /* El HUD compartido conserva las medidas y el título completo. En portátiles
-   abreviamos el nombre, salvo donde el propio HUD lo oculta por falta de sitio. */
+   abreviamos el nombre y dejamos que los avisos pasen a otra fila. */
 @container (max-width: 720px) {
   .kura-app[data-foco] .kura-hud-bottom-end .kura-bed-card:not([data-oob]) .kura-bed-name {
     max-width: 12ch;
+  }
+}
+@container (340px <= width <= 470px) {
+  .kura-app[data-foco] .kura-hud-bottom-end:has(> .kura-bed-card:not([data-oob])) {
+    flex-wrap: wrap;
+  }
+  .kura-app[data-foco] .kura-hud-bottom-end .kura-bed-card:not([data-oob]) .kura-bed-name {
+    display: block;
   }
 }
 @media (min-width: 901px) and (max-width: 1240px) {
