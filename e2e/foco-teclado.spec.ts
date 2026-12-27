@@ -97,11 +97,17 @@ test('En un grupo Esc limpia el filtro, cierra la lista y luego sale del grupo',
   const buscar = page.getByPlaceholder('Buscar objeto…');
   const seleccion = () => page.evaluate(() => (window as any).__s.getState().selectedIds);
   const piezas = await seleccion();
-  for (const origen of ['tecla', 'contador', 'árbol']) {
-    const boton = page.locator(origen === 'contador' ? '.foco-counter' : 'button[aria-keyshortcuts="O"]');
-    if (origen !== 'contador') await page.keyboard.press('o');
-    else await boton.press('Enter');
-    await expect(buscar).toBeFocused();
+  for (const origen of ['tecla', 'contador', 'árbol', 'clic en barra', 'clic en contador']) {
+    const boton = page.locator(origen.includes('contador') ? '.foco-counter' : 'button[aria-keyshortcuts="O"]');
+    if (origen.startsWith('clic')) {
+      await boton.click();
+      await expect(buscar).toBeVisible();
+      await expect(boton).toBeFocused();
+    } else {
+      if (origen === 'contador') await boton.press('Enter');
+      else await page.keyboard.press('o');
+      await expect(buscar).toBeFocused();
+    }
     if (origen === 'contador') {
       await buscar.fill('Dos');
       await page.keyboard.press('Escape');
@@ -120,6 +126,39 @@ test('En un grupo Esc limpia el filtro, cierra la lista y luego sale del grupo',
   }
   await page.keyboard.press('Escape');
   await expect.poll(grupo).toBeNull();
+  expect(await pasos(page)).toBe(antes);
+});
+
+test('Cerrar con O, renombrar desde la tarjeta y abrir la ficha con clic conservan el foco', async ({ page }) => {
+  const pieza = await cmd(page, 'create_primitive', { type: 'box', name: 'Base' });
+  await seleccionar(page, [pieza.id]);
+  const antes = await pasos(page);
+  const contador = page.locator('.foco-counter');
+  const nombre = page.locator('.foco-name');
+  const ficha = page.locator('.foco-dock .foco-more');
+  const lista = page.locator('#kura-shapes-panel');
+
+  await contador.press('Enter');
+  await expect(page.getByPlaceholder('Buscar objeto…')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('tree')).toBeFocused();
+  await page.keyboard.press('o');
+  await expect(lista).toBeHidden();
+  await expect(contador).toBeFocused();
+
+  await nombre.click();
+  await expect(page.locator('.kura-scene-rename')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.kura-scene-rename')).toBeHidden();
+  await expect(lista).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(lista).toBeHidden();
+  await expect(nombre).toBeFocused();
+
+  await ficha.click();
+  await expect(page.locator('#kura-inspector-panel .kura-ctx-heading')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(ficha).toBeFocused();
   expect(await pasos(page)).toBe(antes);
 });
 
