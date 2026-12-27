@@ -23,7 +23,7 @@ import { createKeyedNaming, localeShortMm } from '../core/scene/resultNames';
 import { APP_BUILD_POLICY, makeId } from '../core/scene/sceneObjects';
 import { inputsAreCurrent } from '../core/scene/sceneRules';
 import { reconcileGroups } from '../core/scene/groups';
-import { projectBed } from '../core/scene/activePlateBed';
+import { copyBedFor, projectBed } from '../core/scene/activePlateBed';
 import { separateCopiedPrintPoses } from '../core/scene/layoutPoses';
 import { adoptNewPieces } from '../core/scene/plateAdopt';
 import { reassignMovedPieces } from '../core/scene/plateFollow';
@@ -31,7 +31,6 @@ import { reconcilePlates } from '../core/scene/plates';
 import type { MeshData, SceneGroup, SceneObject } from '../types/kura';
 import { colorName } from '../utils/colorNames';
 import { structureLabel } from '../utils/structureLabels';
-import { placementBedSize } from './bedSize';
 import { StoreOperationError } from './commandErrors';
 import type { CancellableTask } from './ownedCancel';
 import { createActionOutcome, type ActionOutcome } from './actionOutcome';
@@ -214,7 +213,7 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
   const keepCopiesApartInPrint = (before: SceneObject[]) => {
     const state = get();
     if (state.layout !== 'assembly' || state.objects === before) return;
-    const next = separateCopiedPrintPoses(before, state.objects, (plateRef) => placementBedSize(state, plateRef));
+    const next = separateCopiedPrintPoses(before, state.objects, (plateRef) => copyBedFor(state, plateRef));
     if (next) rawSet({ objects: next });
   };
   // Un imán conserva su medida: si su pieza cambia de escala (por cualquier camino), vuelve a su cara a escala propia.

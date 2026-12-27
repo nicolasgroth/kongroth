@@ -12,8 +12,7 @@
 import * as THREE from 'three';
 import type { SceneObject, Vec3 } from '../../types/kura';
 import type { RestPose } from '../../types/plates';
-import { settleCopies, type CopyBed, type CopyToSettle } from './copySpots';
-import { footprintOf, sceneFootprints } from './freeSpot';
+import { copyFootprint, settleCopies, type CopyBed, type CopyToSettle } from './copySpots';
 import { posedObjects, type LayoutContext } from './layoutPoses';
 import { isReference, isSolid } from './objectRole';
 
@@ -46,9 +45,8 @@ function mirroredPrintPose(live: SceneObject, printed: SceneObject, copy: SceneO
   return { position: [position.x, position.y, position.z], rotation: [euler.x, euler.y, euler.z] };
 }
 
-const boxOf = (o: SceneObject, pose: RestPose = o) => footprintOf(o.mesh, pose.position, pose.rotation, o.scale) ?? { minX: 0, maxX: 0, minZ: 0, maxZ: 0 };
 const centerOf = (o: SceneObject, pose?: RestPose): [number, number] => {
-  const b = boxOf(o, pose);
+  const b = copyFootprint(o, pose);
   return [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2];
 };
 const posesDiffer = (a: RestPose, b: RestPose) =>
@@ -75,7 +73,7 @@ export function patternPrintPoses(
     if (!s.restPose && !isSolid(s) && posesDiffer(s, printed[i])) poses.set(s.id, { position: printed[i].position, rotation: printed[i].rotation });
   });
 
-  const items: Array<CopyToSettle & { pose: RestPose }> = [];
+  const items: CopyToSettle[] = [];
   const [fromX, fromZ] = centerOf(sources[lead]);
   const [printX, printZ] = centerOf(printed[lead]);
   copied.forEach((row, cell) => {
@@ -90,22 +88,11 @@ export function patternPrintPoses(
     row.forEach((copy, i) => {
       if (isReference(copy)) return;
       const { position: p, rotation } = wanted[i];
-      const pose: RestPose = { position: [p[0] + dx, p[1], p[2] + dz], rotation };
-      items.push({ copy, cell, box: boxOf(copy, pose), pose });
+      items.push({ copy, cell, pose: { position: [p[0] + dx, p[1], p[2] + dz], rotation } });
     });
   });
 
-  // Cada copia se ubica en la cama de la placa de su original; las de otra placa cuentan como ocupado.
-  const occupied = sceneFootprints(printScene);
-  for (const plateRef of new Set(items.map((item) => item.copy.plateRef))) {
-    const mine = items.filter((item) => item.copy.plateRef === plateRef);
-    const moves = settleCopies(occupied, mine, bedFor(plateRef));
-    mine.forEach(({ copy, box, pose }, i) => {
-      const [dx, dz] = moves[i];
-      poses.set(copy.id, { position: [pose.position[0] + dx, pose.position[1], pose.position[2] + dz], rotation: pose.rotation });
-      occupied.push({ minX: box.minX + dx, maxX: box.maxX + dx, minZ: box.minZ + dz, maxZ: box.maxZ + dz });
-    });
-  }
+  settleCopies(printScene, items, bedFor).forEach((pose, id) => poses.set(id, pose));
   return poses;
 }
 

@@ -14,7 +14,7 @@ import { computeBedPositionY, copySceneObject, makeId } from '../../core/scene/s
 import { PIECE_ID_PREFIX, relinkCopies, withoutPieceRef } from '../../core/scene/pieceLinks';
 import { dependentAddonIds, remapAddonHosts } from '../../core/addons/addonFollow';
 import { resolveAlignTargets } from '../../core/scene/sceneRules';
-import { keepClearOfOthers } from '../../core/scene/freeSpot';
+import { keepClearOfOthers, keepClearPerPlate } from '../../core/scene/freeSpot';
 import { placementBedSize } from '../bedSize';
 import { plateFrameFor } from '../../core/scene/plateFrame';
 import { alignPerPlate, groupTargetsByPlate } from '../../core/scene/plateAlign';
@@ -223,7 +223,13 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
         },
       }));
       // Las copias quedan corridas 15 mm; si así pisan al original o a otro objeto, van juntas al primer hueco libre.
-      const spot = keepClearOfOthers(get().objects, pairs.map((p) => p.copy), placementBedSize(get(), sourceObjs[0]?.plateRef));
+      const placed = pairs.map((p) => p.copy);
+      let spot = keepClearOfOthers(get().objects, placed, placementBedSize(get(), sourceObjs[0]?.plateRef));
+      // Un conjunto repartido en varias placas no cabe entero en una: cada copia va a la placa de su original. En armado
+      // no hay placas a la vista y la figura copiada no se separa.
+      if (!spot.fits && get().layout !== 'assembly') {
+        spot = keepClearPerPlate(get().objects, placed, (i) => sourceObjs[i].plateRef, (plateRef) => placementBedSize(get(), plateRef));
+      }
       pairs.forEach((p, i) => {
         p.copy.position = spot.parts[i].position;
       });

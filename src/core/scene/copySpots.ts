@@ -1,7 +1,7 @@
 /**
  * @file src/core/scene/copySpots.ts
  * @description Lugar en la cama, en pose de impresión, de las copias hechas en armado (duplicar y Patrón). Función pura:
- * recibe la pose deseada de cada copia y devuelve el desplazamiento en planta que la deja libre. En orden:
+ * recibe la pose deseada de cada copia y devuelve la que la deja libre en la cama de la placa de su original. En orden:
  * 1. donde se pidió, si ninguna pisa algo ni sale de su cama;
  * 2. todas juntas al primer hueco libre, como al duplicar en imprimir;
  * 3. cada bloque a su propio hueco. Lo que tampoco así cabe queda junto a la cama, sin pisar nada (y quien llama avisa).
@@ -14,8 +14,9 @@
 
 import type { FootprintXZ } from '../../engine/io/importPlacement';
 import type { SceneObject } from '../../types/kura';
+import type { RestPose } from '../../types/plates';
 import { addonHostId } from '../addons/addonFollow';
-import { findFreeSpot, type BedSize } from './freeSpot';
+import { findFreeSpot, footprintOf, sceneFootprints, type BedSize } from './freeSpot';
 
 /** Cama donde se ubican las copias; `unlimited` = «Estudio 3D Libre»: sirve para buscar hueco, no para medir si cabe. */
 export interface CopyBed {
@@ -23,15 +24,20 @@ export interface CopyBed {
   unlimited: boolean;
 }
 
-/** Copia por ubicar: su objeto, la copia (celda) a la que pertenece y su huella en la pose de impresión deseada. */
+/** Copia por ubicar: su objeto, la celda a la que pertenece (sus partes no se separan) y su pose de impresión deseada. */
 export interface CopyToSettle {
   copy: SceneObject;
   cell: number;
-  box: FootprintXZ;
+  pose: RestPose;
 }
+type Item = CopyToSettle & { box: FootprintXZ };
 
 const EPS = 1e-6;
+const NO_AREA: FootprintXZ = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 };
 const EDGE_MM = 0.05;
+
+/** Huella en planta de `o` en la pose `pose` (la viva si se omite). */
+export const copyFootprint = (o: SceneObject, pose: RestPose = o): FootprintXZ => footprintOf(o.mesh, pose.position, pose.rotation, o.scale) ?? NO_AREA;
 
 const overlap = (a: FootprintXZ, b: FootprintXZ) =>
   a.minX < b.maxX - EPS && a.maxX > b.minX + EPS && a.minZ < b.maxZ - EPS && a.maxZ > b.minZ + EPS;
@@ -50,9 +56,9 @@ function insideBed(b: FootprintXZ, { bed, unlimited }: CopyBed): boolean {
 }
 
 /** Índices de `items` por bloque, en el orden de su primera pieza. */
-function rigidBlocks(items: readonly CopyToSettle[]): number[][] {
+function rigidBlocks(items: readonly Item[]): number[][] {
   const blocks: number[][] = [];
-  const together = (a: CopyToSettle, b: CopyToSettle) => a.cell === b.cell && (
+  const together = (a: Item, b: Item) => a.cell === b.cell && (
     overlap(a.box, b.box)
     || (a.copy.pieceRef !== undefined && a.copy.pieceRef === b.copy.pieceRef)
     || addonHostId(a.copy) === b.copy.id || addonHostId(b.copy) === a.copy.id);
@@ -70,7 +76,7 @@ function rigidBlocks(items: readonly CopyToSettle[]): number[][] {
 }
 
 /** Desplazamiento [dx, dz] de cada copia. `occupied` son las huellas, en pose de impresión, de todo lo demás. */
-export function settleCopies(occupied: readonly FootprintXZ[], items: readonly CopyToSettle[], target: CopyBed): Array<[number, number]> {
+function settleInBed(occupied: readonly FootprintXZ[], items: readonly Item[], target: CopyBed): Array<[number, number]> {
   const blocks = rigidBlocks(items).map((members) => ({ members, box: unionOf(members.map((i) => items[i].box)) }));
   const apart = blocks.every((a, i) => blocks.every((b, j) => j <= i || !overlap(a.box, b.box)));
   const free = items.every((item) => insideBed(item.box, target) && !occupied.some((o) => overlap(item.box, o)));
@@ -93,4 +99,25 @@ export function settleCopies(occupied: readonly FootprintXZ[], items: readonly C
     for (const i of members) moves[i] = move;
   }
   return moves;
+}
+
+/**
+ * Pose de impresión definitiva de cada copia, por id. `others` es todo lo demás ya en pose de impresión; las copias de
+ * cada placa se ubican en su cama (`plateRef`, el de su original) y las ya ubicadas cuentan como ocupado.
+ */
+export function settleCopies(
+  others: readonly SceneObject[], copies: readonly CopyToSettle[], bedFor: (plateRef: string | undefined) => CopyBed,
+): Map<string, RestPose> {
+  const poses = new Map<string, RestPose>();
+  const occupied = sceneFootprints(others);
+  for (const plateRef of new Set(copies.map((c) => c.copy.plateRef))) {
+    const items = copies.filter((c) => c.copy.plateRef === plateRef).map((c) => ({ ...c, box: copyFootprint(c.copy, c.pose) }));
+    const moves = settleInBed(occupied, items, bedFor(plateRef));
+    items.forEach(({ copy, pose, box }, i) => {
+      const [x, y, z] = pose.position;
+      poses.set(copy.id, { position: [x + moves[i][0], y, z + moves[i][1]], rotation: pose.rotation });
+      occupied.push(shifted(box, moves[i]));
+    });
+  }
+  return poses;
 }
