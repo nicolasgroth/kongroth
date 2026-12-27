@@ -16,6 +16,22 @@ import { useKuraStore } from '../../store/useKuraStore';
 import { clearRecentModels, hydrateRecentModels, removeRecentModel, useRecentModels } from '../../store/recentModelImports';
 import './focoRecentModels.css';
 
+type RecentStatus = ReturnType<typeof useRecentModels.getState>['status'];
+
+function removalFocusTarget(container: HTMLElement, request: number | 'clear', status: RecentStatus) {
+  const rows = container.querySelectorAll('.foco-recent-row');
+  if (!rows.length && status === 'idle') {
+    const menu = container.closest('.kura-import-popover');
+    return menu?.querySelector<HTMLButtonElement>(':scope > button:enabled') ?? null;
+  }
+  if (request === 'clear') return container.querySelector<HTMLButtonElement>('.foco-recent-clear');
+
+  const row = rows[Math.min(request, rows.length - 1)];
+  // Si falló el borrado, permitir reintentar. Si la importación está ocupada solo queda quitar.
+  const target = status === 'error' ? '.foco-recent-remove' : 'button:enabled';
+  return row?.querySelector<HTMLButtonElement>(target) ?? null;
+}
+
 export function RecentModelImports({ onClose }: { onClose: () => void }) {
   const language = useKuraStore(s => s.language);
   const blocked = useKuraStore(s => Boolean(s.busyOperation || s.projectBusy || s.aiBusy));
@@ -39,21 +55,8 @@ export function RecentModelImports({ onClose }: { onClose: () => void }) {
     setPendingFocus(null);
     const container = section.current;
     if (!container || document.activeElement !== container) return;
-    if (!items.length && status === 'idle') {
-      const menu = container.closest('.kura-import-popover');
-      focusWithRing(menu?.querySelector<HTMLButtonElement>(':scope > button:enabled') ?? null);
-      return;
-    }
-    if (pendingFocus === 'clear') {
-      focusWithRing(container.querySelector('.foco-recent-clear'));
-      return;
-    }
-    const index = Math.min(pendingFocus, items.length - 1);
-    const row = container.querySelectorAll('.foco-recent-row')[index];
-    // Si falló el borrado, permitir reintentar. Si la importación está ocupada solo queda quitar.
-    const target = status === 'error' ? '.foco-recent-remove' : 'button:enabled';
-    focusWithRing(row?.querySelector<HTMLButtonElement>(target) ?? null);
-  }, [items, status, updating, pendingFocus]);
+    focusWithRing(removalFocusTarget(container, pendingFocus, status));
+  }, [status, updating, pendingFocus]);
   if (!items.length && status === 'idle' && pendingFocus === null) return null;
   const settings = [
     t(language, 'topbar.settings'),

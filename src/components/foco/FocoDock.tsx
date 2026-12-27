@@ -57,7 +57,7 @@ function DockContent({ desktop, hidden, onPending }: {
   const counter = index >= 0 ? t(language, 'foco.piece', { n: index + 1, count: visible.length }) : t(language, 'foco.hidden');
   const previous = t(language, 'foco.previous');
   const next = t(language, 'foco.next');
-  const rename = primary?.locked ? t(language, 'bus.error.locked', { name: primary.name })
+  const nameButtonLabel = primary?.locked ? t(language, 'bus.error.locked', { name: primary.name })
     : (primary?.name ?? '') + ' · ' + t(language, 'foco.rename');
   const focus = t(language, 'foco.frame');
   const whole = t(language, 'foco.frameAll');
@@ -80,7 +80,7 @@ function DockContent({ desktop, hidden, onPending }: {
         </button>
       </div>
       <div className="foco-line">
-        <button type="button" className="foco-name" title={rename} aria-label={rename}
+        <button type="button" className="foco-name" title={nameButtonLabel} aria-label={nameButtonLabel}
           aria-keyshortcuts={primary.locked ? undefined : 'F2'} disabled={primary.locked}
           onClick={() => { revealFocoScene('rename'); useKuraStore.getState().requestRename(primary.id); }}>
           <i style={{ backgroundColor: primary.color }} /><span>{primary.name}</span>
