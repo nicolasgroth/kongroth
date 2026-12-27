@@ -4,7 +4,10 @@
  * esos vértices fundidos y, contado por vértices, parece uno solo; «Separar cuerpos» entrega los dos. Aquí las caras se
  * unen por aristas: en una de dos caras no hay duda; en una de más, van juntas las que ya lo están por el resto de su
  * superficie. Dos caras iguales y opuestas se anulan, como en Manifold: dos cuerpos con una cara entera en común son uno.
- * Una lámina sin espesor pegada a un cuerpo (seis caras sobrantes de un modelo de Internet) no es otro cuerpo: cuenta con él y comparte sus vértices.
+ * Una lámina sin espesor pegada a un cuerpo (seis caras sobrantes de un modelo de Internet) no es otro cuerpo: cuenta con
+ * él y comparte sus vértices.
+ * El reparto del volumen real (`measure/partsByEdges.ts`) responde otra cosa, con más costo: qué partes quedan bien
+ * armadas aunque se crucen, o que no se puede saber. Aquí basta contar y separar, y toda malla cerrada tiene respuesta.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -22,8 +25,8 @@ export interface PinchedShells {
   count: number;
   /** Casco de cada triángulo. Los que se anulan van en el 0: de a pares no suman volumen ni lo abren. */
   shellOfTri: Int32Array;
-  /** Un vértice de cada casco que no comparta con otro (si los comparte todos, cualquiera). */
-  ownVertex: Int32Array;
+  /** Triángulos que se anulan. */
+  isVoid: Uint8Array;
 }
 
 /** Las caras de una arista de más de dos, según el sentido en que la recorren. */
@@ -34,43 +37,59 @@ interface CrowdedEdge {
   back: number[];
 }
 
-const nextOf = (h: number): number => (h % 3 === 2 ? h - 2 : h + 1);
-const prevOf = (h: number): number => (h % 3 === 0 ? h + 2 : h - 1);
 const triOf = (h: number): number => (h / 3) | 0;
 /** Marca de `out` y `back`: más de una cara en ese sentido. */
 const SEVERAL = -1;
 
-/** Las esquinas de cada vértice: las de `v` van de `start[v]` a `start[v + 1]` en `list`. */
-function cornersByVertex(T: Uint32Array, corners: number, vertices: number): { start: Int32Array; list: Int32Array } {
-  const start = new Int32Array(vertices + 1);
-  for (let h = 0; h < corners; h++) start[T[h] + 1]++;
-  for (let v = 0; v < vertices; v++) start[v + 1] += start[v];
-  const list = new Int32Array(corners);
-  const at = start.slice(0, vertices);
-  for (let h = 0; h < corners; h++) list[at[T[h]]++] = h;
-  return { start, list };
+/**
+ * Las caras de cada vértice: las de `v` van de `start[v]` a `start[v + 1]`, tres números por cara: el vértice que sigue a
+ * `v`, el anterior y el triángulo. Copiados y contiguos: buscarlos en la malla costaba el doble en los modelos grandes.
+ */
+interface VertexFaces {
+  start: Int32Array;
+  faces: Int32Array;
 }
 
-/** Los cascos de la malla unida por aristas (ver cabecera); null si no cierra. Lineal en los triángulos. */
-export function pinchedShells(mesh: Pick<MeshData, 'positions' | 'indices'>): PinchedShells | null {
-  const { positions, indices: T } = mesh;
-  const tris = triOf(T.length);
-  const vertices = triOf(positions.length);
-  const { start, list } = cornersByVertex(T, 3 * tris, vertices);
+function facesByVertex(T: Uint32Array, tris: number, vertices: number): VertexFaces {
+  const start = new Int32Array(vertices + 1);
+  for (let h = 0; h < 3 * tris; h++) start[T[h] + 1] += 3;
+  for (let v = 0; v < vertices; v++) start[v + 1] += start[v];
+  const at = start.slice(0, vertices);
+  const faces = new Int32Array(9 * tris);
+  const add = (v: number, next: number, prev: number, t: number): void => {
+    const k = at[v];
+    faces[k] = next;
+    faces[k + 1] = prev;
+    faces[k + 2] = t;
+    at[v] = k + 3;
+  };
+  for (let t = 0; t < tris; t++) {
+    const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2];
+    add(a, b, c, t);
+    add(b, c, a, t);
+    add(c, a, b, t);
+  }
+  return { start, faces };
+}
 
+/** Conjuntos de triángulos que se van uniendo. */
+function triangleSets(tris: number): { find: (t: number) => number; union: (a: number, b: number) => void } {
   const parent = new Int32Array(tris);
   for (let t = 0; t < tris; t++) parent[t] = t;
   const find = (a: number): number => {
     while (parent[a] !== a) a = parent[a] = parent[parent[a]];
     return a;
   };
-  const union = (a: number, b: number): void => {
-    parent[find(a)] = find(b);
-  };
+  return { find, union: (a, b) => { parent[find(a)] = find(b); } };
+}
 
+/** Une las caras de cada arista de dos y devuelve las aristas de más; null si a alguna cara le falta su vecina. */
+function joinSimpleEdges({ start, faces }: VertexFaces, union: (a: number, b: number) => void): CrowdedEdge[] | null {
+  const vertices = start.length - 1;
   // Las aristas de `v` hacia vértices mayores (así cada una se ve una vez): qué cara la recorre de ida y cuál de vuelta.
   const out = new Int32Array(vertices), back = new Int32Array(vertices);
   const crowded: CrowdedEdge[] = [];
+  const lastCrowded = new Map<number, CrowdedEdge>();
   /** Arista de más de dos caras entre `v` y `x`: la última creada para `x`, si es de este `v`. */
   const crowdedTo = (v: number, x: number): CrowdedEdge => {
     let edge = lastCrowded.get(x);
@@ -80,15 +99,15 @@ export function pinchedShells(mesh: Pick<MeshData, 'positions' | 'indices'>): Pi
     }
     return edge;
   };
-  const lastCrowded = new Map<number, CrowdedEdge>();
   for (let v = 0; v < vertices; v++) {
-    for (let k = start[v]; k < start[v + 1]; k++) {
-      const x = T[nextOf(list[k])], y = T[prevOf(list[k])], t = triOf(list[k]);
+    const from = start[v], to = start[v + 1];
+    for (let k = from; k < to; k += 3) {
+      const x = faces[k], y = faces[k + 1], t = faces[k + 2];
       if (x > v) out[x] = out[x] ? SEVERAL : t + 1;
       if (y > v) back[y] = back[y] ? SEVERAL : t + 1;
     }
-    for (let k = start[v]; k < start[v + 1]; k++) {
-      const x = T[nextOf(list[k])], y = T[prevOf(list[k])], t = triOf(list[k]);
+    for (let k = from; k < to; k += 3) {
+      const x = faces[k], y = faces[k + 1], t = faces[k + 2];
       if (x > v) {
         if (out[x] === SEVERAL || back[x] === SEVERAL) crowdedTo(v, x).out.push(t);
         else if (!back[x]) return null;
@@ -99,31 +118,43 @@ export function pinchedShells(mesh: Pick<MeshData, 'positions' | 'indices'>): Pi
         else if (!out[y]) return null;
       }
     }
-    for (let k = start[v]; k < start[v + 1]; k++) {
-      const x = T[nextOf(list[k])], y = T[prevOf(list[k])];
+    for (let k = from; k < to; k += 3) {
+      const x = faces[k], y = faces[k + 1];
       out[x] = back[x] = out[y] = back[y] = 0;
     }
   }
+  return crowded;
+}
+
+/** Empareja las caras de ida y de vuelta con la misma clave y deja en la arista las que sobran. Lineal en las caras. */
+function pairUp(edge: CrowdedEdge, keyOf: (t: number) => number, onPair?: (a: number, b: number) => void): void {
+  const waiting = new Map<number, number[]>();
+  for (const b of edge.back) {
+    const same = waiting.get(keyOf(b));
+    if (same) same.push(b);
+    else waiting.set(keyOf(b), [b]);
+  }
+  const paired = new Set<number>();
+  edge.out = edge.out.filter((a) => {
+    const b = waiting.get(keyOf(a))?.pop();
+    if (b === undefined) return true;
+    paired.add(b);
+    onPair?.(a, b);
+    return false;
+  });
+  edge.back = edge.back.filter((b) => !paired.has(b));
+}
+
+/** Los cascos de la malla unida por aristas (ver cabecera); null si no cierra. Lineal en los triángulos. */
+export function pinchedShells(mesh: Pick<MeshData, 'positions' | 'indices'>): PinchedShells | null {
+  const T = mesh.indices;
+  const tris = triOf(T.length);
+  const byVertex = facesByVertex(T, tris, triOf(mesh.positions.length));
+  const { find, union } = triangleSets(tris);
+  const crowded = joinSimpleEdges(byVertex, union);
+  if (!crowded) return null;
 
   const isVoid = new Uint8Array(tris);
-  /** Empareja las caras de ida y de vuelta con la misma clave y deja en la arista las que sobran. Lineal en las caras. */
-  const pairUp = (edge: CrowdedEdge, keyOf: (t: number) => number, onPair?: (a: number, b: number) => void): void => {
-    const waiting = new Map<number, number[]>();
-    for (const b of edge.back) {
-      const same = waiting.get(keyOf(b));
-      if (same) same.push(b);
-      else waiting.set(keyOf(b), [b]);
-    }
-    const paired = new Set<number>();
-    edge.out = edge.out.filter((a) => {
-      const b = waiting.get(keyOf(a))?.pop();
-      if (b === undefined) return true;
-      paired.add(b);
-      onPair?.(a, b);
-      return false;
-    });
-    edge.back = edge.back.filter((b) => !paired.has(b));
-  };
   const cornerSum = (t: number): number => T[3 * t] + T[3 * t + 1] + T[3 * t + 2];
   for (const edge of crowded) {
     if (edge.out.length !== edge.back.length) return null;
@@ -135,17 +166,13 @@ export function pinchedShells(mesh: Pick<MeshData, 'positions' | 'indices'>): Pi
     pairUp(edge, find);
     edge.out.forEach((a, i) => union(a, edge.back[i]));
   }
-  const corners = { start, list };
-  const shells = numberShells(T, find, isVoid);
-  if (shells.count > 1) mergeSheets(mesh, corners, shells, isVoid);
-  return { ...shells, ownVertex: ownVertices(T, corners, shells, isVoid) };
+  const shells: PinchedShells = { ...numberShells(T, find, isVoid), isVoid };
+  if (shells.count > 1) mergeSheets(mesh, byVertex, shells);
+  return shells;
 }
 
-type Corners = ReturnType<typeof cornersByVertex>;
-type Numbered = Omit<PinchedShells, 'ownVertex'>;
-
 /** Numera los cascos por orden de aparición. */
-function numberShells(T: Uint32Array, find: (t: number) => number, isVoid: Uint8Array): Numbered {
+function numberShells(T: Uint32Array, find: (t: number) => number, isVoid: Uint8Array): Omit<PinchedShells, 'isVoid'> {
   const shellOfRoot = new Int32Array(isVoid.length).fill(-1);
   const shellOfTri = new Int32Array(isVoid.length);
   let count = 0;
@@ -159,8 +186,8 @@ function numberShells(T: Uint32Array, find: (t: number) => number, isVoid: Uint8
 }
 
 /** Pasa las caras de cada lámina (`SHEET_THICKNESS_MM`) a un cuerpo con el que comparta vértice, y renumera. */
-function mergeSheets({ positions, indices: T }: Pick<MeshData, 'positions' | 'indices'>, { start, list }: Corners, shells: Numbered, isVoid: Uint8Array): void {
-  const { count, shellOfTri } = shells;
+function mergeSheets({ positions, indices: T }: Pick<MeshData, 'positions' | 'indices'>, { start, faces }: VertexFaces, shells: PinchedShells): void {
+  const { count, shellOfTri, isVoid } = shells;
   const volume = new Float64Array(count), area = new Float64Array(count);
   const origin = new Int32Array(count).fill(-1);
   for (let t = 0; t < shellOfTri.length; t++) {
@@ -173,20 +200,20 @@ function mergeSheets({ positions, indices: T }: Pick<MeshData, 'positions' | 'in
     const vx = positions[c] - positions[a], vy = positions[c + 1] - positions[a + 1], vz = positions[c + 2] - positions[a + 2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     volume[s] += (nx * (positions[a] - positions[o]) + ny * (positions[a + 1] - positions[o + 1]) + nz * (positions[a + 2] - positions[o + 2])) / 6;
-    area[s] += Math.hypot(nx, ny, nz) / 2;
+    area[s] += Math.sqrt(nx * nx + ny * ny + nz * nz) / 2;
   }
   const isSheet = Array.from(volume, (v, s) => 2 * Math.abs(v) < SHEET_THICKNESS_MM * area[s]);
   if (!isSheet.includes(true)) return;
   const host = Int32Array.from({ length: count }, (_, s) => s);
   for (let v = 0; v + 1 < start.length; v++) {
     let body = -1;
-    for (let k = start[v]; k < start[v + 1] && body < 0; k++) {
-      const t = triOf(list[k]);
+    for (let k = start[v]; k < start[v + 1] && body < 0; k += 3) {
+      const t = faces[k + 2];
       if (!isVoid[t] && !isSheet[shellOfTri[t]]) body = shellOfTri[t];
     }
     if (body < 0) continue;
-    for (let k = start[v]; k < start[v + 1]; k++) {
-      const t = triOf(list[k]), s = shellOfTri[t];
+    for (let k = start[v]; k < start[v + 1]; k += 3) {
+      const t = faces[k + 2], s = shellOfTri[t];
       if (!isVoid[t] && isSheet[s] && host[s] === s) host[s] = body;
     }
   }
@@ -196,22 +223,21 @@ function mergeSheets({ positions, indices: T }: Pick<MeshData, 'positions' | 'in
   for (let t = 0; t < shellOfTri.length; t++) if (!isVoid[t]) shellOfTri[t] = renumbered[host[shellOfTri[t]]];
 }
 
-/** Un vértice de cada casco que no use otro (si los comparte todos, el primero que aparezca). */
-function ownVertices(T: Uint32Array, { start, list }: Corners, { count, shellOfTri }: Numbered, isVoid: Uint8Array): Int32Array {
-  const own = new Int32Array(count).fill(-1);
+/** Un vértice de cada casco que no use otro (si los comparte todos, cualquiera). */
+export function ownVertices({ positions, indices: T }: Pick<MeshData, 'positions' | 'indices'>, { count, shellOfTri, isVoid }: PinchedShells): Int32Array {
+  const NOBODY = -1, SHARED = -2;
+  const userOf = new Int32Array(triOf(positions.length)).fill(NOBODY);
   const any = new Int32Array(count).fill(-1);
-  for (let v = 0; v + 1 < start.length; v++) {
-    let shell = -1, shared = false;
-    for (let k = start[v]; k < start[v + 1]; k++) {
-      const t = triOf(list[k]);
-      if (isVoid[t]) continue;
-      const s = shellOfTri[t];
-      if (any[s] < 0) any[s] = T[3 * t];
-      shared ||= shell >= 0 && s !== shell;
-      shell = s;
-    }
-    if (shell >= 0 && !shared && own[shell] < 0) own[shell] = v;
+  for (let h = 0; h < 3 * shellOfTri.length; h++) {
+    const t = triOf(h), v = T[h], s = shellOfTri[t];
+    if (isVoid[t]) continue;
+    if (any[s] < 0) any[s] = v;
+    if (userOf[v] !== s) userOf[v] = userOf[v] === NOBODY ? s : SHARED;
   }
+  const own = new Int32Array(count).fill(-1);
+  userOf.forEach((s, v) => {
+    if (s >= 0 && own[s] < 0) own[s] = v;
+  });
   return own.map((v, s) => (v < 0 ? any[s] : v));
 }
 

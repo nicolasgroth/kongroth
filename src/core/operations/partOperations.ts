@@ -73,8 +73,8 @@ export async function splitDisconnected(
   ctx: OperationContext,
   obj: SceneObject,
 ): Promise<{ pieceCount: number; parts: SceneObject[]; change: SceneChange }> {
-  const { parts: pieces, addsUp } = await engine.separateBodies(obj);
-  const warning = addsUp ? await partsOverlapWarning(obj) : engineWarning('PARTS_UNDECIDED');
+  const { parts: pieces, decided } = await engine.separateBodies(obj);
+  const warning = decided ? await partsOverlapWarning(obj) : engineWarning('PARTS_UNDECIDED');
   if (pieces.length <= 1) {
     return { pieceCount: pieces.length, parts: [], change: change({ warnings: warning?.code === 'PARTS_UNDECIDED' ? [warning] : [] }) };
   }

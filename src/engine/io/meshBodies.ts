@@ -14,7 +14,7 @@
 
 import type { MeshData } from '../../types/kura';
 import { enclosingShells, pointInsideShell, type ShellBox } from '../shellNesting';
-import { pinchedShells } from './pinchedShells';
+import { ownVertices, pinchedShells } from './pinchedShells';
 
 /** Tope de triángulos para contar en el hilo principal sin trabar la interfaz (más: no se cuenta). */
 export const MAX_BODY_COUNT_TRIANGLES = 3_000_000;
@@ -160,12 +160,13 @@ export function countMeshBodies(mesh: MeshLike): number | null {
   // Tope de trabajo (cajas revisadas + triángulos recorridos por los rayos): con cientos de cascos chicos dentro de uno
   // grande no se traba; las cavidades que quedan sin revisar cuentan como cuerpos (la cuenta de antes, nunca menos).
   let work = 0;
+  // Un vértice que no sea de otro casco: el de un hueco que toca la pared puede estar justo en ella.
+  const inside = closedShells && ownVertices(mesh, closedShells);
   const host = enclosingShells({
     volumes,
     boxes,
     pointOf: (s) => {
-      // Un vértice que no sea de otro casco: el de un hueco que toca la pared puede estar justo en ella.
-      const at = closedShells ? 3 * closedShells.ownVertex[s] : ref[s];
+      const at = inside ? 3 * inside[s] : ref[s];
       return P.subarray(at, at + 3);
     },
     contains: (s, p) => {

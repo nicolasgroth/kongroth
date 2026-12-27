@@ -120,16 +120,40 @@ describe('un solo cuerpo', () => {
 describe('las piezas se comprueban contra el original', () => {
   it('dos caras de un contorno común repartidas al revés: no suman, y se informa', async () => {
     const [a, b] = rimPairs(14)[13];
-    const { parts, addsUp } = await separateBodies(makeObject('o', weldedMesh(shuffled([...a, ...b], 13))));
+    const { parts, decided } = await separateBodies(makeObject('o', weldedMesh(shuffled([...a, ...b], 13))));
     expect(parts).toHaveLength(2);
-    expect(addsUp).toBe(false);
+    expect(decided).toBe(false);
+  });
+
+  it('la única forma de sumar deja dos cuerpos en una pieza: se entrega esa, y se informa', async () => {
+    // Celdas de 3 mm: 270 mm³ en un cuerpo que se toca a sí mismo y una suelta de 27, unidas por aristas.
+    const cells: Vec3[] = [[0, 0, 2], [0, 1, 1], [0, 2, 0], [0, 2, 1], [1, 0, 1], [1, 2, 0], [1, 2, 1], [2, 0, 0], [2, 0, 1], [2, 1, 0], [2, 2, 0]];
+    const outside = cells.flatMap((c) => {
+      const faces = boxTriangles([[c.map((x) => 3 * x) as Vec3, [3, 3, 3]]]);
+      return faces.map((t) => ({ t, side: [0, 1, 2].findIndex((d) => t.every((p) => p[d] === t[0][d])) }))
+        .map((f) => ({ ...f, up: f.t[0][f.side] > 3 * c[f.side] }))
+        .filter(({ side, up }) => !cells.some((o) => o.every((x, d) => x === c[d] + (d === side ? (up ? 1 : -1) : 0))));
+    });
+    // Las caras vienen agrupadas por dirección: +X, −X, +Y, −Y, +Z, −Z en cada uno de los órdenes.
+    const orders = [[0, 1, 2, 3, 4, 5], [5, 4, 3, 2, 1, 0], [2, 3, 0, 1, 4, 5], [4, 5, 2, 3, 0, 1], [1, 0, 3, 2, 5, 4], [0, 2, 4, 1, 3, 5]];
+    const results = new Set<string>();
+    for (const order of orders) {
+      const mesh = weldedMesh(order.flatMap((k) => outside.filter((f) => 2 * f.side + (f.up ? 0 : 1) === k).map((f) => f.t)));
+      expect(countMeshBodies(mesh)).toBe(2);
+      const { parts, decided } = await separateBodies({ ...makeObject('o', mesh), stats: computeMeshStats(mesh) });
+      const volumes = parts.map((p) => signedVolumeMm3(p.mesh).toFixed(0)).sort().join(' ');
+      // Solo se da por decidido el resultado correcto.
+      expect(decided, volumes).toBe(volumes === '27 270');
+      results.add(volumes);
+    }
+    expect(results).toContain('297');
   });
 
   it('lejos del origen, girado y muy escalado, el redondeo no se toma por material perdido', async () => {
     const mesh = weldedMesh(shuffled(cubes([0, 0, 0], [40, 40, 0]), 3));
     for (const s of [0.03, 1, 50]) {
       const obj = { ...makeObject('o', mesh), position: [290, 80, -270] as Vec3, rotation: [0.4, 1.1, 2.3] as Vec3, scale: [s, 2 * s, s] as Vec3 };
-      expect((await separateBodies(obj)).addsUp).toBe(true);
+      expect((await separateBodies(obj)).decided).toBe(true);
     }
   });
 });
