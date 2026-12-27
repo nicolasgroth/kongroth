@@ -11,6 +11,8 @@ Cada fila enlaza o resume el motivo de cada nota y lo que falta para 100.
 
 Los lotes hasta el 9 de diciembre de 2026 están en [historico/EVALUACIONES_HASTA_2026-12-09.md](historico/EVALUACIONES_HASTA_2026-12-09.md).
 
+**Evidencia borrada el 27-dic-2026.** Con el sí del autor se sacaron de `.eval-tmp` las capturas, videos y salidas de recorridos de los lotes cerrados antes del 24-dic (`lote-q/resultados`, `eval-global`, `lote-j`, `lote-l`, `lote-m`, `lote-7-qa`, `qa-lote-8`, `perfil-importacion`, `exportar-piezas-3mf` y otras menores; lista completa en [DECISIONES.md](DECISIONES.md)). Las notas y cifras de este registro siguen valiendo; las rutas de esas carpetas ya no existen.
+
 ## 10-dic-2026 · Investigaciones de la noche (sin cambios de código)
 
 No son lotes ni evaluaciones: tres encargos de solo lectura a `dev-motor` (Opus), lanzados por el orquestador uno a la vez después de que el autor pidió seguir toda la noche (fila del 2026-12-10 en `docs/DECISIONES.md`). Todo se midió en el motor, en Node, sobre `main` `caeb9ea0`; nada se probó en el navegador. La evidencia quedó fuera de git, en `.eval-tmp/investigacion-repartir/`, `.eval-tmp/investigacion-encaje/` y `.eval-tmp/investigacion-simplificar/`. El orquestador comprobó que el árbol quedó limpio; no repitió las mediciones.
