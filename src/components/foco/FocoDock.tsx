@@ -57,7 +57,8 @@ function DockContent({ desktop, hidden, onPending }: {
   const counter = index >= 0 ? t(language, 'foco.piece', { n: index + 1, count: visible.length }) : t(language, 'foco.hidden');
   const previous = t(language, 'foco.previous');
   const next = t(language, 'foco.next');
-  const rename = t(language, 'foco.rename');
+  const rename = primary?.locked ? t(language, 'bus.error.locked', { name: primary.name })
+    : (primary?.name ?? '') + ' · ' + t(language, 'foco.rename');
   const focus = t(language, 'foco.frame');
   const whole = t(language, 'foco.frameAll');
   const tools = transformModes.map(({ action, icon, key, label }) => ({
@@ -67,7 +68,7 @@ function DockContent({ desktop, hidden, onPending }: {
     {primary && <div className="foco-piece">
       <div className="foco-line">
         <button type="button" className="foco-counter" onClick={toggleScenePanel} title={t(language, 'foco.parts')}
-          aria-controls="kura-shapes-panel" aria-pressed={scene && left}><Boxes size={16} />{counter}</button>
+          aria-label={counter + ' · ' + t(language, 'foco.parts')} aria-controls="kura-shapes-panel" aria-pressed={scene && left}><Boxes size={16} />{counter}</button>
         <button type="button" disabled={visible.length <= 1 && index >= 0} title={previous} aria-label={previous}
           onClick={() => cyclePiece(-1)}><ChevronLeft size={15} /></button>
         <button type="button" disabled={visible.length <= 1 && index >= 0} title={next} aria-label={next}
@@ -79,7 +80,8 @@ function DockContent({ desktop, hidden, onPending }: {
         </button>
       </div>
       <div className="foco-line">
-        <button type="button" className="foco-name" title={primary.name + ' · ' + rename} disabled={primary.locked}
+        <button type="button" className="foco-name" title={rename} aria-label={rename}
+          aria-keyshortcuts={primary.locked ? undefined : 'F2'} disabled={primary.locked}
           onClick={() => { revealFocoScene(); useKuraStore.getState().requestRename(primary.id); }}>
           <i style={{ backgroundColor: primary.color }} /><span>{primary.name}</span>
           {primary.locked ? <Lock size={13} /> : <Pencil size={13} />}

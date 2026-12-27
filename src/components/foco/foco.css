@@ -59,8 +59,11 @@
 .kura-app[data-foco] .foco-switch { font-weight: 600; color: var(--foco-accent); }
 .kura-app[data-foco] .kura-brand-badge { font-size: 10px; }
 .kura-app[data-foco] .kura-viewport-wrap { background: transparent; }
-.foco-dock:focus { outline: none; }
-.foco-dock:focus-visible { border-color: var(--foco-accent); }
+.foco-dock:focus-visible {
+  border-color: var(--foco-accent);
+  outline: 2px solid var(--foco-accent);
+  outline-offset: 2px;
+}
 .kura-app[data-foco] .kura-viewbar .kura-viewbar-label { display: none; }
 .kura-app[data-foco] .kura-viewbar .kura-viewbar-btn { min-width: 32px; padding: 0 7px; }
 .kura-app[data-foco] .kura-viewbar .kura-viewbar-btn svg { width: 16px; height: 16px; }
@@ -229,14 +232,19 @@
 @media (min-width: 901px) and (max-width: 1240px) {
   .kura-app[data-foco] .kura-topbar { gap: 8px; padding-inline: 10px; }
   .kura-app[data-foco] .kura-topbar .kura-topbar-group { gap: 5px; }
+}
+/* En Foco el pie cambia de altura con las medidas y los avisos de volumen.
+   Apoyar la pila sobre él deja libre el primer botón flotante en portátiles bajos. */
+@media (min-width: 901px) {
   .kura-app[data-foco] .kura-viewport-wrap > .kura-toast-stack:not(.kura-toast-stack-modal) {
-    bottom: calc(var(--kura-hud-bottom-h, 56px) + 66px);
-    max-height: calc(100% - var(--kura-hud-bottom-h, 56px) - 138px);
+    --foco-toast-bottom: calc(var(--kura-hud-bottom-h, 56px) + 66px);
+    bottom: var(--foco-toast-bottom);
+    max-height: calc(100% - var(--foco-toast-bottom) - 72px);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
   .kura-app[data-foco] .kura-viewport-wrap:has(.kura-protip-text.is-expanded) > .kura-toast-stack:not(.kura-toast-stack-modal) {
-    bottom: calc(var(--kura-hud-bottom-h, 56px) + 128px);
+    --foco-toast-bottom: calc(var(--kura-hud-bottom-h, 56px) + 128px);
   }
 }
 @media (min-width: 901px) and (max-width: 1110px) {
