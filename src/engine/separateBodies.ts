@@ -3,7 +3,8 @@
  * @description «Separar cuerpos»: cada cuerpo suelto de un modelo, como pieza cerrada. Dos cuerpos que comparten una
  * arista llegan con los vértices fundidos y Manifold puede mezclar sus caras según el orden de los triángulos (las piezas
  * salen con otro volumen), así que cada uno recibe antes sus propios vértices (`io/pinchedShells.ts`). Las piezas se
- * comprueban contra el original: si no suman su volumen se prueba con la malla tal cual, y si tampoco, se informa.
+ * comprueban contra el original: si no suman su volumen se prueba de la otra forma (con la malla tal cual o repartiendo
+ * los vértices), y si tampoco, se informa.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -65,18 +66,20 @@ export async function separateBodies(obj: SceneObject): Promise<SeparatedBodies>
   const wasm = await initManifoldEngine();
   const mesh = applyTransformToMesh(obj.mesh, obj.position, obj.rotation, obj.scale);
   const volume = Math.abs(signedVolumeMm3(mesh));
-  const tolerance = addUpToleranceMm3(mesh);
   const attempt = (m: MeshData): SeparatedBodies => {
     const parts = separate(wasm, m, obj.color);
     // Sin signo, como se muestra: una pieza que quedó al revés no se compensa con el resto.
     const sum = parts.reduce((total, p) => total + Math.abs(signedVolumeMm3(p.mesh)), 0);
-    return { parts, addsUp: Math.abs(sum - volume) <= tolerance };
+    return { parts, addsUp: Math.abs(sum - volume) <= addUpToleranceMm3(mesh) };
   };
-  const own = withOwnVertices(mesh);
-  const separated = attempt(own);
-  if (separated.addsUp || own === mesh) return separated;
-  const asIs = attempt(mesh);
-  return asIs.addsUp ? asIs : separated;
+  // Con dos caras por arista Manifold no tiene qué mezclar: la malla va tal cual, sin el costo de repartir los vértices.
+  const first = obj.stats.isManifold ? mesh : withOwnVertices(mesh);
+  const separated = attempt(first);
+  if (separated.addsUp) return separated;
+  const second = first === mesh ? withOwnVertices(mesh) : mesh;
+  if (second === first) return separated;
+  const retried = attempt(second);
+  return retried.addsUp ? retried : separated;
 }
 
 /** Las piezas de `separateBodies`. */
