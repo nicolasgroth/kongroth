@@ -78,11 +78,6 @@ const EPS = 1e-6;
 const FRONT_WEIGHT = 25;
 const BACK_WEIGHT = 16;
 
-function overlaps(x: number, z: number, hw: number, hd: number, r: FootprintXZ, gap: number): boolean {
-  return x - hw < r.maxX + gap - EPS && x + hw > r.minX - gap + EPS
-    && z - hd < r.maxZ + gap - EPS && z + hd > r.minZ - gap + EPS;
-}
-
 /**
  * Busca el centro XZ libre más cercano al origen para una huella de `size` = [ancho, fondo].
  * Los candidatos son el centro y las posiciones pegadas (con `gap`) a cada lado de cada huella
@@ -118,27 +113,37 @@ export function findFreeSpot(
     zs.add(bed.depth / 2 - hd);
     zs.add(-bed.depth / 2 + hd);
   }
-  const insideBed = (x: number, z: number) =>
-    !bed || (Math.abs(x) + hw <= bed.width / 2 + EPS && Math.abs(z) + hd <= bed.depth / 2 + EPS);
+  // Solo lo que deja la pieza dentro de la cama, y solo las huellas que llegan a ella: con cientos de piezas afuera el
+  // resultado es el mismo y no se comparan de más.
+  const halfW = bed ? bed.width / 2 + EPS : Infinity;
+  const halfD = bed ? bed.depth / 2 + EPS : Infinity;
+  const inX = [...xs].filter((x) => Math.abs(x) + hw <= halfW);
+  const inZ = [...zs].filter((z) => Math.abs(z) + hd <= halfD);
+  const near = occupied.filter((r) => r.minX - gap < halfW && r.maxX + gap > -halfW && r.minZ - gap < halfD && r.maxZ + gap > -halfD);
 
   let best: FreeSpot | null = null;
   let bestDist = Infinity;
-  for (const x of xs) {
-    for (const z of zs) {
+  for (const x of inX) {
+    if (x * x >= bestDist) continue;
+    const column = near.filter((r) => x - hw < r.maxX + gap - EPS && x + hw > r.minX - gap + EPS);
+    for (const z of inZ) {
       // Se prefiere el costado (X) al frente o al fondo: desde la vista inicial (de frente y arriba)
       // una pieza delante (+Z interno) tapa al modelo y parece caer encima; detrás queda oculta.
       const dist = x * x + z * z * (z > EPS ? FRONT_WEIGHT : z < -EPS ? BACK_WEIGHT : 1);
-      if (dist >= bestDist || !insideBed(x, z)) continue;
-      if (occupied.some((r) => overlaps(x, z, hw, hd, r, gap))) continue;
+      if (dist >= bestDist) continue;
+      if (column.some((r) => z - hd < r.maxZ + gap - EPS && z + hd > r.minZ - gap + EPS)) continue;
       best = { x, z, fits: true };
       bestDist = dist;
     }
   }
-  if (best) return best;
+  return best ?? besideBed(occupied, size, bed, gap);
+}
 
-  // No cabe: junto a la cama (a la derecha), más allá de cualquier pieza ya puesta fuera.
-  const right = Math.max(bed ? bed.width / 2 : 0, ...occupied.map((r) => r.maxX));
-  return { x: right + gap + hw, z: 0, fits: false };
+/** Lugar de lo que no cabe: junto a la cama (a la derecha), más allá de cualquier pieza ya puesta fuera. */
+export function besideBed(occupied: readonly FootprintXZ[], size: [number, number], bed: BedSize | null = null, gap = PLACEMENT_GAP_MM): FreeSpot {
+  const [ox, oz] = bed?.origin ?? [0, 0];
+  const right = occupied.reduce((max, r) => Math.max(max, r.maxX - ox), bed ? bed.width / 2 : 0);
+  return { x: right + gap + Math.max(0, size[0]) / 2 + ox, z: oz, fits: false };
 }
 
 /**

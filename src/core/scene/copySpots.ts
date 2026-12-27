@@ -17,7 +17,7 @@ import type { SceneObject } from '../../types/kura';
 import type { RestPose } from '../../types/plates';
 import { addonHostId } from '../addons/addonFollow';
 import { insideBed, overlapXZ, shiftedXZ, unionXZ } from './footprints';
-import { findFreeSpot, footprintOf, sceneFootprints, type BedSize } from './freeSpot';
+import { besideBed, findFreeSpot, footprintOf, sceneFootprints, type BedSize } from './freeSpot';
 import { isNegative } from './objectRole';
 
 /** Cama donde se ubican las copias; `unlimited` = «Estudio 3D Libre»: sirve para buscar hueco, no para medir si cabe. */
@@ -88,8 +88,13 @@ function settleInBed(occupied: readonly FootprintXZ[], items: readonly Item[], t
   const free = items.every((item) => fitsWhereItIs(item.box, target) && !occupied.some((o) => overlapXZ(item.box, o)));
   if (apart && free) return items.map(() => [0, 0]);
 
+  // Lo ocupado solo crece: si una medida ya no cupo, otra igual o más grande tampoco, y no hace falta buscarle hueco.
+  const failed: Array<[number, number]> = [];
   const spotFor = (box: FootprintXZ, taken: readonly FootprintXZ[]) => {
-    const spot = findFreeSpot(taken, [box.maxX - box.minX, box.maxZ - box.minZ], target.bed);
+    const size: [number, number] = [box.maxX - box.minX, box.maxZ - box.minZ];
+    const hopeless = failed.some(([w, d]) => size[0] >= w && size[1] >= d);
+    const spot = hopeless ? besideBed(taken, size, target.bed) : findFreeSpot(taken, size, target.bed);
+    if (!spot.fits && !hopeless) failed.push(size);
     const move: [number, number] = [spot.x - (box.minX + box.maxX) / 2, spot.z - (box.minZ + box.maxZ) / 2];
     return { move, fits: spot.fits };
   };
