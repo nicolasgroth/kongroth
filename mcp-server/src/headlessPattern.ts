@@ -15,8 +15,12 @@ import type { RawParams } from '../../src/core/bus/commandValidation';
 import { parseMirrorPlane, parsePatternCircular, parsePatternLinear } from '../../src/core/bus/patternSchema';
 import * as ops from '../../src/core/operations/index';
 import type { OperationContext, SceneChange } from '../../src/core/operations/index';
+import { copyBedFor } from '../../src/core/scene/activePlateBed';
 import { copyNamer, freeName } from '../../src/core/scene/copyNames';
+import { patternPrintPoses, withPrintPoses } from '../../src/core/scene/patternPrintPoses';
+import { layoutContextOf } from '../../src/store/sceneLayout';
 import { patternDryRun, patternSummary, resolvePattern, type PatternRequest, type PatternSceneState } from '../../src/store/patternPlanning';
+import type { SceneLayout } from '../../src/types/plates';
 import { HEADLESS_COPY_MARKS, HEADLESS_MIRROR_MARKS } from './headlessNaming.js';
 import type { HeadlessSceneObject } from './headlessSupport.js';
 
@@ -27,7 +31,7 @@ export interface PatternHost {
   ctx: OperationContext;
   apply(change: SceneChange): void;
   /** Estado de cama y placas para el plan. */
-  bedState(): Omit<PatternSceneState, 'objects' | 'selectedIds'>;
+  bedState(): Omit<PatternSceneState, 'objects' | 'selectedIds'> & { layout: SceneLayout };
 }
 
 /** Pedido ya validado de un comando. */
@@ -48,7 +52,7 @@ function parse(command: HeadlessPatternCommand, p: RawParams, host: PatternHost)
 /** Valida, calcula y (sin `dryRun`) aplica el patrón en la escena en memoria. */
 export async function runHeadlessPattern(command: HeadlessPatternCommand, p: RawParams, host: PatternHost): Promise<unknown> {
   const { request, dryRun } = parse(command, p, host);
-  const state = { objects: host.objects(), selectedIds: [], ...host.bedState() } as PatternSceneState;
+  const state = { objects: host.objects(), selectedIds: [], ...host.bedState() };
   const resolved = resolvePattern(state, request);
   if (resolved.problem) throw resolved.problem;
   if (dryRun) return patternDryRun(request, resolved);
@@ -66,9 +70,15 @@ export async function runHeadlessPattern(command: HeadlessPatternCommand, p: Raw
   const built = mirrorMode
     ? ops.mirrorAcrossPlane(host.ctx, { sources, plane: mirror, keepOriginal: true, nameOf })
     : ops.patternCopies(host.ctx, { sources, steps: plan.steps, nameOf });
-  const copies = built.cells.slice(1).flatMap((row) => remapAddonHosts(row, new Map(sources.map((s, i) => [s.id, row[i].id]))));
+  const copyRows = built.cells.slice(1).map((row) => remapAddonHosts(row, new Map(sources.map((s, i) => [s.id, row[i].id]))));
+  const copies = copyRows.flat();
   if (!request.union) {
-    host.apply({ ...ops.emptyChange(), added: copies });
+    // En armado cada copia lleva su propia pose de impresión, igual que en la app.
+    const poses = state.layout === 'assembly'
+      ? patternPrintPoses(state.objects, [sources, ...copyRows], mirrorMode ? mirror : null, (ref) => copyBedFor(state, ref), layoutContextOf(state))
+      : new Map();
+    const patches = sources.filter((s) => poses.has(s.id)).map((s) => ({ id: s.id, patch: { restPose: poses.get(s.id) } }));
+    host.apply({ ...ops.emptyChange(), patches, added: withPrintPoses(copies, poses) });
     return { dryRun: false, ...patternSummary(request, resolved), createdIds: copies.map((c) => c.id), groupId: null, overlapCells: plan.overlapCells };
   }
   const pieces = [...sources, ...copies];

@@ -13,6 +13,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import type { CopyBed } from './copySpots';
 import type { ScenePlate } from '../../types/plates';
 import { plateBed, resolveActivePlate, type ProjectBed } from './plates';
 
@@ -39,6 +40,15 @@ export function projectBed(source: Pick<PlateBedSource, 'printerProfile' | 'cust
   if (c) return { widthMm: c.width, depthMm: c.depth, heightMm: c.height };
   const p = source.printerProfile;
   return { widthMm: p.bedWidthMm, depthMm: p.bedDepthMm, heightMm: p.maxHeightMm };
+}
+
+/**
+ * Cama donde se ubican copias nuevas: la de la placa de su original (o la activa si no tiene). «Estudio 3D Libre»
+ * (`showPrintVolume: false`) da medidas para buscar hueco, pero no una cama de la que algo pueda quedar fuera.
+ */
+export function copyBedFor(source: PlateBedSource & { printerProfile: { showPrintVolume?: boolean } }, plateRef?: string): CopyBed {
+  const { bed, origin } = activePlateBed(plateRef ? { ...source, activePlateId: plateRef } : source);
+  return { bed: { width: bed.widthMm, depth: bed.depthMm, origin }, unlimited: source.printerProfile.showPrintVolume === false };
 }
 
 /** Cama, origen e id de la placa activa (la implícita en el origen si no hay placas). */
