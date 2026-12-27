@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'react';
 import { panelEscapeBlocker } from '../shell/usePanelEscape';
 import { useFocoLayout } from '../../store/focoLayout';
+import { useKuraStore } from '../../store/useKuraStore';
 import { focusWithRing } from '../shell/focusRing';
 
 export const SCENE_BUTTON = '[data-foco-scene-button]';
@@ -51,6 +52,11 @@ export function useFocoPanelKeys(scene: boolean, inspector: boolean, project: bo
     if (!scene) return;
     const closeScene = (e: KeyboardEvent) => {
       if (!takesEscape(e, `#kura-shapes-panel, ${SCENE_BUTTON}, ${COUNTER}`)) return;
+      const state = useKuraStore.getState();
+      if (state.sceneFilter && e.target instanceof HTMLElement && e.target.closest(TREE)) {
+        state.setSceneFilter('');
+        return;
+      }
       closeFocoScene(true);
     };
     // Solo el árbol necesita captura: su Esc quita la selección. F2 conserva su propio Esc.
@@ -61,7 +67,16 @@ export function useFocoPanelKeys(scene: boolean, inspector: boolean, project: bo
     // Recibir solo el Esc que el buscador compartido deje pasar tras tratar su filtro.
     document.addEventListener('keydown', protectSelection, true);
     document.addEventListener('keydown', closeScene);
+    // Supr puede desmontar el contador o vaciar el árbol. Antes de perder el foco,
+    // conservarlo en el botón de la lista para que Esc y O sigan disponibles.
+    const unsubscribe = useKuraStore.subscribe((state, prev) => {
+      if (state.objects.length >= prev.objects.length) return;
+      const active = document.activeElement;
+      if ((active?.closest(COUNTER) && !state.selectedIds.length) ||
+          (active?.closest(TREE) && !state.objects.length)) returnFocus(SCENE_BUTTON);
+    });
     return () => {
+      unsubscribe();
       document.removeEventListener('keydown', protectSelection, true);
       document.removeEventListener('keydown', closeScene);
     };

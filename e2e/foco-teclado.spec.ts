@@ -59,6 +59,59 @@ test('O enfoca el buscador y Escape primero borra y luego cierra la lista', asyn
   await expect(contador).toBeFocused();
 });
 
+test('Esc en el árbol limpia el filtro antes de cerrar y F2 y F3 conservan el contador', async ({ page }) => {
+  const pieza = await cmd(page, 'create_primitive', { type: 'box', name: 'Base' });
+  await seleccionar(page, [pieza.id]);
+  const antes = await pasos(page);
+  const contador = page.locator('.foco-counter');
+  const buscar = page.getByPlaceholder('Buscar objeto…');
+  const arbol = page.getByRole('tree');
+  await contador.press('Enter');
+  await expect(buscar).toBeFocused();
+  await buscar.fill('Bas');
+  await arbol.press('Escape');
+  await expect(buscar).toHaveValue('');
+  await expect(arbol).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(contador).toBeFocused();
+
+  for (const tecla of ['F2', 'F3']) {
+    await contador.click();
+    await expect(contador).toBeFocused();
+    await page.keyboard.press(tecla);
+    if (tecla === 'F2') {
+      await expect(page.locator('.kura-scene-rename')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.kura-scene-rename')).toBeHidden();
+      await expect(arbol).toBeFocused();
+    } else await expect(buscar).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(buscar, 'Cerrar tras ' + tecla).toBeHidden();
+    await expect(contador).toBeFocused();
+  }
+  expect(await page.evaluate(() => (window as any).__s.getState().selectedIds)).toEqual([pieza.id]);
+  expect(await pasos(page)).toBe(antes);
+});
+
+for (const cierre of ['Escape', 'o']) {
+  test(`Supr desde el contador permite cerrar la lista vacía con ${cierre}`, async ({ page }) => {
+    const pieza = await cmd(page, 'create_primitive', { type: 'box', name: 'Base' });
+    await seleccionar(page, [pieza.id]);
+    const contador = page.locator('.foco-counter');
+    const boton = page.locator('[data-foco-scene-button]');
+    await contador.click();
+    await expect(contador).toBeFocused();
+    await page.keyboard.press('Delete');
+    await expect(contador).toBeHidden();
+    await expect(boton).toHaveAttribute('aria-pressed', 'true');
+    await expect(boton).toBeFocused();
+    await page.keyboard.press(cierre);
+    await expect(boton).toHaveAttribute('aria-pressed', 'false');
+    await expect(boton).toBeFocused();
+    expect(await page.evaluate(() => (window as any).__s.getState().objects)).toHaveLength(0);
+  });
+}
+
 test('Cambiar de pieza en Clásico antes de F8 descarta el Proyecto anterior', async ({ page }) => {
   await page.keyboard.press('F8');
   await expect(page.locator('.foco-spaces')).toBeHidden();

@@ -26,10 +26,13 @@ export function focusFocoPrecision(mode: TransformMode) {
   });
 }
 
-export function revealFocoScene(sceneOrigin: SceneOrigin = 'toolbar') {
+export function revealFocoScene(sceneOrigin?: SceneOrigin) {
   const state = useKuraStore.getState();
   if (state.leftSidebarMode === 'hidden') state.setLeftSidebarMode('full');
-  useFocoLayout.setState({ scene: true, sceneOrigin });
+  // F2 y F3 también piden mostrar una lista ya abierta. Conservan su botón de origen.
+  const layout = useFocoLayout.getState();
+  if (!sceneOrigin && layout.scene && state.leftSidebarMode === 'full') return;
+  useFocoLayout.setState({ scene: true, sceneOrigin: sceneOrigin ?? 'toolbar' });
 }
 
 export function toggleScenePanel(event?: MouseEvent<HTMLButtonElement>) {
