@@ -17,6 +17,16 @@ const labels = {
   ],
   'foco.import.help': ['Cómo se guardan los modelos', 'How models are saved', 'So werden Modelle gespeichert', 'Stockage des modèles', 'मॉडल कैसे सहेजे जाते हैं', '模型保存方式'],
   'foco.import.recent': ['Modelos recientes', 'Recent models', 'Zuletzt verwendete Modelle', 'Modèles récents', 'हाल के मॉडल', '最近的模型'],
+  'foco.import.latest': [
+    'Más reciente · {position} de {count}', 'Most recent · {position} of {count}',
+    'Neueste · {position} von {count}', 'La plus récente · {position} sur {count}',
+    'सबसे हाल का · {count} में से {position}', '最新 · 第 {position} 个，共 {count} 个',
+  ],
+  'foco.import.older': [
+    'Anterior · {position} de {count}', 'Older · {position} of {count}',
+    'Ältere · {position} von {count}', 'Plus ancienne · {position} sur {count}',
+    'पुराना · {count} में से {position}', '较早 · 第 {position} 个，共 {count} 个',
+  ],
   'foco.import.saved': ['Guardado localmente', 'Saved locally', 'Lokal gespeichert', 'Enregistré localement', 'डिवाइस पर सहेजा गया', '已保存在本地'],
   'foco.import.session': ['Solo esta sesión', 'This session only', 'Nur diese Sitzung', 'Cette session uniquement', 'केवल इस सत्र में', '仅本次会话'],
   'foco.import.deleting': ['Eliminando copias locales…', 'Deleting local copies…', 'Lokale Kopien werden gelöscht…', 'Suppression des copies locales…', 'स्थानीय प्रतियाँ हटाई जा रही हैं…', '正在删除本地副本…'],

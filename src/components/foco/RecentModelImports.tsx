@@ -23,7 +23,7 @@ export function RecentModelImports({ onClose }: { onClose: () => void }) {
   const status = useRecentModels(s => s.status);
   const preferenceFailed = useRecentModels(s => s.preferenceFailed);
   const section = useRef<HTMLElement>(null);
-  const removedIndex = useRef<number | null>(null);
+  const [pendingFocus, setPendingFocus] = useState<number | 'clear' | null>(null);
   const updating = status === 'saving' || status === 'deleting';
   const [help, setHelp] = useState(false);
   const { detailedClock, bytes } = useMemo(() => ({
@@ -35,15 +35,26 @@ export function RecentModelImports({ onClose }: { onClose: () => void }) {
   }, []);
   // Esperar a que el borrado vuelva a habilitar los botones, sin robar el foco si el usuario salió.
   useLayoutEffect(() => {
-    if (updating || removedIndex.current === null) return;
-    const index = Math.min(removedIndex.current, items.length - 1);
-    removedIndex.current = null;
-    if (!section.current || document.activeElement !== section.current) return;
-    const row = section.current.querySelectorAll('.foco-recent-row')[index];
-    // Si hay una operación en curso, la acción de quitar sigue disponible.
-    focusWithRing(row?.querySelector<HTMLButtonElement>('button:enabled') ?? null);
-  }, [items, status, updating]);
-  if (!items.length && status === 'idle') return null;
+    if (updating || pendingFocus === null) return;
+    setPendingFocus(null);
+    const container = section.current;
+    if (!container || document.activeElement !== container) return;
+    if (!items.length && status === 'idle') {
+      const menu = container.closest('.kura-import-popover');
+      focusWithRing(menu?.querySelector<HTMLButtonElement>(':scope > button:enabled') ?? null);
+      return;
+    }
+    if (pendingFocus === 'clear') {
+      focusWithRing(container.querySelector('.foco-recent-clear'));
+      return;
+    }
+    const index = Math.min(pendingFocus, items.length - 1);
+    const row = container.querySelectorAll('.foco-recent-row')[index];
+    // Si falló el borrado, permitir reintentar. Si la importación está ocupada solo queda quitar.
+    const target = status === 'error' ? '.foco-recent-remove' : 'button:enabled';
+    focusWithRing(row?.querySelector<HTMLButtonElement>(target) ?? null);
+  }, [items, status, updating, pendingFocus]);
+  if (!items.length && status === 'idle' && pendingFocus === null) return null;
   const settings = [
     t(language, 'topbar.settings'),
     t(language, 'dialog.settings.tab.project'),
@@ -51,15 +62,12 @@ export function RecentModelImports({ onClose }: { onClose: () => void }) {
   ].join(' › ');
   const title = t(language, 'foco.import.recent');
   const clear = t(language, 'foco.import.clear');
-  function removeRow(id: string, index: number) {
-    // Los botones se deshabilitan al eliminar. Conservar un destino estable durante la escritura.
-    if (items.length === 1) {
-      section.current?.closest('.kura-import-popover')?.querySelector<HTMLButtonElement>('button:enabled')?.focus();
-    } else {
-      removedIndex.current = index;
-      section.current?.focus({ preventScroll: true });
-    }
-    void removeRecentModel(id);
+  function remove(index: number | 'clear') {
+    // Mantener la sección hasta que haya un destino habilitado, incluso al vaciar la lista.
+    section.current?.focus({ preventScroll: true });
+    setPendingFocus(index);
+    if (index === 'clear') void clearRecentModels();
+    else void removeRecentModel(items[index].id);
   }
   return (
     <section ref={section} tabIndex={-1} className="foco-recent-models" aria-label={title}>
@@ -70,7 +78,7 @@ export function RecentModelImports({ onClose }: { onClose: () => void }) {
           <CircleHelp size={16} aria-hidden="true" />
         </button>
         <button type="button" className="foco-recent-clear" disabled={updating || (!items.length && status !== 'error')}
-          title={clear} aria-label={clear} onClick={() => void clearRecentModels()}>
+          title={clear} aria-label={clear} onClick={() => remove('clear')}>
           <Trash2 size={15} aria-hidden="true" />
         </button>
       </header>
@@ -83,15 +91,17 @@ export function RecentModelImports({ onClose }: { onClose: () => void }) {
         const Icon = asReference ? SquareDashed : Box;
         // 1 es la importación más reciente. A igualdad de fecha se conserva el orden del lote.
         const peers = items.filter(item => item.file.name === file.name).sort((a, b) => b.time - a.time);
-        const displayName = peers.length > 1
-          ? `${peers.findIndex(item => item.id === id) + 1}/${peers.length} · ${file.name}` : file.name;
-        const details = peers.length > 1
+        const position = peers.findIndex(item => item.id === id) + 1;
+        const order = peers.length > 1
+          ? t(language, position === 1 ? 'foco.import.latest' : 'foco.import.older', { position, count: peers.length })
+          : '';
+        const details = order
           ? [file.size == null ? '' : bytes.format(file.size), detailedClock.format(time)].filter(Boolean).join(' · ')
           : formatDateTime(language, time);
-        const description = peers.length > 1 ? displayName + ' · ' + details : displayName;
+        const description = order ? [file.name, order, details].join(' · ') : file.name;
         const name = t(language, 'foco.import.reuse', { name: description });
         const label = asReference ? name + ' · ' + t(language, 'import.asReference') : name;
-        const remove = t(language, 'project.recent.removeOne', { name: description });
+        const removeLabel = t(language, 'project.recent.removeOne', { name: description });
         const storage = t(language, saved ? 'foco.import.saved' : 'foco.import.session');
         return (
           <div key={id} className="foco-recent-row">
@@ -102,12 +112,13 @@ export function RecentModelImports({ onClose }: { onClose: () => void }) {
               }}>
               <Icon size={16} aria-hidden="true" />
               <span>
-                <bdi>{displayName}</bdi>
+                <bdi>{file.name}</bdi>
+                {order && <small><strong>{order}</strong></small>}
                 <small>{storage} · {details}</small>
               </span>
             </button>
-            <button type="button" className="foco-recent-remove" disabled={updating} title={remove} aria-label={remove}
-              onClick={() => removeRow(id, index)}>
+            <button type="button" className="foco-recent-remove" disabled={updating} title={removeLabel} aria-label={removeLabel}
+              onClick={() => remove(index)}>
               <X size={15} aria-hidden="true" />
             </button>
           </div>
