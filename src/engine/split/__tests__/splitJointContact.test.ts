@@ -133,6 +133,42 @@ describe('si lejos de la celda ajena no cabe un conector', () => {
   }, 60_000);
 });
 
+describe('objeto fuera del origen, con la malla centrada como en la app', () => {
+  /** La misma división con la malla centrada en el origen y el objeto corrido: las caras quedan a un redondeo del corte. */
+  async function splitMoved(m: Manifold, manualCuts: SplitManualCut[], connector: SplitConnectorOptions): Promise<BedSplitResult> {
+    const { min, max } = m.boundingBox();
+    const center = [0, 1, 2].map((i) => (min[i] + max[i]) / 2) as Vec3;
+    const obj = makeObject('pieza', manifoldToMeshData(m.translate(center.map((v) => -v) as Vec3)), { position: center });
+    const plan = await planBedSplit(obj, BED, { connector, manualCuts });
+    return executeBedSplitGeometry(obj, plan, { connector });
+  }
+  const strips = (a: number, b: number) => w.Manifold.union([box([-30, -26, 0], [0, 0, 66]), box([0, -26, 0], [a, 0, 66]), box([-30, 0, 0], [0, b, 66])]);
+  const sizes = [[1.8, 1.6], [2, 1.6], [1.3, 1.7], [1.1, 0.9], [0.7, 1.9]];
+
+  it.each(sizes)('tiras de %f y %f mm: se funden con el cuerpo que tocan', async (a, b) => {
+    const m = strips(a, b);
+    for (const tilt of [undefined, [18, 0]] as Array<[number, number] | undefined>) {
+      const res = await splitMoved(m, [cut('x', 0), cut('y', 0), cut('z', 33, tilt)], DOWEL);
+      expect(res.parts).toHaveLength(2);
+      expect(res.joints).toHaveLength(1);
+      expect(volume(res)).toBeCloseTo(m.volume(), 0);
+    }
+  }, 60_000);
+
+  it('un fragmento que no cabe con su vecina queda aparte: no se cuelga de otra pieza por un contacto menor', async () => {
+    // Arriba, 60 mm de largo: con su tira de 2 mm no cabe en 61. La tira toca también la que ya absorbió la pieza de abajo
+    const m = w.Manifold.union([box([-30, -26, 0], [0, 0, 20]), box([0, -26, 0], [2, 0, 50]), box([-60, -26, 20], [0, 0, 50])]);
+    const obj = makeObject('pieza', manifoldToMeshData(m));
+    const side = 61 + 2 * 5;
+    const manualCuts = [cut('x', 0), cut('z', 20)];
+    const plan = await planBedSplit(obj, { widthMm: side, depthMm: side, heightMm: side }, { connector: DOWEL, manualCuts });
+    const res = await executeBedSplitGeometry(obj, plan, { connector: DOWEL });
+    // En centenas de mm³; el tarugo suma unos 200 a la de abajo
+    expect(res.parts.map((p) => Math.round(p.volumeMm3 / 100)).sort((p, q) => p - q)).toEqual([16, 168, 466]);
+    expect(warningOf(res, 'SPLIT_FRAGMENT_KEPT')).toMatchObject({ volume: 1560 });
+  }, 60_000);
+});
+
 describe('contacto rectangular: igual que antes', () => {
   it.each(TYPES)('%s', async (name, connector) => {
     const m = cube();
