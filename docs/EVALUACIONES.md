@@ -3334,6 +3334,179 @@ En unas pocas escenas quedan más piezas fuera que antes, siempre con aviso o co
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 03:54; sus tokens no se midieron.
 
+## 27-dic-2026 · Lote 7b de correcciones: el hueco suelto sigue a su pieza (tras la tercera ronda: código 88, funcional 72 con un bloqueo; SIN UNIR)
+
+Encargo del orquestador por lo que dejó el lote 7. Carril funcional. Rama `fix/lote-7b-hueco` desde `865db1a8`, dos rondas de corrección, todo en commit hasta `b808c53f`. `main` no cambió.
+
+**Qué hace:** un hueco suelto que perfora una pieza y se mueve en Armado queda en Imprimir en el mismo lugar de esa pieza, él y sus copias, por comando y por MCP, sin cambiar el `.kura`. Eso funciona. **Qué rompe:** agrupar en Armado después de correr la pieza.
+
+**Bloqueo vigente (reproducido por la sesión en la rama y en `main`).** Cubo de 40 mm con un hueco, todo en Armado. Lugar del hueco respecto de la pieza, en X:
+
+| Caso | En Armado | Imprimir, `main` | Imprimir, rama |
+|---|---|---|---|
+| Mover los dos, correr solo la pieza 5 mm, agrupar | 3 | 3 | **8** |
+| Lo mismo y correr el hueco −17 mm dentro del grupo | −14 | −14 | **8** |
+| Crear el hueco en Armado sobre la pieza movida, correr la pieza 5 mm, agrupar | −5 | −5 | **0** |
+
+El único aviso es «2 objetos agrupados», y el volumen es el mismo: solo se nota midiendo la posición. Causa probable, por lectura: el hueco conserva su propia pose de impresión al entrar al grupo (`ledRest`, `looseHolePoses.ts`) y desde ahí nada la actualiza.
+
+**Los dos bloqueos los introdujo este lote, en su primer commit (`183fe1d5`),** comprobado corriendo los casos en cada commit:
+
+| Bloqueo | `main` | `183fe1d5` | `8f313b8d` (ronda 1) | `b808c53f` (ronda 2) |
+|---|---|---|---|---|
+| Restar en Armado con otro hueco pendiente: el otro queda a 80 mm de la pieza (62.560 mm³ en vez de 58.560) | bien | mal | mal | bien, con prueba |
+| Agrupar en Armado después de correr la pieza | bien | mal | mal | **mal** |
+
+**Por qué las sondas no los vieron.** El primero: ninguna de las dos primeras hacía una booleana en Armado; la tercera se agregó por eso, y con el código de la ronda 1 lo detecta (54 huecos, 61 volúmenes y 43 exportados peores en 180 escenas). El segundo: las escenas que agrupan no corren antes la pieza sola. La primera evaluación tampoco vio ninguno de los dos.
+
+| Evaluación (a ciegas, Opus, cada una con evaluador nuevo) | Código | Nota | Bloqueos |
+|---|---|---|---|
+| `eval-codigo` | inicial (`6fff21a4`) | 81 | No |
+| `eval-funcional` | inicial (`6fff21a4`) | 87 | No |
+| `eval-codigo` | tras la ronda 1 (`8f313b8d`) | 78 | No |
+| `eval-funcional` | tras la ronda 1 (`8f313b8d`) | 74 | **Sí:** booleana en Armado |
+| `eval-codigo` | tras la ronda 2 (`b808c53f`) | 83 | No |
+| `eval-funcional` | tras la ronda 2 (`b808c53f`) | 76 | **Sí:** agrupar en Armado |
+
+**Ronda 2.** La pose anterior se conserva solo si el hueco no se movió y las piezas que perforaba siguen perforadas y en su lugar; si no, queda junto a su pieza o como en `main`. Las pruebas de MCP fallaron con la primera versión (el Patrón de un hueco ya movido) y obligaron a dejar una sola condición. Un hueco solo sigue a la pieza que se demuestra que perfora.
+
+**Medido contra `main` con las mismas semillas, código final de la ronda 2:**
+
+| Sonda | `main` | Rama | Peor que `main` |
+|---|---|---|---|
+| Lote 7, 2.100 escenas (300 de cada tipo) | | iguales las 2.100 | 0 |
+| Huecos, 360 escenas: huecos en su lugar | 138 de 982 | 803 de 982 | 0 |
+| Huecos: volúmenes correctos | 619 | 1.015 | 1 (escena 194: en `main` cuadra por azar, con el hueco fuera de lugar) |
+| Booleanas, 540 escenas: huecos, volúmenes, exportados | 808, 1.027, 488 | iguales | 0 |
+| Booleanas con Patrón y grupos, 540 escenas: huecos | 577 de 1.730 | 1.192 | 0 |
+| La misma: volúmenes; exportados | 961; 131 | 1.317; 313 | 7 volúmenes y 4 exportados |
+
+De esos 7 volúmenes, en 5 lo corta el hueco bien puesto de otra pieza que cae encima al imprimir (el resultado de una booleana en Armado no trae pose de impresión, tampoco en `main`) y en 2 `main` cuadra por azar. Los 4 exportados no se revisaron uno por uno.
+
+**Semillas.** Lote 7: 1000 + i·7919 + c0·131 + c1, con c0 y c1 los códigos de las dos letras del tipo. Huecos: 5000 + i·7919. Booleanas: 9000 + i·7919. Escenas del lote 7 con más piezas fuera que en `2f7d57f0` (escena, semilla, antes → ahora):
+- Patrones en Armado: 10 (90735, 0 → 1; es un espejo cuya caja infla la sonda), 50 (407495, 0 → 5), 58 (470847, 2 → 3), 80 (645065, 6 → 8), 81 (652984, 0 → 3), 118 (945987, 0 → 1), 278 (2213027, 1 → 2), 299 (2379326, 0 → 2).
+- Distribuir: 36 (294675, 0 → 1), 159 (1268712, 0 → 3).
+- Importaciones: 103 (826297, 1 → 2).
+
+**Lo que encontró la última evaluación, además del bloqueo** (al anexo): 13 de 20 trozos de código quitados de a uno no hacen fallar las pruebas del lote; el costo crece con el cuadrado (300 pares de pieza y hueco, 470 ms por movimiento en Armado; en Imprimir, 3 ms); una pausa de 0,5 a 1 s la primera vez con mallas de 400 mil a 1 millón de triángulos; una corrección del hueco hecha en Imprimir se pierde al volver a mover los dos en Armado.
+
+**Limitaciones conocidas que se dieron a los evaluadores,** tal cual:
+- Mover por separado, en dos pasos, primero el hueco y después la pieza, y menos que su tamaño (de modo que nunca dejan de tocarse): el segundo paso es indistinguible de «mover solo la pieza» y queda como en `main`. Movido más lejos, o con la pieza primero, o los dos a la vez, sí debe funcionar.
+- En Imprimir, un hueco suelto no va con su pieza al pasarla a otra placa ni al repartir en placas (en Armado no se puede cambiar de placa).
+- Una copia que no cabe puede quedar sobre la cama de la placa vecina, con aviso.
+- El reparto de las bandejas de un 3MF depende del orden; un 3MF de una sola bandeja no se reparte; no se mira la altura propia de la placa.
+- «No cabe en la cama» puede no ser cierto al duplicar cerca del borde en Imprimir.
+- Distribuir una parte de las piezas puede dejarlas sobre otra no seleccionada y sin bloquear.
+- Patrón con «Unir en una sola pieza» más grande que la cama no avisa.
+- Un `.kura` con un nombre de placa de más de 80 caracteres se rechaza; una nota larga solo en el historial avisa como si fuera la visible.
+- Código: hay tres buscadores de «hueco libre o al costado» con reglas distintas y `overlapsXZ` está repetida en `keptHalf.ts`.
+- «Distribuir» no empaqueta compacto: con una bloqueada, cada pieza va al hueco libre más cercano al centro.
+- Una copia hecha en Armado se reconoce por compartir malla y pose, sin una marca explícita.
+- Ninguna herramienta MCP escribe la nota de una placa.
+- Duplicar en Armado, pasar a Imprimir y deshacer devuelve también la vista a Armado.
+- El aviso de cama sin espacio está escrito dos veces en `selectionSlice.ts`; no hay prueba de cancelar a la mitad una importación por tandas con placas.
+
+**Suites** (`b808c53f`): `npx vitest run` con los modelos reales, 7.903 en verde y 1 omitida; `npm run build` y `mcp:build`, correctos. `npm run mcp:test`, 743 en verde; en una corrida anterior falló una por el límite de 5 s (`kura_check_screw_fit`, tardó 5,05 s), ajena al lote, y sola y en la repetición pasa. **Recorridos en navegador:** 186 de 186 antes de la ronda 1; no se repitieron con el código final, porque la rama no se une. Lo probó en navegador solo el evaluador funcional.
+
+**Pruebas revisadas y actualizadas.** Nueva: `looseHoleInAssembly.store` (33). Ampliadas: `patternTools` (MCP) y `e2e/placas-armado.spec.ts`. Los tres casos del bloqueo vigente **no** tienen prueba todavía.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, inicial | Opus | 8 min | 151 mil |
+| `eval-funcional`, inicial | Opus | 10 min | 213 mil |
+| `eval-codigo`, ronda 1 | Opus | 7 min | 146 mil |
+| `eval-funcional`, ronda 1 | Opus | 9 min | 171 mil |
+| `eval-codigo`, ronda 2 | Opus | 12 min | 157 mil |
+| `eval-funcional`, ronda 2 | Opus | 10 min | 170 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo; sus tokens no se midieron.
+
+### Tercera ronda (27-dic, 16:35 a 19:25; código 88, funcional 72 con un bloqueo; SIN UNIR)
+
+Aprobada por el autor en la consulta 64. Rama al día con `main` en `ac4761ea`; código evaluado `10dc5df6`. Se reescribió `looseHolePoses.ts` con una sola regla y se midió con secuencias de operaciones al azar antes de evaluar.
+
+**Por qué no se une.** Es la última ronda y hay un bloqueo que en `main` no pasa: **placas perforadas y apiladas.** Placa de 40 × 6 × 40 mm con un hueco de Ø6 que la atraviesa, sueltos o agrupados; en Armado, Patrón de 3; cada copia se apila con su hueco sobre la primera, a 6 y 12 mm. Al pasar a Imprimir, repetido por la sesión en cada código:
+
+| Placas perforadas en Imprimir | `main` | Ronda 1 (`8f313b8d`) | Ronda 2 (`b808c53f`) | Tercera (`10dc5df6`) |
+|---|---|---|---|---|
+| La pila de 3 | 3 de 3 | 3 de 3 | 2 de 3 | **1 de 3** |
+| Borrando la placa de abajo y su hueco | 2 de 2 | 2 de 2 | 0 de 2 | **0 de 2** |
+
+Lo introdujo la segunda ronda y la tercera lo empeoró. Pasa igual en la app y por MCP; al exportar, las placas salen sin perforar (19.200 mm³ contra 18.863). Causa: apilado, el hueco perfora varias placas; la regla prefiere la que está igual en los dos modos (`places.some((at) => samePlace(at, hole))`) antes que la que venía acompañando. **La sonda de esta ronda no lo vio por dos motivos:** no apila piezas, y daba por bueno que el hueco quedara junto a cualquiera de las piezas que perfora. Su «0» de abajo no cubre este caso.
+
+**La regla.** Tras cualquier secuencia en Armado, un hueco **con pieza** queda en Imprimir en **A** (mismo lugar respecto de su pieza que en Armado) o en **B** (donde lo deja `main`). Un hueco **sin pieza** queda en Imprimir en el mismo lugar que en Armado. Exigir A o B también a los huecos sin pieza no es posible sin guardar algo más en el `.kura`: hay secuencias que dejan los mismos datos y en `main` dan lugares distintos. Ejemplo: mover juntos pieza y hueco y borrar la pieza, contra agruparlos, mover, ir a Imprimir y volver, desagrupar y borrarla.
+
+**Operación por operación.** Cubo de 40 mm con un hueco, otro hueco y otra pieza al lado, todo corrido 80 y 60 mm en Armado; después, la operación. Medido en la rama y en `main`.
+
+| Operación en Armado | Pose de impresión del hueco | Resultado |
+|---|---|---|
+| Mover los dos juntos | Vuelve con su pieza (en `main` queda a 100 mm) | A |
+| Mover o girar solo la pieza | Se corrige para conservar el lugar de Armado | A |
+| Mover o girar solo el hueco | Igual | A |
+| Mover primero el hueco y después la pieza | Igual | A |
+| Sacar el hueco de su pieza | Sigue a la pieza que acompañaba, a la misma distancia | A |
+| Escalar la pieza, el hueco o los dos | Conserva posición y giro respecto de la pieza | A |
+| Agrupar, también tras correr la pieza | Deja su pose propia; la deriva el grupo | A y B |
+| Agrupar y mover | La deriva el grupo | A y B |
+| Desagrupar; sacar del grupo el hueco o la pieza | Guarda la que tenía con el grupo | A (en `main` se separa) |
+| Restar otro hueco; unir con otra pieza | El resultado nace sin pose de impresión y el hueco queda como él | A y B |
+| Intersecar y que el hueco deje de tocarla | Sin pieza: igual en los dos modos | B |
+| Patrón, Duplicar y Espejo, con o sin copia | Original y copias, cada uno con su pieza | A |
+| Eliminar la pieza | Sin pieza: igual en los dos modos, aunque otra se haya movido igual | B |
+| Eliminar el hueco | No aplica | |
+| Bloquear el hueco | Conserva la que tenía; sin pose propia, no se mueve en Imprimir | A o B |
+| Deshacer y rehacer; guardar y abrir | Se reponen las guardadas, sin decidir de nuevo | A |
+| Pasar a Imprimir y volver | No cambia | A |
+| **Mover la pieza con su hueco hasta que él perfore también otra** | Puede pasar a la otra | **Ni la suya ni B: es el bloqueo** |
+
+**Sonda de secuencias.** Escenas con 2 o 3 piezas y sus huecos, de 3 a 8 operaciones al azar entre las de la tabla; al final se guarda, se abre y se pasa a Imprimir. Secuencias 1 a 1.500 y, solo para comprobar, 1.501 a 6.000, las mismas en `main` y en la rama.
+
+| 1.500 secuencias, 3.261 huecos | A | B | Ninguno, con pieza | Ninguno, sin pieza |
+|---|---|---|---|---|
+| Ronda 1 (`8f313b8d`) | 1.740 | 1.178 | 303 | 40 |
+| Ronda 2 (`b808c53f`) | 1.879 | 1.311 | 68 | 3 |
+| Tercera ronda (`10dc5df6`) | 2.210 | 1.036 | **0** | 15 |
+
+En las 4.500 nuevas (10.074 huecos): A 6.926, B 3.098, ninguno con pieza **0**, ninguno sin pieza 50. `main` deja en A 1.191 y 3.742. Las 6.000 se guardan y se abren con las mismas poses. La sonda encuentra las dos fallas anteriores (agrupar, en la secuencia 5; restar).
+
+- **Cómo se decide «su pieza» en la sonda, corregido en esta ronda:** la última que perforó o, si no perforaba ninguna, las de su grupo de ese momento. Antes arrastraba grupos ya dejados; reclasificó al menos las semillas 2061, 3291 y 5949.
+- **Huecos sin pieza (3.190 en las 6.000):** los que en Imprimir cortan una pieza que en Armado no tocan son 55 en la rama y 55 en `main`; contando todos los huecos, 884 y 1.199. La rama nunca quita un corte que se ve en Armado. Los 65 «ninguno» sin pieza son, en su mayoría, copias de un hueco que acompañan a una pieza que nunca perforaron. Una excepción a la frase simple: semilla 5282, tras restar, borrar y duplicar.
+- **Ocho huecos perforan dos piezas que en Imprimir están separadas y siguen a una, y `main` a la otra** (semillas 1630, 2893, 2952, 3578, 3916, 5511, 5544 y 5817). Hay 27 huecos en A en `main` y en B o con otra pieza en la rama.
+- **Semillas 2338 y 2472,** que difirieron de `main` durante la ronda: ya entregan lo mismo.
+
+**Las tres filas del bloqueo** dan lo mismo que `main` (3, −14 y −5) y son pruebas.
+
+**Sondas anteriores contra `main`** (código final): lote 7, 2.100 escenas iguales; huecos, 360 escenas, ninguna peor; booleanas, 540, idénticas; booleanas con Patrón y grupos, 540: huecos en su lugar 1.474 contra 577, volúmenes 1.611 contra 961, exportados 357 contra 131. De los 4 exportados peores (escenas 160, 167, 397 y 540), en todos `main` calzaba por azar.
+
+**Fallas de esta ronda, encontradas antes de evaluar:**
+1. **Guardar fallaba** («Invalid or damaged project») en la semilla 273: la pose de impresión se guardaba copiando el hueco entero y no solo posición y giro. Con prueba.
+2. **Borrar la pieza con otras que se habían movido igual:** el hueco pasaba a seguir a otra. Lo mostró la tabla de operaciones, no la sonda, porque la contaba como hueco sin pieza. **La evaluación se detuvo a los dos minutos, sin ninguna nota, y partió de nuevo con evaluadores nuevos sobre el código corregido.**
+3. Al ordenar esa línea, duplicar una copia sin original fallaba (5 de 6.000 secuencias). Con prueba.
+
+**Tiempos** por movimiento en Armado, en ms (entre paréntesis, `main`). Medidos antes de los últimos ajustes de la ronda; no se repitieron con el código final.
+
+| Pares de pieza y hueco | Mover todo | Mover un par | Solo la pieza | Solo el hueco |
+|---|---|---|---|---|
+| 10 | 4,3 (0,7) | 1,5 (0,7) | 4,5 | 1,2 |
+| 100 | 38,6 (3,9) | 4,5 (2,6) | 5,9 | 2,7 |
+| 300 | 263,5 (5,5) | 7,3 (2,3) | 9,1 (3,1) | 6,5 (4,0) |
+
+Antes de la ronda, mover un par con 300 tomaba 470 ms.
+
+**Pruebas:** quitando partes de la regla de a una, las que no aportaban se borraron y las demás quedaron con una prueba que falla. El evaluador encontró 15 de 43 cambios que ninguna prueba detecta, entre ellos `restoreScene` en deshacer, rehacer y cancelar. Nueva: `looseHoleSequences.store` (200 secuencias, unos 2 s). `looseHoleInAssembly.store` pasó de 33 a 53.
+**Pruebas cambiadas porque esperaban la regla vieja:** «corrido hasta tocar también la pieza vecina» (ahora sigue con la suya, A); «un hueco que no perfora nada, también si se saca de su pieza» (ahora sigue a su pieza, A; se partió en dos); y «la copia de un hueco que cae donde no perfora nada» (ahora A).
+
+| Evaluación (a ciegas, Opus, evaluadores nuevos, `10dc5df6`) | Nota | Bloqueos | Duración | Tokens |
+|---|---|---|---|---|
+| `eval-codigo` | 88 | No | 17 min | 179 mil |
+| `eval-funcional` | 72 | **Sí:** pila de copias de Patrón | 15 min | 188 mil |
+
+El alcance llevó la regla del hueco sin pieza como comportamiento del lote y las limitaciones de la ronda 2, menos la primera (mover el hueco y después la pieza), que ya funciona. Lo que encontraron está en el anexo.
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó; sus tokens no se midieron.
+
+**Suites** (`10dc5df6`): `npx vitest run` con los modelos reales, 8.008 en verde y 1 omitida; `mcp:test` 755; `build`, `docs:enlaces`, `docs:mcp -- --comprobar` y `cargo check`, correctos. `docs:mcp` falló primero solo por los finales de línea del archivo en esta copia; regenerada, la tabla no cambia. **Recorridos con ventana:** 103 de los 186 de placas y patrones, en verde; se detuvieron ahí al confirmarse el bloqueo, porque la rama no se une.
+
 ## 27-dic-2026 · Lote 4b de correcciones: Separar y Dividir entregan lo que informan (código 89, funcional 89; unido)
 
 Aprobado por el autor el 27-dic en la consulta 63. Carril funcional. Rama `fix/lote-4b-separar-dividir` desde `23196f80`, con una ronda de corrección. Un commit por arreglo, y las mismas semillas en `main` y en la rama antes de evaluar, midiendo siempre el volumen de la malla entregada y si es cerrada.

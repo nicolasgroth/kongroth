@@ -532,3 +532,27 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 - **Un `.kura` con un nombre de placa de más de 80 se rechaza entero.** Igual que antes; la app no genera ese archivo.
 - **Nota larga solo en el historial:** el aviso dice que se recortó la nota de la placa aunque la visible esté intacta.
 - **Código:** tres buscadores de «hueco libre o al costado» con reglas distintas (`settleUnplaced`, `settleInBed`, `placeTrays`); `settleInBed` compara cajas de bloque y a veces mueve copias que ya estaban libres; `overlapsXZ` sigue repetida en `keptHalf.ts`; falta comentar por qué `modelIoActions.ts` apaga `platesExceedBed` al repartir bandejas; falta probar el recorte de nombres sin `Intl.Segmenter`.
+
+### Lote 7b, sin unir tras tres rondas (27-dic)
+
+Para retomar la rama `fix/lote-7b-hueco`, por gravedad:
+
+- **Bloqueo: copias de Patrón apiladas.** Un hueco que pasa a perforar también otra pieza puede dejar la suya: 1 de 3 placas perforadas, y 0 de 2 si se borra la de abajo (`main`: todas). Falta preferir la pieza que venía acompañando, o la que se movió con él, antes que la que está igual en los dos modos, y elegir una si la suya se borra y perfora otras. La prueba debe apilar 2, 3 y 4 copias, sueltas y agrupadas, con y sin borrar, midiendo el volumen exportado; y la sonda, contar como fallo que el hueco cambie de pieza.
+- **Otro camino, sin probar:** derivar el lugar del hueco al leer, sin escribir su pose y guardando exactamente lo que guarda `main`. Tres rondas de decidirlo en cada paso arreglaron unos casos y rompieron otros.
+- **Ocultar una pieza cambia el hueco de lugar (media, según el evaluador):** con original y copia apilados, ocultar el original y su hueco lo pasa a la copia.
+- **Deshacer, rehacer y cancelar sin prueba que falle (media):** cambiar `restoreScene` por `set` en `historySlice.ts` deja todo en verde, aunque la sonda del evaluador da poses equivocadas en 144 de 500 secuencias. Tampoco tienen prueba los agregados y piezas de Dividir, no decidir durante un arrastre, ni el límite de triángulos.
+- **Pausa con mallas grandes (media):** el primer movimiento detiene la pantalla unos 0,4 s con 489 mil triángulos y 0,9 s con 988 mil. Sobre 1 millón el hueco no sigue a su pieza.
+- **Escenas con muchos huecos (media-baja):** mover 300 pares a la vez toma 264 ms (6 en `main`); duplicar 200, cerca de 1 s (0,16 en `main`), según el evaluador.
+- **Hueco sin pieza:** se decidió que quede en Imprimir en el mismo lugar que en Armado. Exigir lo mismo que `main` no es posible sin guardar algo más. Quedan excepciones: semilla 5282; y, según el evaluador, un hueco cuya pieza pasa a rol de hueco (queda en x = 8 y en Armado está en 68). En las semillas 218 y 526 `main` corta de más, y en 1384 y 3545, la rama. Las semillas 2338 y 2472 ya dan lo mismo que `main`.
+- **Ocho huecos que perforan dos piezas separadas en Imprimir** siguen a una y `main` a la otra: semillas 1630, 2893, 2952, 3578, 3916, 5511, 5544 y 5817.
+- **Algunas copias sólidas caen en otro lugar de la cama que en `main` (baja, según los dos evaluadores).**
+- **Código:** `restOf` tiene unas diez reglas cuyo orden importa y no está explicado; `looseHoleIds` (`rigidFollow.ts`) y `looseHolePoses.ts` definen «hueco suelto» de forma distinta; el filtro de piezas del grupo está dos veces; por MCP solo hay pruebas de mover y Patrón.
+- **Por decidir:** un hueco corregido en Imprimir pierde esa corrección si después se mueve con su pieza en Armado.
+
+Ya pasa en `main`, o quedó decidido así:
+
+- Un Patrón hecho en Armado antes de mover, y todo movido después, deja el hueco del original a 70 mm; un Patrón hecho en Imprimir y una copia movida con su hueco en Armado, también.
+- Una pieza que nace de una booleana en Armado no trae pose de impresión y puede caer sobre otra al imprimir.
+- Con placas, aplicar huecos o restar en Armado deja la pieza sin placa, y exportar la escena dice «No hay objetos visibles».
+- Al salir una pieza de su grupo, el grupo puede arrastrar a su hueco si las copias que quedan comparten desplazamiento.
+- Cancelar una importación por tandas (`importInsertion.ts`) no usa `restoreScene`.
