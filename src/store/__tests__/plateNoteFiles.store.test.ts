@@ -1,8 +1,8 @@
 /**
  * @file src/store/__tests__/plateNoteFiles.store.test.ts
- * @description Notas de placa en archivos, con el store real: un `.kura` con una nota de tipo inválido o de más de
- * 500 caracteres (o de una versión interior más nueva) se rechaza sin tocar la escena abierta y con el mensaje que
- * corresponde; en un 3MF de escena la nota larga se recorta a 500 y la inválida se descarta sola (placas, otras notas y
+ * @description Notas de placa en archivos, con el store real: un `.kura` con una nota de tipo inválido (o de una versión
+ * interior más nueva) se rechaza sin tocar la escena abierta y con el mensaje que corresponde; con una nota de más de 500
+ * caracteres abre recortada y lo avisa, igual que un borrador recuperado; en un 3MF de escena la nota larga se recorta a 500 y la inválida se descarta sola (placas, otras notas y
  * posiciones intactas); lo
  * impreso (modelo y ajustes del laminador) es idéntico con y sin notas.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -16,7 +16,9 @@ import { MAX_PLATE_DESCRIPTION } from '../../core/scene/plates';
 import { t } from '../../i18n';
 import { compressImageSync, inflateImage } from '../../project/kuraEnvelope';
 import { repackKura } from '../../project/__tests__/legacyKura';
-import { encodeProject, PLATE_DESCRIPTION_FORMAT_VERSION } from '../../project/projectCodec';
+import { decodeProject, encodeProject, PLATE_DESCRIPTION_FORMAT_VERSION } from '../../project/projectCodec';
+import type { RecoveryDraftInfo } from '../../project/projectRecoveryStorage';
+import { loadRecoveryDocument } from '../../project/recoveryDraftStore';
 import { saveFileSet } from '../../utils/platformBridge';
 import { captureProject, useKuraStore } from '../useKuraStore';
 import { addBox, resetStore, store } from './storeTestUtils';
@@ -24,6 +26,15 @@ import { addBox, resetStore, store } from './storeTestUtils';
 vi.mock('../../utils/platformBridge', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../utils/platformBridge')>()),
   saveFileSet: vi.fn(async () => true),
+}));
+
+vi.mock('../../project/recoveryDraftStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../project/recoveryDraftStore')>()),
+  loadRecoveryDocument: vi.fn(async () => null),
+}));
+vi.mock('../../project/projectRecoveryStorage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../project/projectRecoveryStorage')>()),
+  moveRecoveryDraft: vi.fn(async () => true),
 }));
 
 const savedBytes = () => vi.mocked(saveFileSet).mock.calls.at(-1)![0][0].data as Uint8Array;
@@ -71,6 +82,17 @@ describe('.kura con una nota hostil', () => {
     expect(await store().openProject(async () => ({ name: 'larga.kura', bytes }))).toBe(true);
     expect(store().plates[0]).toMatchObject({ name: 'Base', description: 'x'.repeat(MAX_PLATE_DESCRIPTION) });
     expect(store().toasts.some((x) => x.text.includes('Base') && x.text.includes('500'))).toBe(true);
+  });
+
+  it('un borrador con la nota larga se recupera recortado, con un aviso que no habla de un archivo', async () => {
+    const document = decodeProject(await kuraWithNote('x'.repeat(MAX_PLATE_DESCRIPTION + 1)));
+    const draft = { id: 'd', name: 'Borrador', updatedAt: 1 } as RecoveryDraftInfo;
+    vi.mocked(loadRecoveryDocument).mockResolvedValueOnce({ ...draft, document });
+    expect(await store().recoverProject(draft)).toBe(true);
+    expect(store().plates[0]).toMatchObject({ name: 'Base', description: 'x'.repeat(MAX_PLATE_DESCRIPTION) });
+    expect(store().objects.map((o) => o.name)).toEqual(['Archivo']);
+    expect(store()).not.toHaveProperty('clippedPlateNotes');
+    expect(store().toasts.map((x) => x.text)).toContain(t('es', 'plates.note.clippedOnRestore', { names: 'Base', max: MAX_PLATE_DESCRIPTION }));
   });
 
   it('una nota de 500 caracteres justos abre idéntica', async () => {

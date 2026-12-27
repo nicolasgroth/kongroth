@@ -180,6 +180,14 @@ const PLATES_VIEW_TABLE = {
     '{names} का नोट {max} अक्षरों से लंबा था और खोलते समय छोटा कर दिया गया। बाकी प्रोजेक्ट पूरा है; जब तक आप सहेजते नहीं, मूल फ़ाइल में पूरा नोट रहता है।',
     '{names} 的备注超过 {max} 个字符，打开时已截短。项目其余内容完整；在你保存之前，原文件仍保留完整备注。',
   ],
+  'plates.note.clippedOnRestore': [
+    'La nota de {names} pasaba de {max} caracteres y se recortó al recuperar el borrador. El resto del proyecto está completo.',
+    'The note of {names} was longer than {max} characters and was shortened when restoring the draft. The rest of the project is complete.',
+    'Die Notiz von {names} war länger als {max} Zeichen und wurde beim Wiederherstellen des Entwurfs gekürzt. Der Rest des Projekts ist vollständig.',
+    'La note de {names} dépassait {max} caractères et a été raccourcie à la récupération du brouillon. Le reste du projet est complet.',
+    '{names} का नोट {max} अक्षरों से लंबा था और ड्राफ़्ट वापस लाते समय छोटा कर दिया गया। बाकी प्रोजेक्ट पूरा है।',
+    '{names} 的备注超过 {max} 个字符，恢复草稿时已截短。项目其余内容完整。',
+  ],
 } as const satisfies Record<string, Row>;
 
 type PlatesViewKey = keyof typeof PLATES_VIEW_TABLE;

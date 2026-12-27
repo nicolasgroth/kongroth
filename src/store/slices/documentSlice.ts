@@ -116,8 +116,8 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
   };
 
   /** Notas de placa que venían más largas que el máximo: se dice de qué placas eran. */
-  const warnClippedNotes = (names: readonly string[] | undefined) => {
-    if (names?.length) get().addToast(tr('plates.note.clippedOnOpen', { names: names.join(', '), max: MAX_PLATE_DESCRIPTION }), 'warning');
+  const warnClippedNotes = (names: readonly string[] | undefined, key: 'plates.note.clippedOnOpen' | 'plates.note.clippedOnRestore') => {
+    if (names?.length) get().addToast(tr(key, { names: names.join(', '), max: MAX_PLATE_DESCRIPTION }), 'warning');
   };
 
   return {
@@ -217,7 +217,7 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
         replaceProject(document, file.name, { location: file.location });
         get().addToast(tr('fileProject.opened', { name: file.name }), 'success');
         noticeNotes();
-        warnClippedNotes(clippedPlateNotes);
+        warnClippedNotes(clippedPlateNotes, 'plates.note.clippedOnOpen');
         warnOverlappingPlates();
         get().offerPreferredBed();
         return true;
@@ -260,7 +260,7 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
         replaceProject(document, stored.name, { recoveredDraftId });
         get().addToast(tr('recovery.status.restored'), 'success');
         noticeNotes();
-        warnClippedNotes(clippedPlateNotes);
+        warnClippedNotes(clippedPlateNotes, 'plates.note.clippedOnRestore');
         warnOverlappingPlates();
         return true;
       } catch (error) {
