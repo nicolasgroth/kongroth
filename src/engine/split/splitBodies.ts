@@ -8,8 +8,8 @@
  * 1. Las astillas bajo el umbral de descarte se quitan (`splitSlivers.ts`, aviso `SPLIT_FRAGMENTS_DISCARDED`).
  * 2. Los cuerpos de una misma celda que se solapan (una malla que se cruza consigo misma) se unen en uno
  *    (`splitOverlaps.ts`).
- * 3. Los fragmentos bajo `minFragmentMm3` se funden con la vecina con la que comparten más cara (también la que los
- *    toca con un fragmento que ya absorbió), si el resultado cabe en la cama y el fragmento no se solapa con otra pieza (`SPLIT_FRAGMENT_MERGED`). Si ninguna vecina sirve,
+ * 3. Los fragmentos bajo `minFragmentMm3` se funden con la vecina con la que comparten más cara, si el resultado
+ *    cabe en la cama y el fragmento no se solapa con otra pieza (`SPLIT_FRAGMENT_MERGED`). Si ninguna vecina sirve,
  *    quedan como pieza propia (`SPLIT_FRAGMENT_KEPT`).
  * Si al final dos piezas siguen solapadas, lo dice `SPLIT_PIECES_OVERLAP`.
  * Las celdas con varios cuerpos dan códigos "B5a·1", "B5a·2" (de mayor a menor volumen).
@@ -24,7 +24,7 @@ import type { CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { Vec3 } from '../../types/kura';
 import { engineWarning, type EngineWarning } from '../engineErrors';
 import { bodiesWithCavities, solidBodyCount } from '../meshCavities';
-import { cellKey, cellsOf, dropFromCell, occupantsByCell, type Cell, type SplitBody } from './splitCell';
+import { cellKey, dropFromCell, type Cell, type SplitBody } from './splitCell';
 import { mergeOverlappingInCells, overlappingBodies, type BodyOverlap } from './splitOverlaps';
 import { AXIS_INDEX, fittingRotation, orientForAxis } from './splitSections';
 import { discardSlivers } from './splitSlivers';
@@ -97,49 +97,31 @@ export function contactSection(cache: SectionCache, low: number, high: number, a
   return cache.get(low, axis, coord, -1).intersect(cache.get(high, axis, coord, 1));
 }
 
-/** Contacto de una pieza con otra en un plano de corte recto. */
-interface NeighborContact {
-  other: number;
-  area: number;
-}
-
-/**
- * Vecinos de una pieza que tocan su cara en un plano de su celda, de mayor a menor contacto. Solo si no hay ninguno, los
- * que la tocan con celdas de fragmentos absorbidos, suyas o de ellos: así un fragmento con vecino propio va a la misma
- * pieza de siempre, o queda aparte, y nunca se cuelga de otra por un contacto menor.
- */
+/** Vecinos de una pieza que tocan su cara en el plano `coord` del eje (con el área de contacto). */
 function neighborContacts(
   bodies: Map<number, SplitBody>,
   byCell: Map<string, number[]>,
   cache: SectionCache,
   id: number,
   bounds: number[][],
-): NeighborContact[] {
+): Array<{ other: number; area: number }> {
   const b = bodies.get(id)!;
-  const touching = (cell: Cell, occupants: (key: string) => readonly number[]) => {
-    const out: NeighborContact[] = [];
-    for (const axis of AXES) {
-      const a = AXIS_INDEX[axis];
-      for (const dir of [-1, 1] as const) {
-        const nc = [...cell] as Cell;
-        nc[a] += dir;
-        for (const other of occupants(cellKey(nc))) {
-          const coord = bounds[a][dir > 0 ? cell[a] + 1 : cell[a]];
-          const cs = dir > 0 ? contactSection(cache, id, other, axis, coord) : contactSection(cache, other, id, axis, coord);
-          const area = cs.area();
-          cs.delete();
-          if (area > MIN_CONTACT_MM2) out.push({ other, area });
-        }
+  const out: Array<{ other: number; area: number }> = [];
+  for (const axis of AXES) {
+    const a = AXIS_INDEX[axis];
+    for (const dir of [-1, 1] as const) {
+      const nc = [...b.cell] as Cell;
+      nc[a] += dir;
+      for (const other of byCell.get(cellKey(nc)) ?? []) {
+        const coord = bounds[a][dir > 0 ? b.cell[a] + 1 : b.cell[a]];
+        const cs = dir > 0 ? contactSection(cache, id, other, axis, coord) : contactSection(cache, other, id, axis, coord);
+        const area = cs.area();
+        cs.delete();
+        if (area > MIN_CONTACT_MM2) out.push({ other, area });
       }
     }
-    return out.sort((p, q) => q.area - p.area);
-  };
-  const direct = touching(b.cell, (key) => byCell.get(key) ?? []);
-  if (direct.length > 0) return direct;
-  const all = occupantsByCell(bodies.values());
-  return cellsOf(b)
-    .flatMap((cell) => touching(cell, (key) => (all.get(key) ?? []).filter((other) => other !== id)))
-    .sort((p, q) => q.area - p.area);
+  }
+  return out.sort((p, q) => q.area - p.area);
 }
 
 /** Resultado de `buildBodies`. */
@@ -212,11 +194,11 @@ export function buildBodies(
       .sort((p, q) => p.m.volume() - q.m.volume());
     for (const frag of fragments) {
       if (!bodies.has(frag.id)) continue;
+      const contacts = neighborContacts(bodies, byCell, cache, frag.id, bounds);
       // Piezas con las que el fragmento ya se solapa: solo puede ir a una de ellas (si es la única) o a ninguna
-      let overlapping: ReturnType<typeof overlappingBodies> | null = null;
+      const overlapping = contacts.length > 0 ? overlappingBodies(bodies, frag, stillOverlapping) : [];
       let mergedInto = false;
-      for (const { other } of neighborContacts(bodies, byCell, cache, frag.id, bounds)) {
-        overlapping ??= overlappingBodies(bodies, frag, stillOverlapping);
+      for (const { other } of contacts) {
         if (overlapping.some((o) => o.id !== other)) continue;
         const absorbed = mergeFragment(wasm, bodies, frag, other, bounds, opts.usable);
         if (absorbed) {
@@ -244,7 +226,7 @@ export function buildBodies(
         warnings.push(warning);
         named.push({ warning, id: frag.id });
       }
-      for (const o of overlapping ?? []) left.push({ a: frag.id, b: o.id, volume: o.volume });
+      for (const o of overlapping) left.push({ a: frag.id, b: o.id, volume: o.volume });
     }
   }
   for (const ids of byCell.values()) {

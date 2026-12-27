@@ -5,7 +5,8 @@
  *   hueco no sale de ella, con corte recto e inclinado y con todos los tipos. Sin fragmentos absorbidos dos piezas se
  *   tocan en una sola celda por plano, así que la L por celdas no existe; la L por forma ya la recorta el contacto.
  * - Contacto rectangular: mismas posiciones que antes del cambio (medidas en `main` f4a7425b).
- * - Un fragmento que solo toca lo que otra pieza absorbió se funde con ella.
+ * - Un fragmento que solo toca lo que otra pieza absorbió queda como pieza propia, y su unión dice por qué no lleva conector.
+ * - La malla de cada pieza entregada es cerrada y tiene el volumen que se informa.
  * - Cortes inclinados cruzados: ningún conector choca, sale ni invade otra pieza, y no queda para pegar por choque.
  * - El motivo de una unión sin conector es el real.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -184,19 +185,17 @@ describe('contacto rectangular: igual que antes', () => {
 
 describe('fragmento que solo toca lo que otra pieza absorbió', () => {
   /** Cuerpo, tira de 1.600 mm³ (la absorbe el cuerpo) y otra tira que solo toca a la primera. */
-  const chain = (to: number) => w.Manifold.union([box([-30, -20, 0], [0, 0, 40]), box([0, -20, 0], [2, 0, 40]), box([2, -20, 0], [to, 0, 40])]);
+  const chain = () => w.Manifold.union([box([-30, -20, 0], [0, 0, 40]), box([0, -20, 0], [2, 0, 40]), box([2, -20, 0], [4.3, 0, 40])]);
 
-  it('se funde con esa pieza y el volumen se conserva', async () => {
-    const m = chain(4.3);
+  it('queda como pieza propia, con una unión para pegar que dice su motivo', async () => {
+    const m = chain();
     const res = await split(m, [cut('x', 0), cut('x', 2)], DOWEL);
-    expect(res.parts.map((p) => p.code)).toEqual(['A1']);
-    expect(res.warnings.filter((x) => x.code === 'SPLIT_FRAGMENT_MERGED')).toHaveLength(2);
-    expect(volume(res)).toBeCloseTo(m.volume(), 1);
-  }, 60_000);
-
-  it('sobre el umbral de fragmento sigue siendo una pieza propia', async () => {
-    const res = await split(chain(4.6), [cut('x', 0), cut('x', 2)], DOWEL);
     expect(res.parts).toHaveLength(2);
+    expect(volume(res)).toBeCloseTo(m.volume(), 1);
+    expect(res.joints.map((j) => j.kind)).toEqual(['glue']);
+    // La tira tiene 2,3 mm de fondo: la cara de 20 × 40 no es angosta
+    expect(warningOf(res, 'SPLIT_JOINT_NO_CONNECTOR')).toMatchObject({ label: res.joints[0].label, reason: 'depth' });
+    expect(res.joints[0].strength!.discarded).toEqual([]);
   }, 60_000);
 });
 

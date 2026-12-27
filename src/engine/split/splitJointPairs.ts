@@ -10,7 +10,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { cellKey, cellsOf, occupantsByCell, type Cell, type SplitBody } from './splitCell';
+import { cellKey, type Cell, type SplitBody } from './splitCell';
 
 /** Pareja candidata: `low` bajo el plano `a` de índice `highCell[a]`, `high` sobre él. */
 export interface JointPair {
@@ -24,6 +24,9 @@ export interface JointPair {
   highCells: Cell[];
 }
 
+/** Celdas que ocupa una pieza: la propia primero y luego las de los fragmentos absorbidos. */
+export const cellsOf = (b: SplitBody): Cell[] => [b.cell, ...(b.extraCells ?? [])];
+
 /**
  * Parejas en el orden de siempre (pieza baja según `order`, eje X → Y → Z, vecinas de la celda propia en el orden de
  * `byCell`); las que solo aparecen por celdas absorbidas van después de las de la celda propia de cada pieza y eje.
@@ -31,7 +34,15 @@ export interface JointPair {
  */
 export function jointPairs(order: SplitBody[], bodies: Map<number, SplitBody>, byCell: Map<string, number[]>): JointPair[] {
   // Ocupantes de cada celda: los de `byCell` (celda propia) y después los que llegaron al absorber un fragmento
-  const extra = occupantsByCell(order, (b) => b.extraCells ?? []);
+  const extra = new Map<string, number[]>();
+  for (const b of order) {
+    for (const c of b.extraCells ?? []) {
+      const k = cellKey(c);
+      const list = extra.get(k);
+      if (list) list.push(b.id);
+      else extra.set(k, [b.id]);
+    }
+  }
   const occupants = (c: Cell) => [...(byCell.get(cellKey(c)) ?? []), ...(extra.get(cellKey(c)) ?? [])];
   const out: JointPair[] = [];
   for (const low of order) {
