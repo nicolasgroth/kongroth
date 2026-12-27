@@ -3,7 +3,7 @@
  * @description Despeje entre la pila de avisos del visor y la barra flotante de acciones del objeto seleccionado: la
  * que se mueve es la pila, nunca la barra. Si en su lugar habitual la tapa, primero se compacta y baja hasta el
  * Consejo (`data-bar-room="low"`); si aun así no cabe (textos de varias líneas), sube por encima de la barra
- * (`"high"`). Los estilos de ambos lugares están en `toastZone.css`. La disposición Foco no se toca: tiene su propio pie.
+ * (`"high"`). Los estilos de ambos lugares están en `toastZone.css`. Foco reserva además la altura de su propio pie.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -32,12 +32,15 @@ const barIsShown = (bar: HTMLElement) =>
 export function placeStackAroundBar(stack: HTMLElement, zone: HTMLElement): void {
   delete stack.dataset.barRoom;
   stack.style.removeProperty('--kura-toast-bar-bottom');
+  stack.style.removeProperty('--foco-toast-height');
   const bar = zone.querySelector<HTMLElement>(BAR_SELECTOR);
-  if (!bar || !barIsShown(bar) || zone.closest('[data-foco]')) return;
+  if (!bar || !barIsShown(bar)) return;
   const barBox = bar.getBoundingClientRect();
-  if (!touches(stack.getBoundingClientRect(), barBox)) return;
+  const normal = stack.getBoundingClientRect();
+  if (!touches(normal, barBox)) return;
 
-  const floor = zone.getBoundingClientRect().bottom;
+  const viewport = zone.getBoundingClientRect();
+  const floor = viewport.bottom;
   const place = (room: 'low' | 'high', bottom: number | null) => {
     stack.dataset.barRoom = room;
     if (bottom === null) stack.style.removeProperty('--kura-toast-bar-bottom');
@@ -46,8 +49,21 @@ export function placeStackAroundBar(stack: HTMLElement, zone: HTMLElement): void
   };
   const tip = zone.querySelector(TIP_SELECTOR)?.getBoundingClientRect();
   const low = tip && tip.height > 0 ? floor - tip.top + BAR_ROOM_GAP_PX : null;
-  if (!touches(place('low', low), barBox)) return;
   const ceiling = zone.querySelector(TOP_SELECTOR)?.getBoundingClientRect().bottom ?? 0;
+  if (zone.closest('[data-foco]')) {
+    // En Foco la pila puede desplazarse por dentro. Si no cabe entera entre
+    // la barra y el Consejo, reservamos el mayor de los dos huecos reales.
+    const top = Math.max(viewport.top, ceiling) + BAR_ROOM_GAP_PX;
+    const bottom = low === null ? normal.bottom : floor - low;
+    const above = Math.min(bottom, barBox.top - BAR_ROOM_GAP_PX) - top;
+    const below = bottom - Math.max(top, barBox.bottom + BAR_ROOM_GAP_PX);
+    const useAbove = below < normal.height && above > below;
+    const height = Math.max(0, Math.floor(useAbove ? above : below));
+    stack.style.setProperty('--foco-toast-height', height + 'px');
+    place(useAbove ? 'high' : 'low', floor - (useAbove ? top + above : bottom));
+    return;
+  }
+  if (!touches(place('low', low), barBox)) return;
   // Sin sitio en ningún lado se queda abajo: es donde menos tapa.
   if (place('high', floor - barBox.top + BAR_ROOM_GAP_PX).top < ceiling) place('low', low);
 }
@@ -83,6 +99,10 @@ export function useToastBarRoom(ref: RefObject<HTMLElement | null>, active: bool
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     resize?.observe(stack);
     resize?.observe(zone);
+    // F8 puede cambiar de disposición sin desmontar los avisos. El Consejo y
+    // el pie pueden cambiar de altura aunque el tamaño del visor sea el mismo.
+    zone.querySelectorAll(TOP_SELECTOR + ', ' + TIP_SELECTOR + ', .kura-hud-bottom')
+      .forEach(element => resize?.observe(element));
     // La entrada del aviso es animada: se vuelve a medir en su posición final.
     stack.addEventListener('animationend', schedule);
     return () => {
@@ -93,6 +113,7 @@ export function useToastBarRoom(ref: RefObject<HTMLElement | null>, active: bool
       stack.removeEventListener('animationend', schedule);
       delete stack.dataset.barRoom;
       stack.style.removeProperty('--kura-toast-bar-bottom');
+      stack.style.removeProperty('--foco-toast-height');
     };
   }, [ref, active]);
 }

@@ -11,11 +11,11 @@ import { isProjectPinned } from '../../store/panelContext';
 import type { TransformMode } from '../../types/kura';
 import type { KuraStoreState } from '../../store/storeTypes';
 import { viewModeOf } from '../../core/scene/viewMode';
-import { useFocoLayout, type FocoMultiPanel } from '../../store/focoLayout';
+import { useFocoLayout, type FocoMultiPanel, type SceneOrigin } from '../../store/focoLayout';
 import { cyclePiece } from '../../store/focoSelection';
 import { subscribeRecentModels } from '../../store/recentModelImports';
 import { useNarrowViewport } from '../measure/useNarrowViewport';
-import { SCENE_BUTTON, useFocoPanelKeys } from './useFocoPanelKeys';
+import { closeFocoScene, SCENE_BUTTON, useFocoPanelKeys } from './useFocoPanelKeys';
 
 export function focusFocoPrecision(mode: TransformMode) {
   // Esperar el cambio de herramienta. Dar foco al grupo deja disponibles N y M/R/S.
@@ -26,10 +26,13 @@ export function focusFocoPrecision(mode: TransformMode) {
   });
 }
 
-export function revealFocoScene(fromDock = false) {
+export function revealFocoScene(sceneOrigin?: SceneOrigin) {
   const state = useKuraStore.getState();
   if (state.leftSidebarMode === 'hidden') state.setLeftSidebarMode('full');
-  useFocoLayout.setState({ scene: true, sceneFromDock: fromDock });
+  // F2 y F3 también piden mostrar una lista ya abierta. Conservan su botón de origen.
+  const layout = useFocoLayout.getState();
+  if (!sceneOrigin && layout.scene && state.leftSidebarMode === 'full') return;
+  useFocoLayout.setState({ scene: true, sceneOrigin: sceneOrigin ?? 'toolbar' });
 }
 
 export function toggleScenePanel(event?: MouseEvent<HTMLButtonElement>) {
@@ -37,10 +40,10 @@ export function toggleScenePanel(event?: MouseEvent<HTMLButtonElement>) {
   const layout = useFocoLayout.getState();
   if (!layout.enabled) { state.toggleLeftSidebar(); return; }
   if (layout.scene && state.leftSidebarMode === 'full') {
-    useFocoLayout.setState({ scene: false });
+    closeFocoScene(Boolean(document.activeElement?.closest('#kura-shapes-panel')));
     return;
   }
-  revealFocoScene(Boolean(event?.currentTarget.closest('.foco-dock')));
+  revealFocoScene(event?.currentTarget.closest('.foco-dock') ? 'counter' : 'toolbar');
   // O y la activación por teclado llevan a Buscar. Un clic conserva el foco del botón.
   if (!event?.detail && state.uiDensity !== 'zen') {
     if (state.objects.length) state.requestSceneSearchFocus();
@@ -97,9 +100,14 @@ export function toggleFocoInspector(event?: MouseEvent<HTMLButtonElement>) {
   const open = (useFocoLayout.getState().inspector || isProjectPinned(state)) && !state.rightCollapsed;
   if (state.rightCollapsed) state.toggleRightInspector();
   if (state.projectPanelPin) useKuraStore.setState({ projectPanelPin: null });
-  useFocoLayout.setState({ inspector: !open, inspectorFromDock: !open && Boolean(event?.currentTarget.closest('.foco-dock')) });
-  if (!open && event?.detail === 0) {
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('#kura-inspector-panel .kura-ctx-heading')?.focus());
+  const fromDock = !open && Boolean(event?.currentTarget.closest('.foco-dock'));
+  useFocoLayout.setState({ inspector: !open, inspectorFromDock: fromDock });
+  // La tarjeta se oculta al abrir el inspector. También con ratón necesita un destino para Esc.
+  if (!open && (fromDock || event?.detail === 0)) {
+    requestAnimationFrame(() => {
+      if (!useFocoLayout.getState().inspector || !useFocoLayout.getState().enabled) return;
+      document.querySelector<HTMLElement>('#kura-inspector-panel[data-context="object"] .kura-ctx-heading')?.focus({ preventScroll: true });
+    });
   }
 }
 

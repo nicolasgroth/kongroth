@@ -23,7 +23,7 @@ beforeEach(() => {
     busyProgress: null, projectPanelPin: null, transformFocus: null, groupContextId: null, uiDensity: 'full',
     leftSidebarMode: 'full', rightCollapsed: false,
   });
-  useFocoLayout.setState({ enabled: true, scene: true, inspector: true });
+  useFocoLayout.setState({ enabled: true, scene: true, inspector: true, sceneOrigin: 'toolbar' });
   render(<>
     <aside id="kura-shapes-panel"><input className="kura-scene-search-input" /></aside>
     <aside id="kura-inspector-panel" data-context="object"><h2 tabIndex={-1}>Inspector</h2></aside>
@@ -77,6 +77,30 @@ it('en el árbol de un grupo, Esc cierra la lista sin vaciar la selección ni sa
   expect(layout().scene).toBe(false);
   expect(editor().groupContextId).toBe('g');
   expect(editor().selectedIds).toEqual(['a']);
+});
+
+it('en un grupo, los botones de la lista respetan primero los diálogos y luego cierran solo la lista', () => {
+  useKuraStore.setState({ groupContextId: 'g' });
+  renderHook(useFocoWorkspace);
+  render(<>
+    <button data-foco-scene-button>Lista</button>
+    <button className="foco-counter">Contador</button>
+  </>);
+  for (const nombre of ['Lista', 'Contador']) {
+    const origen = screen.getByText(nombre);
+    act(() => {
+      useFocoLayout.setState({ scene: true });
+      useKuraStore.setState({ commandPaletteOpen: true });
+    });
+    expect(fireEvent.keyDown(origen, { key: 'Escape' })).toBe(true);
+    expect(layout().scene).toBe(true);
+    act(() => useKuraStore.setState({ commandPaletteOpen: false }));
+    expect(fireEvent.keyDown(origen, { key: 'Escape' })).toBe(false);
+    expect(layout().scene).toBe(false);
+    expect(editor().groupContextId).toBe('g');
+    expect(editor().selectedIds).toEqual(['a']);
+    expect(fireEvent.keyDown(origen, { key: 'Escape' })).toBe(true);
+  }
 });
 
 it('deja Esc de Proyecto al cierre compartido y conserva el inspector de selección múltiple', () => {

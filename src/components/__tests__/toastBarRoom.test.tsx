@@ -1,7 +1,7 @@
 /**
  * @file src/components/__tests__/toastBarRoom.test.tsx
  * @description La pila de avisos no tapa la barra flotante: conserva su lugar si no la toca, baja compacta hasta el
- * Consejo si ahí cabe y, si no, sube sobre la barra. Con la barra oculta o en Foco no se mueve.
+ * Consejo si ahí cabe y, si no, sube sobre la barra. En Foco respeta también el alto disponible.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -69,9 +69,24 @@ describe('placeStackAroundBar', () => {
     expect(stack.dataset.barRoom).toBe('low');
   });
 
-  it('en la disposición Foco no se mueve', () => {
-    const { stack, zone } = escena({ barTop: 400, normal: 88, compact: 72, foco: true });
+  it('en Foco sube cuando la barra queda junto al Consejo y limpia las medidas al ocultarse', () => {
+    const { stack, zone, bar } = escena({ barTop: 400, normal: 142, compact: 130, foco: true });
+    placeStackAroundBar(stack, zone);
+    expect(stack.dataset.barRoom).toBe('high');
+    expect(stack.getBoundingClientRect().bottom).toBe(400 - BAR_ROOM_GAP_PX);
+    expect(stack.style.getPropertyValue('--foco-toast-height')).toBe('282px');
+    bar.dataset.offscreen = 'true';
     placeStackAroundBar(stack, zone);
     expect(stack.dataset.barRoom).toBeUndefined();
+    expect(stack.style.getPropertyValue('--foco-toast-height')).toBe('');
+    expect(stack.style.getPropertyValue('--kura-toast-bar-bottom')).toBe('');
+  });
+
+  it('en Foco limita la pila al hueco inferior si es el mayor', () => {
+    const { stack, zone } = escena({ barTop: 200, normal: 330, compact: 300, foco: true });
+    placeStackAroundBar(stack, zone);
+    expect(stack.dataset.barRoom).toBe('low');
+    expect(stack.style.getPropertyValue('--foco-toast-height')).toBe('274px');
+    expect(stack.getBoundingClientRect().bottom).toBe(526 - BAR_ROOM_GAP_PX);
   });
 });
