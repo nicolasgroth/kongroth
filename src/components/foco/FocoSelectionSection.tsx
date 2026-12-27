@@ -71,7 +71,7 @@ export function FocoInspectorSection({ panel, fold, heading, label, open, onTogg
   const id = useId();
   const contentId = fold ? 'kura-fold-' + fold : id + '-body';
   const Icon = panel ? sections[panel].icon : objectIcons[fold] ?? Box;
-  // El aviso «Ver detalles» busca el id de Uniones incluso cuando sus controles están plegados.
+  // El aviso «Ver detalle» busca el id de Uniones incluso cuando sus controles están plegados.
   // Solo el foco dirigido a esta ancla abre la sección. Tabular por el título no la activa.
   const jointLink = panel === 'joints' && !open;
   return <section className="foco-selection-section" aria-labelledby={id}

@@ -66,7 +66,7 @@ it('las pestañas de transformación de grupo son independientes del modo de la 
   expect(container.querySelectorAll('fieldset:not([hidden])')).toHaveLength(1);
 });
 
-it('Ver detalles llega a Uniones desde el aviso sin abrirla al tabular por el título', () => {
+it('Ver detalle llega a Uniones desde el aviso sin abrirla al tabular por el título', () => {
   render(<FocoSelectionSection panel="joints"><div id={SPLIT_JOINTS_ID}>Detalle</div></FocoSelectionSection>);
   act(() => screen.getByRole('button').focus());
   expect(screen.queryByText('Detalle')).toBeNull();
