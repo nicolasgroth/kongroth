@@ -97,12 +97,12 @@ export async function executeBedSplitGeometry(
   try {
     // 2. Uniones entre piezas con contacto real
     const joints: CompletedJointInput[] = [];
-    // Planos inclinados: cada familia de planos paralelos registra sus conectores en su propio marco girado
-    const tiltRooms = new TiltRooms();
     let clearance = 0;
     let engraved = 0;
     // Registro global: un conector nuevo deja la pared mínima a los de las demás uniones y al exterior
     const room = new ConnectorRoom();
+    // Planos inclinados: cada uno mide en su marco girado, sobre la misma lista de conectores puestos
+    const tiltRooms = new TiltRooms(room.placed);
     const order = [...bodies.values()].sort((p, q) => p.cell[2] - q.cell[2] || p.cell[1] - q.cell[1] || p.cell[0] - q.cell[0] || p.id - q.id);
     // Parejas por plano, también desde las celdas que una pieza ocupa por fragmentos absorbidos (`splitJointPairs.ts`)
     for (const { low, high, a, highCell: hc, highCells } of jointPairs(order, bodies, byCell)) {
@@ -118,6 +118,7 @@ export async function executeBedSplitGeometry(
           low, high, axis, label, connector, lapHeightMm: lapHeight, labels, labelPlacement, labelDepthMm: labelDepth, labelMinHeightMm: labelMin,
           reinforce: options.reinforceWeakJoints ?? OPERATION_DEFAULTS.split.reinforceWeakJoints,
           dovetailThrough: options.assemblyAllowSurfaceChange === true,
+          cells: highCells, planes: specs,
         };
         let area: number;
         let out: Awaited<ReturnType<typeof buildJoint>>;
@@ -128,7 +129,7 @@ export async function executeBedSplitGeometry(
         } else {
           area = contact!.area();
           if (area <= MIN_CONTACT_MM2) continue;
-          out = await buildJoint(wasm, { ...common, coord, span: bounds[a][hc[a] + 1] - coord, contact: contact!, bounds, room, highCells }, warnings);
+          out = await buildJoint(wasm, { ...common, coord, span: bounds[a][hc[a] + 1] - coord, lowSpan: coord - bounds[a][hc[a] - 1], contact: contact!, bounds, room }, warnings);
         }
         clearance += out.clearance;
         engraved += out.engraved;

@@ -18,13 +18,13 @@ const glue = (discarded: SplitJointRecordStrength['discarded']): SplitJointRecor
 });
 
 describe('strengthNotes', () => {
-  it('dos islas descartadas del mismo ancho: una sola frase', () => {
-    const notes = strengthNotes('es', {
+  it.each(['es', 'en', 'de', 'fr', 'hi', 'zh'] as const)('dos islas descartadas del mismo ancho: una sola frase (%s)', (language) => {
+    const notes = strengthNotes(language, {
       strength: glue([{ island: 0, reason: 'section-narrow', measuredMm: 2.2 }, { island: 1, reason: 'section-narrow', measuredMm: 2.2 }]),
       weak: null, status: 'glue',
     } as Parameters<typeof strengthNotes>[1]);
     expect(notes.facts).toHaveLength(1);
-    expect(notes.facts[0]).toMatch(/2,2 mm de ancho útil/);
+    if (language === 'es') expect(notes.facts[0]).toMatch(/2,2 mm de ancho útil/);
   });
 
   it('anchos distintos: una frase por ancho', () => {

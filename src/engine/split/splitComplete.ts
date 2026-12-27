@@ -158,14 +158,20 @@ export function completeSplit(input: CompleteSplitInput): BedSplitResult {
   }
   clock.lap('settle');
   const outJoints = toJoints();
-  // Un aviso de conector reforzado o reducido solo vale si la unión terminó con conector
+  // Un aviso de conector reforzado o reducido solo vale si la unión terminó con conector; el de «unas partes solo para
+  // pegar», si no terminó toda para pegar
   const noConnector = new Set(outJoints.filter((j) => j.kind !== 'connector').map((j) => j.label));
+  const allGlue = new Set(outJoints.filter((j) => j.kind === 'glue').map((j) => j.label));
   for (let i = warnings.length - 1; i >= 0; i--) {
     const w = warnings[i];
-    if (CONNECTOR_ONLY_WARNINGS.has(w.code) && noConnector.has(String(w.params.label))) warnings.splice(i, 1);
+    const label = String(w.params.label);
+    if ((CONNECTOR_ONLY_WARNINGS.has(w.code) && noConnector.has(label)) || (w.code === 'SPLIT_JOINT_PARTIAL_GLUE' && allGlue.has(label))) warnings.splice(i, 1);
   }
-  // Una unión que el armado pasó a pegar ya no tiene la firmeza de sus conectores
-  for (const j of outJoints) if (j.kind === 'glue' && j.strength && j.strength.level !== 'glue') j.strength = { ...j.strength, level: 'glue', reasons: ['no-connector'], count: 0, sizeMm: 0, depthMm: 0, areaRatio: 0 };
+  // Una unión que el armado pasó a pegar ya no tiene la firmeza de sus conectores ni lo que se les achicó
+  for (const j of outJoints) {
+    if (j.kind !== 'glue' || !j.strength || j.strength.level === 'glue') continue;
+    j.strength = { ...j.strength, level: 'glue', reasons: ['no-connector'], count: 0, sizeMm: 0, depthMm: 0, areaRatio: 0, islandsCovered: 0, shrunk: [] };
+  }
   const looseDowels = buildLooseDowels(wasm, outJoints);
   const glueJoints = outJoints.filter((j) => j.kind === 'glue').length;
   if (glueJoints > 0 && connector) warnings.push(engineWarning('SPLIT_GLUE_SUMMARY', { count: glueJoints, total: outJoints.length }));

@@ -3021,3 +3021,97 @@ Dentro del pedido del autor de cerrar primero todas las correcciones. Carril fun
 | `eval-funcional`, ronda 1 | Opus | 12 min | 203 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, de 15:17 a 17:30; sus tokens no se midieron.
+
+## 27-dic-2026 · Lote 6 de correcciones: uniones de Dividir (cuarta ronda: código 86, funcional 87; unido)
+
+Dentro del pedido del autor de cerrar primero todas las correcciones. Carril funcional. Rama `fix/lote-6-uniones` desde `f4a7425b`. Tres rondas de corrección. La tercera entra en la instrucción vigente del autor del 26-dic (tercera ronda automática si la nota que falló quedó entre 80 y 84 y no hay bloqueos duros): tras la segunda, código 90 y funcional 80. Según informó el orquestador, el autor la confirmó en esa conversación: «Sí, confirmo». La tercera ronda introdujo un defecto que cuenta como pérdida de datos (abajo) y no se unió. El autor aprobó el 27-dic una **cuarta ronda que solo quita** (consulta 61: «Apruebo tus recomendaciones para el lote 6 y dile a los evaluadores las limitaciones conocidas»): se saca lo de fundir fragmentos, que queda como en `main`, y se evalúa el resto una vez. Los puntos 1, 2, 4 y 5 del encargo quedan; el 3 sale. **Sin verificar:** nadie imprimió ni armó estas piezas.
+
+**Qué hace:** (1) la cara de unión se recorta por celda (`splitJointFace.ts`), también en planos inclinados, así que con un contacto en L los conectores no van junto a la esquina que ninguna de las dos piezas ocupa; (2) *quitado en la cuarta ronda:* un fragmento que solo toca lo que otra pieza absorbió se fundía con ella, y uno que toca a su vecina se fundía aunque el redondeo dejara una rendija; (3) `firmnessFacts` no repite hechos y cada frase sale una vez en los 6 idiomas; (4) las caras rectas e inclinadas comparten el registro de conectores puestos (`splitConnectorRoom.ts`, `splitTiltedJoint.ts`); (5) el motivo de una unión para pegar se decide en un solo lugar (`splitJointReason.ts`), mide el fondo en toda la cara y se ve en el detalle de la unión.
+
+El caso 1.2 del encargo (una L sin fragmentos absorbidos) no se puede armar: sin ellos, dos piezas se tocan en una sola celda por plano.
+
+Lo medido en las rondas 1 a 3 (lo de fragmentos ya no vale; la cuarta ronda va más abajo):
+
+| Medido | `main` | Rama |
+|---|---|---|
+| L de 24 × 24 con tiras de 2 mm, tamaño automático (X; Y) | (−2,17; −3,53) y (−19,83; −19,83) | (−2,17; −19,83) y (−19,83; −2,17) |
+| La misma L, espiga Ø6 | (−11; −11) | (−14,30; −14,30) |
+| Fragmento que solo toca lo absorbido | 2 piezas y una unión para pegar, con motivo falso | 1 pieza de 27.440 mm³ |
+| Cubo, tubo y barra con cortes inclinados cruzados: uniones pegadas por choque | 21 | 0 |
+| 139 modelos inclinados con solape de borde: con piezas encimadas | 29 | 0 |
+| Tiras de 0,6 a 2 mm con el objeto fuera del origen, 200 modelos | piezas sueltas para pegar, 0 mallas dañadas | fundidas del todo en 161, y **11 con la malla dañada** |
+| 149 modelos al azar con cortes rectos, fuera del origen y la mitad con cortes al ras de una cara | | 148 iguales: piezas, volumen y uniones; en 1 se funde un fragmento que quedaba suelto |
+| 75 modelos al azar con cortes inclinados | | 48 iguales y 27 distintos, sin choques |
+
+**Cambia a propósito** la posición de los conectores en un contacto en L y el solape cerca de otro corte inclinado, que se recorta más: en los 110 modelos que ya salían bien, las uniones para pegar pasan de 231 a 237 de 561. Las instantáneas y los recorridos que ya existían no cambiaron lo que esperan.
+
+| Evaluación (a ciegas, Opus) | Código | Nota | Bloqueos |
+|---|---|---|---|
+| `eval-codigo` | inicial | 84 | No |
+| `eval-funcional` | inicial | 86 | No |
+| `eval-codigo`, nuevo | tras la ronda 1 | 81 | No |
+| `eval-funcional`, nuevo | tras la ronda 1 | 88 | No |
+| `eval-codigo`, nuevo | tras la ronda 2 | 90 | No |
+| `eval-funcional`, nuevo | tras la ronda 2 | 80 | No |
+| `eval-codigo`, nuevo | tras la ronda 3 | 88 | No |
+| `eval-funcional`, nuevo | tras la ronda 3 | 80 | **Sí** (lo decidió la sesión; el evaluador lo dejó a criterio) |
+| `eval-codigo`, nuevo | tras la ronda 4 (`ff8f9d66`) | 86 | No |
+| `eval-funcional`, nuevo | tras la ronda 4 (`ff8f9d66`) | 87 | No |
+
+**El bloqueo.** Al rellenar la rendija entre una tira y su cuerpo (`fillSeam`, en `splitBodies.ts`, commit `041b0eb9`), la pieza a veces sale con un trozo menos: falta hasta 5.613 mm³, sin aviso, marcada como cerrada y con el volumen de la pieza completa. Lo encontró `eval-funcional` y la sesión lo repitió con su propia sonda: 11 de 200 modelos en L corridos a su centro; con el código de la ronda 2 (`a86aa35f`), 0 de 200. El evaluador midió 0 de 200 en `main`. Simplificar el sólido después de unirlo no lo arregla (10 de 200). En la app no apareció en 22 divisiones, ni en la rejilla automática en 386 modelos; se provocó con cortes a mano, que son experimentales. Las pruebas no lo vieron porque suman `volumeMm3` y no miden la malla entregada. Con mallas armadas como las importa la app, 1 de 231 sale dañada, igual que en `main`.
+
+**Ronda 1.** Con imanes, o con una cavidad sobre el corte, la falta de fondo se informaba como falta de lugar, y el motivo no se veía en la app. **Ronda 2.** Una pared de 6 a 8 mm o una barra de 12 × 20 quedaban para pegar sin ningún motivo en su detalle (lo introdujo el lote: antes decían «sección angosta»); el solape sin fondo culpaba a la pared delgada; y «sin fondo» se decía por el lugar donde se intentó, aunque otra parte de la cara lo tuviera. **Ronda 3.** Con el objeto fuera del origen, como en la app, la cara del modelo queda a unos 0,0000001 mm del corte y la tira no se fundía (ya pasaba); al fallar, el lote podía colgarla de otra pieza por un contacto menor (lo introdujo el punto 2). Se rellenó la rendija, con el defecto de arriba, y el segundo vecino solo cuenta si no hay uno directo. El aviso de una unión sin lugar dice qué probar.
+
+**Lo que encontró la tercera evaluación** (al anexo): el código recibió 88: junto a otro corte, una unión de solape pegada culpa al ancho de una pared de 9 mm que sí lo admite (ya pasaba, dentro del punto 5). El funcional midió 320 casos propios sin choques, sin huecos fuera de la pareja y con pared de 0,8 mm o más; 138 de 138 divisiones rectas con las mismas uniones que `main`; y 2 proyectos guardados que abren igual.
+
+**Suites** (tercera ronda, `041b0eb9`): `npx vitest run` 7.801 en verde; `npm run mcp:test` 737; `npm run build`, `docs:enlaces`, `docs:mcp -- --comprobar` y `cargo check` correctos; `test:perf` solo en cuatro archivos de Dividir, en verde. La caída del proceso 3221225477 no volvió en ninguna corrida de este lote.
+
+**Recorridos en navegador** (con ventana, `--workers=1`): 105 de 105 en la tercera y en la cuarta ronda (`qa26-dividir`, `qa27-dividir-avanzado`, los `dividir-*`, `qa25e-dividir-imanes`, `qa25h-firmeza`, `ux3-edicion-union`, `ux7-dividir`, `instrucciones-armado`, `pulido7-dividir-pegar`, `reales-ui-dividir`, `placas-armado`).
+
+**Pruebas revisadas y actualizadas:** nuevas `splitJointContact`, `splitJointReason`, `jointFirmness` y el recorrido `dividir-union-contacto`; ampliadas `SplitJointStrengthNotes`, `splitGlueSummary`, `splitJointStatus` y `splitConnectorRoom` (se quitó un paso que probaba una función eliminada). Sin cambios y en verde: `splitSolidRegression`, `splitConnectorMatrix`, `splitAutoSize` y las instantáneas de Dividir.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, inicial | Opus | 12 min | 205 mil |
+| `eval-funcional`, inicial | Opus | 25 min | 275 mil |
+| `eval-codigo`, ronda 1 | Opus | 9 min | 225 mil |
+| `eval-funcional`, ronda 1 | Opus | 22 min | 263 mil |
+| `eval-codigo`, ronda 2 | Opus | 6 min | 207 mil |
+| `eval-funcional`, ronda 2 | Opus | 19 min | 208 mil |
+| `eval-codigo`, ronda 3 | Opus | 5 min | 190 mil |
+| `eval-funcional`, ronda 3 | Opus | 19 min | 198 mil |
+| `eval-codigo`, ronda 4 | Opus | 8 min | 201 mil |
+| `eval-funcional`, ronda 4 | Opus | 18 min | 209 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 17:27; sus tokens no se midieron.
+
+### Cuarta ronda del lote 6: solo quitar (27-dic, de 02:43 a 03:55)
+
+**Qué se quitó.** El relleno de rendija (`57bb5d6a`) y todo lo que el lote cambió en cómo y con quién se funde un fragmento (`ff8f9d66`): `splitBodies.ts`, `splitCell.ts` y `splitJointPairs.ts` quedan idénticos a `main`. **Qué queda:** los conectores sobre el contacto real en L, sin choques en caras inclinadas, el motivo real de cada unión para pegar y las frases de firmeza sin repetir.
+
+Los tres códigos con las mismas semillas, con y sin conectores. La malla entregada se mide; no se usa solo `volumeMm3`.
+
+| Modelos | Piezas, fusiones y volumen contra `main` | Uniones contra la tercera ronda | Mallas dañadas: `main` / ronda 3 / final |
+|---|---|---|---|
+| 200 en L, objeto fuera del origen | iguales las 200 | las de `main`: la ronda 3 fundía las tiras | 0 / 11 / 0 |
+| 231 en L leídos como un STL importado | iguales los 231 | las de `main`, por lo mismo | 0 / 15 / 0 |
+| 149 al azar con cortes rectos, la mitad al ras de una cara | iguales los 149 | iguales en 148; en 1 la ronda 3 fundía un fragmento | 0 / 0 / 0 |
+| 386 al azar con la rejilla automática | iguales los 386 | iguales las 386 | 0 / 0 / 0 |
+| 75 al azar con cortes inclinados | iguales sin conectores | iguales las 75 | 0 / 0 / 0 |
+| 180 inclinados, 139 de ellos con solape de borde y el resto con imanes | iguales sin conectores | iguales en 179; en 1 la ronda 3 fundía un fragmento | 0 / 0 / 0 |
+
+En los inclinados, con conectores, el volumen de algunas piezas difiere del de `main` porque el conector queda en otro lugar: es lo que el lote cambia a propósito. Conectores que chocan o piezas encimadas: 33 modelos en `main`, 0 en el final. La L de 24 × 24 conserva los conectores del lote. Otros 28 modelos dan el mismo error en los tres códigos. La rejilla de 386 es una sonda nueva: la del evaluador anterior no quedó guardada. El caso de 1 de 231 mallas importadas que fallaba en `main` era de esa evaluación y no apareció con estos modelos.
+
+**Pruebas que cambiaron**, todas en `splitJointContact`:
+
+| Prueba | Antes | Después |
+|---|---|---|
+| Fragmento que solo toca lo que otra pieza absorbió | 1 pieza, 2 fusiones | 2 piezas y una unión para pegar, con motivo `depth` y sin culpar a la sección |
+| El mismo caso sobre el umbral | 2 piezas | se quitó: ya no distingue nada |
+| Tiras con el objeto fuera del origen | 2 piezas y 1 unión | cada malla entregada es cerrada y tiene el volumen que se informa; con el relleno puesto fallaba por 5.613, 5.012 y 3.750 mm³ |
+
+**Limitaciones conocidas que se dieron a los evaluadores** (consulta 62), tal cual: «Fundir fragmentos: el que solo toca lo que otra pieza absorbió queda como pieza propia»; «Fundir fragmentos: una tira puede no fundirse con su cuerpo si el objeto está fuera del origen, por un redondeo»; «La L de 20 mm y el marco con agujero de 30 mm quedan casi enteros para pegar»; «Las tapas bajas quedan sin conector aunque el conector con su pared cabría (por ejemplo, tapa de 8 mm y tarugo de 6 mm)».
+
+**Lo que encontró la evaluación** (al anexo, sin otra corrección): (1) **Pérdida de material al dividir que ya está en `main`, sin aviso (lo más importante; no lo causa ni lo cambia el lote).** En cuerpos con dos tiras, girados 90° y fuera del origen, una pieza sale con menos material que el informado y su malla figura como cerrada. La sesión lo repitió con modelos propios: `main` y la rama dañan las mismas 7 de 600 mallas, con los mismos volúmenes (por ejemplo 16.442 mm³ entregados de 20.256), y las mismas 6 de 600 con la malla centrada en su origen, como las deja la app. Sin el giro, 0 de 600. El evaluador midió 5 de 545 e iguales en `main`, y en tres intentos en la app no apareció. (2) «Demasiado delgada» no es cierto en secciones compactas (los dos evaluadores): una columna de 15 × 15 mm o un cilindro de Ø15 admiten el conector; la regla compara dos veces el área partida por el perímetro con 8 mm. (3) «Sin fondo» en 19 de 118 uniones que tenían un lugar con fondo; quizás el freno son los otros cortes. (4) Un contacto rectangular **inclinado** con un fragmento absorbido no queda igual que en `main`: se recorta por celda aunque no forme una L. A favor: unos 2.000 modelos propios del funcional sin choques, huecos afuera ni piezas encimadas; 202 con contacto rectangular idénticos a `main`; y las frases y un `.kura` reabierto, bien en la app
+
+**Suites** (`ff8f9d66`): `npx vitest run` 7.799 en verde y 2 omitidas; `mcp:test` 737; `build`, `docs:enlaces`, `docs:mcp -- --comprobar` y `cargo check` correctos; `test:perf` en cuatro archivos de Dividir, en verde. Recorridos: 105 de 105.

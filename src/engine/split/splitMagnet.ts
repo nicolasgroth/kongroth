@@ -17,6 +17,7 @@ import { magnetBaseArea, magnetFootprint, POCKET_SEGMENTS, pocketDims, pocketPri
 import { engineWarning, type EngineWarning } from '../engineErrors';
 import { AxisRayMesh, materialAlongAxis } from '../jointRays';
 import { JOINT_RULES } from '../jointRules';
+import { discardedIslands } from './splitJointStrength';
 import { AXIS_INDEX } from './splitSections';
 import { blockAngles, blockDepthFits, blockHalves, blocksFit, buildBlockPockets } from './splitMagnetBlock';
 import type { SplitAxis, SplitConnectorOptions, SplitJointIsland, SplitJointMagnets, SplitJointStrength } from './splitTypes';
@@ -147,11 +148,16 @@ function depthFitsWith(rays: { lo: AxisRayMesh; hi: AxisRayMesh }, axis: SplitAx
   return centers.every((p) => materialAlongAxis(rays.hi, p, a, 1, ring) >= need && materialAlongAxis(rays.lo, p, a, -1, ring) >= need);
 }
 
-/** Islas que admiten un imán con su pared: la zona segura (isla encogida por hueco + pared) no queda vacía. */
-export function magnetEligibleIslands(islands: CrossSection[], c: SplitConnectorOptions, wall = JOINT_RULES.minWallMm): number {
+/** Distancia al borde de la isla que necesita el centro de un imán: su hueco y la pared. */
+export function magnetMargin(c: SplitConnectorOptions, wall = JOINT_RULES.minWallMm): number {
   // Cuadrado y rectangular: basta que quepa su ancho (la comprobación exacta de la huella viene después).
   const reach = isBlockMagnet(c.magnet) ? blockHalves(c.magnet).halfW : c.size + c.tolerance;
-  const margin = reach + wall + JOINT_RULES.facetMarginMm;
+  return reach + wall + JOINT_RULES.facetMarginMm;
+}
+
+/** Islas que admiten un imán con su pared: la zona segura (isla encogida por hueco + pared) no queda vacía. */
+export function magnetEligibleIslands(islands: CrossSection[], c: SplitConnectorOptions, wall = JOINT_RULES.minWallMm): number {
+  const margin = magnetMargin(c, wall);
   let n = 0;
   for (const isl of islands) {
     const safe = isl.offset(-margin, 'Round');
@@ -225,12 +231,10 @@ export function placeMagnets<C>(
 /** Informe de fuerza de una unión con imanes (`MAGNET_RULES`). */
 export function magnetStrength(
   used: SplitConnectorOptions | null, requested: SplitConnectorOptions | null, centers: Vec3[], contactAreaMm2: number, islands: SplitJointIsland[],
+  narrow: (isl: SplitJointIsland) => boolean,
 ): SplitJointStrength {
   const covered = islands.filter((i) => i.kind !== 'glue').length;
-  const discarded = islands
-    .map((isl, island) => ({ isl, island }))
-    .filter(({ isl }) => isl.kind === 'glue')
-    .map(({ isl, island }) => ({ island, reason: 'section-narrow' as const, measuredMm: isl.usableWidthMm ?? isl.minWidthMm }));
+  const discarded = discardedIslands(islands, narrow);
   const base = { islands: islands.length, islandsCovered: covered, discarded, basis: 'magnet' as const };
   if (!used || centers.length === 0) {
     return { ...base, level: 'glue', reasons: ['no-connector'], count: 0, sizeMm: 0, depthMm: 0, areaRatio: 0, shrunk: [] };

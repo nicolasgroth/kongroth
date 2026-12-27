@@ -10,7 +10,7 @@
  */
 
 import { collapseFragmentWarnings } from '../splitFragmentSummary';
-import { collapseGlueWarnings, SPLIT_JOINTS_ID } from '../splitGlueSummary';
+import { collapseGlueWarnings, glueSummaryKey, SPLIT_JOINTS_ID } from '../splitGlueSummary';
 import { focusById } from '../../utils/focusById';
 import * as engine from '../../engine';
 import type { BedSplitPlan } from '../../engine/split/splitTypes';
@@ -170,7 +170,7 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         ctx.recordEngineWarnings((change.warnings ?? []).filter((w) => !fragments.rest.includes(w)));
         if (fragments.count > 0) get().addToast(tr('realesUi.split.fragmentsKept', { count: fragments.count }), 'info');
         if (glue.count > 0) {
-          get().addToast(tr('realesUi.split.glueSummary', { count: glue.count, total: glue.total }), 'info', {
+          get().addToast(tr(glueSummaryKey(change.warnings, glue.count), { count: glue.count, total: glue.total }), 'info', {
             label: tr('realesUi.split.showJoints'),
             run: () => void focusById(SPLIT_JOINTS_ID),
             targetIds: result.parts.map((p) => p.id),
