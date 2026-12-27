@@ -255,6 +255,35 @@ describe('Recuerdo por malla y fallos (criterio 5)', () => {
   });
 });
 
+/** Dos esferas de radio 20 a 20 mm, encimadas, que solo comparten un punto: un polo de la segunda, llevado a la primera. */
+function spheresSharingAPoint(segments: number): Vec3[][] {
+  const sphere = (x: number): Vec3[][] => {
+    const p = new THREE.SphereGeometry(20, segments, segments / 2).translate(x, 0, 0).toNonIndexed().getAttribute('position');
+    const onGrid = (v: number) => Math.round(v * 1024) / 1024;
+    return Array.from({ length: p.count / 3 }, (_, t) => [0, 1, 2].map((k): Vec3 => [onGrid(p.getX(3 * t + k)), onGrid(p.getY(3 * t + k)), onGrid(p.getZ(3 * t + k))]))
+      .filter((t) => new Set(t.map(String)).size === 3);
+  };
+  const [a, b] = [sphere(0), sphere(20)];
+  const shared = a[Math.floor(a.length / 4)][0], pole = String([20, 20, 0]);
+  return [...a, ...b.map((t) => t.map((p) => (String(p) === pole ? shared : p)))];
+}
+
+describe('sobre 100 mil triángulos, dos cuerpos que se cruzan y comparten un solo punto', () => {
+  beforeEach(() => resetStore());
+
+  it('dos esferas importadas de 257 760 triángulos: la unión, 56 542 mm³, no la suma', async () => {
+    const stl = stlOf(spheresSharingAPoint(360));
+    await store().importModelFiles([{ name: 'esferas.stl', read: async () => stl }]);
+    const [obj] = store().objects;
+    expect(obj.stats).toMatchObject({ triangles: 257_760, isManifold: true });
+    expect(obj.stats.volumeMm3).toBeCloseTo(67_012, -1);
+    expect(mayHaveCrossingParts(obj)).toBe(true);
+    const real = await requestRealVolume(obj);
+    expect(real.kind).toBe('united');
+    expect(real.realMm3).toBeCloseTo(56_542, -1);
+  });
+});
+
 /** Posiciones de las piezas (en orden), para comparar con lo que entrega el motor de siempre. */
 const meshesOf = (parts: Array<{ mesh: { positions: Float32Array } }>) => parts.map((p) => Array.from(p.mesh.positions));
 

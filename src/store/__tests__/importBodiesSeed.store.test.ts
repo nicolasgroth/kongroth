@@ -47,6 +47,7 @@ function boxesStl(boxes: Array<{ box: Box; inward?: boolean }>): ArrayBuffer {
 
 const OUTER: Box = [[0, 0, 0], [60, 60, 40]];
 const CAVITY: Box = [[5, 5, 5], [25, 25, 25]];
+const AT_EDGE: Box = [[60, 60, 0], [80, 80, 40]];
 const LOOSE: Box = [[100, 0, 0], [120, 20, 20]];
 
 const CASES: Array<{ name: string; boxes: Array<{ box: Box; inward?: boolean }>; bodies: number }> = [
@@ -54,6 +55,7 @@ const CASES: Array<{ name: string; boxes: Array<{ box: Box; inward?: boolean }>;
   { name: 'un cuerpo', boxes: [{ box: OUTER }], bodies: 1 },
   { name: 'un cuerpo con cavidad', boxes: [{ box: OUTER }, { box: CAVITY, inward: true }], bodies: 1 },
   { name: 'dos cuerpos, uno hueco', boxes: [{ box: OUTER }, { box: CAVITY, inward: true }, { box: LOOSE }], bodies: 2 },
+  { name: 'dos cuerpos que comparten una arista', boxes: [{ box: OUTER }, { box: AT_EDGE }], bodies: 2 },
 ];
 
 /** Disponibilidad de «Separar cuerpos» que daba `main`: contando sobre la malla final. */

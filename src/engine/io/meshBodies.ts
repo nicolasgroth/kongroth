@@ -1,7 +1,8 @@
 /**
  * @file src/engine/io/meshBodies.ts
- * @description Cuenta los cuerpos sueltos de una malla indexada. Un casco es un componente conexo por vértices
- * compartidos (unión-búsqueda en arreglos tipados); un cuerpo es un casco que no es cavidad de otro. Cavidad: un casco
+ * @description Cuenta los cuerpos sueltos de una malla indexada. Los cascos de una malla cerrada se unen por aristas,
+ * como en el motor (`pinchedShells.ts`): dos cuerpos que solo comparten vértices son dos. En una malla abierta, un casco
+ * es un componente conexo por vértices compartidos. Un cuerpo es un casco que no es cavidad de otro. Cavidad: un casco
  * cerrado, orientado hacia adentro (volumen con signo negativo) y contenido en un casco de volumen positivo (la misma
  * regla que usan Dividir y «Separar cuerpos», `../shellNesting.ts`). Un casco invertido suelto o abierto sigue contando:
  * no se esconden mallas rotas. Sirve para avisar al importar que un archivo trae varios cuerpos separados en una sola
@@ -13,6 +14,7 @@
 
 import type { MeshData } from '../../types/kura';
 import { enclosingShells, pointInsideShell, type ShellBox } from '../shellNesting';
+import { pinchedShells } from './pinchedShells';
 
 /** Tope de triángulos para contar en el hilo principal sin trabar la interfaz (más: no se cuenta). */
 export const MAX_BODY_COUNT_TRIANGLES = 3_000_000;
@@ -110,8 +112,9 @@ export function countMeshBodies(mesh: MeshLike): number | null {
   const tris = Math.floor(mesh.indices.length / 3);
   if (tris === 0) return 0;
   if (tris > MAX_BODY_COUNT_TRIANGLES) return null;
-  const { count, shellOfTri } = meshShells(mesh, tris);
-  if (count === 1) return 1;
+  const closedShells = pinchedShells(mesh);
+  const { count, shellOfTri } = closedShells ?? meshShells(mesh, tris);
+  if (count <= 1) return 1;
 
   // Volumen con signo de cada casco (respecto de su primer vértice, para no perder precisión lejos del origen).
   const P = mesh.positions, idx = mesh.indices;
@@ -160,7 +163,11 @@ export function countMeshBodies(mesh: MeshLike): number | null {
   const host = enclosingShells({
     volumes,
     boxes,
-    pointOf: (s) => P.subarray(ref[s], ref[s] + 3),
+    pointOf: (s) => {
+      // Un vértice que no sea de otro casco: el de un hueco que toca la pared puede estar justo en ella.
+      const at = closedShells ? 3 * closedShells.ownVertex[s] : ref[s];
+      return P.subarray(at, at + 3);
+    },
     contains: (s, p) => {
       work += start[s + 1] - start[s];
       return pointInsideShell(P, 3, trisOf(s), p);

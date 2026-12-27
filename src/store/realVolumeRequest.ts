@@ -121,8 +121,7 @@ function passesFilter(mesh: VolumeMesh): boolean {
  * Si el volumen de la pieza podría no ser la suma (partes que se cruzan) o ser aproximado. Falso: el volumen es la suma
  * y no se pide nada. Una malla chica pasa aquí por el filtro del motor; una mayor no se recorre en el hilo principal y la
  * decide el Worker. Sobre `ALWAYS_CHECKED_TRIANGLES`, una malla manifold con un solo cuerpo en la cuenta guardada (la de
- * la importación) no se pide: un modelo de una parte no gasta cálculo. Límite conocido: esa cuenta es por vértices, así
- * que dos partes que se cruzan y comparten solo un punto cuentan como una y sale la suma.
+ * la importación) no se pide: un modelo de una parte no gasta cálculo.
  */
 export function mayHaveCrossingParts(obj: Piece): boolean {
   if (obj.stats.triangles === 0) return false;
