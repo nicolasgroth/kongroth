@@ -443,15 +443,14 @@ Lo que encontraron los evaluadores tras la segunda y última ronda. Todo es de g
 
 ### Lote 4, lo que quedó fuera (26-dic)
 
-Volumen y partes. Código 89 y funcional 83, **sin unir** (rama `fix/lote-4-volumen`, ver `EVALUACIONES.md`). Los dos primeros puntos son los que bajaron la nota.
+Volumen y partes. Tercera ronda del 27-dic: código 82 y funcional 80, **sin unir** (rama `fix/lote-4-volumen`, ver `EVALUACIONES.md`). Los dos primeros puntos son los que bajaron la nota.
 
-- **STL en metros agrandado con «Escalar ×1000» (lo más importante; igual en `main`, medido):** el cruce y el hueco que se sale no se ven y la cifra sale sin aviso (2 000 000 mm³ en vez de 1 500 000; el peso, 932 g en vez de 699), en la app y por MCP. `SPLIT_OVERLAP_EPS_MM3` (0,001 mm³) y `MIN_PART_MM3` (1e-6 mm³) se comparan con la malla sin escalar. Arreglo: que `src/engine/measure/volumeNoise.ts` los baje según el tamaño del modelo, sin cambiar los de Dividir, con pruebas de cruce y de hueco en metros.
-- **«Separar piezas sueltas» deshabilitado en la app** si los cuerpos comparten vértices («El objeto es una sola pieza»), aunque el inspector diga que sus partes se cruzan; por MCP sí separa. `actionsCatalog.ts` cuenta por vértices (`cachedMeshBodies`) y el motor por aristas.
+- **Separar entrega una pieza dañada y sin aviso si dos cuerpos comparten una arista y hay además un tercero suelto o un hueco (lo más importante; igual en `main`, medido):** pasa si los triángulos vienen intercalados en el archivo. `weldedMesh(shuffled(boxTriangles([[[0,0,0],[40,40,40]], [[40,0,0],[40,40,20]], [[200,0,0],[10,10,10]]]), 8))` da 53.333, 32.000 y 1.000 mm³ y son 97.000; falla en 100 de 200 órdenes. Arreglo probado, 0 de 200: en `splitDisconnectedParts` (`src/engine/operations.ts`), usar `withOwnVertices` sin exigir `countMeshShells === 1`. Cambia dos modelos reales, que ganan una migaja (AT-AT, pie: de 5 a 6 piezas; `obj_1_censup`: de 62 a 63). Conviene además comparar la suma de las piezas con el original y avisar si no calza.
+- **«Separar piezas sueltas» sigue deshabilitado** si uno de los dos cuerpos que se tocan trae un hueco interior; por MCP salen dos piezas. Con dos unidos y uno suelto, la cuenta dice 2 y salen 3. Es el mismo límite, en `countMeshBodies` (`src/engine/io/meshBodies.ts`). También en 2 de 400 contornos comunes mezclados, donde `pinchedShells` reparte mal las caras.
 - **Más de 1 000 huecos cercanos que no se cruzan salen aproximados (cambia respecto de `main`):** la cifra es la correcta, pero ahora lleva aviso. `anyCross` (`src/engine/cavityAssignment.ts`) cuenta los huecos cuyas cajas se tocan, no los que se cruzan. Un bloque con 1 458 poros separados en red alternada salía exacto. Arreglo: un tope por costo, no por cantidad.
 - **Separar avisa de más (`PARTS_UNDECIDED`)** si las partes se cruzan y un hueco bien contenido toca la pared: se toma por «parte al revés suelta» porque `cavityHosts` mira un solo vértice. El volumen ya salía aproximado antes en ese caso.
 - **Caras de dos cuerpos con un contorno común, mezcladas al azar:** casi siempre quedan aproximadas (la suma puede superar mucho a la real: 81 411 contra 48 847 mm³) y el texto no dice que la cifra es la suma. Seguidas, intercaladas o por superficies salen exactas.
 - **La cifra marcada puede quedar lejos:** con uno solo de dos cubos al revés muestra 0 mm³ (son 12 000).
-- **Sobre 100 000 triángulos,** dos partes con un solo vértice común dan la suma sin nota en la app (67 014 contra 56 544); MCP sin la app sí las une.
 - **Una pieza que se cruza a sí misma** da su suma, sin nota.
 - **Mallas abiertas con varios agujeros en planos distintos:** la cifra es aproximada y así se marca; no se intenta la real.
 - **Motivo impreciso:** con cientos de huecos cruzados el resultado puede ser `failed`, cuya línea habla de «las partes»; la cifra va marcada.
@@ -461,6 +460,9 @@ Volumen y partes. Código 89 y funcional 83, **sin unir** (rama `fix/lote-4-volu
 - **Ramas sin prueba que falle si se quitan:** `MAX_SOLID_PAIRS`, el control de dos huecos encimados en `holesTakeMaterial`, `pairsBudget === 0` con huecos en `closedParts.ts`, «unión mayor que la suma» en `realVolume.ts`, y cada control de `areWellBuilt` por separado.
 - **Código, menores:** `mayHaveCrossingParts` (`realVolumeRequest.ts`) ya no describe lo que hace y además guarda resultados; `realVolumeNeedsCheck` solo lo usan pruebas; el volumen por tetraedros está escrito en cuatro archivos; `closureAndRim` repite parte de `isMeshClosed`.
 - **Medir tras importar:** Escape no cierra el panel si el foco quedó en «Importar». Ya era así; es del carril de interfaz.
+- **Tope de costo de los huecos:** `MAX_SOLID_PAIRS` no se aplica si dos partes comparten caja sin cruzarse y hay un hueco (747.000 triángulos: 5,3 s, en el Worker o en el servidor MCP).
+- **Código, de la tercera ronda:** `withOwnVertices` y `separateParts` copian vértices igual; `pinchedShells` y `partsByEdges` reparten caras con reglas distintas; `meshForVolume` recuerda una malla por cada potencia de dos de la escala.
+- **Contar cuerpos en 2 millones de triángulos** toma 1,5 s, una vez por malla: al importar va en el Worker, pero tras editar corre en pantalla.
 - **Guía pendiente:** `docs/guia/medir.md` no explica los motivos nuevos.
 
 ### Lote 5, lo que quedó fuera (26-dic)

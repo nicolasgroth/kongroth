@@ -2976,9 +2976,9 @@ Dentro del pedido del autor de cerrar primero todas las correcciones. Carril fun
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 07:30.
 
-## 26-dic-2026 · Lote 4 de correcciones: volumen y partes (código 89, funcional 83; SIN UNIR)
+## 26-dic-2026 · Lote 4 de correcciones: volumen y partes (tercera ronda: código 82, funcional 80; SIN UNIR)
 
-Dentro del pedido del autor de cerrar primero todas las correcciones. Carril funcional. Rama `fix/lote-4-volumen` desde `ac0f812d`. Usó las dos rondas de corrección; el funcional quedó bajo 85 y la rama no se unió.
+Dentro del pedido del autor de cerrar primero todas las correcciones. Carril funcional. Rama `fix/lote-4-volumen` desde `ac0f812d`. Tras las dos rondas de corrección el funcional quedó en 83. El autor aprobó una tercera ronda corta (consulta 60, «Tercera ronda corta»), con una sola evaluación: código 82 y funcional 80, así que la rama sigue sin unirse.
 
 **Regla del lote:** la cifra es la real, o va marcada como aproximada con su motivo. Donde la real era cara o riesgosa, se marca.
 
@@ -3001,6 +3001,8 @@ Dentro del pedido del autor de cerrar primero todas las correcciones. Carril fun
 | `eval-funcional`, nuevo | tras la ronda 1 (`0a6540aa`) | 90 | No |
 | `eval-codigo`, nuevo | tras la ronda 2 (`c7b89101`) | 89 | No |
 | `eval-funcional`, nuevo | tras la ronda 2 (`c7b89101`) | 83 | No |
+| `eval-codigo`, nuevo | tras la ronda 3 (`dbb58ce3`) | 82 | No (deja a criterio el hallazgo de Separar) |
+| `eval-funcional`, nuevo | tras la ronda 3 (`dbb58ce3`) | 80 | No (lo mismo) |
 
 **Ronda 1.** La primera versión comparaba las paredes en una rejilla vista desde arriba: una pieza hueca de pared fina gastaba el tope, quedaba «aproximada» y trababa la app 5 s. Se cambió por una búsqueda en árbol (`three-mesh-bvh`, que ya estaba en el proyecto). También se corrigió un reparto errado con las caras ordenadas por superficie, las migajas que marcaban un modelo sano y Separar cuando además había un cruce.
 
@@ -3031,8 +3033,44 @@ Dentro del pedido del autor de cerrar primero todas las correcciones. Carril fun
 | `eval-funcional`, ronda 1 | Opus | 12 min | 200 mil |
 | `eval-codigo`, ronda 2 | Opus | 13 min | 237 mil |
 | `eval-funcional`, ronda 2 | Opus | 17 min | 200 mil |
+| `eval-codigo`, ronda 3 | Opus | 5 min | 205 mil |
+| `eval-funcional`, ronda 3 | Opus | 7 min | 185 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 12:01.
+
+### Tercera ronda del lote 4 (27-dic, de 00:55 a 02:40)
+
+Aprobada por el autor el 26-dic, acotada a dos puntos. Primero se unió `main` (`13cf5adf`); solo chocaron registros.
+
+**Fuera del encargo.** Al medir las piezas apareció que Manifold mezcla las caras de dos cuerpos que comparten una arista si vienen intercaladas en el archivo: las piezas salen cerradas, sin aviso, y **no suman el original**. `main` hace lo mismo. Habilitar la acción sin tocar eso ofrecía piezas dañadas, así que `splitDisconnectedParts` ahora le da a cada cuerpo sus propios vértices (`withOwnVertices`). Se limitó a mallas que por vértices parecen un solo cuerpo, porque sin ese límite cambiaban dos modelos reales (el pie del AT-AT, de 5 a 6 piezas, y `obj_1_censup`, de 62 a 63).
+
+**Lo que bajó la nota: ese límite.** Con un tercer cuerpo suelto, o un hueco, el arreglo no corre. Los dos evaluadores llegaron a lo mismo por separado.
+
+| Piezas que no suman el original, de 200 órdenes de los triángulos | `main` | Rama | Sin el límite |
+|---|---|---|---|
+| Dos cajas que comparten una arista | 96 | 0 | 0 |
+| Las mismas y una tercera suelta | 100 | 100 | 0 |
+
+El mismo límite está en la cuenta de cuerpos: dos cubos unidos por una arista, uno con un hueco interior, siguen con «Separar piezas sueltas» deshabilitada, y por MCP salen dos piezas. **El criterio 2.1 queda cumplido a medias.** No se corrigió: la ronda daba una sola evaluación. Tampoco hay cifras de volumen erradas sin aviso en ninguna de las dos evaluaciones (6.000 cajas y 1.600 contornos en una; unos 650 casos y 28 piezas reales en la otra).
+
+| Antes (`c7b89101`) y después, mismas semillas | Antes | Después |
+|---|---|---|
+| 24.580 mallas con escala 1: cifra y marca | | idénticas |
+| 24.572 en metros con ×1000: distintas de la cifra en mm y sin marca | 10.261 | 0 erradas (1 exacta que en mm sale marcada de más) |
+| Las mismas en pulgadas con ×25,4 | 166 | 0 erradas (la misma) |
+| Las mismas achicadas con ×0,001 | 0 erradas | idénticas |
+| Dos cubos de 0,1 encimados, ×1000 | 2.000.000 sin nota, 932 g | 1.500.000 con su nota, 699 g |
+| Cubo con un hueco que se sale, en metros, ×1000 | 56.000 sin nota | 56.000, aproximado con su motivo |
+| 6.000 grupos de cajas y 400 pares con un contorno común: piezas que no suman | 309 | 103, todas con un cuerpo suelto además |
+| Contar cuerpos, 500.000 triángulos | 40 ms | 190 ms, una vez por malla (al importar, en el Worker) |
+| Contar cuerpos, pelusa (2 millones) | 0,18 s | 1,5 s, una vez por malla |
+| Modelos reales, volumen: pelusa, busto, Frieren, Saitama | 2.536, 1.137, 354 y 9.641 ms | mismo resultado; 2.644, 1.125, 359 y 9.845 ms |
+
+«Antes» de las piezas que no suman se midió con el motor de `main`, que la rama no había tocado. En el AT-AT el resultado es el mismo y el tiempo queda dentro de ±10 %, salvo dos piezas de menos de 0,2 s (−22 y +11 ms). Ningún modelo real cambia su cuenta de cuerpos ni sus piezas.
+
+**Cómo se hizo.** (1) `meshForVolume` agranda la malla chica por una potencia de dos antes de medir, y la cifra vuelve a la malla del objeto; los umbrales y los de Dividir no cambian. (2) `pinchedShells` une las caras por aristas; en una arista de más de dos, van juntas las que ya lo están por el resto de su superficie. La cuenta sirve igual al menú, la paleta, el aviso al importar y la confirmación de pérdida de parámetros.
+
+**Pruebas.** Nuevas: `volumeMesh` y `pinchedShells`. Ampliadas: `realVolume.store`, `realVolumeQueue`, `importBodiesSeed`, `meshBodies.perf`, `realVolumeTools` y el recorrido `volumen-real`. **Una cambió lo que espera, a propósito:** en `partsOverlapWarning`, dos cuerpos con un contorno común y caras mezcladas salían en una pieza con aviso y ahora salen en dos, con el mismo aviso. **Suites:** vitest 7.741 en verde y esa, ya corregida, aparte; `mcp:test` 749; `build`, `docs:enlaces`, `docs:mcp -- --comprobar` y `cargo check` correctos; ocho recorridos con ventana, 68 en verde y 1 omitido.
 
 ## 26-dic-2026 · Lote 5 de correcciones: 3MF, piezas fuera de la cama (código 90, funcional 92; unido)
 
