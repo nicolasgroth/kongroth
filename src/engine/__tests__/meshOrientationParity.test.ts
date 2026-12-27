@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import { orientationState, type OrientableMesh, type OrientationState } from '../meshOrientation';
 
-/** Versión anterior, copiada tal cual como referencia. */
+/** Versión anterior como referencia, con un solo cambio: los triángulos con dos vértices en el mismo punto no cuentan. */
 function referenceState(mesh: OrientableMesh): OrientationState {
   const p = mesh.positions;
   const idx = mesh.indices;
@@ -31,10 +31,10 @@ function referenceState(mesh: OrientableMesh): OrientationState {
   const n = keys.size;
   const directed = new Map<number, number>();
   for (let t = 0; t + 2 < idx.length; t += 3) {
+    if (new Set([weld[idx[t]], weld[idx[t + 1]], weld[idx[t + 2]]]).size < 3) continue;
     for (let e = 0; e < 3; e++) {
       const u = weld[idx[t + e]];
       const v = weld[idx[t + ((e + 1) % 3)]];
-      if (u === v) continue;
       const k = u * n + v;
       const count = (directed.get(k) ?? 0) + 1;
       if (count > 1) return 'inconsistent';
@@ -141,6 +141,10 @@ describe('orientationState: igual que la versión anterior', () => {
       expect(orientationState(toMesh(mesh))).toBe(referenceState(toMesh(mesh)));
     });
   }
+
+  it('un triángulo con dos esquinas en el mismo punto no hace parecer mezclada una malla cerrada', () => {
+    expect(orientationState(toMesh(cases.degenerado))).toBe('consistent');
+  });
 
   it('mallas aleatorias (sopas con repetidos)', () => {
     let seed = 7;

@@ -11,6 +11,7 @@ import { engineWarning, type EngineWarning } from '../../engine/engineErrors';
 import type { SceneObject } from '../../types/kura';
 import { isNegative } from './objectRole';
 import { touchingHoleScope, type HoleTouch } from './sceneRules';
+import { listNames } from './warningNames';
 
 export interface UnappliedNegatives {
   /** Los que cortan de verdad y, aparte (`reason: 'unsure'`), los que solo se sabría al aplicar la resta. */
@@ -20,23 +21,14 @@ export interface UnappliedNegatives {
 }
 
 const unique = (objects: readonly SceneObject[]) => [...new Set(objects)];
-const listOf = (objects: readonly SceneObject[], field: 'name' | 'id') => objects.map((o) => o[field]).join(', ');
-
-/** Largo máximo de cada nombre en el texto de pantalla, donde el aviso se resume. */
-const SHORT_NAME = 32;
-const clipped = (name: string) => (name.length > SHORT_NAME ? `${name.slice(0, SHORT_NAME - 1)}…` : name);
-/** Los nombres para la pantalla: hasta dos, o el primero y cuántos más («Base +4»). */
-const shortList = (objects: readonly SceneObject[]) =>
-  objects.length > 2 ? `${clipped(objects[0].name)} +${objects.length - 1}` : objects.map((o) => clipped(o.name)).join(', ');
 
 function warningOf(pairs: HoleTouch['pairs'], unsure: boolean, short: boolean): EngineWarning[] {
   if (pairs.length === 0) return [];
   const holes = unique(pairs.map((p) => p.hole));
   const pieces = unique(pairs.map((p) => p.solid));
-  const names = (objects: readonly SceneObject[]) => (short ? shortList(objects) : listOf(objects, 'name'));
   return [engineWarning('EXPORT_NEGATIVE_NOT_APPLIED', {
-    count: holes.length, names: names(holes), ids: listOf(holes, 'id'),
-    pieceCount: pieces.length, pieces: names(pieces),
+    count: holes.length, names: listNames(holes, short), ids: holes.map((o) => o.id).join(', '),
+    pieceCount: pieces.length, pieces: listNames(pieces, short),
     ...(unsure ? { reason: 'unsure' } : {}),
   })];
 }

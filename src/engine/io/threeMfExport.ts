@@ -27,6 +27,8 @@ import { containerObjectXml, containerSettingsXml, piecePartGroups, principalInd
 
 /**
  * Opciones para los laminadores derivados de Bambu Studio / OrcaSlicer. `bed`: cama del proyecto (rejilla de placas).
+ * `trays`: grupos de la escena cuando sale solo una parte (selección u objetos pedidos); si algo queda fuera de la cama,
+ * sus grupos raíz se centran como bandejas (`threeMfPlateAssign.ts`).
  * `project`: proyecto de ejemplo del laminador; con él se escribe `Metadata/project_settings.config` (9 claves) y el
  * laminador respeta placas, nombres, filamentos y colores. Sin él ese archivo no se escribe.
  * `piecesAsObjects` (por defecto true): las partes de una misma pieza (`pieceRef`) que salen juntas (`threeMfPieces.ts`)
@@ -35,6 +37,7 @@ import { containerObjectXml, containerSettingsXml, piecePartGroups, principalInd
  */
 export interface ThreeMfSlicerOptions {
   bed?: SlicerBed;
+  trays?: readonly SceneGroup[];
   project?: SlicerProjectSample;
   piecesAsObjects?: boolean;
 }
@@ -160,7 +163,8 @@ export const num = (n: number) => {
  * un `transform` que traslada la pieza, medida desde el centro de su cama, a la celda de su placa en la rejilla del
  * laminador (`slicerPlateGrid.ts`; los vértices no cambian), y el modelo declara `BambuStudio:3mfVersion`. Sin ella el
  * archivo queda como antes, sin transformaciones. Con cama y placas del laminador salidas de los grupos raíz (sin
- * placas reales), cada bandeja se centra antes en su cama según la caja de lo que imprime (`threeMfTrayCentering.ts`).
+ * placas reales), cada bandeja se centra antes en su cama según la caja de lo que imprime (`threeMfTrayCentering.ts`);
+ * una sola bandeja, o las de una selección (`slicer.trays`), solo si algo quedó fuera de la cama.
  */
 export function exportSceneTo3MF(
   objects: SceneObject[],
@@ -177,15 +181,15 @@ export function exportSceneTo3MF(
   // referencias se omiten siempre: solo viven en el `.kura` (una versión vieja las leería como sólidos).
   const extraObjects = sceneOptions ? objects.filter((o) => !solidObjects.includes(o) && !isReference(o)) : [];
   const bed = slicer && validSlicerBed(slicer.bed) ? slicer.bed : undefined;
-  // Con placas reales, ellas definen las placas del laminador; sin ellas, los grupos raíz de la escena completa.
+  // Con placas reales, ellas definen las placas del laminador; sin ellas, los grupos raíz de la escena completa
+  // o, si algo quedó fuera de la cama, los de la selección (`slicer.trays`).
   // `plateIndex`: placa (desde 0) de cada objeto impreso, para su celda en la rejilla del laminador.
-  const { plates, plateIndex } = slicerPlatesOf(solidObjects, { groups: sceneOptions?.groups, plateLayout });
+  const { plates, plateIndex, centered } = slicerPlatesOf(solidObjects, { groups: sceneOptions?.groups, trays: slicer?.trays, plateLayout, bed });
   // Bandejas de grupos raíz con cama: cada una centrada en su celda (`threeMfTrayCentering.ts`); el corrimiento viaja
   // como `plateOffset` en los metadatos de escena. Sin cama no hay rejilla: el archivo queda como antes.
-  const trays = bed && plates?.some((p) => p.rootId !== undefined)
-    ? centerTrays([...solidObjects, ...extraObjects], solidObjects.length, plates, sceneOptions?.groups ?? [])
-    : null;
-  const written = trays ? trays.objects : [...solidObjects, ...extraObjects];
+  const all = [...solidObjects, ...extraObjects];
+  const trays = centered ? centerTrays(all, solidObjects.length, centered, plateLayout?.offsets) : null;
+  const written = trays ? trays.objects : all;
   const plateOffsets = trays ? trays.offsets : plateLayout?.offsets;
   const unitSpec = UNIT_TO_3MF[unit] ?? UNIT_TO_3MF.mm;
 

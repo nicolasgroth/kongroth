@@ -3,7 +3,8 @@
  * @description QA 25-nov (E) de exportar con placas: el diálogo ofrece 3MF combinado o un 3MF por placa (ZIP) con su
  * ayuda, STL con la nota de ZIP y el botón dice `.zip`; los archivos descargados se abren (fflate): un archivo por
  * placa con nombres saneados (`/`, `:`), la misma pieza en la placa 1 y 2 sale con las mismas coordenadas, el 3MF
- * declara dos placas, una pieza sin placa se excluye con aviso y sin placas todo queda como siempre. Evidencia en
+ * declara dos placas, una pieza sin placa se excluye con aviso y sin placas todo queda como siempre. La selección de una
+ * bandeja corrida sale dentro de su cama y una pieza fuera de la cama se avisa (lote 5 de correcciones). Evidencia en
  * `.eval-tmp/qa25e/`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -12,7 +13,7 @@
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { strFromU8, unzipSync } from 'fflate';
+import { strFromU8, unzipSync, zipSync } from 'fflate';
 import { expect, test, type Page } from '@playwright/test';
 import { abrir, cmd } from './qa25a-helpers';
 
@@ -164,5 +165,64 @@ test('pieza sin placa: se excluye con aviso y no sale en el ZIP; sin placas el d
   await expect(dlg2.getByText(/Piezas en \d placas/)).toHaveCount(0);
   const f = await descargar(page, dlg2, 'normal.stl');
   expect(f.sugerido).toMatch(/\.stl$/);
+  expect(errs, errs.join('\n')).toEqual([]);
+});
+
+/** Cajas XY [xMín, xMáx, yMín, yMáx] de cada ítem del 3MF, en coordenadas de su cama (rejilla de una fila: 1,2 anchos). */
+function cajasDeItems(buf: Uint8Array): number[][] {
+  const xml = strFromU8(unzipSync(buf)['3D/3dmodel.model']);
+  const mallas = new Map([...xml.matchAll(/<object id="(\d+)"[^>]*>([\s\S]*?)<\/object>/g)].map((m) => [m[1], m[2]]));
+  return [...xml.matchAll(/<item objectid="(\d+)" transform="([^"]+)"/g)].map((m) => {
+    const t = m[2].split(' ').map(Number);
+    const v = [...mallas.get(m[1])!.matchAll(/<vertex x="([^"]+)" y="([^"]+)"/g)].map((p) => [+p[1] + t[9], +p[2] + t[10]]);
+    return [Math.min(...v.map((p) => p[0])), Math.max(...v.map((p) => p[0])), Math.min(...v.map((p) => p[1])), Math.max(...v.map((p) => p[1]))];
+  });
+}
+
+test('3MF de dos placas del laminador importado: la selección de una bandeja corrida sale dentro de su cama y sin aviso', async ({ page }) => {
+  const errs = await preparar(page);
+  let dlg = await abrirDialogo(page);
+  await dlg.getByRole('radio', { name: /^3MF/ }).check();
+  const comb = await descargar(page, dlg, 'comb.3mf');
+  // Sin los datos de escena de Kurra es el archivo de un laminador: cada placa vuelve como una bandeja, una junto a otra.
+  const partes = unzipSync(readFileSync(comb.file));
+  delete partes['Metadata/kura_scene.json'];
+  await page.evaluate(() => (window as any).__s.setState({ objects: [], groups: [], selectedIds: [] }));
+  await S(page, (s) => s.deletePlate(s.plates[1].id));
+  const ch = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Importar', exact: true }).first().click();
+  await (await ch).setFiles({ name: 'laminador.3mf', mimeType: 'model/3mf', buffer: Buffer.from(zipSync(partes)) });
+  await expect.poll(() => S(page, (s) => s.groups.map((g: any) => g.name)), { timeout: 30000 }).toEqual(['Placa 1', 'Placa 2']);
+  for (const i of [0, 1]) {
+    await page.evaluate((k) => {
+      const s = (window as any).__s.getState();
+      s.setSelection(s.objects.filter((o: any) => o.groupRef === s.groups[k].id).map((o: any) => o.id));
+    }, i);
+    dlg = await abrirDialogo(page);
+    await dlg.getByRole('radio', { name: /^3MF/ }).check();
+    await dlg.getByRole('radio', { name: /Selección/ }).check();
+    const { file } = await descargar(page, dlg, `sel${i}.3mf`);
+    const cajas = cajasDeItems(readFileSync(file));
+    expect(cajas).toHaveLength(1);
+    for (const v of cajas[0]) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(256); }
+  }
+  expect(await S(page, (s) => s.toastHistory.filter((x: any) => /fuera de su cama/.test(x.text)).length)).toBe(0);
+  expect(errs, errs.join('\n')).toEqual([]);
+});
+
+test('una pieza fuera de la cama: el 3MF sale igual y una advertencia la nombra', async ({ page }) => {
+  const errs = await abrir(page);
+  await cmd(page, 'create_primitive', { type: 'box', width: 20, depth: 20, height: 20, name: 'Dentro', position: [0, 10, 0] });
+  await cmd(page, 'create_primitive', { type: 'box', width: 20, depth: 20, height: 20, name: 'Lejana', position: [300, 10, 0] });
+  await S(page, (s) => s.setSelection([]));
+  const dlg = await abrirDialogo(page);
+  await dlg.getByRole('radio', { name: /^3MF/ }).check();
+  const { file } = await descargar(page, dlg, 'lejos.3mf');
+  expect(cajasDeItems(readFileSync(file))).toHaveLength(2);
+  // Como toda advertencia, enciende su icono y queda en el historial hasta que se cierra.
+  const centro = page.getByTestId('toast-center');
+  await centro.getByRole('button', { name: /advertencia/i }).first().click();
+  await expect(centro.getByRole('dialog')).toContainText('Lejana queda fuera de su cama en el 3MF');
+  await page.screenshot({ path: `${EV}/export-fuera-de-cama.png` });
   expect(errs, errs.join('\n')).toEqual([]);
 });

@@ -16,7 +16,7 @@ import type { SceneGroup, SceneObject } from '../types/kura';
 import type { ScenePlate } from '../types/plates';
 import { selectExportTargets } from './exportTargets';
 import type { ExportRequest } from './modelIoActions';
-import { fullSceneObjects, onlyPlate, singleFilePlan } from './plateExportFlow';
+import { fullSceneObjects, onlyPlate, singleFilePlan, threeMfSceneOf } from './plateExportFlow';
 import { printPosedObjects } from './sceneLayout';
 import { hasSplitParts, printLayoutTargets } from './splitExport';
 
@@ -52,5 +52,5 @@ export function piecesInExport(state: PieceExportState, request: Omit<ExportRequ
   }
   const fullScene = request.scope === 'scene' && !request.plateId;
   const single = singleFilePlan(scoped, plates, fullScene ? fullSceneObjects(state) : undefined);
-  return exportedPieceGroups(single.targets, { groups: fullScene ? state.groups ?? [] : undefined, plateLayout: single.plateLayout }).length;
+  return exportedPieceGroups(single.targets, threeMfSceneOf(state, single.plateLayout, fullScene)).length;
 }

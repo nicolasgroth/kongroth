@@ -92,7 +92,9 @@ function contains(sorted: Uint32Array, from: number, to: number, target: number)
 /**
  * Revisa la consistencia de orientación soldando vértices por posición (tolerancia 1e-5 mm). Aristas
  * dirigidas agrupadas por su origen (CSR, O(n)) en arreglos tipados: sin claves string ni `Map`.
- * Una arista repetida en cualquier parte da `inconsistent` aunque también haya bordes abiertos.
+ * Una arista repetida en cualquier parte da `inconsistent` aunque también haya bordes abiertos. Un triángulo con dos
+ * vértices en el mismo punto no tiene cara ni orientación y no cuenta: sus otras dos aristas van y vuelven por el mismo
+ * tramo, y parecían repetidas (los polos de una esfera vaciada traen decenas).
  */
 export function orientationState(mesh: OrientableMesh): OrientationState {
   const p = mesh.positions;
@@ -101,22 +103,23 @@ export function orientationState(mesh: OrientableMesh): OrientationState {
   const { weld, count: n } = weldByPosition(p, vertCount);
   const triCount = Math.floor(idx.length / 3);
 
+  const collapsed = (t: number) => {
+    const a = weld[idx[t]], b = weld[idx[t + 1]], c = weld[idx[t + 2]];
+    return a === b || b === c || c === a;
+  };
   const offsets = new Uint32Array(n + 1);
   for (let t = 0; t < triCount * 3; t += 3) {
+    if (collapsed(t)) continue;
     for (let e = 0; e < 3; e++) {
-      const u = weld[idx[t + e]];
-      if (u !== weld[idx[t + ((e + 1) % 3)]]) offsets[u + 1]++;
+      offsets[weld[idx[t + e]] + 1]++;
     }
   }
   for (let v = 0; v < n; v++) offsets[v + 1] += offsets[v];
   const fill = offsets.slice(0, n);
   const targets = new Uint32Array(offsets[n]);
   for (let t = 0; t < triCount * 3; t += 3) {
-    for (let e = 0; e < 3; e++) {
-      const u = weld[idx[t + e]];
-      const v = weld[idx[t + ((e + 1) % 3)]];
-      if (u !== v) targets[fill[u]++] = v;
-    }
+    if (collapsed(t)) continue;
+    for (let e = 0; e < 3; e++) targets[fill[weld[idx[t + e]]]++] = weld[idx[t + ((e + 1) % 3)]];
   }
 
   // Arista dirigida repetida = mismo destino dos veces en el grupo de su origen.

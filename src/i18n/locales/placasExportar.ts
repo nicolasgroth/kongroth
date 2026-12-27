@@ -2,7 +2,7 @@
  * @file src/i18n/locales/placasExportar.ts
  * @description Textos de exportar con placas (lote P6) en los 6 idiomas: elección del diálogo de exportación con
  * varias placas (un 3MF con todas o un archivo por placa en ZIP) y qué laminadores entienden cada una, piezas sin
- * placa excluidas, sección «Laminador» (proyecto de ejemplo), ZIP hecho y errores del bus (exportar y comandos de placas del lote P8).
+ * placa excluidas, piezas que quedan fuera de su cama en el 3MF, sección «Laminador» (proyecto de ejemplo), ZIP hecho y errores del bus (exportar y comandos de placas del lote P8).
  * También la casilla de 3MF «cada pieza como un objeto con sus partes» (lote feat/exportar-piezas-3mf). Cada clave lleva [es, en, de, fr, hi, zh].
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -99,6 +99,14 @@ const PLATES_EXPORT_TABLE = {
     'Le trancheur utilise un seul plateau pour tous : {names} {count?a son|ont leur} propre plateau et {count?a été centré|ont été centrés} sur un plateau de {w} × {d} mm (celui du projet). Vérifiez que les pièces tiennent.',
     'स्लाइसर सभी प्लेटों के लिए एक ही बेड इस्तेमाल करता है: {names} का अपना बेड है और {count?उसे|उन्हें} {w} × {d} mm (प्रोजेक्ट के बेड) की प्लेट के बीच में रखा गया। जाँचें कि हिस्से समा जाएँ।',
     '切片软件对所有打印板只使用一种热床：{names} 有自己的热床，已居中放在 {w} × {d} mm（项目热床）的打印板上。请检查零件是否放得下。',
+  ],
+  'engineWarning.EXPORT_OUTSIDE_BED': [
+    '{names} {count?queda|quedan} fuera de su cama en el 3MF, que se exporta igual. {count?Muévela|Muévelas} dentro o elige una cama más grande y vuelve a exportar.',
+    '{names} {count?is|are} outside {count?its|their} bed in the 3MF, which is exported anyway. Move {count?it|them} inside or choose a larger bed and export again.',
+    '{names} {count?liegt|liegen} im 3MF außerhalb {count?seines|ihres} Druckbetts; die Datei wird trotzdem exportiert. Verschiebe {count?das Teil|die Teile} auf das Druckbett oder wähle ein größeres und exportiere erneut.',
+    '{names} {count?se trouve|se trouvent} hors de {count?son|leur} plateau dans le 3MF, qui est exporté quand même. Déplacez-{count?la|les} dessus ou choisissez un plateau plus grand, puis exportez de nouveau.',
+    '3MF में {names} अपने बेड के बाहर {count?है|हैं}; फ़ाइल फिर भी निर्यात होती है। {count?इसे|इन्हें} बेड के अंदर ले जाएँ या बड़ा बेड चुनें और फिर से निर्यात करें।',
+    '在 3MF 中，{names} 位于其热床之外；文件仍会导出。请将其移到热床内或选择更大的热床，然后重新导出。',
   ],
   'dialog.export.slicer.legend': [
     'Laminador',

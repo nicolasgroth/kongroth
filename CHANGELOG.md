@@ -40,6 +40,11 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - **Informe de imprimibilidad:** el volumen y el peso son los del inspector, también si las partes se cruzan. Dos cubos encimados pesaban 7,46 g y son 5,6 g.
 - **Separar cuerpos:** si no se pudo decidir a qué parte van algunas caras o huecos, avisa que los volúmenes de las piezas pueden no sumar el original (por MCP, `PARTS_UNDECIDED`).
 - **Partes detectadas:** con caras mal orientadas el porcentaje se mide por área; antes salía una cifra equivocada por volumen.
+- **Exportar a 3MF una bandeja importada:** al exportar solo una bandeja de un 3MF de laminador, o la única que queda, las piezas salen dentro de la cama. Antes salían donde las dejó la importación, hasta 105 mm afuera en un pedido de llaveros. Lo que ya salía dentro sale igual.
+- **Piezas fuera de su cama en el 3MF:** la app, los comandos y MCP las nombran en una advertencia (`EXPORT_OUTSIDE_BED`); el archivo se escribe igual. «Estudio 3D Libre» no avisa, salvo que la placa tenga cama propia.
+- **Pieza de varias partes con una fuera del grupo:** ya no se desarma al exportar un 3MF con bandejas.
+- **Exportar 3MF por comando y MCP:** `plateCount` dice las placas que trae el archivo; antes decía 1 con las bandejas de un 3MF importado.
+- **Pieza vaciada con forma redonda:** al reabrir su 3MF ya no avisa «orientación mezclada»; la malla siempre estuvo bien.
 
 ## [0.6.4] — 2026-12-25
 

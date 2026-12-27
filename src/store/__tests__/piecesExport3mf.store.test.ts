@@ -19,7 +19,7 @@ import { applyTransformToMesh } from '../../engine/primitives';
 import type { KuraCommandRequest, SceneObject } from '../../types/kura';
 import { saveFileSet } from '../../utils/platformBridge';
 import { piecesInExport } from '../pieceExportPreview';
-import { slicerOptionsOf } from '../plateExportFlow';
+import { slicerOptionsOf, threeMfSceneOf } from '../plateExportFlow';
 import { useKuraStore } from '../useKuraStore';
 import { resetStore, store } from './storeTestUtils';
 
@@ -147,7 +147,7 @@ describe('3MF con cada pieza como un objeto con sus partes (app)', () => {
       expect(same(bytesOf(cmd), app)).toBe(true);
       expect(same(new Uint8Array(mcp), app)).toBe(true);
       // Y el mismo que el escritor llamado directamente con esos objetos.
-      const direct = exportSceneTo3MF(store().objects, 'mm', undefined, BRAND, undefined, undefined, undefined, { ...slicerOptionsOf(store()), ...flag });
+      const direct = exportSceneTo3MF(store().objects, 'mm', undefined, BRAND, undefined, undefined, undefined, { ...slicerOptionsOf(threeMfSceneOf(store(), undefined, false)), ...flag });
       expect(same(direct, app)).toBe(true);
     }
   });

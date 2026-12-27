@@ -40,7 +40,7 @@ export interface ExportFileResult {
   mtlPath?: string;
   upAxis?: ObjUpAxis;
   bytesWritten: number;
-  /** Con placas: placas con piezas en el archivo y piezas imprimibles sin placa excluidas (como la app). */
+  /** Placas con piezas en el archivo (en 3MF, siempre) y piezas imprimibles sin placa excluidas (como la app). */
   plateCount?: number;
   skippedUnplaced?: number;
   /**
@@ -48,7 +48,7 @@ export interface ExportFileResult {
    * que van centradas en una celda de ese tamaño; revisa que sus piezas quepan.
    */
   otherBedPlates?: string[];
-  /** Piezas que salieron sin el hueco de un negativo sin aplicar (`EXPORT_NEGATIVE_NOT_APPLIED`). */
+  /** Piezas sin el hueco de un negativo sin aplicar (`EXPORT_NEGATIVE_NOT_APPLIED`) o fuera de su cama (`EXPORT_OUTSIDE_BED`). */
   warnings?: UserWarning[];
 }
 

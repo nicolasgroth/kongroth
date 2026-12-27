@@ -112,7 +112,8 @@ export function writerCases(): WriterCase[] {
       layout: { plates: [{ name: 'A', objectIds: plateA }, { name: 'B', objectIds: plateB }], offsets: { 'Base 2': [0, 300] } },
     },
     {
-      name: 'escena-completa', objects: full, unit: 'mm', brand: true, scene: { groups: GROUPS }, slicer: { bed: BED },
+      // Cama de 400: el grupo llega a X 166 y, en una de 256, sería una bandeja corrida (se centraría).
+      name: 'escena-completa', objects: full, unit: 'mm', brand: true, scene: { groups: GROUPS }, slicer: { bed: { widthMm: 400, depthMm: 400 } },
       layout: { plates: [], scenePlates: { plates: [{ name: 'Placa 1', origin: [0, 0] }], plateOf: {} } },
     },
   ];

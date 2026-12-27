@@ -3033,3 +3033,49 @@ Dentro del pedido del autor de cerrar primero todas las correcciones. Carril fun
 | `eval-funcional`, ronda 2 | Opus | 17 min | 200 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 12:01.
+
+## 26-dic-2026 · Lote 5 de correcciones: 3MF, piezas fuera de la cama (código 90, funcional 92; unido)
+
+Dentro del pedido del autor de cerrar primero todas las correcciones. Carril funcional. Rama `fix/lote-5-3mf` desde `0f46856e`. Una ronda de corrección. Sin bloqueos duros. **Sin verificar:** nadie abrió estos archivos en un laminador real.
+
+**Qué hace:** (1) las bandejas que la importación dejó corridas se centran al exportar una selección, o la única que queda, si algo quedó fuera, todo está en alguna bandeja y cada una cabe (`threeMfPlateAssign.ts`, `threeMfTrayCentering.ts`); (2) `EXPORT_OUTSIDE_BED` nombra lo que quedó fuera, en la app, los comandos y MCP con y sin app (`threeMfReport.ts`); (3) una parte sin grupo va con la bandeja de su pieza; (4) `plateCount` cuenta las placas del archivo; (6) el aviso falso estaba en la importación, no en la exportación: `orientationState` contaba como repetidas las aristas de los triángulos sin área que trae una esfera vaciada.
+
+**El punto 5 (27,6 MB contra 1,1 MB) se sacó con evidencia:** compartir mallas cambia la forma del archivo de un modo que aquí no se puede comprobar. Detalle en el [anexo](ANEXO_DESPUES_DEL_24.md).
+
+| Medido, cama de 256 mm | `main` | Rama |
+|---|---|---|
+| `llaveros.3mf`, selección de Placa 1 (X) | −105,4 a 131,9 | 9,3 a 246,7 |
+| `llaveros.3mf`, selección de Placa 2, o sola en la escena (X) | 136,9 a 361,4 | 15,8 a 240,2 |
+| `NeroBlackClover_SeparatePlate.3mf`, Placa 3 (X) | 190,3 a 298,5 | 73,9 a 182,1 |
+| `plateCount` por comando de `llaveros` y `NeroBlackClover` | 1 y 1 | 2 y 3 |
+| Pieza vinculada con el logo sin grupo | base y logo en placas distintas, a 257 mm | juntos, como en el archivo |
+| Esfera vaciada: reabrir su 3MF, con app y sin app | avisa orientación mezclada | no avisa; mismo volumen que su STL |
+| Escena completa de `llaveros`, `NeroBlackClover`, `Starwars_AT-AT` y `ocarina` | | byte a byte igual que `main` |
+
+**Cambia a propósito:** el «criterio 2 fijo» del lote 1 del 17-dic (una sola bandeja o una selección, archivo como antes) ya no vale si algo queda fuera de la cama. En `threeMfPiecesBytes.test.ts`, el caso de una bandeja que se salía 2 mm pasó a «cambia»; se agregó el de una bandeja dentro de la cama con la huella de `main`, y `escena-completa` usa una cama de 400 mm para que todo quede dentro.
+
+| Evaluación (a ciegas, Opus) | Código | Nota | Bloqueos |
+|---|---|---|---|
+| `eval-codigo` | inicial | 82 | No |
+| `eval-funcional` | inicial | 87 | No |
+| `eval-codigo`, nuevo | tras la ronda 1 | 90 | No |
+| `eval-funcional`, nuevo | tras la ronda 1 | 92 | No |
+
+**Ronda 1.** Una selección con dos bandejas y una pieza suelta centraba las bandejas y podía dejar la suelta encima de otra, sin aviso (lo introdujo el lote); y con placas reales en el proyecto la bandeja seleccionada no se centraba. Corregido con una sola regla, cada caso con su prueba. También se quitó la copia de la malla que se hacía solo para medir su caja.
+
+**Lo que encontró la última evaluación** (al anexo, sin otra corrección): con placas reales una bandeja importada puede quedar repartida entre ellas y salir fuera, con aviso; la cama propia de una placa no cuenta para decidir el centrado. En 2.079 y 500 escenas al azar no hubo piezas fuera sin aviso ni avisos falsos.
+
+**Suites** (código final, `d9a75a84`): `npx vitest run` 7.677 en verde; `npm run mcp:test` 737; `npm run build`, `docs:enlaces` y `docs:mcp -- --comprobar` correctos; `cargo check` correcto antes de la ronda 1, que no tocó Rust. Una corrida anterior de `vitest` se cortó en `splitConnectorMatrix.test.ts` por la caída del proceso 3221225477; pasó sola dos veces y en la corrida completa siguiente. No se corrió `test:perf`.
+
+**Recorridos en navegador** (con ventana, `--workers=1`): 106 de 106 antes de la ronda 1 (`qa18-ida-vuelta-3mf`, `qa26-laminador-3mf`, `qa26-importar-exportar`, `oferta-placas-importar`, `qa25j-placas`, `placas-cama`, `placas-vista`, `qa26-placas`, `qa25c-placas`, `qa26-mensajes-placas`) y 25 de 25 sobre el código final (los cinco primeros más `qa25e-exportar-placas`). Ninguno cambió lo que espera.
+
+**Pruebas revisadas y actualizadas:** nuevas `exportOutsideBed.store` y `export3mfBeds` (MCP con y sin app); ampliadas `threeMfTrayCentering` y `qa25e-exportar-placas` (bandeja corrida y aviso); cambiadas `threeMfPiecesBytes` (arriba), `piecesExport3mf.store` (nombre de una función) y `meshOrientationParity` (la referencia no cuenta triángulos sin área). Sin cambios y en verde: `piecesExportLlaveros.store`, `plateExport.store`, `mcpPlatesParity`, `mcpExport3mfSlicerPlates`, `exportNegative` y `plateTools`.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, inicial | Opus | 8 min | 170 mil |
+| `eval-funcional`, inicial | Opus | 11 min | 209 mil |
+| `eval-codigo`, ronda 1 | Opus | 6 min | 199 mil |
+| `eval-funcional`, ronda 1 | Opus | 12 min | 203 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, de 15:17 a 17:30; sus tokens no se midieron.
