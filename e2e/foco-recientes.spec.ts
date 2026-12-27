@@ -162,9 +162,10 @@ test('Foco recupera ambos STL homónimos por su geometría tras recargar', async
   for (const [indice, lado] of [36, 24].entries()) {
     await menu(page).click();
     await expect(filas(page).filter({ hasText: nombre })).toHaveCount(2);
-    await expect(filas(page).locator('bdi')).toHaveText(['1/2 · ' + nombre, '2/2 · ' + nombre]);
+    await expect(filas(page).locator('bdi')).toHaveText([nombre, nombre]);
+    await expect(filas(page).locator('strong')).toHaveText(['Más reciente · 1 de 2', 'Anterior · 2 de 2']);
     const bytes = stlCubes([[0, 0, 0]], lado).length;
-    const details = await filas(page).nth(indice).locator('small').innerText();
+    const details = await filas(page).nth(indice).locator('small').last().innerText();
     expect(details.replace(/\D/g, '')).toContain(String(bytes));
     expect(details).toMatch(/\d{1,2}:\d{2}:\d{2}/);
     await filas(page).nth(indice).click();
@@ -193,6 +194,9 @@ test('Quitar la última fila deja el foco en la anterior aunque la importación 
   await page.evaluate(() => (window as any).__s.setState({ aiBusy: false }));
   await expect(filas(page)).toBeEnabled();
   await expect(quitar).toBeFocused();
+  await quitar.press('Space');
+  await expect(filas(page)).toHaveCount(0);
+  await expect(page.locator('.kura-import-popover > button').first()).toBeFocused();
 });
 
 test('Foco reabre las 95 piezas de llaveros.3mf desde Recientes tras deshacer', async ({ page }, info) => {
