@@ -116,6 +116,7 @@ Decisión del autor del 16-dic-2026: no se implementan en el corto plazo.
 
 - **Imagen a modelo 3D:** ya hay muchos sistemas que lo hacen.
 - **Dictado por voz:** no es urgente.
+- Visor: dibujo continuo en reposo (diagnóstico de Codex, `CODEX-010`, 27-dic): en SwiftShader, con 95 piezas, el clic por coordenadas y la comprobación del menú pasan de 3,30 s a 16 ms al suspender el dibujo continuo cuando nada cambia. Detalle en `docs/FOCO_23.md` de la rama `codex/foco-23-perfil-recientes` (`f3237818`). Falta comprobarlo con GPU física antes de tocar el visor, que es compartido.
 
 ## Ideas sin evaluar
 
