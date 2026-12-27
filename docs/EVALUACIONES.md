@@ -3021,3 +3021,60 @@ Dentro del pedido del autor de cerrar primero todas las correcciones. Carril fun
 | `eval-funcional`, ronda 1 | Opus | 12 min | 203 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, de 15:17 a 17:30; sus tokens no se midieron.
+
+## 26-dic-2026 · Lote 6 de correcciones: uniones de Dividir (código 88, funcional 80; SIN UNIR)
+
+Dentro del pedido del autor de cerrar primero todas las correcciones. Carril funcional. Rama `fix/lote-6-uniones` desde `f4a7425b`. Tres rondas de corrección: la tercera, por la regla del autor del 26-dic (hasta 5 puntos bajo el mínimo y sin bloqueos). **Queda sin unir:** la tercera ronda introdujo un defecto que cuenta como pérdida de datos (abajo) y la nota funcional no llega a 85. No hay cuarta ronda. Los cinco puntos del encargo están programados en la rama. **Sin verificar:** nadie imprimió ni armó estas piezas.
+
+**Qué hace:** (1) la cara de unión se recorta por celda (`splitJointFace.ts`), también en planos inclinados, así que con un contacto en L los conectores no van junto a la esquina que ninguna de las dos piezas ocupa; (2) un fragmento que solo toca lo que otra pieza absorbió se funde con ella (`splitBodies.ts`), con los umbrales de siempre, y uno que toca a su vecina se funde aunque el redondeo deje una rendija; (3) `firmnessFacts` no repite hechos y cada frase sale una vez en los 6 idiomas; (4) las caras rectas e inclinadas comparten el registro de conectores puestos (`splitConnectorRoom.ts`, `splitTiltedJoint.ts`); (5) el motivo de una unión para pegar se decide en un solo lugar (`splitJointReason.ts`), mide el fondo en toda la cara y se ve en el detalle de la unión.
+
+El caso 1.2 del encargo (una L sin fragmentos absorbidos) no se puede armar: sin ellos, dos piezas se tocan en una sola celda por plano.
+
+| Medido | `main` | Rama |
+|---|---|---|
+| L de 24 × 24 con tiras de 2 mm, tamaño automático (X; Y) | (−2,17; −3,53) y (−19,83; −19,83) | (−2,17; −19,83) y (−19,83; −2,17) |
+| La misma L, espiga Ø6 | (−11; −11) | (−14,30; −14,30) |
+| Fragmento que solo toca lo absorbido | 2 piezas y una unión para pegar, con motivo falso | 1 pieza de 27.440 mm³ |
+| Cubo, tubo y barra con cortes inclinados cruzados: uniones pegadas por choque | 21 | 0 |
+| 139 modelos inclinados con solape de borde: con piezas encimadas | 29 | 0 |
+| Tiras de 0,6 a 2 mm con el objeto fuera del origen, 200 modelos | piezas sueltas para pegar, 0 mallas dañadas | fundidas del todo en 161, y **11 con la malla dañada** |
+| 149 modelos al azar con cortes rectos, fuera del origen y la mitad con cortes al ras de una cara | | 148 iguales: piezas, volumen y uniones; en 1 se funde un fragmento que quedaba suelto |
+| 75 modelos al azar con cortes inclinados | | 48 iguales y 27 distintos, sin choques |
+
+**Cambia a propósito** la posición de los conectores en un contacto en L y el solape cerca de otro corte inclinado, que se recorta más: en los 110 modelos que ya salían bien, las uniones para pegar pasan de 231 a 237 de 561. Las instantáneas y los recorridos que ya existían no cambiaron lo que esperan.
+
+| Evaluación (a ciegas, Opus) | Código | Nota | Bloqueos |
+|---|---|---|---|
+| `eval-codigo` | inicial | 84 | No |
+| `eval-funcional` | inicial | 86 | No |
+| `eval-codigo`, nuevo | tras la ronda 1 | 81 | No |
+| `eval-funcional`, nuevo | tras la ronda 1 | 88 | No |
+| `eval-codigo`, nuevo | tras la ronda 2 | 90 | No |
+| `eval-funcional`, nuevo | tras la ronda 2 | 80 | No |
+| `eval-codigo`, nuevo | tras la ronda 3 | 88 | No |
+| `eval-funcional`, nuevo | tras la ronda 3 | 80 | **Sí** (lo decidió la sesión; el evaluador lo dejó a criterio) |
+
+**El bloqueo.** Al rellenar la rendija entre una tira y su cuerpo (`fillSeam`, en `splitBodies.ts`, commit `041b0eb9`), la pieza a veces sale con un trozo menos: falta hasta 5.613 mm³, sin aviso, marcada como cerrada y con el volumen de la pieza completa. Lo encontró `eval-funcional` y la sesión lo repitió con su propia sonda: 11 de 200 modelos en L corridos a su centro; con el código de la ronda 2 (`a86aa35f`), 0 de 200. El evaluador midió 0 de 200 en `main`. Simplificar el sólido después de unirlo no lo arregla (10 de 200). En la app no apareció en 22 divisiones, ni en la rejilla automática en 386 modelos; se provocó con cortes a mano, que son experimentales. Las pruebas no lo vieron porque suman `volumeMm3` y no miden la malla entregada. Con mallas armadas como las importa la app, 1 de 231 sale dañada, igual que en `main`.
+
+**Ronda 1.** Con imanes, o con una cavidad sobre el corte, la falta de fondo se informaba como falta de lugar, y el motivo no se veía en la app. **Ronda 2.** Una pared de 6 a 8 mm o una barra de 12 × 20 quedaban para pegar sin ningún motivo en su detalle (lo introdujo el lote: antes decían «sección angosta»); el solape sin fondo culpaba a la pared delgada; y «sin fondo» se decía por el lugar donde se intentó, aunque otra parte de la cara lo tuviera. **Ronda 3.** Con el objeto fuera del origen, como en la app, la cara del modelo queda a unos 0,0000001 mm del corte y la tira no se fundía (ya pasaba); al fallar, el lote podía colgarla de otra pieza por un contacto menor (lo introdujo el punto 2). Se rellenó la rendija, con el defecto de arriba, y el segundo vecino solo cuenta si no hay uno directo. El aviso de una unión sin lugar dice qué probar.
+
+**Lo que encontró la última evaluación** (al anexo): el código recibió 88: junto a otro corte, una unión de solape pegada culpa al ancho de una pared de 9 mm que sí lo admite (ya pasaba, dentro del punto 5). El funcional midió 320 casos propios sin choques, sin huecos fuera de la pareja y con pared de 0,8 mm o más; 138 de 138 divisiones rectas con las mismas uniones que `main`; y 2 proyectos guardados que abren igual.
+
+**Suites** (código final, `041b0eb9`): `npx vitest run` 7.801 en verde; `npm run mcp:test` 737; `npm run build`, `docs:enlaces`, `docs:mcp -- --comprobar` y `cargo check` correctos; `test:perf` solo en cuatro archivos de Dividir, en verde. La caída del proceso 3221225477 no volvió en ninguna corrida de este lote.
+
+**Recorridos en navegador** (con ventana, `--workers=1`): 105 de 105 sobre el código final (`qa26-dividir`, `qa27-dividir-avanzado`, los `dividir-*`, `qa25e-dividir-imanes`, `qa25h-firmeza`, `ux3-edicion-union`, `ux7-dividir`, `instrucciones-armado`, `pulido7-dividir-pegar`, `reales-ui-dividir`, `placas-armado`).
+
+**Pruebas revisadas y actualizadas:** nuevas `splitJointContact`, `splitJointReason`, `jointFirmness` y el recorrido `dividir-union-contacto`; ampliadas `SplitJointStrengthNotes`, `splitGlueSummary`, `splitJointStatus` y `splitConnectorRoom` (se quitó un paso que probaba una función eliminada). Sin cambios y en verde: `splitSolidRegression`, `splitConnectorMatrix`, `splitAutoSize` y las instantáneas de Dividir.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, inicial | Opus | 12 min | 205 mil |
+| `eval-funcional`, inicial | Opus | 25 min | 275 mil |
+| `eval-codigo`, ronda 1 | Opus | 9 min | 225 mil |
+| `eval-funcional`, ronda 1 | Opus | 22 min | 263 mil |
+| `eval-codigo`, ronda 2 | Opus | 6 min | 207 mil |
+| `eval-funcional`, ronda 2 | Opus | 19 min | 208 mil |
+| `eval-codigo`, ronda 3 | Opus | 5 min | 190 mil |
+| `eval-funcional`, ronda 3 | Opus | 19 min | 198 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 17:27; sus tokens no se midieron.

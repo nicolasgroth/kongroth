@@ -458,3 +458,18 @@ Lo que encontraron los evaluadores tras la segunda y última ronda. Todo es de g
 - **Un cono vaciado, girado y escalado** avisó «orientación mezclada» al reabrir, en 3MF y en STL, en una evaluación; en la siguiente, un cono vaciado no avisó. Sin investigar.
 - **Código:** el dato de la escena se arma a mano en `exportCommands.ts`, `modelIoActions.ts` y `headlessEngine.ts`; sin la app, el escritor no recibe `trays` (hoy no hay grupos ahí). `exactWorldBounds` recuerda un solo giro por malla: con 4 copias giradas de 1 millón de vértices, el informe toma unos 150 ms por exportación. Faltan pruebas del aviso en «Disposición de impresión» y de la vista previa del diálogo con bandejas corridas.
 - **Caída suelta del proceso de pruebas (3221225477)**, esta vez en `splitConnectorMatrix.test.ts`: pasa sola las dos veces. Ya se había visto en `splitAutoSize.test.ts`.
+
+### Lote 6 (sin unir), lo que quedó fuera (26-dic)
+
+- **Uniones inclinadas que podrían llevar conector (media, experimental).** Si el primer lugar cae donde la pieza termina en cuña, no se busca otro: caras de 600 a 2.900 mm² quedan para pegar. Casi todas ya quedaban así.
+- **Pared de 0,47 mm (muy raro, ya pasaba):** tarugo suelto en un cono con tres cortes inclinados: Z 35,49 [41, −25], X −14,41 [32, −26], Y 1,66 [2, −8].
+- **Fragmentos junto a un plano inclinado:** el contacto entre vecinos se mide en la posición recta del plano, así que casi nunca se funden.
+- **El resumen previo no dice la causa** cuando falta fondo o lugar: solo «No lleva conector: se pega». El motivo aparece al dividir.
+- **Tapas bajas sin conector (ya pasaba):** con una tapa de 8 mm y un tarugo de 6 mm la unión queda para pegar, aunque el hueco con su pared mide 7 mm; con 11 mm sí lo pone. Con imanes de 3 mm pasa en tapas de 4,6 a 6 mm. La comprobación de pared cuenta el fondo como una punta redonda. El aviso ahora sugiere un conector más corto.
+- **Unión pegada sin motivo con `validateAssembly: false`** en un corte inclinado cruzado: `SPLIT_MANUAL_TILT_GLUED` no lleva la etiqueta de la unión. Esa opción no está en la interfaz.
+- **«Demasiado delgada» en barras de 12 × 20 mm:** es la regla de pared mínima de 8 mm (dos veces el área partida por el perímetro), aunque un conector chico quepa. Subir o bajar ese umbral es decisión aparte.
+- **Volumen con diferencia de 1 a 3 mm³** en 4 de 143 modelos al azar con cortes rectos, y una pieza con una arista de 4 triángulos que se relee con otro volumen. Igual que antes.
+- **Código:** `buildJoint` sigue siendo muy larga.
+- **Malla dañada al fundir tiras (alta, bloquea la unión del lote):** ver el registro del 26-dic. Dos salidas: quitar el relleno de rendija (la tira queda suelta, como en `main`) o hacer la fusión de otra forma, con una prueba que compare el volumen de la malla entregada con `volumeMm3`.
+- **Solape junto a otro corte (media, ya pasaba):** bloque de 40 × 20 más una columna de x = 51 a 69, cortes Z30 y X60: dice «demasiado delgada» en una pared de 9 mm que admite solape. A veces salen dos avisos para la misma unión.
+- **El solape de borde asoma del modelo en algunos cortes inclinados (ya pasaba):** en general mejoró; en una cruz, 452 mm³ contra 380.
