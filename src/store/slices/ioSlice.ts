@@ -104,6 +104,7 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
       setImportStage('place');
       return placementBedSize(get());
     },
+    plateBeds: get,
     // Antes de un modelo grande: si hay cambios sin guardar, el borrador de recuperación queda escrito.
     ensureRecoveryDraft: async () => {
       if (isProjectDirty(get())) await flushRecoveryDraft();

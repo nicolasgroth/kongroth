@@ -143,7 +143,8 @@ describe('saneo de placas al abrir', () => {
   });
 
   type Plates = { plates: Record<string, unknown>[] };
-  it.each([23, 'x'.repeat(MAX_PLATE_DESCRIPTION + 1)])('v8 rechaza una descripción de placa inválida (caso %#)', (description) => {
+  // Una nota demasiado larga ya no rechaza el archivo: se recorta (`longPlateNote.test.ts`).
+  it.each([23, null, ['x']])('v8 rechaza una descripción de placa que no es texto (caso %#)', (description) => {
     const bytes = repackKura(encodeProjectImage(withPlates()), PLATE_DESCRIPTION_FORMAT_VERSION, (m) => {
       (m.current as unknown as Plates).plates[0].description = description;
     });
@@ -223,7 +224,7 @@ describe('borrador de recuperación con placas', () => {
     const { manifest, blocks } = await splitDocument(original);
     const words = new Map([...blocks].map(([k, b]) => [k, b.words]));
     expect(assembleDocument(JSON.parse(JSON.stringify(manifest)), words)).toEqual(original);
-    for (const bad of [5, null, 'x'.repeat(MAX_PLATE_DESCRIPTION + 1)]) {
+    for (const bad of [5, null, ['x']]) {
       const hostile = JSON.parse(JSON.stringify(manifest));
       hostile.current.plates[0].description = bad;
       expect(() => assembleDocument(hostile, words)).toThrowError(expect.objectContaining({ code: 'invalid' }));

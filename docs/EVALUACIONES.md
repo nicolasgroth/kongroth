@@ -3115,3 +3115,62 @@ En los inclinados, con conectores, el volumen de algunas piezas difiere del de `
 **Lo que encontró la evaluación** (al anexo, sin otra corrección): (1) **Pérdida de material al dividir que ya está en `main`, sin aviso (lo más importante; no lo causa ni lo cambia el lote).** En cuerpos con dos tiras, girados 90° y fuera del origen, una pieza sale con menos material que el informado y su malla figura como cerrada. La sesión lo repitió con modelos propios: `main` y la rama dañan las mismas 7 de 600 mallas, con los mismos volúmenes (por ejemplo 16.442 mm³ entregados de 20.256), y las mismas 6 de 600 con la malla centrada en su origen, como las deja la app. Sin el giro, 0 de 600. El evaluador midió 5 de 545 e iguales en `main`, y en tres intentos en la app no apareció. (2) «Demasiado delgada» no es cierto en secciones compactas (los dos evaluadores): una columna de 15 × 15 mm o un cilindro de Ø15 admiten el conector; la regla compara dos veces el área partida por el perímetro con 8 mm. (3) «Sin fondo» en 19 de 118 uniones que tenían un lugar con fondo; quizás el freno son los otros cortes. (4) Un contacto rectangular **inclinado** con un fragmento absorbido no queda igual que en `main`: se recorta por celda aunque no forme una L. A favor: unos 2.000 modelos propios del funcional sin choques, huecos afuera ni piezas encimadas; 202 con contacto rectangular idénticos a `main`; y las frases y un `.kura` reabierto, bien en la app
 
 **Suites** (`ff8f9d66`): `npx vitest run` 7.799 en verde y 2 omitidas; `mcp:test` 737; `build`, `docs:enlaces`, `docs:mcp -- --comprobar` y `cargo check` correctos; `test:perf` en cuatro archivos de Dividir, en verde. Recorridos: 105 de 105.
+
+## 27-dic-2026 · Lote 7 de correcciones: placas (código 85, funcional 92; unido)
+
+Dentro del pedido del autor de cerrar primero todas las correcciones. Carril funcional. Rama `fix/lote-7-placas` desde `2f7d57f0`, una ronda de corrección. Un commit por arreglo, y las mismas escenas al azar en `main` y en la rama antes de cada evaluación.
+
+**Qué hace:** (1) las copias de un Patrón hecho en Armado reciben su propia pose de impresión, en la placa de su original, y al duplicar piezas de varias placas cada copia va a la suya; (2) un aviso dice cuántas copias no caben en la cama; (3) Distribuir con una pieza bloqueada dice cuántas quedaron sin ubicar y ya no las encima; (4) un `.kura` con una nota de placa de más de 500 caracteres abre, con la nota recortada y un aviso; (5) los nombres de placa se recortan por caracteres completos; (6) cada bandeja de un 3MF importado queda entera en una placa del proyecto.
+
+| Medido | `main` | Rama |
+|---|---|---|
+| Patrón de 4 en Armado: fila X, fila Y, fila Z | 2 fuera (47 mm), 1 fuera (7 mm), 4 encimadas | 0 fuera y 0 encimadas en las tres |
+| Patrón que no cabe | sin aviso | avisa las 6 copias que quedan fuera |
+| Distribuir con una bloqueada y piezas de más | 5 encimadas, sin cuenta | 0 encimadas, `unplacedCount: 4` |
+| `.kura` con una nota de 620 caracteres | no abre | abre, nota de 500 o menos |
+| `llaveros.3mf` con 2 placas, piezas fuera | 46 de 95, hasta 401 mm | 0 |
+| `NeroBlackClover` con 2 placas; con 3 | 7 de 11, hasta 338 mm; 7 | 3 (la bandeja que no cabe, avisada); 0 |
+| 300 patrones al azar en Armado: piezas fuera | 487, sin aviso | 73, todas con aviso y la cuenta exacta |
+| 300 patrones en Imprimir | | iguales los 300 |
+| 300 duplicados en Armado: piezas fuera | 221 | 13 |
+| 300 duplicados en Imprimir: piezas fuera | 160 | 69; 249 iguales y ninguno peor |
+| 300 Distribuir sin bloqueadas | | iguales los 300 |
+| 300 Distribuir con bloqueadas: piezas encimadas | 35 | 24 (bloqueadas que ya se pisaban en la escena); 297 iguales |
+| 300 importaciones: bandejas partidas entre placas | 65 | 0; iguales las 81 sin placas o con «posición original» |
+| Buscador de huecos, 20.000 camas al azar | | el mismo hueco en las 20.000 |
+
+En unas pocas escenas quedan más piezas fuera que antes, siempre con aviso o con su cuenta: 8 de 300 patrones y 2 de 300 Distribuir (antes estaban encimadas) y 1 de 300 importaciones (antes la bandeja estaba partida).
+
+| Evaluación (a ciegas, Opus) | Código | Nota | Bloqueos |
+|---|---|---|---|
+| `eval-codigo` | inicial (`cafddf07`) | 72 | No |
+| `eval-funcional` | inicial (`cafddf07`) | 86 | No |
+| `eval-codigo`, nuevo | tras la ronda 1 (`f51fa355`) | 85 | No |
+| `eval-funcional`, nuevo | tras la ronda 1 (`f51fa355`) | 92 | No |
+
+**Ronda 1.** Con placas, el hueco o el imán de una copia se iba a la placa activa, separado de su pieza (en duplicar lo introdujo el lote): ahora sigue a la pieza de la que cuelga o que perfora. El espejo con copia de piezas giradas medía la copia más grande de lo que es y la dejaba fuera con la cama casi vacía (18 de 158 espejos; ahora 0). 500 copias de 10 medidas distintas congelaban la app 13 s; ahora 0,45 s. Además: cada copia en la cama de su placa aunque las dos piezas estén en los bordes vecinos, un texto propio al recuperar un borrador, y una sola cuenta de camas y huellas en el código.
+
+**Limitaciones conocidas que se dieron a los evaluadores,** tal cual: «Distribuir» no empaqueta compacto: con una bloqueada, cada pieza va al hueco libre más cercano al centro; una copia hecha en Armado se reconoce por compartir malla y pose, sin una marca explícita; ninguna herramienta MCP escribe la nota de una placa; duplicar en Armado, pasar a Imprimir y deshacer devuelve también la vista a Armado; el aviso de cama sin espacio está escrito dos veces en `selectionSlice.ts`; no hay prueba de cancelar a la mitad una importación por tandas con placas.
+
+**Lo que encontró la segunda evaluación** (al anexo, sin otra corrección). Lo más importante: un hueco **suelto, sin agrupar**, que se mueve en Armado junto con su pieza queda lejos de ella al volver a Imprimir, sin aviso. El original ya lo pierde en `main`; con el lote lo pierden también las copias de un Patrón, que antes lo conservaban porque quedaban en su pose de Armado. Agrupado queda bien. La sesión lo repitió. Lo demás: una copia que no cabe puede quedar dibujada sobre la cama de la placa vecina, y una bandeja grande puede quedar fuera si antes se ubicó una chica en la única placa donde cabía.
+
+**Suites** (`f51fa355`): `npx vitest run` con los modelos reales, 7.870 en verde y 1 omitida; `npm run mcp:test` 741; `npm run build` correcto; `test:perf` en `copySpots` y `plateArrange`, en verde. `docs:enlaces`, `docs:mcp -- --comprobar` y `cargo check`, correctos.
+
+**Recorridos en navegador** (con ventana, `--workers=1`): 185 de 185, antes y después de la ronda 1: `qa25j-placas`, `placas-cama`, `placas-vista`, `placas-armado` (con dos recorridos nuevos: patrón en Armado y copias que no caben), `placas-repartir`, `placas-notas`, `qa26-placas`, `qa25c-placas`, `qa26-mensajes-placas`, `qa25e-exportar-placas`, `oferta-placas-importar`, `patrones` y `qa18-ida-vuelta-3mf`. Los que ya existían no cambiaron lo que esperan.
+
+**Pruebas revisadas y actualizadas.** Nuevas: `patternInAssembly`, `copiesOutsideBed`, `copiesKeepHoles`, `importTraysPlates`, `longPlateNote`, `clipPlateName`, `copySpots`, `copySpots.perf` y `trayPlacement`; ampliadas `duplicateInAssembly`, `patternTools` y `headlessArrangeLocked`. Las del lote 5 (`exportOutsideBed.store`, `export3mfBeds`, `threeMfTrayCentering`, `threeMfPiecesBytes`), en verde sin tocarlas. Cambiaron a propósito lo que esperan:
+
+| Prueba | Antes | Después |
+|---|---|---|
+| `projectPlates`, nota de 501 caracteres | se rechaza | abre recortada; el rechazo se prueba con `null` y una lista |
+| `plateNoteFiles`, nota de 501 caracteres | se rechaza como dañado | abre recortada a 500 y se avisa |
+| `arrangeAroundLocked`, respuesta de Distribuir | sin cuenta | suma `unplaced` |
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, inicial | Opus | 7 min | 205 mil |
+| `eval-funcional`, inicial | Opus | 14 min | 233 mil |
+| `eval-codigo`, ronda 1 | Opus | 5 min | 210 mil |
+| `eval-funcional`, ronda 1 | Opus | 13 min | 280 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 03:54; sus tokens no se midieron.

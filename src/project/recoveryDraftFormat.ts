@@ -19,9 +19,10 @@ import { geometryBudget, MAX_HISTORY, MAX_MESHES, MAX_OBJECTS } from './codecLim
 import { withBoundedParams } from './primitiveParamsBounds';
 import { compactInfo, validStoredInfo, type ProjectInfo } from './projectInfo';
 import { reconcileSceneStructure } from './sceneStructure';
+import { clippedNotesField, clipStoredNotes, type ClippedNotes } from './storedPlateNotes';
 import {
   check, color, id, limit, nat, ProjectCodecError, record, validSettings, validStoredGroups, validStoredLayout, validStoredObject, validStoredPlates,
-  type ObjectMetadata, type ProjectDocument, type ProjectSceneSnapshot,
+  type ObjectMetadata, type OpenedProjectDocument, type ProjectDocument, type ProjectSceneSnapshot,
 } from './projectSchema';
 
 export const DRAFT_FORMAT = 2;
@@ -199,7 +200,7 @@ function meshRefsOf(snapshots: unknown[], meshCount: number): Set<number> {
  * que usan solo sus instantáneas), se descarta el historial y la escena actual se recupera igual, como hace el
  * escritor cuando el historial no cabe en la cuota.
  */
-export function assembleDocument(manifest: unknown, blocks: Map<string, Words>): ProjectDocument {
+export function assembleDocument(manifest: unknown, blocks: Map<string, Words>): OpenedProjectDocument {
   check(isDraftManifest(manifest) && validSettings(manifest.settings), 'draft');
   check(Array.isArray(manifest.meshes) && Array.isArray(manifest.past) && Array.isArray(manifest.future), 'draft');
   limit(manifest.meshes.length <= MAX_MESHES);
@@ -258,6 +259,7 @@ export function assembleDocument(manifest: unknown, blocks: Map<string, Words>):
     meshes.set(i, entry);
     return entry;
   };
+  const clippedNotes: ClippedNotes = new Map();
   function snapshot(s: unknown): ProjectSceneSnapshot {
     check(record(s) && Array.isArray(s.objects) && Array.isArray(s.selectedIds), 'draft-scene');
     const ids = new Set<string>();
@@ -270,14 +272,15 @@ export function assembleDocument(manifest: unknown, blocks: Map<string, Words>):
     });
     const selectedIds = (s.selectedIds as unknown[]).filter((v): v is string => id(v) && ids.has(v));
     check(validStoredGroups(s.groups), 'draft-groups');
-    check(validStoredPlates(s.plates), 'draft-plates');
+    const plates = Array.isArray(s.plates) ? clipStoredNotes(s.plates, clippedNotes) : s.plates;
+    check(validStoredPlates(plates), 'draft-plates');
     check(validStoredLayout(s.layout), 'draft-layout');
     if (Array.isArray(s.groups)) limit(s.groups.length <= MAX_GROUPS);
-    if (Array.isArray(s.plates)) limit(s.plates.length <= MAX_PLATES);
+    if (plates !== undefined) limit(plates.length <= MAX_PLATES);
     return reconcileSceneStructure({
       objects, selectedIds,
       ...(s.groups !== undefined ? { groups: s.groups as SceneGroup[] } : {}),
-      ...(s.plates !== undefined ? { plates: s.plates as ScenePlate[] } : {}),
+      ...(plates !== undefined ? { plates } : {}),
       ...(s.layout === 'assembly' ? { layout: 'assembly' as const } : {}),
     });
   }
@@ -292,5 +295,6 @@ export function assembleDocument(manifest: unknown, blocks: Map<string, Words>):
     past: keep ? manifest.past.map(snapshot) : [],
     future: keep ? manifest.future.map(snapshot) : [],
     ...(info ? { info } : {}),
+    ...clippedNotesField(clippedNotes),
   };
 }

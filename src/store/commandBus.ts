@@ -12,6 +12,7 @@
  */
 
 import { isReadCommand } from '../core/commands/commandPolicy';
+import { unplacedFields } from '../core/operations/alignOperations';
 import { isEngineCancelled } from '../core/operations/engineClient';
 import * as engine from '../engine';
 import { isEngineError, type EngineErrorCode } from '../engine/engineErrors';
@@ -391,7 +392,7 @@ const HANDLERS: Record<KuraCommandRequest['command'], Handler> = {
     if (mode === 'arrange_grid') assertPrintLayout(deps.get().layout);
     if (objects) deps.setSelectedIds(objects.map((o) => o.id));
     const result = deps.get().alignSelectedObjects(alignModeFromUser(mode));
-    return { mode, moved: result?.moved ?? 0, fitsBed: result?.fitsBed ?? true, ...(spacingIgnored ? { ignoredParams: ['spacingMm'] } : {}) };
+    return { mode, moved: result?.moved ?? 0, fitsBed: result?.fitsBed ?? true, ...unplacedFields(result?.unplaced), ...(spacingIgnored ? { ignoredParams: ['spacingMm'] } : {}) };
   },
 
   mirror_object: (p, deps, command) => {

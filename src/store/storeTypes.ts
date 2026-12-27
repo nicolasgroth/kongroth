@@ -651,7 +651,8 @@ export interface KuraStoreState {
    * agrupado con él; sin objeto, va a un hueco libre.
    */
   createThreadObject: (options: ThreadOptions, extra?: { targetId?: string; name?: string; placement?: PlacementMode }) => Promise<SceneObject | null>;
-  alignSelectedObjects: (mode: AlignMode) => { moved: number; fitsBed: boolean } | null;
+  /** `unplaced` (solo si hay): ids de las piezas que «Distribuir» no pudo dejar dentro de la cama de su placa. */
+  alignSelectedObjects: (mode: AlignMode) => { moved: number; fitsBed: boolean; unplaced?: string[] } | null;
 
   // Detección estructural local y separación de sub-partes
   detectObjectStructures: (

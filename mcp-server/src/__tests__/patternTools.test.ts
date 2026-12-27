@@ -208,3 +208,50 @@ describe('MCP sin interfaz: nombres de las copias', () => {
     expect(names()).toEqual([base, ...['(mirror)', '(mirror 2)', '(copy)', '(copy 2)'].map((mark) => `${base} ${mark}`)]);
   });
 });
+
+describe('MCP sin interfaz: patrón en armado', () => {
+  it('cada copia recibe su pose de impresión: al volver a imprimir no se enciman ni salen de la cama', async () => {
+    const { headless, ok } = await setup();
+    const id = await box(headless, [20, 0, 0]);
+    const poses = async () => ((await ok('kura_get_scene_state')).objects as Array<{ id: string; position: number[] }>).map((o) => ({ id: o.id, position: o.position }));
+    const [original] = await poses();
+    await ok('kura_set_layout', { layout: 'assembly' });
+    const out = await ok('kura_pattern_linear', { ids: [id], count: 4, axis: 'z', distanceMm: 25 });
+    const armado = await poses();
+    expect(armado.map((o) => o.position[2] - armado[0].position[2])).toEqual([0, 25, 50, 75]);
+    await ok('kura_set_layout', { layout: 'print' });
+    const printed = await poses();
+    expect(printed[0]).toEqual(original);
+    expect(printed.map((o) => o.id)).toEqual([id, ...(out.result ?? out).createdIds]);
+    printed.forEach((a, i) => {
+      expect(a.position[2], 'apoyada').toBeCloseTo(original.position[2], 6);
+      expect(Math.max(Math.abs(a.position[0]), Math.abs(a.position[1])), 'dentro').toBeLessThan(120);
+      for (const b of printed.slice(i + 1)) {
+        expect(Math.max(Math.abs(a.position[0] - b.position[0]), Math.abs(a.position[1] - b.position[1])), 'separadas').toBeGreaterThanOrEqual(10);
+      }
+    });
+    await ok('kura_set_layout', { layout: 'assembly' });
+    expect(await poses()).toEqual(armado);
+  });
+
+  for (const layout of ['print', 'assembly']) {
+    it(`avisa cuántas copias no caben en la cama (${layout}); si todas caben no avisa`, async () => {
+      const { headless, ok } = await setup();
+      const id = (await headless.createPrimitive({ primitiveType: 'box', params: { width: 100, height: 10, depth: 100 }, position: [0, 0, 0] })).id;
+      await ok('kura_set_layout', { layout });
+      const out = await ok('kura_pattern_linear', { ids: [id], count: 7, distanceMm: 110 });
+      const warning = (out.warnings ?? out.result.warnings).find((w: { code: string }) => w.code === 'EXPORT_OUTSIDE_BED');
+      await ok('kura_set_layout', { layout: 'print' });
+      const half = 256 / 2 + 0.05;
+      const outside = ((await ok('kura_get_scene_state')).objects as Array<{ id: string; position: number[] }>)
+        .filter((o) => Math.max(Math.abs(o.position[0]), Math.abs(o.position[1])) + 50 > half);
+      expect(outside.length).toBeGreaterThan(0);
+      expect(warning.params).toMatchObject({ count: outside.length, reason: 'copies', ids: outside.map((o) => o.id).join(', ') });
+      expect(warning.message).toContain(`${outside.length} `);
+
+      const small = await box(headless, [0, 0, 60]);
+      const fine = await ok('kura_pattern_linear', { ids: [small], count: 2, distanceMm: 12 });
+      expect(JSON.stringify(fine)).not.toContain('EXPORT_OUTSIDE_BED');
+    });
+  }
+});

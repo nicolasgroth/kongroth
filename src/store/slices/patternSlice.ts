@@ -13,12 +13,15 @@
 
 import { addonHostId, remapAddonHosts } from '../../core/addons/addonFollow';
 import { change, mirrorAcrossPlane, patternCopies, type SceneChange } from '../../core/operations';
+import { copyBedFor } from '../../core/scene/activePlateBed';
 import { copyNamer, freeName } from '../../core/scene/copyNames';
 import { groupSelection, MAX_GROUP_NAME } from '../../core/scene/groups';
+import { patternPrintPoses, withPrintPoses, type CopyMirror } from '../../core/scene/patternPrintPoses';
 import { makeId } from '../../core/scene/sceneObjects';
 import type { SceneObject } from '../../types/kura';
 import { resolvePattern, type PatternRequest } from '../patternPlanning';
 import { tagStepLabel } from '../historyLabels';
+import { layoutContextOf } from '../sceneLayout';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
 
@@ -58,8 +61,8 @@ export function createPatternSlice(ctx: StoreContext): Partial<KuraStoreState> {
   };
 
   /** Agrega las piezas nuevas y, si cabe, las agrupa con sus originales; selecciona todo el patrón. */
-  const place = (added: SceneObject[], sources: readonly SceneObject[], groupName: string | null) => {
-    const objects = [...get().objects, ...added];
+  const place = (scene: SceneObject[], added: SceneObject[], sources: readonly SceneObject[], groupName: string | null) => {
+    const objects = [...scene, ...added];
     const ids = [...sources.map((s) => s.id), ...added.map((o) => o.id)];
     // Un original bloqueado no se reagrupa (como en «Agrupar»): se copia, pero se queda donde está.
     const groupIds = ids.filter((id) => !sources.some((s) => s.id === id && s.locked));
@@ -67,6 +70,14 @@ export function createPatternSlice(ctx: StoreContext): Partial<KuraStoreState> {
     const groupId = grouped ? grouped.groups.find((g) => !get().groups.some((old) => old.id === g.id) && g.name === groupName)?.id ?? null : null;
     set({ objects: grouped?.objects ?? objects, groups: grouped?.groups ?? get().groups, selectedIds: ids, selectionByUser: false });
     return groupId;
+  };
+
+  /** La escena y las copias tal como entran: en armado, cada copia lleva su propia pose de impresión. */
+  const posedForPrint = (cells: readonly SceneObject[][], copies: SceneObject[], mirror: CopyMirror) => {
+    const state = get();
+    if (state.layout !== 'assembly') return { scene: state.objects, added: copies };
+    const poses = patternPrintPoses(state.objects, cells, mirror, (plateRef) => copyBedFor(state, plateRef), layoutContextOf(state));
+    return { scene: withPrintPoses(state.objects, poses), added: withPrintPoses(copies, poses) };
   };
 
   const problemToast = (req: PatternRequest) => {
@@ -114,16 +125,17 @@ export function createPatternSlice(ctx: StoreContext): Partial<KuraStoreState> {
         ? mirrorAcrossPlane(opCtx(), { sources, plane: mirror, keepOriginal: true, nameOf })
         : patternCopies(opCtx(), { sources, steps: plan.steps, nameOf });
       // Un imán copiado junto con su pieza queda en la copia de la pieza (por celda).
-      const copies = built.cells.slice(1).flatMap((row) =>
-        remapAddonHosts(row, new Map(sources.map((s, i) => [s.id, row[i].id]))),
-      );
+      const copyRows = built.cells.slice(1).map((row) => remapAddonHosts(row, new Map(sources.map((s, i) => [s.id, row[i].id]))));
+      const copies = copyRows.flat();
 
       if (!request.union) {
+        const { scene, added } = posedForPrint([sources, ...copyRows], copies, request.kind === 'mirror' ? mirror : null);
         // El paso se llama como el patrón («Patrón de A ×3»), no «Agregar N objetos».
         tagStepLabel(pushHistory(), groupName ? { text: groupName } : { key: 'pattern.title' });
-        const groupId = place(copies, sources, groupName);
+        const groupId = place(scene, added, sources, groupName);
         get().addResultToast(tr('pattern.toast.done', { count: copies.length, name: groupName ?? '' }));
         if (plan.overlapCells > 0 && request.kind !== 'mirror') get().addToast(tr('pattern.warn.overlap', { count: plan.overlapCells }), 'info');
+        ctx.reportCopiesOutside(copies.map((c) => c.id));
         return { createdIds: copies.map((c) => c.id), groupId, groupName, cells, overlapCells: plan.overlapCells };
       }
 
