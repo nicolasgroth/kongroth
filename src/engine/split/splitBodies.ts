@@ -25,7 +25,6 @@ import type { Vec3 } from '../../types/kura';
 import { engineWarning, type EngineWarning } from '../engineErrors';
 import { bodiesWithCavities, solidBodyCount } from '../meshCavities';
 import { cellKey, cellsOf, dropFromCell, occupantsByCell, type Cell, type SplitBody } from './splitCell';
-import { orientedToWorld } from './splitLabels';
 import { mergeOverlappingInCells, overlappingBodies, type BodyOverlap } from './splitOverlaps';
 import { AXIS_INDEX, fittingRotation, orientForAxis } from './splitSections';
 import { discardSlivers } from './splitSlivers';
@@ -102,10 +101,6 @@ export function contactSection(cache: SectionCache, low: number, high: number, a
 interface NeighborContact {
   other: number;
   area: number;
-  axis: SplitAxis;
-  coord: number;
-  /** La otra pieza está sobre el plano. */
-  above: boolean;
 }
 
 /**
@@ -133,7 +128,7 @@ function neighborContacts(
           const cs = dir > 0 ? contactSection(cache, id, other, axis, coord) : contactSection(cache, other, id, axis, coord);
           const area = cs.area();
           cs.delete();
-          if (area > MIN_CONTACT_MM2) out.push({ other, area, axis, coord, above: dir > 0 });
+          if (area > MIN_CONTACT_MM2) out.push({ other, area });
         }
       }
     }
@@ -220,11 +215,10 @@ export function buildBodies(
       // Piezas con las que el fragmento ya se solapa: solo puede ir a una de ellas (si es la única) o a ninguna
       let overlapping: ReturnType<typeof overlappingBodies> | null = null;
       let mergedInto = false;
-      for (const contact of neighborContacts(bodies, byCell, cache, frag.id, bounds)) {
-        const { other } = contact;
+      for (const { other } of neighborContacts(bodies, byCell, cache, frag.id, bounds)) {
         overlapping ??= overlappingBodies(bodies, frag, stillOverlapping);
         if (overlapping.some((o) => o.id !== other)) continue;
-        const absorbed = mergeFragment(wasm, bodies, cache, frag, contact, bounds, opts.usable);
+        const absorbed = mergeFragment(wasm, bodies, frag, other, bounds, opts.usable);
         if (absorbed) {
           if (absorbed.protrusion > 1e-3) {
             const warning = engineWarning('SPLIT_FRAGMENT_MERGED', {
@@ -271,20 +265,6 @@ export function buildBodies(
   return { bodies, byCell, cache, cutVolumeMm3: total, overlapMm3: slivers.sharedMm3 + merged.removed };
 }
 
-/** Medio espesor (mm) del relleno de una rendija de redondeo: queda dentro de las dos piezas, no agrega forma. */
-const SEAM_HALF_MM = 1e-3;
-
-/** Une a `u` una lámina con la forma del contacto, centrada en el plano de corte. */
-function fillSeam(u: Manifold, cache: SectionCache, id: number, { other, axis, coord, above }: NeighborContact): Manifold {
-  const section = above ? contactSection(cache, id, other, axis, coord) : contactSection(cache, other, id, axis, coord);
-  const flat = section.extrude(2 * SEAM_HALF_MM);
-  const placed = flat.translate([0, 0, coord - SEAM_HALF_MM]);
-  const seam = orientedToWorld(placed, axis);
-  const out = u.add(seam);
-  for (const h of [section, flat, placed, seam]) h.delete();
-  return out;
-}
-
 /**
  * Funde `frag` en la pieza `other` si el resultado es un solo cuerpo que cabe en la cama. Si lo funde, libera y quita
  * `frag` de `bodies` (el llamador lo quita de su celda) y devuelve su volumen y cuánto asoma la pieza del plano de corte
@@ -293,20 +273,13 @@ function fillSeam(u: Manifold, cache: SectionCache, id: number, { other, axis, c
 function mergeFragment(
   wasm: ManifoldToplevel,
   bodies: Map<number, SplitBody>,
-  cache: SectionCache,
   frag: SplitBody,
-  contact: NeighborContact,
+  other: number,
   bounds: number[][],
   usable: Vec3,
 ): { volume: number; protrusion: number } | null {
-  const target = bodies.get(contact.other)!;
-  let u = wasm.Manifold.union(target.m, frag.m);
-  if (solidBodyCount(u) !== 1) {
-    // Se tocan, pero el redondeo de la malla dejó una rendija entre la cara del modelo y el corte: se rellena
-    const filled = fillSeam(u, cache, frag.id, contact);
-    u.delete();
-    u = filled;
-  }
+  const target = bodies.get(other)!;
+  const u = wasm.Manifold.union(target.m, frag.m);
   const bb = u.boundingBox();
   const size = [0, 1, 2].map((a) => bb.max[a] - bb.min[a]) as Vec3;
   if (solidBodyCount(u) !== 1 || !fittingRotation(size, usable, true)) {

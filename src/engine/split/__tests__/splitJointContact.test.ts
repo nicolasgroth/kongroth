@@ -18,6 +18,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../../types/kura';
 import { makeObject } from '../../__tests__/geometryTestUtils';
 import { initManifoldEngine, manifoldToMeshData, meshDataToManifold } from '../../manifoldKernel';
+import { signedVolumeMm3 } from '../../meshOrientation';
+import { computeMeshStats } from '../../meshStats';
 import { ASSEMBLY_LIMITS } from '../../operationLimits';
 import { executeBedSplitGeometry, planBedSplit, type BedSplitResult, type SplitConnectorOptions, type SplitManualCut } from '..';
 import { capsules, connectorRadius, segmentDistance } from '../assemblyConnectors';
@@ -142,15 +144,18 @@ describe('objeto fuera del origen, con la malla centrada como en la app', () => 
     const plan = await planBedSplit(obj, BED, { connector, manualCuts });
     return executeBedSplitGeometry(obj, plan, { connector });
   }
-  const strips = (a: number, b: number) => w.Manifold.union([box([-30, -26, 0], [0, 0, 66]), box([0, -26, 0], [a, 0, 66]), box([-30, 0, 0], [0, b, 66])]);
-  const sizes = [[1.8, 1.6], [2, 1.6], [1.3, 1.7], [1.1, 0.9], [0.7, 1.9]];
+  // Ancho, fondo y alto del cuerpo, las dos tiras y el corte: en estos, rellenar la rendija entre tira y cuerpo perdía hasta 5.600 mm³
+  const sizes = [[30, 23.1, 53.62, 0.8, 1.66, 24.3], [27.59, 20.02, 49.42, 0.72, 0.68, 27.22], [32.73, 22.55, 59.47, 1.22, 1.68, 30.48], [30, 26, 66, 1.8, 1.6, 33]];
 
-  it.each(sizes)('tiras de %f y %f mm: se funden con el cuerpo que tocan', async (a, b) => {
-    const m = strips(a, b);
+  // Se mide la malla que se entrega: `volumeMm3` sale del sólido y no delata un trozo perdido al pasarlo a malla
+  it.each(sizes)('cuerpo de %f × %f × %f mm con tiras de %f y %f: cada malla entregada es cerrada y tiene el volumen que se informa', async (x, y, h, a, b, z) => {
+    const m = w.Manifold.union([box([-x, -y, 0], [0, 0, h]), box([0, -y, 0], [a, 0, h]), box([-x, 0, 0], [0, b, h])]);
     for (const tilt of [undefined, [18, 0]] as Array<[number, number] | undefined>) {
-      const res = await splitMoved(m, [cut('x', 0), cut('y', 0), cut('z', 33, tilt)], DOWEL);
-      expect(res.parts).toHaveLength(2);
-      expect(res.joints).toHaveLength(1);
+      const res = await splitMoved(m, [cut('x', 0), cut('y', 0), cut('z', z, tilt)], DOWEL);
+      for (const p of res.parts) {
+        expect(computeMeshStats(p.mesh).isManifold).toBe(true);
+        expect(Math.abs(signedVolumeMm3(p.mesh) - p.volumeMm3)).toBeLessThan(0.5);
+      }
       expect(volume(res)).toBeCloseTo(m.volume(), 0);
     }
   }, 60_000);
