@@ -98,33 +98,25 @@ export function pinchedShells({ positions, indices: T }: Pick<MeshData, 'positio
   }
 
   const isVoid = new Uint8Array(tris);
-  /** Empareja las caras de ida y de vuelta con la misma clave y deja en la arista las que sobran. Lineal en las caras. */
-  const pairUp = (edge: CrowdedEdge, keyOf: (t: number) => number, onPair?: (a: number, b: number) => void): void => {
-    const waiting = new Map<number, number[]>();
-    for (const b of edge.back) {
-      const same = waiting.get(keyOf(b));
-      if (same) same.push(b);
-      else waiting.set(keyOf(b), [b]);
-    }
-    const paired = new Set<number>();
+  /** Empareja las caras de ida y de vuelta que cumplen `match` y deja en la arista las que sobran. */
+  const pairUp = (edge: CrowdedEdge, match: (a: number, b: number) => boolean, onPair?: (a: number, b: number) => void): void => {
     edge.out = edge.out.filter((a) => {
-      const b = waiting.get(keyOf(a))?.pop();
-      if (b === undefined) return true;
-      paired.add(b);
-      onPair?.(a, b);
+      const i = edge.back.findIndex((b) => match(a, b));
+      if (i < 0) return true;
+      onPair?.(a, edge.back[i]);
+      edge.back.splice(i, 1);
       return false;
     });
-    edge.back = edge.back.filter((b) => !paired.has(b));
   };
   const cornerSum = (t: number): number => T[3 * t] + T[3 * t + 1] + T[3 * t + 2];
   for (const edge of crowded) {
     if (edge.out.length !== edge.back.length) return null;
     // Con la arista en común y recorrida al revés, basta que el tercer vértice sea el mismo.
-    pairUp(edge, cornerSum, (a, b) => (isVoid[a] = isVoid[b] = 1));
+    pairUp(edge, (a, b) => cornerSum(a) === cornerSum(b), (a, b) => (isVoid[a] = isVoid[b] = 1));
     if (edge.out.length === 1) union(edge.out[0], edge.back[0]);
   }
   for (const edge of crowded) {
-    pairUp(edge, find);
+    pairUp(edge, (a, b) => find(a) === find(b));
     edge.out.forEach((a, i) => union(a, edge.back[i]));
   }
   return numberShells(T, { start, list }, find, isVoid);

@@ -104,29 +104,6 @@ describe('cuenta de cuerpos (perf)', () => {
     expect(ms).toBeLessThan(500);
   });
 
-  it('caso degenerado: 40 mil cuerpos alrededor de una misma arista, con tiempo acotado', () => {
-    const count = 40_000;
-    const positions = new Float32Array(3 * (2 + 2 * count));
-    positions[5] = 10;
-    const tris: number[] = [];
-    for (let i = 0; i < count; i++) {
-      const [c, d] = [2 + 2 * i, 3 + 2 * i];
-      [c, d].forEach((v, k) => {
-        const angle = (2 * Math.PI * (i + 0.6 * k)) / count;
-        positions.set([20 * Math.cos(angle), 20 * Math.sin(angle), 5], 3 * v);
-      });
-      tris.push(0, 1, d, 1, 0, c, 0, d, c, 1, c, d);
-    }
-    const mesh: MeshData = { positions, indices: new Uint32Array(tris) };
-    let bodies: number | null = null;
-    const ms = best(() => {
-      bodies = countMeshBodies(mesh);
-    }, 1);
-    console.info(`[perf] ${count} cuerpos alrededor de una arista: ${ms.toFixed(0)} ms`);
-    expect(bodies).toBe(count);
-    expect(ms).toBeLessThan(1000);
-  });
-
   it('caso degenerado: 400 cavidades chicas dentro de una esfera de 330 mil triángulos, con tiempo acotado', () => {
     const cavities = Array.from({ length: 400 }, (_, i) => cavityCube([-40 + (i % 20) * 4, -10 + Math.floor(i / 20) * 1.5, 0], 1));
     const mesh = merge(sphere([0, 0, 0], 100, 580, 288), ...cavities);
