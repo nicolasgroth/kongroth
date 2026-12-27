@@ -301,20 +301,19 @@ export function keepClearOfOthers<T extends Placeable>(
 }
 
 /**
- * `keepClearOfOthers` para copias cuyos originales pueden estar en placas distintas: las de cada placa se mueven como un
- * bloque propio, en la cama de esa placa. Con todas en la misma placa es exactamente `keepClearOfOthers`.
+ * `keepClearOfOthers` para copias cuyos originales pueden estar en placas distintas: las de cada placa (`plates[i]`) se
+ * mueven como un bloque propio, en la cama de esa placa. Con todas en la misma placa es exactamente `keepClearOfOthers`.
  */
 export function keepClearPerPlate<T extends Placeable>(
   others: readonly SceneObject[],
   parts: readonly T[],
-  plateOf: (index: number) => string | undefined,
+  plates: ReadonlyArray<string | undefined>,
   bedFor: (plateRef: string | undefined) => BedSize | null,
 ): { parts: T[]; fits: boolean; moved: boolean } {
   const out = [...parts];
   let fits = true;
   let moved = false;
   const taken = [...others];
-  const plates = parts.map((_, i) => plateOf(i));
   for (const plateRef of new Set(plates)) {
     const mine = parts.map((_, i) => i).filter((i) => plates[i] === plateRef);
     const spot = keepClearOfOthers(taken, mine.map((i) => parts[i]), bedFor(plateRef));

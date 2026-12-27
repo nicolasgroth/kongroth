@@ -18,6 +18,7 @@ import type { RestPose } from '../../types/plates';
 import { addonHostId } from '../addons/addonFollow';
 import { insideBed, overlapXZ, shiftedXZ, unionXZ } from './footprints';
 import { findFreeSpot, footprintOf, sceneFootprints, type BedSize } from './freeSpot';
+import { isNegative } from './objectRole';
 
 /** Cama donde se ubican las copias; `unlimited` = «Estudio 3D Libre»: sirve para buscar hueco, no para medir si cabe. */
 export interface CopyBed {
@@ -40,13 +41,29 @@ export const copyFootprint = (o: SceneObject, pose: RestPose = o): FootprintXZ =
 
 const fitsWhereItIs = (b: FootprintXZ, { bed, unlimited }: CopyBed) => !bed || unlimited || insideBed(b, bed);
 
+/** true si una de las dos es un complemento (imán, inserto) que cuelga de la otra. */
+const hangs = (a: SceneObject, b: SceneObject) => addonHostId(a) === b.id || addonHostId(b) === a.id;
+
+/**
+ * Placa donde va cada pieza de `items`. Los huecos no llevan placa: van a la de la pieza de la que cuelgan, a la que
+ * perforan o, si no tocan ninguna, a la de la primera pieza de su misma copia. Así nunca se separan de ella.
+ */
+export function platesOfCopies(items: ReadonlyArray<{ copy: SceneObject; cell: number; box: FootprintXZ }>): Array<string | undefined> {
+  return items.map((item) => {
+    if (item.copy.plateRef !== undefined || !isNegative(item.copy)) return item.copy.plateRef;
+    const pieces = items.filter((p) => p.cell === item.cell && p.copy.plateRef !== undefined);
+    const owner = pieces.find((p) => hangs(item.copy, p.copy)) ?? pieces.find((p) => overlapXZ(item.box, p.box)) ?? pieces[0];
+    return owner?.copy.plateRef;
+  });
+}
+
 /** Índices de `items` por bloque, en el orden de su primera pieza. */
 function rigidBlocks(items: readonly Item[]): number[][] {
   const blocks: number[][] = [];
   const together = (a: Item, b: Item) => a.cell === b.cell && (
     overlapXZ(a.box, b.box)
     || (a.copy.pieceRef !== undefined && a.copy.pieceRef === b.copy.pieceRef)
-    || addonHostId(a.copy) === b.copy.id || addonHostId(b.copy) === a.copy.id);
+    || hangs(a.copy, b.copy));
   items.forEach((item, i) => {
     const touching = blocks.filter((block) => block.some((j) => together(items[j], item)));
     if (touching.length === 0) {
@@ -88,15 +105,17 @@ function settleInBed(occupied: readonly FootprintXZ[], items: readonly Item[], t
 
 /**
  * Pose de impresión definitiva de cada copia, por id. `others` es todo lo demás ya en pose de impresión; las copias de
- * cada placa se ubican en su cama (`plateRef`, el de su original) y las ya ubicadas cuentan como ocupado.
+ * cada placa se ubican en su cama (la de su original, ver `platesOfCopies`) y las ya ubicadas cuentan como ocupado.
  */
 export function settleCopies(
   others: readonly SceneObject[], copies: readonly CopyToSettle[], bedFor: (plateRef: string | undefined) => CopyBed,
 ): Map<string, RestPose> {
   const poses = new Map<string, RestPose>();
   const occupied = sceneFootprints(others);
-  for (const plateRef of new Set(copies.map((c) => c.copy.plateRef))) {
-    const items = copies.filter((c) => c.copy.plateRef === plateRef).map((c) => ({ ...c, box: copyFootprint(c.copy, c.pose) }));
+  const all = copies.map((c) => ({ ...c, box: copyFootprint(c.copy, c.pose) }));
+  const plates = platesOfCopies(all);
+  for (const plateRef of new Set(plates)) {
+    const items = all.filter((_, i) => plates[i] === plateRef);
     const moves = settleInBed(occupied, items, bedFor(plateRef));
     items.forEach(({ copy, pose, box }, i) => {
       const [x, y, z] = pose.position;
