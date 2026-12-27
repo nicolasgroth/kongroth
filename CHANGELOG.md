@@ -16,6 +16,11 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - **«Separar piezas sueltas» ya no aparece deshabilitada** cuando los cuerpos comparten vértices («El objeto es una sola pieza»).
 - **Volumen de modelos grandes en la app:** dos cuerpos que se cruzan y comparten un solo punto muestran el volumen real también sobre 100.000 triángulos; antes salía la suma, sin nota.
 - **Dividir:** una pieza que se toca a sí misma en una arista sale completa. En algunos cuerpos con dos tiras y cortes a mano perdía hasta un tercio del material, sin aviso, y su unión quedaba para pegar aunque admitía espiga. Si a una malla le faltara material, la app, los comandos y MCP dicen cuánto (`SPLIT_PART_LESS_MATERIAL`).
+- **Foco, avisos:** dos avisos largos ya no tapan la barra flotante de la pieza, y un clic sobre un aviso se queda en el aviso. Antes podía llegar al botón de atrás y eliminar la pieza.
+- **Foco, lista de piezas:** Esc limpia primero el filtro, después cierra la lista y vuelve al control desde el que la abriste, también dentro de un grupo, al renombrar, al buscar o al borrar la última pieza.
+- **Foco, modelos recientes:** las copias con el mismo nombre dicen cuál es la más nueva, su tamaño y su hora. Al quitar una con el teclado, el foco pasa a la siguiente.
+- **Foco a 1024 px:** el borde del panel de la lista ya no tapa el botón Escalar, y los rótulos de la barra se leen mejor.
+- **Foco, tarjeta de la pieza:** muestra un contorno al llegar con el teclado y dice si la pieza está bloqueada.
 
 ## [0.6.5] — 2026-12-27
 

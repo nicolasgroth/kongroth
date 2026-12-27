@@ -3597,3 +3597,129 @@ Dividir, en seis objetos de cuatro modelos (38 mil a 235 mil triángulos, de 0,9
 | `eval-funcional`, ronda 1 | Opus | 16 min | 185 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) programó y coordinó, sin agentes de desarrollo, desde las 12:20; sus tokens no se midieron.
+
+## 27-dic-2026 · Foco 24 a 27 (Codex): código 86, funcional 81; SIN UNIR
+
+Entrega de Codex en `codex/foco-24-27-integracion` `a027d3f0` (`CODEX-012`): teclado y retorno del foco (24), homónimos y teclado en Recientes (25), rótulos y acceso a Escalar (26), accesibilidad de la tarjeta y avisos (27). Se unió sobre `main` `f5e0c50a` (0.6.5) en la rama propia `integra/foco-24-27`, `cedf7af6`, **sin ningún choque** y sin líneas nuevas en `CHANGELOG.md`. Una sola evaluación, sin rondas. **La funcional quedó bajo 85, así que no se une.** Ningún bloqueo duro.
+
+| Evaluador | Nota |
+|---|---|
+| `eval-codigo` | 86 |
+| `eval-funcional` | 81 |
+
+**Alcance comprobado:** Clásico abre por defecto en un perfil limpio; todos los estilos de `foco.css` cuelgan de `data-foco` o de clases de Foco; fuera de Foco el diff solo trae `src/store/focoLayout.ts`.
+
+**Hallazgos para Codex.** La sesión repitió del 1 al 4.
+
+1. **Los avisos tapan la barra flotante cuando queda debajo de la pieza** (lo que bajó la nota). Abre `?foco=1` a 1280 × 640, crea dos cubos de 30 mm en x = 0 y x = 60, elige el primero y muestra dos avisos de error de tres líneas (se generaron con `addToast`). El texto del aviso deja pasar el clic: pulsar donde está «Eliminar» borra la pieza sin preguntar. Ctrl+Z la devuelve. Causa: en Foco la pila va a una distancia fija del pie (`foco.css:258-268`) y `useToastBarRoom.ts:40`, que en Clásico esquiva la barra, sale sin hacer nada. **Viene de antes; el cambio lo corrige solo en parte:**
+
+| Barra tapada, dos avisos | Sin la regla nueva | Con el cambio |
+|---|---|---|
+| 1280 × 640, Consejo plegado | 80 % | 97 % |
+| 1280 × 640, Consejo expandido | 80 % | 80 % |
+| 1280 × 720, Consejo plegado | 100 % | 0 % |
+| 1280 × 720, Consejo expandido | 100 % | 100 % |
+
+   El evaluador contó 16 de 99 casos en Foco y 0 de 97 en Clásico con las mismas escenas. Con la barra encima de la pieza no pasa: en otra escena de la sesión, 0 de 8.
+2. **Esc cierra la lista con el filtro puesto si el foco está en el árbol.** Abre la lista con el contador, escribe «Dos» en el buscador, haz clic en la fila y pulsa Esc: la lista se cierra y al reabrirla sigue filtrada. Igual en `main`. Según el evaluador pasa también con el foco en el botón de la barra, y dentro de un grupo ese caso lo trae el cambio (no repetido).
+3. **F2 o F3 con la lista abierta pierden el origen.** Abre con el contador, pulsa F2 (o F3) y Esc hasta cerrar: el foco termina en el botón de la barra y no en el contador. Igual en `main`. `App.tsx:104` llama a `revealFocoScene()` y su valor por defecto pisa `sceneOrigin`.
+4. **Borrar la pieza con la lista abierta desde el contador.** Pulsa Supr: el foco pasa al título «Placas», Esc no cierra la lista, y O la cierra pero deja el foco en «Placas». Igual en `main`.
+5. **La prueba de avisos no detecta el punto 1.** `foco-accesibilidad.spec.ts` mueve la cámara 52 unidades, justo dentro del margen, y mira con `elementFromPoint`, que atraviesa el aviso. A 1280 × 640 no comprueba la barra. Conviene comparar rectángulos con la barra debajo de la pieza.
+6. **Código, menor:** la regla `right: -13px` de `foco.css:61` quedó sin efecto; el efecto de `RecentModelImports.tsx:37-56` resuelve cuatro destinos de foco a la vez; `rename` de `FocoDock.tsx` puede contener un mensaje de bloqueo.
+
+**Lo que se cumple completo:** Recientes con 2 y 3 homónimos, antes y después de recargar, y con un borrado que falla; rótulos en 72 combinaciones sin cortes y Escalar con clics reales a 1024 px; contorno y nombres de la tarjeta; Proyecto y Esc 9 de 9; Clásico idéntico al ir y volver, y un `.kura` de 97 piezas abre igual en los dos diseños.
+
+**El alcance que redactó la sesión fue más amplio que la entrega en un punto.** Decía que los avisos no tapan la barra flotante, «también en pantallas bajas (1280 × 640) y con el Consejo expandido». `FOCO_24_27.md` advierte que la comprobación «cubre posiciones concretas y no garantiza el despeje para toda posición posible de la cámara», y su prueba a 1280 × 640 mira el área de vista, no la barra. Esa frase no se dio a los evaluadores. Pesó en la nota funcional, y no se reevaluó porque el encargo era de una sola evaluación.
+
+**Limitaciones conocidas que se dieron a los evaluadores:**
+- La tecla X con el foco puesto dentro del panel de Vista de corte, y la tecla F8 con el foco en campos numéricos comunes del diseño Clásico.
+- La comprobación en Windows nativo (WebView2 y GPU) no se entrega aquí.
+- El visor dibuja en forma continua también en reposo.
+
+**Suites** (`cedf7af6`): `npx vitest run` con los modelos reales, 7.929 en verde y 1 omitida; `mcp:test` 752; `build`, `docs:enlaces`, `docs:mcp -- --comprobar` y `cargo check` correctos. **Recorridos con ventana:** los 11 `e2e/foco-*`, 39 de 39, con `llaveros.3mf`; `flujo-principal`, `qa-foco-clasico`, `qa28-teclado-*`, `qa25g-repartir-atajos` y `rediseno-panel-contexto`, 112 de 113; `qa29-foco-dialogos` y `qa25j-recientes`, 152 en verde y 1 omitido. **La falla es `rediseno-panel-contexto:154`** (rótulos de la barra de vista a 1280 px, la prueba vieja de la consulta 55): falla igual con el código de `f5e0c50a`, 2 de 2.
+
+**Sin comprobar:** Windows nativo, lector de pantalla y tema oscuro. Las dos ventanas de Chromium de la última sonda del evaluador, Foco y Clásico, terminaron con «Page crashed» tras unos 100 casos cada una; no se investigó.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 13 min | 191 mil |
+| `eval-funcional` | Opus | 20 min | 223 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) integró y coordinó desde las 11:24; sus tokens no se midieron.
+
+## 27-dic-2026 · Foco 30 (Codex), segunda entrega de Foco 24 a 27: código 88, funcional 92; unido
+
+Entrega de Codex en `codex/foco-30-correcciones` `202d5249` (código `3f668eac`): corrige los hallazgos 1 a 6 de la sección anterior e incluye los lotes 24 a 27. Se unió sobre `main` `74a6f796` en la rama propia `integra/foco-30`, `ac907061`, **sin ningún choque**. Una sola evaluación, sin rondas, con evaluadores nuevos. Reemplaza a `integra/foco-24-27`, que se borró: su único contenido propio era la sección de arriba.
+
+| Evaluador | Nota | Antes (24 a 27) |
+|---|---|---|
+| `eval-codigo` | 88 | 86 |
+| `eval-funcional` | 92 | 81 |
+
+Sin bloqueos en ninguno.
+
+**Comprobado por la sesión antes de evaluar**
+
+- **Clásico no cambia.** La misma sonda en `main` y en la unión, con la barra a distintas alturas, con y sin barra, sin avisos y con dos avisos de una, dos y tres líneas, a 1280 × 720, 1024 × 720, 1024 × 768 y 1280 × 640: 232 casos con los mismos rectángulos (avisos, barra y Consejo) y el mismo resto de la interfaz (posición, tamaño, colores y letra). En 34 de esos casos la pila se corre para esquivar la barra (28 hacia arriba, 6 hacia abajo).
+- **Las ocho combinaciones de avisos en Foco:** cero intersección con la barra, que queda debajo de la pieza; pila entre las herramientas y el Consejo; seis clics sobre los avisos en cada una sin cambiar selección, piezas ni historial. Tras F8 de ida y vuelta con avisos abiertos, sigue en cero.
+- **Alcance del diff:** fuera de Foco solo toca `useToastBarRoom.ts`, su prueba y `focoLayout.ts`.
+
+**Hallazgos para Codex.** Ninguno bloquea. La sesión reprodujo del 1 al 4 en la unión y en `main` `74a6f796`: **pasan igual en los dos**.
+
+1. **Esc con la ficha abierta dentro de un grupo sale del grupo y deja la ficha.** Agrupa dos piezas, pulsa N para entrar, clic en «Inspector completo» de la tarjeta y Esc: quedan las dos seleccionadas y el inspector abierto; otro Esc no hace nada. Se espera cerrar la ficha y conservar el grupo, como con la lista (`takesEscape`, en `useFocoPanelKeys.ts`).
+2. **Supr con el foco en otro control de la tarjeta deja la lista sin Esc.** Con una sola pieza, abre la lista con el contador, lleva el foco al nombre y pulsa Supr: el foco queda en el visor y Esc no cierra la lista vacía; O sí. Desde el contador y desde el árbol está corregido. Bastaría mirar `.foco-dock` en `useFocoPanelKeys.ts:72-77`.
+3. **Enter en el contador y luego F2 no hace nada.** El foco cae en Buscar y las teclas de función no actúan en campos de texto; no hay aviso.
+4. **F2 con una pieza bloqueada abre la lista** aunque no se pueda renombrar.
+5. **Falta una prueba de F8 con avisos abiertos** que mire la colocación, y pruebas de unidad para los tres orígenes de la lista y para la vuelta del foco tras Supr.
+6. **Código, menor:** `useToastBarRoom.ts` junta dos algoritmos y su cabecera solo cuenta el de Clásico; `foco.css:456` hace que el aviso reciba el clic también con la barra montada pero oculta; `FocoDock.tsx:60` usa un texto de error como nombre de un botón; el francés de `foco.ts:22,27` está en femenino bajo un título masculino; los 24 px del tirador están escritos en tres archivos.
+7. **Por lectura, sin reproducir:** cada medición quita y repone la altura de la pila, y eso devolvería al inicio su desplazamiento. Con dos avisos largos a 1280 × 640, en 24 alturas de cámara, la pila nunca quedó recortada, así que no se dio.
+
+**Otras observaciones del evaluador funcional:** a 1024 px con lista e inspector el nombre de la impresora sale cortado en la tarjeta («Elegoo Cen…»), completo en la ayuda y en la barra de estado; con dos homónimos del mismo peso solo la hora los distingue; y si la pieza se elige con un clic, la barra puede quedar encima de ella y no debajo, también sin tapar nada.
+
+**Alcance que se dio a los evaluadores**, copiado de `FOCO_30.md` y `FOCO_24_27.md`:
+
+> **Teclado y lista de piezas (Foco)**
+> 1. Entrar en un grupo, abrir la lista con ratón en barra y contador y cerrar con Esc. Probar O desde el árbol, renombrar y abrir la ficha. (El primer Esc cierra la lista y conserva el grupo y la selección; el siguiente sale del grupo.)
+> 2. Abrir la lista, filtrar y pasar al árbol. Esc limpia el filtro y conserva la selección. El siguiente Esc cierra la lista y vuelve al origen.
+> 3. Abrir desde el contador de piezas. F2 permite renombrar y Esc cancela. Cuando el árbol recupera el foco, Esc vuelve al contador. Con F3, Esc desde Buscar vacío vuelve al mismo contador.
+> 4. Con una sola pieza, abrir la lista con clic en el contador y pulsar Supr. El botón de lista de la barra recibe el foco. Tanto Esc como O permiten cerrar la lista vacía.
+>
+> **Recientes**
+> 5. Importar dos STL homónimos distintos, recargar, identificar cada copia por su orden y sus datos y quitar la última con teclado.
+>
+> **Rótulos**
+> 6. Revisar Escalar con lista e inspector a 1024 px, ocultar rótulos y comprobar el nombre de la impresora.
+>
+> **Accesibilidad de la tarjeta**
+> 7. Pulsar M (la tarjeta muestra un contorno de teclado), abrir Proyecto y cerrar con Esc. Revisar F2 en piezas bloqueadas.
+>
+> **Avisos y barra flotante**
+> 8. Con una pieza seleccionada, dos errores largos dejan libre la barra inferior de acciones. En Foco de escritorio el cuerpo del aviso recibe el clic cuando hay barra flotante, incluso si ambas superficies coinciden durante una transición.
+>    Condiciones en que se promete: en Foco, un cubo de 30 mm en X = 0 y otro en X = 60; seleccionar el primero sin desplazar manualmente la cámara. Dos variantes: segundo cubo de 20 mm con altura inicial de 640 px, o ambos de 30 mm con la altura final desde el encuadre. A 1280 × 640 y a 1280 × 720, con dos errores de tres líneas y el Consejo plegado y expandido: ocho combinaciones. En ellas la barra está debajo de la pieza y mantiene su posición relativa, la pila queda entre las herramientas superiores y el Consejo, no se intersecan, y pulsar el texto del aviso conserva la selección y la cantidad de pasos de historial.
+>    Se admite además cambiar de disposición con F8 con avisos abiertos.
+>
+> **Clásico**
+> 9. Clásico es la opción inicial en un perfil limpio y mantiene su algoritmo de colocación de avisos. Se mantienen el motor, los proyectos, MCP, el formato .kura, el renderizador y la persistencia de Recientes.
+>
+> **Código (solo para la evaluación de código)**
+> Además de lo anterior: se retiró una posición CSS sin efecto, se separó la elección del próximo control al borrar un reciente y se aclaró el nombre de la etiqueta del botón de pieza, que también puede anunciar un bloqueo.
+
+**Limitaciones conocidas que se dieron a los evaluadores:**
+- Dos Esc instantáneos durante el cambio de foco.
+- Avisos en posiciones de cámara distintas de las descritas; no se garantiza el despeje para toda posición posible.
+- Ventanas más bajas que 640 px, y cuánto se alcanza a leer si los dos huecos son chicos.
+- La tecla X con el foco dentro de Vista de corte, y F8 con el foco en campos numéricos comunes de Clásico (lote 12).
+- Windows nativo, WebView2 y GPU.
+- El dibujo continuo del visor en reposo.
+- La demora de unos 20 s al importar `llaveros.3mf` en Chromium, que ya está en `main`.
+
+**Suites** (`ac907061`): `npx vitest run` con los modelos reales, 7.960 en verde y 1 omitida; `mcp:test` 753; `build`, `docs:enlaces` y `cargo check` correctos. `docs:mcp -- --comprobar` falló solo por los finales de línea de la copia recién creada: al regenerar la tabla el contenido es idéntico y la comprobación pasa. **Recorridos con ventana:** los 11 `e2e/foco-*`, 46 de 46, con `llaveros.3mf`; los de Clásico (`ux8-avisos-barra`, `avisos-visor`, `qa29-avisos-textos`, `rediseno-panel-contexto`, `flujo-principal`, `qa-foco-clasico`, `qa28-teclado-*`, `qa25g-repartir-atajos`, `qa29-foco-dialogos` y `qa25j-recientes`), 322 en verde, 1 omitido y 1 falla. **La falla es `rediseno-panel-contexto:154`**, la prueba vieja de la consulta 55: falla igual en `main`.
+
+**Sin comprobar:** Windows nativo, lector de pantalla, tema oscuro, un `.kura` antiguo y los avisos en anchos distintos de los indicados. Una pestaña de Chromium se cayó una vez al importar un STL chico, con otras corridas en el equipo; repetido, pasó.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 4 min | 165 mil |
+| `eval-funcional` | Opus | 21 min | 204 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) integró y coordinó desde las 19:21; sus tokens no se midieron.
