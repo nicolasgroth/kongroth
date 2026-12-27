@@ -35,6 +35,18 @@ export function collapseGlueWarnings(warnings: readonly EngineWarning[] | undefi
   return { rest, count, total: Math.max(summary?.total ?? joints, count) };
 }
 
+/**
+ * Texto del aviso único: culpa a la sección solo si es la causa de las `count` uniones para pegar (avisos de sección sin
+ * otro motivo en `reason`). Con cualquier otra causa (fondo, otros cortes, choque, montaje) da la cuenta sin motivo: el
+ * de cada unión está en su detalle.
+ */
+export function glueSummaryKey(warnings: readonly EngineWarning[] | undefined, count: number): 'realesUi.split.glueSummary' | 'engineWarning.SPLIT_GLUE_SUMMARY' {
+  const bySection = new Set((warnings ?? [])
+    .filter((w) => (w.code === 'SPLIT_JOINT_GLUE_ONLY' || w.code === 'SPLIT_JOINT_NO_CONNECTOR') && w.params?.reason === undefined)
+    .map((w) => String(w.params?.label)));
+  return bySection.size >= count ? 'realesUi.split.glueSummary' : 'engineWarning.SPLIT_GLUE_SUMMARY';
+}
+
 /** Uniones para pegar y total. Una sola cifra para el aviso, la cabecera del inspector y la lista de avisos repetidos. */
 export interface GlueCount { count: number; total: number }
 

@@ -30,17 +30,16 @@ export const SPLIT_JOINT_WALL_MM = JOINT_RULES.minWallMm;
  */
 export const SPLIT_JOINT_FIRM_WALL_MM = 2 * SPLIT_JOINT_WALL_MM;
 
+/** Si en un círculo libre de radio `radiusMm` cabe un conector del mínimo útil (o del pedido, si es menor). */
+export function admitsConnector(radiusMm: number, c: SplitConnectorOptions, wall = SPLIT_JOINT_WALL_MM): boolean {
+  if (c.type === 'lap') return false;
+  return maxConnectorSize(layoutType(c.type), radiusMm, c.tolerance, wall) + 1e-9 >= Math.min(JOINT_RULES.minUsefulRadiusMm, c.size);
+}
+
 /** Islas de la cara que admiten al menos un conector del mínimo útil (o del pedido, si es menor). */
 export function eligibleIslands(islands: CrossSection[], c: SplitConnectorOptions, wall = SPLIT_JOINT_WALL_MM): number {
   if (c.type === 'lap') return 0;
-  const lt = layoutType(c.type);
-  const threshold = Math.min(JOINT_RULES.minUsefulRadiusMm, c.size);
-  let n = 0;
-  for (const isl of islands) {
-    const { radius } = inscribedCircle(isl.toPolygons() as Vec2[][]);
-    if (maxConnectorSize(lt, radius, c.tolerance, wall) + 1e-9 >= threshold) n++;
-  }
-  return n;
+  return islands.filter((isl) => admitsConnector(inscribedCircle(isl.toPolygons() as Vec2[][]).radius, c, wall)).length;
 }
 
 /**
@@ -64,16 +63,21 @@ export function depthByRays(
   return { depth: depth >= JOINT_RULES.minDepthMm ? depth : null, highMm, lowMm };
 }
 
-/** Informe de firmeza de una unión ya resuelta. */
+/** Islas que quedaron para pegar por angostas (`narrow`): de las demás no se culpa al ancho. */
+export function discardedIslands(islands: SplitJointIsland[], narrow: (isl: SplitJointIsland) => boolean): SplitJointStrength['discarded'] {
+  return islands
+    .map((isl, island) => ({ isl, island }))
+    .filter(({ isl }) => isl.kind === 'glue' && narrow(isl))
+    .map(({ isl, island }) => ({ island, reason: 'section-narrow' as const, measuredMm: isl.usableWidthMm ?? isl.minWidthMm }));
+}
+
+/** Informe de firmeza de una unión ya resuelta. `narrow` dice en qué islas no cabe el conector por su ancho. */
 export function jointStrength(
   used: SplitConnectorOptions | null, requested: SplitConnectorOptions | null, centers: Vec3[], contactAreaMm2: number,
-  islands: SplitJointIsland[], depthLimitedFrom: number | null,
+  islands: SplitJointIsland[], depthLimitedFrom: number | null, narrow: (isl: SplitJointIsland) => boolean,
 ): SplitJointStrength {
   const covered = islands.filter((i) => i.kind !== 'glue').length;
-  const discarded = islands
-    .map((isl, island) => ({ isl, island }))
-    .filter(({ isl }) => isl.kind === 'glue')
-    .map(({ isl, island }) => ({ island, reason: 'section-narrow' as const, measuredMm: isl.usableWidthMm ?? isl.minWidthMm }));
+  const discarded = discardedIslands(islands, narrow);
   if (!used || used.type === 'lap' || centers.length === 0) {
     const level = used?.type === 'lap' ? 'fair' : 'glue';
     return { level, reasons: level === 'glue' ? ['no-connector'] : [], count: 0, sizeMm: 0, depthMm: 0, areaRatio: 0, islands: islands.length, islandsCovered: covered, shrunk: [], discarded };

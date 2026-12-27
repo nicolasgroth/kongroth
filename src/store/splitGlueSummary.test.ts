@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../i18n';
 import type { EngineWarning } from '../engine';
-import { collapseGlueWarnings, glueCountOf } from './splitGlueSummary';
+import { collapseGlueWarnings, glueCountOf, glueSummaryKey } from './splitGlueSummary';
 import { occupiedPieces } from '../core/scene/splitOccupiedPieces';
 
 const w = (code: string, params: Record<string, unknown> = {}) => ({ code, params }) as unknown as EngineWarning;
@@ -23,6 +23,21 @@ describe('resumen de uniones para pegar', () => {
       w('SPLIT_GLUE_SUMMARY', { count: 2, total: 7 }), other,
     ], 7);
     expect(out).toEqual({ rest: [other], count: 2, total: 7 });
+  });
+
+  it('el aviso único culpa a la sección solo si es la causa de todas', () => {
+    const section = [w('SPLIT_JOINT_GLUE_ONLY', { label: '1' }), w('SPLIT_JOINT_NO_CONNECTOR', { label: '2' })];
+    expect(glueSummaryKey(section, 2)).toBe('realesUi.split.glueSummary');
+    // Otra causa conocida, y una unión que se pegó para poder montar (sin aviso de sección)
+    const depth = w('SPLIT_JOINT_NO_CONNECTOR', { label: '3', reason: 'depth' });
+    expect(glueSummaryKey([...section, depth], 3)).toBe('engineWarning.SPLIT_GLUE_SUMMARY');
+    expect(glueSummaryKey(section, 3)).toBe('engineWarning.SPLIT_GLUE_SUMMARY');
+    for (const l of ['es', 'en', 'de', 'fr', 'hi', 'zh'] as const) {
+      const text = t(l, glueSummaryKey([depth], 1), { count: 1, total: 4 });
+      expect(text).toMatch(/1/);
+      expect(text).toMatch(/4/);
+      expect(text).not.toMatch(/[{}]|engineWarning/);
+    }
   });
 
   it('sin uniones para pegar no hay resumen', () => {

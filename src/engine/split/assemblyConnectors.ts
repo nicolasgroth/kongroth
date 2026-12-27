@@ -20,7 +20,7 @@ import type { MeshData, Vec3 } from '../../types/kura';
 import { connectorFootprintRadius } from '../cutConnectorLayout';
 import { ASSEMBLY_LIMITS } from '../operationLimits';
 import type { AssemblyDirection, AssemblyJointInput, ConnectorClash } from './assemblyTypes';
-import { holeDepth } from './splitJoints';
+import { holeDepth } from './splitJointPlace';
 import { layoutType } from './splitLooseDowel';
 import { twoSidedHoleDepth } from './splitMagnet';
 import { tiltedCapsuleEnds, tiltedWallTests } from './assemblyTilted';

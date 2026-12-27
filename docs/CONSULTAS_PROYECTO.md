@@ -4,32 +4,32 @@ Aquí queda solo lo que espera algo del autor: preguntas por responder y tareas 
 Se conversan en la conversación vigente del orquestador (desde el 20-dic, la del relevo de ese día), no en otras sesiones.
 Lo ya decidido vive en [DECISIONES.md](DECISIONES.md), que parte con el índice de las consultas respondidas. Lo que prepara el orquestador antes de preguntar está en [TRASPASO.md](TRASPASO.md), sección «En preparación».
 
-Actualizado el 26 de diciembre de 2026.
+Actualizado el 27 de diciembre de 2026.
 
 ## Preguntas por responder
 
-**Preguntas abiertas: la 61 (lote 6) y la 62 (evaluadores), aquí abajo.** El autor vuelve el 27-dic cerca de las 12:00.
+**Pregunta abierta: la 63 (lote 4, Separar y Dividir), aquí abajo.** El autor vuelve el 27-dic cerca de las 12:00.
 
-### 61. Lote 6 (uniones de Dividir) sin unir y con un bloqueo: ¿qué se hace, y sigue la cola?
-El lote 6 quedó **sin unir** el 26-dic: código 88 y funcional 80 tras tres rondas (la tercera fue automática, según tu regla del mismo día). La tercera ronda introdujo una falla grave, que cuenta como pérdida de datos: al fundir una tira chica con su cuerpo, la pieza a veces sale con un trozo menos y sin aviso (11 de 200 modelos en L con cortes a mano). Con el código de la segunda ronda eso no pasa (0 de 200) y las notas eran 90 y 80. `main` no se tocó; todo está en la rama `fix/lote-6-uniones`.
+### 63. Lote 4 sin unir tras su tercera ronda: ¿una cuarta que solo quita, dejarlo o unirlo así? ¿Y Separar?
+La tercera ronda del lote 4 (volumen y partes) terminó el 27-dic con código 82 y funcional 80; antes tenía 89 y 83. Sigue **sin unir**, en la rama `fix/lote-4-volumen`. Sus notas: 64 y 86, 82 y 90, 89 y 83, 82 y 80. Ninguna vuelta tuvo 85 en los dos.
 
-Lo que funciona en la rama: conectores sobre el contacto real cuando forma una L, sin choques en caras inclinadas, el motivo real de cada unión «para pegar» y cada frase de firmeza una sola vez. Lo que falla es una sola parte: fundir un fragmento con la pieza que toca.
+Lo que pediste corregir en esa ronda quedó bien: la pieza agrandada con «Escalar ×1000» ya mide lo correcto. Las notas bajaron por otra cosa. Al medir, la sesión encontró que «Separar piezas sueltas» puede entregar piezas que no suman el original, sin aviso, cuando dos cuerpos comparten una arista. **Eso pasa hoy en `main` y en la 0.6.4 publicada** (96 de 200 casos, según la sesión; no lo comprobé yo). Lo arregló a medias, fuera de lo que decía el encargo, y los dos evaluadores castigaron la mitad que faltó.
 
-**Primera pregunta: ¿qué se hace con el lote 6?**
+**Primera pregunta: ¿qué se hace con el lote 4?**
 
-- **A (recomendada):** una cuarta ronda que solo quita. Se saca del lote la parte de fundir fragmentos (queda como está hoy en `main` y anotada para después) y se evalúa el resto una vez. Cerca de 1 hora y 1 punto del límite semanal. Es una cuarta ronda: necesita tu sí. Riesgo: la nota funcional fue 80 dos veces y puede no llegar.
-- **B:** dejarlo sin unir y seguir. Las uniones de Dividir vuelven a la cola como lote nuevo, después del 12.
-- **C:** unir por excepción el código de la segunda ronda (90 y 80, sin la falla grave). No lo recomiendo: esa versión puede fundir un fragmento con la pieza equivocada, cosa que hoy no pasa.
+- **A (recomendada):** una cuarta ronda que solo quita. Se saca todo lo de Separar; queda el volumen, que es de lo que trata el lote, con la corrección de la escala. Una evaluación, esta vez con la lista de limitaciones conocidas. Cerca de 1 hora y 1 punto. Necesita tu sí. Riesgo: es la quinta evaluación de este lote y puede no llegar.
+- **B:** dejarlo sin unir y seguir.
+- **C:** unir por excepción la versión de la segunda ronda (89 y 83). No tiene la corrección de la escala.
 
-**La segunda pregunta (si la cola seguía esa noche) ya está respondida:** el 27-dic a las 00:50 dijiste que partiera la tercera ronda del lote 4 y que siguiera con todo (fila del 27-dic en `DECISIONES.md`). Queda abierta solo la primera.
+**Segunda pregunta: ¿Separar va como lote propio, antes que los que quedan?** Es una falla que daña la pieza sin avisar y está publicada. Recomiendo que sí: un lote corto solo de Separar, con el arreglo ya probado en la rama (sin el límite) y revisando los dos modelos reales que cambian su número de piezas. Iría justo después del lote 7.
 
-### 62. Evaluadores: ¿se les puede decir qué limitaciones conocidas quedan fuera del lote?
-En los lotes 4 y 6 un evaluador nuevo bajó la nota por casos que ya fallaban en `main` y que el lote no tocó (en el 4, de 90 a 83). Hoy el evaluador recibe solo qué evaluar y cómo ejecutarlo.
+**Tercera pregunta (agregada el 27-dic, 04:00): ¿el mismo lote lleva también una falla parecida de Dividir?** Al cerrar el lote 6 apareció que Dividir puede entregar una pieza con menos material que el informado, sin aviso. **También pasa hoy en `main` y en la 0.6.4**; el lote 6 no la causa ni la cambia. Es rara: 7 de 600 modelos de prueba según la sesión y 5 de 545 según el evaluador, en cuerpos con dos tiras chicas, girados 90° y fuera del origen; a la pieza le falta entre 17 y 31 %. En tres intentos en la app no apareció. No lo comprobé yo.
 
-- **A (recomendada):** agregar al alcance una lista corta de «limitaciones conocidas, fuera de este lote», tomada del anexo. El evaluador sigue a ciegas en todo lo demás: no ve notas, umbrales ni qué se corrigió. Riesgo: una lista larga puede esconder fallas que sí importan; por eso solo entra lo que ya está escrito en el anexo antes de empezar el lote.
-- **B:** dejarlo como está. Las notas siguen midiendo la función completa, con el costo de más rondas.
+- **A (recomendada):** un solo lote corto, después del 7, para las dos: Separar y Dividir comparan lo que entregan con lo que informan, y corrigen o avisan. Cerca de 2 horas.
+- **B:** dos lotes, uno por cada una.
+- **C:** dejar la de Dividir para después de las correcciones, por lo rara.
 
-**Respondidas antes.** La 60 (lote 4) el 26-dic: «Tercera ronda corta». La 59 (lote 3d: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 10:15, ver `DECISIONES.md`. La 58 (lote 3b: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 08:00, ver `DECISIONES.md`. La 52 (publicar las versiones al cerrarlas: sí), la 55 (barra de vista a 1280 px: solo iconos) y la 57 (cambio de nombre: después de las correcciones) las respondió el autor el 25-dic a las 23:50, ver `DECISIONES.md`. La 56 (lote W) la respondió el autor el 25-dic a las 13:15: un lote nuevo solo con los cuatro arreglos que pasan, ver `DECISIONES.md`. La 54 (lote W) la respondió el autor el 25-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 51 (Linux y macOS) y la 53 (el «0.5.0» del título) las respondió el autor el 24-dic a las 11:25, ver `DECISIONES.md`. La 50 (lote K) la respondió el autor el 22-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 49 (qué hacer con el lote M, y con el J) la respondió el autor el 22-dic: se unen por excepción, ver `DECISIONES.md`. La 47 (OBJ con Z arriba) y la 48 (clavija cuadrada) las respondió el autor el 20-dic y van en el lote de motor I; las tres dudas del QA (Cortador desde imagen, tolerancia inicial de Simplificar y porcentaje de la segmentación) también, ver `DECISIONES.md`. De la 39 queda la lista de referencia para después del 24.
+**Respondidas antes.** La 61 (lote 6) y la 62 (evaluadores) el 27-dic: «Apruebo tus recomendaciones para el lote 6 y dile a los evaluadores las limitaciones conocidas». La 60 (lote 4) el 26-dic: «Tercera ronda corta». La 59 (lote 3d: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 10:15, ver `DECISIONES.md`. La 58 (lote 3b: una tercera ronda corta, sí) la respondió el autor el 26-dic a las 08:00, ver `DECISIONES.md`. La 52 (publicar las versiones al cerrarlas: sí), la 55 (barra de vista a 1280 px: solo iconos) y la 57 (cambio de nombre: después de las correcciones) las respondió el autor el 25-dic a las 23:50, ver `DECISIONES.md`. La 56 (lote W) la respondió el autor el 25-dic a las 13:15: un lote nuevo solo con los cuatro arreglos que pasan, ver `DECISIONES.md`. La 54 (lote W) la respondió el autor el 25-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 51 (Linux y macOS) y la 53 (el «0.5.0» del título) las respondió el autor el 24-dic a las 11:25, ver `DECISIONES.md`. La 50 (lote K) la respondió el autor el 22-dic: una tercera ronda acotada, ver `DECISIONES.md`. La 49 (qué hacer con el lote M, y con el J) la respondió el autor el 22-dic: se unen por excepción, ver `DECISIONES.md`. La 47 (OBJ con Z arriba) y la 48 (clavija cuadrada) las respondió el autor el 20-dic y van en el lote de motor I; las tres dudas del QA (Cortador desde imagen, tolerancia inicial de Simplificar y porcentaje de la segmentación) también, ver `DECISIONES.md`. De la 39 queda la lista de referencia para después del 24.
 
 ### 39. Fallas anotadas sin lote: ¿cuál se mira después?
 Reparar quedó arreglado y cerrado el 13-dic en dos lotes: orientación de las partes (código 86, funcional 90) y muchas partes y mallas grandes (código 85, funcional 92); ver `DECISIONES.md` y `EVALUACIONES.md`. No hay lote abierto y la cola que aprobaste (consulta 40) quedó completa. El volumen de los modelos que se cruzan (inspector, Medir, separar cuerpos y por color) se resolvió en el lote 5 del plan de cierre, el 17-dic.

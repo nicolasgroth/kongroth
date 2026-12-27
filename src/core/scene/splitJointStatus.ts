@@ -59,12 +59,17 @@ const JOINT_WARNING_CODES: ReadonlySet<EngineWarningCode> = new Set<EngineWarnin
   'ASSEMBLY_CONNECTOR_CLASH',
   'ASSEMBLY_GAP',
   'SPLIT_JOINT_PARTIAL_GLUE',
+  'SPLIT_JOINT_NO_CONNECTOR',
+  'SPLIT_JOINT_GLUE_ONLY',
   'SPLIT_CONNECTOR_REINFORCED',
   'SPLIT_LABEL_DOTS',
   'SPLIT_JOINT_MESH_OPEN',
   // Lleva el código de la pieza (no la etiqueta): se muestra en las uniones de esa pieza.
   'SPLIT_PART_NOT_CLOSED',
 ]);
+
+/** Avisos que, sin otro motivo en `reason`, culpan a la sección de la unión. */
+const SECTION_WARNINGS: ReadonlySet<string> = new Set(['SPLIT_JOINT_NO_CONNECTOR', 'SPLIT_JOINT_GLUE_ONLY']);
 
 export type SplitJointMark = 'joint' | 'outside' | 'dots' | 'skipped' | 'none' | 'unknown';
 
@@ -156,6 +161,8 @@ export function buildJointRows(
       if (!JOINT_WARNING_CODES.has(w.code)) return false;
       // El refuerzo solo se cuenta en uniones que conservan conector
       if (w.code === 'SPLIT_CONNECTOR_REINFORCED' && !stillConnector) return false;
+      // El ancho de la sección ya lo dice la firmeza, con su medida, si guardó las partes descartadas
+      if (SECTION_WARNINGS.has(w.code) && w.params.reason === undefined && r.strength?.discarded.length) return false;
       const mine = w.code === 'SPLIT_PART_NOT_CLOSED' ? [r.a, r.b].includes(String(w.params.code)) : labelOf(w) === r.label;
       const key = `${w.code}:${w.params.code ?? ''}`;
       if (!mine || seen.has(key)) return false;

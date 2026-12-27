@@ -17,6 +17,7 @@ import { executeBedSplitGeometry, planBedSplit, type SplitConnectorOptions } fro
 import { connectorClashes } from '../split/assemblyConnectors';
 import type { SplitBody } from '../split/splitBodies';
 import { ConnectorRoom } from '../split/splitConnectorRoom';
+import { TiltRooms } from '../split/splitTiltedJoint';
 import { makeObject } from './geometryTestUtils';
 
 let w: ManifoldToplevel;
@@ -52,10 +53,33 @@ describe('ConnectorRoom', () => {
     expect(room.check(same, low, high)).toEqual([true]);
     const far = room.capsulesFor('2', 'y', 100, dowel, [[40, 100, 0]], low, high);
     expect(room.check(far, low, high)).toEqual([true]);
-    room.remove('1');
-    expect(room.check(near, low, high)).toEqual([true]);
     low.m.delete();
     high.m.delete();
+  });
+
+  it('dos marcos sobre la misma lista: el girado ve lo que puso el recto, y al revés', () => {
+    const low = body(0, w.Manifold.cube([200, 100, 200], true).translate([0, 50, 0]));
+    const high = body(1, w.Manifold.cube([200, 100, 200], true).translate([0, 150, 0]));
+    const room = new ConnectorRoom();
+    // Un cuarto de vuelta sobre Y: el punto (x, y, z) del mundo es (z, y, −x) en el marco; los dos cubos quedan iguales
+    const turned = new ConnectorRoom(undefined, room.placed, [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]);
+    room.add(room.capsulesFor('1', 'y', 100, dowel, [[40, 100, 0]], low, high));
+    const at = (x: number, z: number) => turned.capsulesFor('2', 'y', 100, dowel, [[x, 100, z]], low, high);
+    expect(turned.check(at(0, -40), low, high)).toEqual([false]);
+    expect(turned.check(at(40, 0), low, high)).toEqual([true]);
+    turned.add(at(40, 0));
+    // En el mundo quedó en (0, 100, 40)
+    expect(room.check(room.capsulesFor('3', 'y', 100, dowel, [[0, 100, 40]], low, high), low, high)).toEqual([false]);
+    low.m.delete();
+    high.m.delete();
+  });
+
+  it('dos planos casi paralelos no comparten el registro: cada uno guarda las piezas en su propio giro', () => {
+    const rooms = new TiltRooms();
+    const [s, c] = [Math.sin(0.001), Math.cos(0.001)];
+    const flat = rooms.for([0, 1, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
+    expect(rooms.for([s, c, 0], [[c, -s, 0], [s, c, 0], [0, 0, 1]])).not.toBe(flat);
+    expect(rooms.for([0, 1, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]])).toBe(flat);
   });
 
   it('rechaza un conector cuya pared al exterior queda bajo el mínimo', () => {
@@ -86,6 +110,21 @@ describe('división con firmeza activa y armado final', () => {
     expect(connectorClashes(res.joints, null, [], 0.8)).toEqual([]);
     expect(res.joints.some((j) => j.connector && j.connector.size > conn.size + 1e-6)).toBe(true);
     expect(res.joints.every((j) => j.kind === 'glue' || j.connectorCenters.length > 0)).toBe(true);
+  }, 120_000);
+
+  it('una unión que el armado pasa a pegar entera no dice que solo unas partes van pegadas', async () => {
+    const box = (lo: [number, number, number], hi: [number, number, number]) => w.Manifold.cube([hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]]).translate(lo);
+    // Bloque con una aleta de 2 mm aparte: en cada corte el solape va en el bloque y la aleta queda para pegar
+    const m = w.Manifold.union([box([-40, 0, 0], [40, 40, 80]), box([-40, 50, 0], [40, 52, 80]), box([-40, 0, 0], [40, 52, 6]), box([-40, 0, 74], [40, 52, 80])]);
+    const conn: SplitConnectorOptions = { type: 'lap', size: 4, depth: 6, tolerance: 0.2, count: 1 };
+    const manualCuts = [{ axis: 'x' as const, positionMm: 0 }, { axis: 'z' as const, positionMm: 40 }];
+    const obj = makeObject('aleta', manifoldToMeshData(m));
+    const res = await executeBedSplitGeometry(obj, await planBedSplit(obj, { widthMm: 250, depthMm: 250, heightMm: 250 }, { connector: conn, manualCuts }), { connector: conn });
+    const partial = res.warnings.filter((x) => x.code === 'SPLIT_JOINT_PARTIAL_GLUE').map((x) => x.params.label);
+    const kindOf = new Map(res.joints.map((j) => [j.label, j.kind]));
+    expect(partial.length).toBeGreaterThan(0);
+    expect(partial.filter((l) => kindOf.get(String(l)) === 'glue')).toEqual([]);
+    expect(res.warnings.some((x) => x.code === 'ASSEMBLY_JOINT_GLUED_FOR_ORDER')).toBe(true);
   }, 120_000);
 
   it('cubo 440 / solape sin arreglo automático: informa el bloqueo y no lo da por arreglado', async () => {

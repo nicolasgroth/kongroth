@@ -154,6 +154,8 @@ async function buildZoneJoints(
       labels: options.labels ?? 'none', labelPlacement: options.labelPlacement ?? 'auto',
       labelDepthMm: options.labelDepthMm ?? SPLIT_DEFAULTS.labelDepthMm, labelMinHeightMm: options.labelMinHeightMm ?? SPLIT_DEFAULTS.labelMinHeightMm,
       reinforce: options.reinforceWeakJoints ?? OPERATION_DEFAULTS.split.reinforceWeakJoints, dovetailThrough: options.assemblyAllowSurfaceChange === true,
+      // Sin rejilla: un corte por unión y ninguna celda vecina
+      cells: [[0, 0, 0]], planes: [[], [], []],
     }, plane, rooms, warnings);
     if (!made) continue;
     const { out, area } = made;

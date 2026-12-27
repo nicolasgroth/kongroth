@@ -1,0 +1,214 @@
+/**
+ * @file src/engine/split/splitJointPlace.ts
+ * @description Qué conector lleva una unión de "dividir para imprimir" y dónde: prueba tamaños y cantidades de mayor a
+ * menor sobre la cara de unión (`splitJointFace.ts`), exige la pared mínima al exterior y a los conectores de otras
+ * uniones (`splitConnectorRoom.ts`) y mide con rayos el fondo de las dos piezas. Si no cabe ninguno, el motivo que llega
+ * al usuario lo decide `splitJointReason.ts`.
+ * @author Nicolás Groth <ngroth@gmail.com>
+ * @organization ISGROTH — Innovación y Soluciones GROTH
+ * @license AGPL-3.0-or-later
+ */
+
+import type { Manifold, ManifoldToplevel } from 'manifold-3d';
+import type { Vec3 } from '../../types/kura';
+import { CONNECTOR_MIN_WALL_MM } from '../cutConnectorChecks';
+import { connectorFootprintRadius, layoutForCut } from '../cutConnectorLayout';
+import { engineWarning, type EngineWarning } from '../engineErrors';
+import { ASSEMBLY_LIMITS, OPERATION_DEFAULTS, OPERATION_RANGES } from '../operationLimits';
+import { JOINT_RULES } from '../jointRules';
+import type { Capsule } from './assemblyConnectors';
+import { recommendedConnectorRadius, reinforcementCap } from './assemblyConnectors';
+import type { SplitBody } from './splitCell';
+import type { JointFace } from './splitJointFace';
+import type { JointInput } from './splitJointInput';
+import { fullFaceReason, isThin, lapFits, noSectionReason, type Unplaced } from './splitJointReason';
+import { depthByRays, eligibleIslands, SPLIT_JOINT_FIRM_WALL_MM, SPLIT_JOINT_WALL_MM } from './splitJointStrength';
+import { layoutType } from './splitLooseDowel';
+import { placeMagnets, twoSidedHoleDepth } from './splitMagnet';
+import { AXIS_INDEX, islandWidth } from './splitSections';
+import type { SplitConnectorOptions } from './splitTypes';
+
+const MIN_WALL_DEFAULT = OPERATION_DEFAULTS.split.minWallForConnectorMm;
+const ASSEMBLY_MAX_COUNT = OPERATION_RANGES.cut.connectorCount.max;
+
+/** Lo que quedó en una cara. Sin conector, `used` es `null` y `unplaced` dice por qué. */
+export interface Placement {
+  used: SplitConnectorOptions | null;
+  centers: Vec3[];
+  /** Orientación de cada alojamiento en el plano (imanes de bloque). */
+  angles: number[];
+  /** Conector pedido para esta unión (con tamaño automático, el recomendado). */
+  requestedAt: SplitConnectorOptions | null;
+  /** Profundidad pedida, si se acortó. */
+  depthFrom: number | null;
+  unplaced?: Unplaced;
+  warnings: EngineWarning[];
+}
+
+/** Profundidad del alojamiento con su pared. */
+export const holeDepth = (c: SplitConnectorOptions) => Math.max(0.8, c.depth + c.tolerance) + CONNECTOR_MIN_WALL_MM;
+
+/**
+ * Variantes del conector de mayor a menor, para reducirlo si no cabe. Con `recommended` (firmeza
+ * activa, ya acotado por `reinforcementCap`) y un conector bajo ese radio, antes prueba agrandarlo al
+ * recomendado y luego agregar uno más.
+ */
+function connectorLadder(c: SplitConnectorOptions, recommended?: (count: number) => number, autoSingleSize?: number): SplitConnectorOptions[] {
+  const out: SplitConnectorOptions[] = [];
+  if (recommended && c.size < recommended(c.count) - 1e-6) {
+    out.push({ ...c, size: recommended(c.count) });
+    out.push({ ...c, size: Math.max(c.size, recommended(c.count + 1)), count: c.count + 1 });
+  }
+  out.push(c);
+  // Tamaño automático: si solo cabe un conector, ese uno lleva el radio recomendado para uno solo (más grande),
+  // no el que se calculó para repartir el área entre varios (si no, la unión queda débil sin necesidad).
+  if (c.count > 1 && autoSingleSize !== undefined && autoSingleSize > c.size + 1e-6) out.push({ ...c, count: 1, size: autoSingleSize });
+  if (c.count > 1) out.push({ ...c, count: 1 });
+  for (const f of [0.75, 0.5]) if (c.size * f >= 1.5) out.push({ ...c, size: c.size * f, count: 1 });
+  return out;
+}
+
+/**
+ * Pedido de una unión con tamaño automático: radio recomendado para su contacto y la pieza que sostiene,
+ * sin pasar de la cuarta parte de la isla más ancha ni de la profundidad (el mismo tope de la firmeza activa),
+ * y sin bajar del mínimo recomendado cuando la sección lo permite. Devuelve el conector sin la marca `sizeAuto`.
+ */
+function autoRequest(c: SplitConnectorOptions, area: number, dim: number, width: number): SplitConnectorOptions {
+  const { sizeAuto: _auto, ...rest } = c;
+  const rec = recommendedConnectorRadius(area, c.count, dim);
+  const cap = Math.min(ASSEMBLY_LIMITS.maxReinforceWidthFraction * width, c.depth);
+  const size = Math.max(Math.min(rec, cap), Math.min(rec, ASSEMBLY_LIMITS.minConnectorRadiusMm));
+  return { ...rest, size };
+}
+
+/** Pared extra con la que se reintenta la ubicación para alejar los centros del borde (mm). */
+const RETRY_EXTRA_WALL_MM = 2;
+
+/**
+ * Ubica los conectores `c` en la cara: resta la zona prohibida por los conectores de otras uniones y
+ * exige, con el modelo de la validación de armado, la pared mínima al exterior y a lo ya puesto. Salvo
+ * imanes, prueba primero con la pared cómoda (`SPLIT_JOINT_FIRM_WALL_MM`: con espacio, los alojamientos no
+ * quedan al ras del borde ni en las esquinas de la zona segura) y luego con la mínima; si el registro no cumple,
+ * reintenta con más margen al borde (mueve los centros hacia adentro). `null` si no cabe.
+ */
+function placeRung(
+  wasm: ManifoldToplevel, j: JointInput, face: Manifold, c: SplitConnectorOptions,
+  lt: ReturnType<typeof layoutType>, handles: Array<{ delete: () => void }>, layoutSize?: number,
+): { centers: Vec3[]; caps: Capsule[] } | null {
+  const a = AXIS_INDEX[j.axis];
+  const from = j.coord - (c.type === 'loose-dowel' || c.type === 'magnet' ? twoSidedHoleDepth(c) : 0.5);
+  const to = j.coord + holeDepth(c);
+  // Imanes: van al ras con su propia ubicación (`splitMagnet.ts`); la pared cómoda es para los alojamientos de machos y tarugos
+  const comfy = c.type === 'magnet' ? [] : [SPLIT_JOINT_FIRM_WALL_MM];
+  const walls = [...comfy, SPLIT_JOINT_WALL_MM, ...(j.room ? [SPLIT_JOINT_WALL_MM + RETRY_EXTRA_WALL_MM] : [])];
+  for (const wall of walls) {
+    let target = face;
+    if (j.room) {
+      const margin = connectorFootprintRadius(lt, c.size, c.tolerance + wall) + 0.02;
+      const ko = j.room.keepOut(wasm, j.axis, from, to, connectorFootprintRadius(lt, c.size, c.tolerance), margin);
+      if (ko) {
+        handles.push(ko);
+        target = face.subtract(ko);
+        handles.push(target);
+      }
+    }
+    // `layoutSize`: radio de ubicación propio (imanes de caja: su ancho); la zona de otras uniones usa el de `c`.
+    const layout = layoutForCut(target, j.axis, j.coord + 0.01, { ...c, type: lt, ...(layoutSize !== undefined ? { size: layoutSize, tolerance: 0 } : {}) }, wall);
+    // La pared cómoda no puede dejar islas sin conector que la mínima sí cubriría
+    const skipped = comfy.includes(wall) ? layout.skippedIslands > 0 : layout.skippedIslands >= layout.islands;
+    if (!(layout.centers.length > 0 && layout.enoughRoom) || skipped) continue;
+    const centers = layout.centers.map((p) => {
+      const q = [...p] as Vec3;
+      q[a] = j.coord;
+      return q;
+    });
+    if (!j.room) return { centers, caps: [] };
+    const caps = j.room.capsulesFor(j.label, j.axis, j.coord, c, centers, j.low, j.high);
+    if (j.room.check(caps, j.low, j.high).every(Boolean)) return { centers, caps };
+  }
+  return null;
+}
+
+/** Medida mayor de la pieza más chica (por volumen) de la unión, para la regla de firmeza. */
+function smallerPieceDim(low: SplitBody, high: SplitBody): number {
+  const m = low.m.volume() <= high.m.volume() ? low.m : high.m;
+  const bb = m.boundingBox();
+  return Math.max(bb.max[0] - bb.min[0], bb.max[1] - bb.min[1], bb.max[2] - bb.min[2]);
+}
+
+/**
+ * Ubica los conectores de `j` en `face` y registra su lugar en `j.room`. El solape no pasa por aquí (lo arma
+ * `buildJoint`): solo devuelve por qué no podría ir. Los manifolds intermedios quedan en `handles`.
+ */
+export function placeConnectors(
+  wasm: ManifoldToplevel, j: JointInput, face: JointFace, connector: SplitConnectorOptions | null, handles: Array<{ delete: () => void }>,
+): Placement {
+  const warnings: EngineWarning[] = [];
+  const pair = { label: j.label, a: j.low.code, b: j.high.code };
+  const { islands } = face;
+  const none = (unplaced?: Unplaced, requestedAt: SplitConnectorOptions | null = null): Placement =>
+    ({ used: null, centers: [], angles: [], requestedAt, depthFrom: null, unplaced, warnings });
+  if (!connector) return none();
+  const minWall = connector.minWallForConnectorMm ?? MIN_WALL_DEFAULT;
+  const noSection = (c: SplitConnectorOptions) => noSectionReason(j, c, minWall);
+  const crowded = (c: SplitConnectorOptions) => fullFaceReason(j, face, c, minWall, handles);
+  if (connector.type === 'lap') return none(!lapFits(j, connector) ? 'depth' : face.solid.isEmpty() || isThin(islands, minWall) ? noSection(connector) : undefined);
+  // Pared más delgada que el mínimo en todas las islas: corte liso para pegar, sin deformar. Los imanes no usan ese
+  // mínimo (les basta la pared de su hueco): solo cambia el motivo si al final no cupo ninguno.
+  if (connector.type !== 'magnet' && isThin(islands, minWall)) return none(noSection(connector));
+  const lt = layoutType(connector.type);
+  const place = (c: SplitConnectorOptions, size?: number) => placeRung(wasm, j, face.solid, c, lt, handles, size);
+  if (connector.type === 'magnet') {
+    // Imanes: misma ubicación que los conectores; cantidad automática o fija, sin achicar (el imán es fijo)
+    if (face.solid.isEmpty()) return none(noSection(connector), connector);
+    const m = placeMagnets({ ...j, wasm }, islands, connector, place, (caps) => j.room?.add(caps), warnings, pair);
+    if (!m.used) return none(crowded({ ...connector, count: 1 }), m.requested);
+    return { used: m.used, centers: m.centers, angles: m.angles, requestedAt: m.requested, depthFrom: null, warnings };
+  }
+  // El tarugo suelto también agujerea la pieza baja: necesita fondo a ambos lados del plano
+  if (holeDepth(connector) >= j.span || (connector.type === 'loose-dowel' && holeDepth(connector) >= j.lowSpan)) return none('depth');
+  if (face.solid.isEmpty()) return none(noSection(connector));
+  const area = j.contact.area();
+  const dim = j.reinforce || connector.sizeAuto ? smallerPieceDim(j.low, j.high) : 0;
+  // Tope relativo a la sección: la isla más ancha que admite conector
+  const width = Math.max(0, ...islands.map((isl) => islandWidth(isl)).filter((wd) => wd >= minWall));
+  // Tamaño automático: el pedido de esta unión es su radio recomendado (acotado por la sección y la profundidad)
+  const requested = connector.sizeAuto ? autoRequest(connector, area, dim, width) : connector;
+  const cap = reinforcementCap(requested.size, width, requested.depth);
+  const autoSingle = connector.sizeAuto ? autoRequest({ ...connector, count: 1 }, area, dim, width).size : undefined;
+  const ladder = connectorLadder(requested, j.reinforce ? (n) => Math.min(cap, recommendedConnectorRadius(area, n, dim)) : undefined, autoSingle);
+  // Uniones firmes: con tamaño automático o firmeza activa, cada isla que admite conector recibe al
+  // menos uno (se prueba primero). Un tamaño y cantidad elegidos a mano se respetan.
+  const perIsland = connector.sizeAuto || j.reinforce ? Math.min(ASSEMBLY_MAX_COUNT, eligibleIslands(islands, requested)) : 0;
+  if (perIsland > requested.count) ladder.unshift({ ...requested, count: perIsland });
+  let hit: { c: SplitConnectorOptions; centers: Vec3[]; caps: Capsule[] } | null = null;
+  for (const c of ladder) {
+    const found = place(c);
+    if (!found) continue;
+    hit = { c, ...found };
+    break;
+  }
+  // El más chico que se probó: si ni ese cabe, su motivo es el de la unión
+  if (!hit) return none(crowded(ladder[ladder.length - 1]), requested);
+  // Profundidad medida con rayos en ambas piezas: no atraviesa ni deja menos de la pared mínima
+  const rays = depthByRays(j.low.m, j.high.m, j.axis, hit.centers, hit.c);
+  if (rays.depth === null) return none(crowded({ ...hit.c, depth: JOINT_RULES.minDepthMm }), requested);
+  j.room?.add(hit.caps);
+  let used = hit.c;
+  let depthFrom: number | null = null;
+  if (rays.depth < used.depth - 1e-9) {
+    depthFrom = used.depth;
+    used = { ...used, depth: rays.depth };
+    warnings.push(engineWarning('SPLIT_CONNECTOR_DEPTH_REDUCED', { ...pair, depth: rays.depth, requested: depthFrom }));
+  }
+  if (used !== requested && (used.size < requested.size || used.count < Math.min(requested.count, connector.count))) {
+    warnings.push(engineWarning('SPLIT_CONNECTOR_REDUCED', { ...pair, count: used.count, size: used.size }));
+  }
+  // Menos conectores aunque más grandes es una reducción (ya avisada), no un refuerzo.
+  if (used.count >= requested.count && (used.size > requested.size + 1e-6 || used.count > requested.count)) {
+    warnings.push(engineWarning('SPLIT_CONNECTOR_REINFORCED', {
+      ...pair, requested: requested.size, size: used.size, requestedCount: requested.count, count: used.count,
+    }));
+  }
+  return { used, centers: hit.centers, angles: [], requestedAt: requested, depthFrom, warnings };
+}

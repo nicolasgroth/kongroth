@@ -13,192 +13,31 @@
 
 import type { CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { Vec3 } from '../../types/kura';
-import { CONNECTOR_MIN_WALL_MM } from '../cutConnectorChecks';
-import { connectorFootprintRadius, layoutForCut } from '../cutConnectorLayout';
+import { connectorFootprintRadius } from '../cutConnectorLayout';
 import { buildConnectorSolid } from '../cutConnectorSolid';
 import { engineWarning, type EngineWarning } from '../engineErrors';
-import type { Cell, SplitBody } from './splitBodies';
 import { buildLapSolids, type LapRejection } from './splitLap';
 import { buildLooseDowelHoles, layoutType } from './splitLooseDowel';
-import type { Capsule } from './assemblyConnectors';
-import type { ConnectorRoom } from './splitConnectorRoom';
-import { recommendedConnectorRadius, reinforcementCap } from './assemblyConnectors';
+import type { JointInput } from './splitJointInput';
+import { jointFaces, type JointFace } from './splitJointFace';
 import { classifyContactIslands } from './splitJointIslands';
-import { buildJointLabel, orientedToWorld } from './splitLabels';
+import { buildJointLabel } from './splitLabels';
 import { buildOutsideDots, buildOutsideLabel } from './splitOutsideLabel';
-import { depthByRays, eligibleIslands, jointStrength, SPLIT_JOINT_FIRM_WALL_MM, SPLIT_JOINT_WALL_MM } from './splitJointStrength';
-import { buildMagnetPockets, magnetJointInfo, magnetStrength, placeMagnets, twoSidedHoleDepth } from './splitMagnet';
-import { ASSEMBLY_LIMITS, OPERATION_DEFAULTS, OPERATION_RANGES } from '../operationLimits';
-import { AXIS_INDEX, islandWidth, orientForAxis } from './splitSections';
+import { holeDepth, placeConnectors, type Placement } from './splitJointPlace';
+import { lapFits, tooNarrowFor, UNPLACED_WARNING } from './splitJointReason';
+import { jointStrength } from './splitJointStrength';
+import { buildMagnetPockets, magnetJointInfo, magnetStrength } from './splitMagnet';
+import { ASSEMBLY_LIMITS } from '../operationLimits';
+import { islandWidth } from './splitSections';
 import type { SplitAxis, SplitConnectorOptions, SplitJointIsland, SplitJointKind, SplitJointMagnets, SplitJointStrength, SplitLabelPlacement, SplitLapInfo } from './splitTypes';
 
-const MIN_WALL_DEFAULT = OPERATION_DEFAULTS.split.minWallForConnectorMm;
-const ASSEMBLY_MAX_COUNT = OPERATION_RANGES.cut.connectorCount.max;
-
 const NORMALS: Record<SplitAxis, Vec3> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
-const BIG = 1e5;
-
-/** Profundidad del alojamiento con su pared. */
-export const holeDepth = (c: SplitConnectorOptions) => Math.max(0.8, c.depth + c.tolerance) + CONNECTOR_MIN_WALL_MM;
-
-/**
- * Variantes del conector de mayor a menor, para reducirlo si no cabe. Con `recommended` (firmeza
- * activa, ya acotado por `reinforcementCap`) y un conector bajo ese radio, antes prueba agrandarlo al
- * recomendado y luego agregar uno más.
- */
-function connectorLadder(c: SplitConnectorOptions, recommended?: (count: number) => number, autoSingleSize?: number): SplitConnectorOptions[] {
-  const out: SplitConnectorOptions[] = [];
-  if (recommended && c.size < recommended(c.count) - 1e-6) {
-    out.push({ ...c, size: recommended(c.count) });
-    out.push({ ...c, size: Math.max(c.size, recommended(c.count + 1)), count: c.count + 1 });
-  }
-  out.push(c);
-  // Tamaño automático: si solo cabe un conector, ese uno lleva el radio recomendado para uno solo (más grande),
-  // no el que se calculó para repartir el área entre varios (si no, la unión queda débil sin necesidad).
-  if (c.count > 1 && autoSingleSize !== undefined && autoSingleSize > c.size + 1e-6) out.push({ ...c, count: 1, size: autoSingleSize });
-  if (c.count > 1) out.push({ ...c, count: 1 });
-  for (const f of [0.75, 0.5]) if (c.size * f >= 1.5) out.push({ ...c, size: c.size * f, count: 1 });
-  return out;
-}
-
-/**
- * Pedido de una unión con tamaño automático: radio recomendado para su contacto y la pieza que sostiene,
- * sin pasar de la cuarta parte de la isla más ancha ni de la profundidad (el mismo tope de la firmeza activa),
- * y sin bajar del mínimo recomendado cuando la sección lo permite. Devuelve el conector sin la marca `sizeAuto`.
- */
-function autoRequest(c: SplitConnectorOptions, area: number, dim: number, width: number): SplitConnectorOptions {
-  const { sizeAuto: _auto, ...rest } = c;
-  const rec = recommendedConnectorRadius(area, c.count, dim);
-  const cap = Math.min(ASSEMBLY_LIMITS.maxReinforceWidthFraction * width, c.depth);
-  const size = Math.max(Math.min(rec, cap), Math.min(rec, ASSEMBLY_LIMITS.minConnectorRadiusMm));
-  return { ...rest, size };
-}
 
 /** Alcance de lo que sale de una cara hacia la celda vecina (conector o solape), mm. */
 export function jointReach(c: SplitConnectorOptions | null, lapHeight: number): number {
   if (!c) return 0;
   const lap = c.type === 'lap' ? lapHeight + c.tolerance : 0;
   return Math.max(c.type === 'lap' ? 0 : holeDepth(c), lap);
-}
-
-/**
- * Caja recortadora de la cara de unión: lateralmente se aleja de los planos internos. Con `cellMax`, abarca de `cell`
- * a `cellMax` (una pieza que absorbió fragmentos toca a la otra en varias celdas contiguas).
- */
-export function faceClipBox(
-  wasm: ManifoldToplevel, cell: [number, number, number], axis: SplitAxis, bounds: number[][], inset: number, cellMax: [number, number, number] = cell,
-): Manifold {
-  const lo: number[] = [];
-  const hi: number[] = [];
-  for (let a = 0; a < 3; a++) {
-    const n = bounds[a].length - 1;
-    const i = cell[a];
-    const k = cellMax[a];
-    if (a === AXIS_INDEX[axis]) {
-      lo.push(-BIG);
-      hi.push(BIG);
-      continue;
-    }
-    lo.push(i > 0 ? bounds[a][i] + inset : -BIG);
-    hi.push(k < n - 1 ? bounds[a][k + 1] - inset : BIG);
-  }
-  const size: Vec3 = [Math.max(1e-3, hi[0] - lo[0]), Math.max(1e-3, hi[1] - lo[1]), Math.max(1e-3, hi[2] - lo[2])];
-  return wasm.Manifold.cube(size, false).translate(lo as Vec3);
-}
-
-export interface JointInput {
-  low: SplitBody;
-  high: SplitBody;
-  axis: SplitAxis;
-  coord: number;
-  /** Largo de la celda alta en el eje (para que quepan alojamiento o ranura). */
-  span: number;
-  /** Contacto real orientado; no se libera. */
-  contact: CrossSection;
-  bounds: number[][];
-  label: string;
-  connector: SplitConnectorOptions | null;
-  lapHeightMm: number;
-  labels: 'none' | 'engraved';
-  labelPlacement: 'auto' | 'joint' | 'outside';
-  labelDepthMm: number;
-  labelMinHeightMm: number;
-  /** Firmeza activa: agranda o agrega conectores bajo el radio recomendado (ver `BedSplitExecuteOptions`). */
-  reinforce?: boolean;
-  /** Conectores ya puestos en otras uniones: el nuevo debe dejarles la pared mínima (y al exterior). */
-  room?: ConnectorRoom;
-  /** «Cola de milano pasante» aceptada: la ranura de la cola atraviesa la pieza alta a lo largo del deslizamiento. */
-  dovetailThrough?: boolean;
-  /** La unión se arma en el marco girado de un plano inclinado (`splitTiltedJoint.ts`). */
-  tilted?: boolean;
-  /**
-   * Celdas sobre el plano donde se tocan (`splitJointPairs.ts`); sin ellas, la celda propia de `high`. Difieren si
-   * alguna de las dos piezas absorbió fragmentos de otras celdas.
-   */
-  highCells?: Cell[];
-}
-
-/** Rango de celdas (mínimo y máximo por eje) que abarca la cara de unión. */
-function faceCells(j: JointInput): { min: Cell; max: Cell } {
-  const cells = j.highCells && j.highCells.length > 0 ? j.highCells : [j.high.cell];
-  const min = [0, 1, 2].map((a) => Math.min(...cells.map((c) => c[a]))) as Cell;
-  const max = [0, 1, 2].map((a) => Math.max(...cells.map((c) => c[a]))) as Cell;
-  return { min, max };
-}
-
-/** Pared extra con la que se reintenta la ubicación para alejar los centros del borde (mm). */
-const RETRY_EXTRA_WALL_MM = 2;
-
-/**
- * Ubica los conectores `c` en la cara: resta la zona prohibida por los conectores de otras uniones y
- * exige, con el modelo de la validación de armado, la pared mínima al exterior y a lo ya puesto. Salvo
- * imanes, prueba primero con la pared cómoda (`SPLIT_JOINT_FIRM_WALL_MM`: con espacio, los alojamientos no
- * quedan al ras del borde ni en las esquinas de la zona segura) y luego con la mínima; si el registro no cumple,
- * reintenta con más margen al borde (mueve los centros hacia adentro). `null` si no cabe.
- */
-function placeRung(
-  wasm: ManifoldToplevel, j: JointInput, face: Manifold, c: SplitConnectorOptions,
-  lt: ReturnType<typeof layoutType>, handles: Array<{ delete: () => void }>, layoutSize?: number,
-): { centers: Vec3[]; caps: Capsule[] } | null {
-  const a = AXIS_INDEX[j.axis];
-  const from = j.coord - (c.type === 'loose-dowel' || c.type === 'magnet' ? twoSidedHoleDepth(c) : 0.5);
-  const to = j.coord + holeDepth(c);
-  // Imanes: van al ras con su propia ubicación (`splitMagnet.ts`); la pared cómoda es para los alojamientos de machos y tarugos
-  const comfy = c.type === 'magnet' ? [] : [SPLIT_JOINT_FIRM_WALL_MM];
-  const walls = [...comfy, SPLIT_JOINT_WALL_MM, ...(j.room ? [SPLIT_JOINT_WALL_MM + RETRY_EXTRA_WALL_MM] : [])];
-  for (const wall of walls) {
-    let target = face;
-    if (j.room) {
-      const margin = connectorFootprintRadius(lt, c.size, c.tolerance + wall) + 0.02;
-      const ko = j.room.keepOut(wasm, j.axis, from, to, connectorFootprintRadius(lt, c.size, c.tolerance), margin);
-      if (ko) {
-        handles.push(ko);
-        target = face.subtract(ko);
-        handles.push(target);
-      }
-    }
-    // `layoutSize`: radio de ubicación propio (imanes de caja: su ancho); la zona de otras uniones usa el de `c`.
-    const layout = layoutForCut(target, j.axis, j.coord + 0.01, { ...c, type: lt, ...(layoutSize !== undefined ? { size: layoutSize, tolerance: 0 } : {}) }, wall);
-    // La pared cómoda no puede dejar islas sin conector que la mínima sí cubriría
-    const skipped = comfy.includes(wall) ? layout.skippedIslands > 0 : layout.skippedIslands >= layout.islands;
-    if (!(layout.centers.length > 0 && layout.enoughRoom) || skipped) continue;
-    const centers = layout.centers.map((p) => {
-      const q = [...p] as Vec3;
-      q[a] = j.coord;
-      return q;
-    });
-    if (!j.room) return { centers, caps: [] };
-    const caps = j.room.capsulesFor(j.label, j.axis, j.coord, c, centers, j.low, j.high);
-    if (j.room.check(caps, j.low, j.high).every(Boolean)) return { centers, caps };
-  }
-  return null;
-}
-
-/** Medida mayor de la pieza más chica (por volumen) de la unión, para la regla de firmeza. */
-function smallerPieceDim(low: SplitBody, high: SplitBody): number {
-  const m = low.m.volume() <= high.m.volume() ? low.m : high.m;
-  const bb = m.boundingBox();
-  return Math.max(bb.max[0] - bb.min[0], bb.max[1] - bb.min[1], bb.max[2] - bb.min[2]);
 }
 
 export interface JointOutcome {
@@ -217,7 +56,6 @@ export interface JointOutcome {
 
 /** Arma una unión: agrega a `low.adds`/`high.subs`/`low.subs` los sólidos y devuelve lo aplicado. */
 export async function buildJoint(wasm: ManifoldToplevel, j: JointInput, warnings: EngineWarning[]): Promise<JointOutcome> {
-  const a = AXIS_INDEX[j.axis];
   const { low, high, axis, coord } = j;
   // Cola de milano: en una ranura ciega no entra (la cabeza no pasa por el cuello) ni desliza (la ranura termina). Solo
   // se conserva recta y con «cola de milano pasante» (ranura que atraviesa la pieza alta a lo largo del deslizamiento);
@@ -233,86 +71,16 @@ export async function buildJoint(wasm: ManifoldToplevel, j: JointInput, warnings
     return h;
   };
   try {
-    // Cara de unión: pieza alta ∩ prisma del contacto ∩ caja lejos de otros planos
-    const cells = faceCells(j);
-    const clip = own(faceClipBox(wasm, cells.min, axis, j.bounds, jointReach(connector, j.lapHeightMm) + 0.5, cells.max));
-    const prismLocal = own(j.contact.extrude(j.span + 2).translate([0, 0, coord - 1]));
-    const prism = own(orientedToWorld(prismLocal, axis));
-    const face = own(own(high.m.intersect(clip)).intersect(prism));
-    let used: SplitConnectorOptions | null = null;
-    let centers: Vec3[] = [];
-    let angles: number[] = [];
-    let clearance = 0;
-    let requestedAt: SplitConnectorOptions | null = null;
-    let depthFrom: number | null = null;
-    const { oriented, owned } = orientForAxis(face, axis);
-    const faceSection = own(oriented.slice(coord + 0.01));
-    if (owned) oriented.delete();
-    const islands = faceSection.decompose();
-    handles.push(...islands);
-    const minWall = connector?.minWallForConnectorMm ?? MIN_WALL_DEFAULT;
-    // Pared más delgada que el mínimo en todas las islas: corte liso para pegar, sin deformar
-    const thinOnly = islands.length > 0 && islands.every((isl) => islandWidth(isl) < minWall);
-    // El tarugo suelto también agujerea la pieza baja: necesita fondo a ambos lados del plano
-    const lowSpan = coord - j.bounds[a][cells.min[a] - 1];
-    const roomBelow = connector?.type !== 'loose-dowel' || holeDepth(connector) < lowSpan;
-    if (connector?.type === 'magnet') {
-      // Imanes: misma ubicación que los conectores; cantidad automática o fija, sin achicar (el imán es fijo)
-      const lt = layoutType(connector.type);
-      const place = (c: SplitConnectorOptions, size?: number) => placeRung(wasm, j, face, c, lt, handles, size);
-      const m = face.isEmpty() ? null : placeMagnets({ ...j, wasm }, islands, connector, place, (caps) => j.room?.add(caps), warnings, pair);
-      used = m?.used ?? null;
-      centers = m?.centers ?? [];
-      angles = m?.angles ?? [];
-      requestedAt = m?.requested ?? connector;
-    } else if (connector && connector.type !== 'lap' && !thinOnly && roomBelow && holeDepth(connector) < j.span && !face.isEmpty()) {
-      const area = j.contact.area();
-      const dim = j.reinforce || connector.sizeAuto ? smallerPieceDim(low, high) : 0;
-      // Tope relativo a la sección: la isla más ancha que admite conector
-      const width = Math.max(0, ...islands.map((isl) => islandWidth(isl)).filter((wd) => wd >= minWall));
-      // Tamaño automático: el pedido de esta unión es su radio recomendado (acotado por la sección y la profundidad)
-      const requested = connector.sizeAuto ? autoRequest(connector, area, dim, width) : connector;
-      const cap = reinforcementCap(requested.size, width, requested.depth);
-      const autoSingle = connector.sizeAuto ? autoRequest({ ...connector, count: 1 }, area, dim, width).size : undefined;
-      const ladder = connectorLadder(requested, j.reinforce ? (n) => Math.min(cap, recommendedConnectorRadius(area, n, dim)) : undefined, autoSingle);
-      // Uniones firmes: con tamaño automático o firmeza activa, cada isla que admite conector recibe al
-      // menos uno (se prueba primero). Un tamaño y cantidad elegidos a mano se respetan.
-      const perIsland = connector.sizeAuto || j.reinforce ? Math.min(ASSEMBLY_MAX_COUNT, eligibleIslands(islands, requested)) : 0;
-      if (perIsland > requested.count) ladder.unshift({ ...requested, count: perIsland });
-      requestedAt = requested;
-      const lt = layoutType(connector.type);
-      for (const c of ladder) {
-        const found = placeRung(wasm, j, face, c, lt, handles);
-        if (found) {
-          used = c;
-          centers = found.centers;
-          j.room?.add(found.caps);
-          break;
-        }
-      }
-      // Profundidad medida con rayos en ambas piezas: no atraviesa ni deja menos de la pared mínima
-      if (used) {
-        const rays = depthByRays(low.m, high.m, axis, centers, used);
-        if (rays.depth === null) {
-          j.room?.remove(j.label);
-          used = null;
-          centers = [];
-        } else if (rays.depth < used.depth - 1e-9) {
-          depthFrom = used.depth;
-          used = { ...used, depth: rays.depth };
-          warnings.push(engineWarning('SPLIT_CONNECTOR_DEPTH_REDUCED', { ...pair, depth: rays.depth, requested: depthFrom }));
-        }
-      }
-      const reduced = used && used !== requested && (used.size < requested.size || used.count < Math.min(requested.count, connector.count));
-      if (used && reduced) warnings.push(engineWarning('SPLIT_CONNECTOR_REDUCED', { ...pair, count: used.count, size: used.size }));
-      // Menos conectores aunque más grandes es una reducción (ya avisada), no un refuerzo.
-      const reinforced = used && used.count >= requested.count && (used.size > requested.size + 1e-6 || used.count > requested.count);
-      if (used && reinforced) {
-        warnings.push(engineWarning('SPLIT_CONNECTOR_REINFORCED', {
-          ...pair, requested: requested.size, size: used.size, requestedCount: requested.count, count: used.count,
-        }));
-      }
+    // Cara de unión y conectores: si en una cara no cabe ninguno se prueba la siguiente (`splitJointFace.ts`)
+    let found: { face: JointFace; placed: Placement } | null = null;
+    for (const face of jointFaces(wasm, j, jointReach(connector, j.lapHeightMm) + 0.5, connector?.type === 'lap', own)) {
+      found = { face, placed: placeConnectors(wasm, j, face, connector, handles) };
+      if (!connector || found.placed.used) break;
     }
+    const { solid: face, section: faceSection, islands } = found!.face;
+    const { centers, angles, requestedAt, depthFrom, used, unplaced } = found!.placed;
+    warnings.push(...found!.placed.warnings);
+    let clearance = 0;
     if (used && (used.type === 'loose-dowel' || used.type === 'magnet')) {
       for (const [i, center] of centers.entries()) {
         const holes = used.type === 'magnet' ? buildMagnetPockets(wasm, axis, center, used, angles[i]) : buildLooseDowelHoles(wasm, axis, center, used);
@@ -342,8 +110,7 @@ export async function buildJoint(wasm: ManifoldToplevel, j: JointInput, warnings
     let lap: SplitLapInfo | null = null;
     let lapZone: CrossSection | undefined;
     const lapAccepted: boolean[] = [];
-    const lapOn = connector && connector.type === 'lap';
-    if (lapOn && j.span > j.lapHeightMm + connector.tolerance + 1) {
+    if (connector?.type === 'lap' && lapFits(j, connector)) {
       const thin = islands;
       const rejected: LapRejection = { islands: 0, tongueMm: Infinity, grooveWallMm: Infinity };
       const solids = thin.length > 0 ? buildLapSolids(wasm, thin, axis, coord, j.lapHeightMm, connector.tolerance, rejected, lapAccepted) : null;
@@ -364,13 +131,23 @@ export async function buildJoint(wasm: ManifoldToplevel, j: JointInput, warnings
     }
     const kind: SplitJointKind = used ? 'connector' : lap ? 'lap' : 'glue';
     if (blindDovetail && used) warnings.push(engineWarning('SPLIT_DOVETAIL_BLIND', { ...pair, tilted: j.tilted ? 1 : 0 }));
-    if (connector && kind === 'glue') warnings.push(engineWarning(thinOnly ? 'SPLIT_JOINT_GLUE_ONLY' : 'SPLIT_JOINT_NO_CONNECTOR', pair));
+    if (connector && kind === 'glue') {
+      const { code, reason } = UNPLACED_WARNING[unplaced ?? 'narrow'];
+      warnings.push(engineWarning(code, { ...pair, ...(reason ? { reason } : {}) }));
+    }
     const islandInfo = classifyContactIslands(j.contact, islands, axis, centers, lap ? lapAccepted : undefined);
-    const glued = islandInfo.filter((i) => i.kind === 'glue').length;
+    const gluedIslands = islandInfo.filter((i) => i.kind === 'glue');
+    const glued = gluedIslands.length;
+    // Solo se culpa al ancho de las islas donde de verdad no cabe el conector (en el solape, las que rechazó por delgadas)
+    const lapBlocked = unplaced === 'depth' || unplaced === 'near-cuts';
+    const narrow = (isl: SplitJointIsland) => (connector?.type === 'lap' ? !lapBlocked : connector !== null && tooNarrowFor(isl, connector));
     // Unas islas con conector o solape y otras no: esas partes son solo para pegar
     if (kind !== 'glue' && glued > 0) {
-      const thinnest = Math.min(...islandInfo.filter((i) => i.kind === 'glue').map((i) => i.usableWidthMm ?? i.minWidthMm));
-      warnings.push(engineWarning('SPLIT_JOINT_PARTIAL_GLUE', { ...pair, glued, total: islandInfo.length, width: thinnest }));
+      const thinnest = Math.min(...gluedIslands.map((i) => i.usableWidthMm ?? i.minWidthMm));
+      const uncovered = !gluedIslands.every(narrow);
+      warnings.push(engineWarning('SPLIT_JOINT_PARTIAL_GLUE', {
+        ...pair, glued, total: islandInfo.length, width: thinnest, ...(uncovered ? { reason: 'uncovered' } : {}),
+      }));
     }
     // Marca de pareja
     let engraved = 0;
@@ -433,9 +210,9 @@ export async function buildJoint(wasm: ManifoldToplevel, j: JointInput, warnings
     }
     const magnet = connector?.type === 'magnet';
     const strength = magnet
-      ? magnetStrength(used, requestedAt, centers, j.contact.area(), islandInfo)
+      ? magnetStrength(used, requestedAt, centers, j.contact.area(), islandInfo, narrow)
       // El solape no se registra como conector aplicado (`used`), pero la unión lo tiene: firmeza «regular»
-      : jointStrength(used ?? (lap ? connector : null), requestedAt, centers, j.contact.area(), islandInfo, depthFrom);
+      : jointStrength(used ?? (lap ? connector : null), requestedAt, centers, j.contact.area(), islandInfo, depthFrom, narrow);
     if (strength.level === 'weak') {
       warnings.push(engineWarning('SPLIT_JOINT_WEAK', { ...pair, count: strength.count, area: Math.round(1000 * strength.areaRatio) / 10, reason: strength.reasons[0] }));
     }
