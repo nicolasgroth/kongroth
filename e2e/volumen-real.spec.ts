@@ -6,14 +6,15 @@
  * de 1 000 mm³ y avisa que se cruzan con 360 mm³ de más. Los cubos se crean y combinan por el store (`__s`); lo demás
  * se lee en la interfaz. Con STL importados por el botón: una malla abierta dice que su volumen es aproximado y por qué, y
  * deja de decirlo al repararla; dos cubos encimados con las normales al revés dan el volumen de su unión; y el informe de
- * imprimibilidad da el peso de ese volumen, con la misma línea que el inspector.
+ * imprimibilidad da el peso de ese volumen, con la misma línea que el inspector. Un modelo en metros agrandado con
+ * «Escalar ×1000» da el volumen de la unión, y dos cubos que solo comparten una arista se pueden separar.
  * Ejecuta con `KURA_URL=http://127.0.0.1:5189 npx playwright test e2e/volumen-real.spec.ts --workers=1`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
 import { expect, test, type Page } from '@playwright/test';
-import { boxTriangles, cubesAt, insideOut, stlOf } from '../src/engine/measure/__tests__/sharedCubesFixtures';
+import { boxTriangles, cubesAt, insideOut, shuffled, stlOf } from '../src/engine/measure/__tests__/sharedCubesFixtures';
 import type { Vec3 } from '../src/types/kura';
 import { itemAccion } from './acciones-helpers';
 import { abrir, crear } from './ux4-helpers';
@@ -80,6 +81,29 @@ test('informe de imprimibilidad: el peso sale del volumen de la unión y lo expl
   // 12 cm³; con la suma, 16 cm³, serían 7,5 g.
   await expect(material).toContainText('5,6 g', { timeout: 30_000 });
   await expect(material.getByTestId('print-volume-note')).toHaveText('Las partes de este modelo se cruzan; sumadas por separado darían 16.000 mm³');
+  expect(errs, errs.join('\n')).toEqual([]);
+});
+
+test('modelo en metros agrandado con «Escalar ×1000»: el volumen de la unión, no el de la suma', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errs = await importarStl(page, boxTriangles(cubesAt([[0, 0, 0], [0.05, 0, 0]], 0.1)));
+  await page.getByRole('button', { name: 'Escalar ×1000' }).first().click();
+  const volumen = page.locator('#kura-inspector-panel').getByTestId('inspector-volume');
+  // La décima viene del archivo: 0,05 y 0,1 no son exactos en 32 bits.
+  await expect(volumen).toContainText(/1\.500\.000(,1)? mm³/, { timeout: 30_000 });
+  await expect(volumen.getByTestId('real-volume-note')).toHaveText(/^Las partes de este modelo se cruzan; sumadas por separado darían 2\.000\.000(,1)? mm³$/);
+  await expect(volumen.getByTestId('real-volume-approx')).toHaveCount(0);
+  await page.keyboard.press('d');
+  await expect(page.getByTestId('measure-object-totals')).toContainText(/1\.500\.000(,1)? mm³/, { timeout: 15_000 });
+  expect(errs, errs.join('\n')).toEqual([]);
+});
+
+test('dos cubos que comparten una arista: «Separar piezas sueltas» está habilitada y entrega los dos', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errs = await importarStl(page, shuffled(boxTriangles(cubesAt([[0, 0, 0], [40, 40, 0]])), 3));
+  await (await itemAccion(page, 'Separar piezas sueltas')).click();
+  const piezas = () => page.evaluate(() => (window as any).__s.getState().objects.map((o: any) => [Math.round(o.stats.volumeMm3), o.stats.isManifold]));
+  await expect.poll(piezas, { timeout: 30_000 }).toEqual([[64_000, true], [64_000, true]]);
   expect(errs, errs.join('\n')).toEqual([]);
 });
 
