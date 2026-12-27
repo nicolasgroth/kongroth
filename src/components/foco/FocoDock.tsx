@@ -80,7 +80,7 @@ function DockContent({ desktop, hidden, onPending }: {
       </div>
       <div className="foco-line">
         <button type="button" className="foco-name" title={primary.name + ' · ' + rename} disabled={primary.locked}
-          onClick={() => { revealFocoScene(); useKuraStore.getState().requestRename(primary.id); }}>
+          onClick={() => { revealFocoScene('rename'); useKuraStore.getState().requestRename(primary.id); }}>
           <i style={{ backgroundColor: primary.color }} /><span>{primary.name}</span>
           {primary.locked ? <Lock size={13} /> : <Pencil size={13} />}
         </button>
