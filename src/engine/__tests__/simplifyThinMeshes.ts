@@ -2,8 +2,7 @@
  * @file src/engine/__tests__/simplifyThinMeshes.ts
  * @description Mallas con partes finísimas para las pruebas de la desviación de Simplificar: dos cubos unidos por un hilo
  * (al quitarlo, la superficie se aparta la mitad de su largo), una placa de 0,1 mm con un ala, un cubo con una aguja y una
- * placa con ventanas tapadas por membranas y una bandeja con agujeros chicos en su fondo de 0,2 mm (al quitar las membranas
- * o tapar los agujeros, el punto más lejano queda en el interior de una cara).
+ * placa con ventanas tapadas por membranas (al quitarlas, el punto más lejano queda en el interior de una cara).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -67,35 +66,6 @@ export async function coveredWindows(seed: number): Promise<MeshData> {
   for (const membrane of membranes) plate = keep(plate.add(membrane));
   try {
     return manifoldToMeshData(plate);
-  } finally {
-    for (const solid of made) solid.delete();
-  }
-}
-
-/** Un agujero de la bandeja: su centro y su mayor radio. */
-export interface DrilledHole { x: number; y: number; radius: number }
-
-/**
- * Bandeja de `size` × `size` × 20 mm, con pared de 5 mm y fondo de 0,2 mm, con `count` agujeros de `sides` lados y 0,35 a
- * 0,55 mm de radio al azar (`seed`). `taper`: radio abajo dividido por el de arriba.
- */
-export async function drilledTray(o: { seed: number; size: number; sides: number; count?: number; taper?: number }): Promise<{ mesh: MeshData; holes: DrilledHole[] }> {
-  const wasm = await initManifoldEngine();
-  const random = seededRandom(o.seed);
-  const made: Manifold[] = [];
-  const keep = (solid: Manifold) => { made.push(solid); return solid; };
-  const holes: DrilledHole[] = [];
-  const inside = keep(keep(wasm.Manifold.cube([o.size - 10, o.size - 10, 20], true)).translate([0, 0, 0.2]));
-  let tray = keep(keep(wasm.Manifold.cube([o.size, o.size, 20], true)).subtract(inside));
-  for (let i = 0; i < (o.count ?? 1); i++) {
-    const x = (random() - 0.5) * (o.size - 30), y = (random() - 0.5) * (o.size - 30), radius = 0.35 + 0.2 * random();
-    holes.push({ x, y, radius });
-    // El fondo va de −10 a −9,8: el prisma lo cruza justo, para que la inclinación caiga toda en él.
-    const prism = keep(wasm.Manifold.cylinder(0.2002, radius * (o.taper ?? 1), radius, o.sides));
-    tray = keep(tray.subtract(keep(prism.rotate([0, 0, random() * 90]).translate([x, y, -10.0001]))));
-  }
-  try {
-    return { mesh: manifoldToMeshData(tray), holes };
   } finally {
     for (const solid of made) solid.delete();
   }

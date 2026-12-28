@@ -9,10 +9,9 @@
  * no gasta consultas y una arista se recorre saltando de triángulo en triángulo, sin puntos a intervalos fijos. Las caras
  * que están tal cual en las dos mallas (casi todas) se dan por cubiertas sin consultar (`sharedFaces`).
  *
- * El interior de una cara sin cubrir NO tiene esa garantía: se mide por puntos y en el centro de cada hueco de la otra malla
- * (`voids`), porque la cara que tapa un agujero chico puede medir cientos de milímetros y no tener ningún punto encima de él.
- * Partirla hasta cubrirla se probó y no es viable: sobre muchas caras coplanares los trozos se multiplican (30 s en una
- * lámina de prueba).
+ * El interior de una cara sin cubrir NO tiene esa garantía: se mide por puntos y se sube desde el más lejano de cada zona
+ * (cara y triángulo más cercano). Partirla hasta cubrirla se probó y no es viable: sobre muchas caras coplanares los trozos
+ * se multiplican (30 s en una lámina de prueba).
  * - Con `raise` (medir) el límite es el máximo hallado y sube con cada punto más lejano.
  * - Sin `raise` (decidir) el límite es fijo y la respuesta puede ser «dudosa» cuando una arista roza el límite: quien
  *   pregunta la resuelve midiendo, así decidir y medir nunca se contradicen.
@@ -21,21 +20,20 @@
  * @license AGPL-3.0-or-later
  */
 
-import { DoubleSide, Ray, Triangle, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import type { MeshBVH } from 'three-mesh-bvh';
 import type { MeshData } from '../../types/kura';
 import { sharedFaces } from './sharedFaces';
-import { triangleDistanceSq } from './triangleDistance';
 
 /**
  * - `stepRel`: avance mínimo por una arista, relativo al límite. Entre dos puntos medidos a esa distancia la superficie no
  *   se aparta más de medio avance sobre el mayor de los dos: en las aristas la cifra queda corta a lo más en 0,05 %.
  * - `cutRel`: una consulta puede terminar en cuanto halla un triángulo a esta fracción del límite.
  * - `roundRel`: holgura de redondeo al medir, relativa al cuadrado del límite.
- * - `climbRel`: hasta qué paso, relativo al límite, se busca el punto más lejano de un hueco.
- * - `wallCos`: una cara cuya normal se aparta más que esto (45°) de la superficie que tiene al lado es la pared de un hueco.
+ * - `maxPeaks`, `peakStepRel`: al medir, desde cuántos puntos interiores (el más lejano de cada zona) se sube al máximo, y
+ *   hasta qué paso, relativo al límite.
  */
-export const SURFACE_SWEEP = { stepRel: 0.001, cutRel: 0.5, roundRel: 1e-6, climbRel: 0.005, wallCos: 0.7 } as const;
+export const SURFACE_SWEEP = { stepRel: 0.001, cutRel: 0.5, roundRel: 1e-6, maxPeaks: 128, peakStepRel: 0.005 } as const;
 
 /** ¿La superficie recorrida pasa del límite fijo? `unsure`: una arista queda a menos de `stepRel` del límite. */
 export type SweepAnswer = 'within' | 'over' | 'unsure';
@@ -43,8 +41,11 @@ export type SweepAnswer = 'within' | 'over' | 'unsure';
 /** Lo que devuelve una consulta cuando el punto se pasa del límite fijo, en vez del triángulo hallado. */
 const OVER = -1;
 
-/** Rumbos (sobre dos ejes perpendiculares) con que se busca el punto más lejano de un hueco. */
-const CLIMB_DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] as const;
+/** Punto interior de la cara `t` (pesos `r1` y `r2` de su segundo y tercer vértice) a distancia `d`. */
+interface Peak { d: number; t: number; r1: number; r2: number }
+
+/** Pasos (del segundo y del tercer peso) con que se sube dentro de una cara: hacia los lados, los vértices y entre ellos. */
+const CLIMB_DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1], [0.5, 0.5], [-0.5, -0.5], [1, -0.5], [-1, 0.5], [-0.5, 1], [0.5, -1]] as const;
 
 export class SurfaceSweep {
   /** Mayor distancia medida en esta dirección (con `raise`, el máximo hallado). */
@@ -58,8 +59,8 @@ export class SurfaceSweep {
   private readonly centerFace: Int32Array;
   /** 1 en las caras de `from` que un solo triángulo de `to` cubre hasta el límite. */
   private readonly covered: Uint8Array;
-  /** Para cada cara de `from`, la idéntica de `to` (-1: no está). */
-  private readonly sameFace: Int32Array;
+  /** Al medir, el punto interior más lejano de cada zona: la cara de `from` y el triángulo de `to` que tiene más cerca. */
+  private readonly peaks = new Map<number, Peak>();
   private readonly toPositions: ArrayLike<number>;
   private readonly toIndices: ArrayLike<number>;
   private readonly p = new Vector3();
@@ -74,7 +75,6 @@ export class SurfaceSweep {
     this.toIndices = to.geometry.index!.array;
     const shared = sharedFaces(from, { positions: this.toPositions, indices: this.toIndices });
     this.vertexFace = shared.vertexFace;
-    this.sameFace = shared.sameFace;
     this.covered = Uint8Array.from(shared.sameFace, (face) => (face < 0 ? 0 : 1));
   }
 
@@ -116,74 +116,12 @@ export class SurfaceSweep {
     return false;
   }
 
-  /**
-   * Mide frente al centro de cada hueco de `to`: un agujero que `from` tapa se aparta más ahí, lejos de todo vértice y
-   * arista. Los huecos salen de sus paredes, las caras de `to` muy inclinadas respecto de la superficie de `from` que tienen al
-   * lado: desde cada una se cruza hasta la pared de enfrente y se mide en el medio (y al medir se busca desde ahí el punto más
-   * lejano). Una cara poco inclinada no lo necesita: la distancia de vuelta ya es igual o mayor. `walls`: el recorrido de `to`
-   * contra `from`, después de `points`. true si algún punto se pasa del límite (solo sin `raise`).
-   */
-  voids(walls: SurfaceSweep): boolean {
-    if (this.raise) this.lift(walls.worst);
-    const P = walls.from.positions, I = walls.from.indices;
-    const wall = [new Vector3(), new Vector3(), new Vector3()] as const;
-    const normal = new Vector3(), beside = new Vector3(), sideways = new Vector3(), center = new Vector3(), ray = new Ray();
-    for (let t = 0; t < walls.sameFace.length; t++) {
-      if (walls.sameFace[t] >= 0) continue;
-      wall.forEach((corner, k) => corner.fromArray(P, I[t * 3 + k] * 3));
-      Triangle.getNormal(wall[0], wall[1], wall[2], normal);
-      walls.toNormal(walls.centerFace[t], beside);
-      const cos = normal.dot(beside);
-      if (cos > SURFACE_SWEEP.wallCos) continue;
-      // Hacia el hueco (afuera de la pared) y a lo largo de la superficie que lo tapa.
-      ray.direction.copy(normal).addScaledVector(beside, -cos);
-      if (ray.direction.lengthSq() < 1e-6) continue;
-      ray.direction.normalize();
-      sideways.crossVectors(beside, ray.direction);
-      center.copy(wall[0]).add(wall[1]).add(wall[2]).divideScalar(3);
-      // Desde el medio de cada borde, un poco hacia adentro: así se parte junto a las dos bocas de un agujero pasante, que pueden
-      // tener anchos distintos.
-      for (let k = 0; k < 3; k++) {
-        ray.origin.copy(wall[k]).add(wall[(k + 1) % 3]).divideScalar(2).lerp(center, 0.1);
-        // Un hueco más angosto que el límite no puede pasarlo (y así el rayo no choca con su propia pared).
-        const across = this.to.raycastFirst(ray, DoubleSide, this.limit);
-        if (!across) continue;
-        const middle = ray.at(across.distance / 2, new Vector3());
-        if (this.facing(walls.to, middle) === OVER) return true;
-        if (this.raise) this.climb(walls.to, middle, ray.direction, sideways, across.distance / 4);
-      }
-    }
-    return false;
-  }
-
-  /** Mide el punto de la superficie `from` más cercano a `middle`. */
-  private facing(from: MeshBVH, middle: Vector3): number {
-    this.p.copy(from.closestPointToPoint(middle, this.hit)!.point);
-    return this.measure(false);
-  }
-
-  /** Busca frente a un hueco el punto más lejano, desde `middle` y sobre los ejes `u` y `v`: a la mitad del paso si ningún rumbo mejora. */
-  private climb(from: MeshBVH, middle: Vector3, u: Vector3, v: Vector3, first: number): void {
-    let best = this.hit.distance;
-    const next = new Vector3();
-    // Se abandona cuando a este paso ya no alcanza el máximo: lo que falta por subir es del orden del paso.
-    for (let step = first; step > SURFACE_SWEEP.climbRel * this.limit && best + 4 * step > this.limit;) {
-      let better = false;
-      for (const [a, b] of CLIMB_DIRECTIONS) {
-        next.copy(middle).addScaledVector(u, a * step).addScaledVector(v, b * step);
-        this.facing(from, next);
-        if (this.hit.distance <= best) continue;
-        best = this.hit.distance;
-        middle.copy(next);
-        better = true;
-      }
-      if (!better) step /= 2;
-    }
-  }
-
   /** Recorre las aristas de las caras sin cubrir (después de `points`). `floor`: máximo ya hallado en la otra dirección. */
   edges(floor = 0): SweepAnswer {
-    if (this.raise) this.lift(floor);
+    if (this.raise) {
+      this.lift(floor);
+      this.climbPeaks();
+    }
     let answer: SweepAnswer = 'within';
     this.eachEdge((u, v, t) => {
       const edge = this.walkEdge(u, v, this.centerFace[t]);
@@ -260,28 +198,75 @@ export class SurfaceSweep {
   }
 
   /**
-   * Mide un punto de la cara `t` (pesos `r1` y `r2` de su segundo y tercer vértice). Con `known`, primero prueba los triángulos
-   * ya hallados para ella: si uno está dentro del límite, no hay más que medir.
+   * Mide un punto de la cara `t`. Con `known`, primero prueba los triángulos ya hallados para ella: si uno está dentro del
+   * límite, no hay más que medir. Al medir se exige que esté bajo `cutRel` del límite: un punto más lejano puede estar al pie
+   * de un máximo, y para ubicar su zona hace falta el triángulo más cercano.
    */
   private atBarycentric(t: number, r1: number, r2: number, known = false): number {
-    const P = this.from.positions, I = this.from.indices;
-    const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2];
-    const at = (k: number) => (1 - r1 - r2) * P[a * 3 + k] + r1 * P[b * 3 + k] + r2 * P[c * 3 + k];
-    this.p.set(at(0), at(1), at(2));
+    this.setBarycentric(t, r1, r2);
     if (known) {
-      for (const face of [this.centerFace[t], this.vertexFace[a], this.vertexFace[b], this.vertexFace[c]]) {
-        if (this.distanceSq(this.p.x, this.p.y, this.p.z, face) > this.maxSq) continue;
+      const I = this.from.indices;
+      const near = this.raise ? (this.limit * SURFACE_SWEEP.cutRel) ** 2 : this.maxSq;
+      for (const face of [this.centerFace[t], this.vertexFace[I[t * 3]], this.vertexFace[I[t * 3 + 1]], this.vertexFace[I[t * 3 + 2]]]) {
+        if (this.distanceSq(this.p.x, this.p.y, this.p.z, face) > near) continue;
         this.samples++;
         return face;
       }
     }
-    return this.measure();
+    const face = this.measure();
+    if (this.raise) this.keepPeak({ d: this.hit.distance, t, r1, r2 });
+    return face;
   }
 
-  /** Normal unitaria de la cara `face` de `to`. */
-  private toNormal(face: number, target: Vector3): Vector3 {
-    const corner = (k: number) => new Vector3().fromArray(this.toPositions, this.toIndices[face * 3 + k] * 3);
-    return Triangle.getNormal(corner(0), corner(1), corner(2), target);
+  private setBarycentric(t: number, r1: number, r2: number): void {
+    const P = this.from.positions, I = this.from.indices;
+    const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+    const w = 1 - r1 - r2;
+    this.p.set(w * P[a] + r1 * P[b] + r2 * P[c], w * P[a + 1] + r1 * P[b + 1] + r2 * P[c + 1], w * P[a + 2] + r1 * P[b + 2] + r2 * P[c + 2]);
+  }
+
+  private keepPeak(peak: Peak): void {
+    const zone = peak.t * (this.toIndices.length / 3) + this.hit.faceIndex;
+    if (peak.d > (this.peaks.get(zone)?.d ?? -1)) this.peaks.set(zone, peak);
+  }
+
+  /** Sube desde cada punto de `peaks` al máximo de su cara: doce direcciones, con el paso a la mitad si ninguna mejora. */
+  private climbPeaks(): void {
+    const starts = [...this.peaks.values()].sort((a, b) => b.d - a.d).slice(0, SURFACE_SWEEP.maxPeaks);
+    for (const start of starts) {
+      const side = this.longestSide(start.t);
+      // La distancia no crece más de lo que se avanza: si ni con toda la cara por delante pasa del máximo, no hay qué subir.
+      if (start.d + side <= this.limit) continue;
+      let { r1, r2 } = start;
+      this.setBarycentric(start.t, r1, r2);
+      this.measure(false);
+      let d = this.hit.distance;
+      const finest = (SURFACE_SWEEP.peakStepRel * this.limit) / side;
+      // Se abandona cuando a este paso ya no alcanza el máximo: lo que falta por subir es del orden del paso.
+      for (let step = 0.25; step > finest && d + 4 * step * side > this.limit;) {
+        let better = false;
+        for (const [a, b] of CLIMB_DIRECTIONS) {
+          const q1 = r1 + a * step, q2 = r2 + b * step;
+          if (q1 < 0 || q2 < 0 || q1 + q2 > 1) continue;
+          this.setBarycentric(start.t, q1, q2);
+          this.measure(false);
+          if (this.hit.distance <= d) continue;
+          d = this.hit.distance; r1 = q1; r2 = q2;
+          better = true;
+        }
+        if (!better) step /= 2;
+      }
+    }
+    this.peaks.clear();
+  }
+
+  private longestSide(t: number): number {
+    const P = this.from.positions, I = this.from.indices;
+    const side = (j: number, k: number) => {
+      const a = I[t * 3 + j] * 3, b = I[t * 3 + k] * 3;
+      return Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]);
+    };
+    return Math.max(side(0, 1), side(1, 2), side(2, 0));
   }
 
   /** ¿El triángulo `face` cubre la cara `t` completa? (sus tres vértices a `limit` o menos de él) */
@@ -308,8 +293,7 @@ export class SurfaceSweep {
   private center(t: number): number {
     const I = this.from.indices;
     for (let k = 0; k < 3 && !this.covered[t]; k++) {
-      const face = this.vertexFace[I[t * 3 + k]];
-      if (this.covers(face, t)) { this.covered[t] = 1; this.centerFace[t] = face; }
+      if (this.covers(this.vertexFace[I[t * 3 + k]], t)) this.covered[t] = 1;
     }
     if (this.covered[t]) { this.samples++; return this.centerFace[t]; }
     const face = this.atBarycentric(t, 1 / 3, 1 / 3);
@@ -353,7 +337,7 @@ export class SurfaceSweep {
       } else {
         // Ni el triángulo más cercano avanza: aquí la distancia está en el límite.
         if (!this.raise) return 'unsure';
-        s = this.climbEdge(s, step, (x, cut) => measureAt(x, cut, false));
+        s = this.climb(s, step, (x, cut) => measureAt(x, cut, false));
         if (s >= 1) return 'within';
       }
       const face = measureAt(s, !fine, true);
@@ -378,7 +362,7 @@ export class SurfaceSweep {
    * Al medir, desde un punto `s` que ya está en el máximo: busca más adelante (a la mitad de lo que queda, a un cuarto…)
    * un punto que lo suba y sigue desde `s` con el máximo nuevo; si no hay, avanza un paso.
    */
-  private climbEdge(s: number, step: number, measureAt: (s: number, cut: boolean) => number): number {
+  private climb(s: number, step: number, measureAt: (s: number, cut: boolean) => number): number {
     const before = this.limit;
     for (let ahead = (1 - s) / 2; ahead > step; ahead /= 2) {
       measureAt(s + ahead, true);
@@ -389,8 +373,32 @@ export class SurfaceSweep {
     return next;
   }
 
-  /** Distancia al cuadrado de un punto al triángulo `face` de la otra malla. */
+  /** Distancia al cuadrado de un punto al triángulo `face` de la otra malla (regiones de Voronoi; Ericson, 5.1.5). */
   private distanceSq(px: number, py: number, pz: number, face: number): number {
-    return triangleDistanceSq(this.toPositions, this.toIndices, face, px, py, pz);
+    const Q = this.toPositions, J = this.toIndices;
+    const a = J[face * 3] * 3, b = J[face * 3 + 1] * 3, c = J[face * 3 + 2] * 3;
+    const ax = Q[a], ay = Q[a + 1], az = Q[a + 2];
+    const abx = Q[b] - ax, aby = Q[b + 1] - ay, abz = Q[b + 2] - az;
+    const acx = Q[c] - ax, acy = Q[c + 1] - ay, acz = Q[c + 2] - az;
+    const apx = px - ax, apy = py - ay, apz = pz - az;
+    const away = (v: number, w: number) => (apx - v * abx - w * acx) ** 2 + (apy - v * aby - w * acy) ** 2 + (apz - v * abz - w * acz) ** 2;
+    const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
+    if (d1 <= 0 && d2 <= 0) return away(0, 0);
+    const abab = abx * abx + aby * aby + abz * abz, abac = abx * acx + aby * acy + abz * acz, acac = acx * acx + acy * acy + acz * acz;
+    const d3 = d1 - abab, d4 = d2 - abac;
+    if (d3 >= 0 && d4 <= d3) return away(1, 0);
+    const vc = d1 * d4 - d3 * d2;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) return away(d1 / (d1 - d3 || 1), 0);
+    const d5 = d1 - abac, d6 = d2 - acac;
+    if (d6 >= 0 && d5 <= d6) return away(0, 1);
+    const vb = d5 * d2 - d1 * d6;
+    if (vb <= 0 && d2 >= 0 && d6 <= 0) return away(0, d2 / (d2 - d6 || 1));
+    const va = d3 * d6 - d5 * d4;
+    if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+      const w = (d4 - d3) / (d4 - d3 + (d5 - d6) || 1);
+      return away(1 - w, w);
+    }
+    const sum = va + vb + vc;
+    return sum > 0 ? away(vb / sum, vc / sum) : Math.min(away(0, 0), away(1, 0), away(0, 1));
   }
 }

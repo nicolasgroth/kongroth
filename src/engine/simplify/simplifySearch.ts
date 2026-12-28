@@ -6,7 +6,7 @@
  *   hasta `targetSlackRel` debajo. Si el más cercano pierde agujeros pasantes, busca el menor que los conserva dentro
  *   de `genusSlackRel` sobre el objetivo.
  * - «Por tolerancia» (`searchByTolerance`): en la escala fija de error (`SIMPLIFY_ERROR_GRID`) busca el nivel más
- *   alto cuya desviación MEDIDA (`denseExceeds`) queda en o bajo la tolerancia (galope desde tolerancia/8 y
+ *   alto cuya desviación MEDIDA (`denseExceeds`) queda en o bajo la tolerancia (galope desde tolerancia/3 y
  *   bisección: la desviación crece con el nivel). El `result_error` de meshoptimizer no se usa para decidir.
  * - Versión segura (`findSafeOnLevels`): el nivel más alto de la misma escala que no es destructivo (bisección,
  *   reutilizando la caché) y luego «Por tolerancia» a la tolerancia que lo reproduce.
@@ -173,12 +173,9 @@ function searchOnce(pool: CandidatePool, asked: number, floor?: { trianglesBefor
   return { best, level: bestLevel };
 }
 
-/** Chequeos densos sobre candidatos de la caché al buscar la versión segura (cada uno rehace el sólido). */
-const SAFE_CACHE_CHECKS = 6;
-
 export interface SafeSearchResult {
   candidate: Candidate;
-  /** Su desviación, hacia arriba: pedirla «Por tolerancia» la reproduce, salvo que se hallara por cantidad o esa búsqueda deje más triángulos. */
+  /** Tolerancia de «Por tolerancia» que la reproduce. */
   toleranceMm: number;
 }
 
@@ -192,6 +189,9 @@ export interface SafeSearchResult {
  * tolerancia que lo reproduce (`toleranceOf`) y lo usa si deja igual o menos triángulos y tampoco es destructivo.
  * null si no hay ninguna reducción segura.
  */
+/** Chequeos densos sobre candidatos de la caché al buscar la versión segura (cada uno rehace el sólido). */
+const SAFE_CACHE_CHECKS = 6;
+
 export function findSafeOnLevels(
   pool: CandidatePool,
   belowLevel: number,
