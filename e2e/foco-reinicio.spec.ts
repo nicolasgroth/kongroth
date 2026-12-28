@@ -29,7 +29,7 @@ async function choose(page: Page, files: string | ReturnType<typeof file>[]) {
 }
 
 async function undo(page: Page) {
-  await page.getByRole('button', { name: 'Deshacer', exact: true }).first().click();
+  await page.locator('.kura-topbar').getByRole('button', { name: 'Deshacer', exact: true }).click();
   await expect.poll(() => count(page)).toBe(0);
 }
 
