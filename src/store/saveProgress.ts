@@ -65,11 +65,24 @@ export function trackSaveProgress(get: Get, set: Set, now: () => number = Date.n
   };
 }
 
-/** Cede el hilo hasta el próximo cuadro (y una tarea después), para que la interfaz pinte entre pasos. */
+/** Tope de espera de un cuadro: con la pestaña oculta o la ventana minimizada el navegador no pinta ninguno. */
+const FRAME_WAIT_MS = 250;
+
+/**
+ * Cede el hilo hasta el próximo cuadro (y una tarea después), para que la interfaz pinte entre pasos. Sin cuadros
+ * (ventana oculta, p. ej. un comando por MCP con la app minimizada) sigue igual tras `FRAME_WAIT_MS`.
+ */
 export function nextFrame(): Promise<void> {
   return new Promise((resolve) => {
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(resolve, 0));
-    else setTimeout(resolve, 0);
+    if (typeof requestAnimationFrame !== 'function') {
+      setTimeout(resolve, 0);
+      return;
+    }
+    const limit = setTimeout(resolve, FRAME_WAIT_MS);
+    requestAnimationFrame(() => {
+      clearTimeout(limit);
+      setTimeout(resolve, 0);
+    });
   });
 }
 
