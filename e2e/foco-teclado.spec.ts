@@ -112,6 +112,108 @@ for (const cierre of ['Escape', 'o']) {
   });
 }
 
+test('Inspector completo dentro de un grupo se cierra antes de salir del grupo', async ({ page }) => {
+  const a = await cmd(page, 'create_primitive', { type: 'box', name: 'A', position: [-25, 0, 0] });
+  const b = await cmd(page, 'create_primitive', { type: 'box', name: 'B', position: [25, 0, 0] });
+  await seleccionar(page, [a.id, b.id]);
+  await page.keyboard.press('Control+g');
+  await page.keyboard.press('n');
+  const contexto = () => page.evaluate(() => {
+    const { groupContextId, selectedIds } = (window as any).__s.getState();
+    return { groupContextId, selectedIds };
+  });
+  await expect.poll(async () => (await contexto()).groupContextId).toBeTruthy();
+  const dentro = await contexto();
+  const antes = await pasos(page);
+  const ficha = page.locator('.foco-dock .foco-more');
+  await ficha.click();
+  await expect(page.locator('#kura-inspector-panel .kura-ctx-heading')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(ficha).toBeFocused({ timeout: 4000 });
+  expect(await contexto()).toEqual(dentro);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await contexto()).groupContextId).toBeNull();
+  expect(await pasos(page)).toBe(antes);
+});
+
+test('Supr desde el nombre permite cerrar la lista vacía con Esc', async ({ page }) => {
+  const pieza = await cmd(page, 'create_primitive', { type: 'box', name: 'Base' });
+  await seleccionar(page, [pieza.id]);
+  await page.locator('.foco-counter').click();
+  await expect(page.getByRole('tree')).toBeVisible();
+  await page.locator('.foco-name').press('Delete');
+  const boton = page.locator('[data-foco-scene-button]');
+  await expect(boton).toHaveAttribute('aria-pressed', 'true');
+  await expect(boton).toBeFocused({ timeout: 4000 });
+  await page.keyboard.press('Escape');
+  await expect(boton).toHaveAttribute('aria-pressed', 'false');
+  await expect(boton).toBeFocused();
+  expect(await page.evaluate(() => (window as any).__s.getState().objects)).toHaveLength(0);
+});
+
+test('F2 desde Buscar vacío tras Enter en el contador permite editar la pieza', async ({ page }) => {
+  const pieza = await cmd(page, 'create_primitive', { type: 'box', name: 'Base' });
+  await seleccionar(page, [pieza.id]);
+  const contador = page.locator('.foco-counter');
+  const antes = await pasos(page);
+  await contador.press('Enter');
+  const buscar = page.getByPlaceholder('Buscar objeto…');
+  await expect(buscar).toBeFocused();
+  await page.keyboard.press('F2');
+  const campo = page.locator('.kura-scene-rename');
+  await expect(campo).toBeFocused({ timeout: 4000 });
+  await expect(campo).toHaveValue('Base');
+  await campo.fill('Tapa');
+  await campo.press('Enter');
+  await expect(page.getByRole('tree')).toBeFocused();
+  await expect(page.locator('.foco-name')).toContainText('Tapa');
+  await page.keyboard.press('Escape');
+  await expect(contador).toBeFocused();
+  expect(await pasos(page)).toBe(antes + 1);
+});
+
+test('F2 con una pieza bloqueada avisa y deja cerrada la lista', async ({ page }) => {
+  const pieza = await cmd(page, 'create_primitive', { type: 'box', name: 'Base' });
+  await seleccionar(page, [pieza.id]);
+  await page.evaluate(id => (window as any).__s.getState().updateObjectMeta(id, { locked: true }), pieza.id);
+  await expect(page.locator('.foco-name')).toBeDisabled();
+  const antes = await pasos(page);
+  const boton = page.locator('[data-foco-scene-button]');
+  await expect(boton).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('F2');
+  await expect(page.locator('.kura-toast').filter({ hasText: /Base.*bloquead/i })).toBeVisible({ timeout: 4000 });
+  await expect(boton).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.kura-scene-rename')).toHaveCount(0);
+  expect(await pasos(page)).toBe(antes);
+});
+
+test('F2 en la placa y en Proyecto tiene prioridad sobre una pieza bloqueada', async ({ page }) => {
+  const pieza = await cmd(page, 'create_primitive', { type: 'box', name: 'Base' });
+  await page.evaluate(id => {
+    const s = (window as any).__s;
+    s.getState().createPlate();
+    s.getState().updateObjectMeta(id, { locked: true });
+  }, pieza.id);
+  await seleccionar(page, [pieza.id]);
+  await expect(page.locator('.foco-name')).toBeDisabled();
+  const antes = await pasos(page);
+  const placa = page.locator('.kura-plate-chip-main[aria-pressed="true"]');
+  await placa.press('F2', { timeout: 5000 });
+  const nombre = page.locator('.kura-plate-rename');
+  await expect(nombre).toBeFocused({ timeout: 4000 });
+  await nombre.press('Escape');
+  await expect(nombre).toBeHidden();
+  await seleccionar(page, [pieza.id]);
+  await page.locator('.kura-topbar .kura-project-trigger').click();
+  await page.getByRole('button', { name: 'Cambiar nombre del proyecto', exact: true }).press('F2', { timeout: 5000 });
+  const proyecto = page.locator('.kura-project-name-edit input');
+  await expect(proyecto).toBeFocused({ timeout: 4000 });
+  await proyecto.press('Escape');
+  await expect(proyecto).toBeHidden();
+  await expect(page.locator('[data-foco-scene-button]')).toHaveAttribute('aria-pressed', 'false');
+  expect(await pasos(page)).toBe(antes);
+});
+
 test('Cambiar de pieza en Clásico antes de F8 descarta el Proyecto anterior', async ({ page }) => {
   await page.keyboard.press('F8');
   await expect(page.locator('.foco-spaces')).toBeHidden();
