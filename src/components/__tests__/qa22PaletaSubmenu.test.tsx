@@ -1,14 +1,15 @@
 /**
  * @file src/components/__tests__/qa22PaletaSubmenu.test.tsx
  * @description Correcciones de la QA22: toda acción del catálogo tiene entrada en la paleta de comandos con su
- * nombre canónico (en los 6 idiomas), y Escape dentro de un submenú cierra solo el submenú.
+ * nombre canónico (en los 6 idiomas), Escape dentro de un submenú cierra solo el submenú, y un submenú cerrado con el
+ * teclado no se reabre con el puntero quieto encima.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
 
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { actionName } from '../../store/actionLabels';
 import { ACTION_GROUPS, type ActionId } from '../../store/actionsCatalog';
 import { fakeBox } from '../../test/fakeObjects';
@@ -84,5 +85,54 @@ describe('QA22: Escape en un submenú', () => {
     fireEvent.keyDown(trigger, { key: 'Escape' });
     expect(globalEscape).toHaveBeenCalledTimes(1);
     window.removeEventListener('keydown', onWindowKey);
+  });
+});
+
+describe('submenú con el puntero quieto encima', () => {
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] }));
+  afterEach(() => void vi.useRealTimers());
+
+  const inside = () => screen.queryByRole('menuitem', { name: 'Dentro' });
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+  const open = () => {
+    render(
+      <MenuSurface x={10} y={10} label="Menú">
+        <MenuItem label="Uno" onSelect={() => {}} />
+        <SubMenu label="Más"><MenuItem label="Dentro" onSelect={() => {}} /></SubMenu>
+      </MenuSurface>,
+    );
+    const trigger = screen.getByRole('menuitem', { name: 'Más' });
+    return { trigger, wrap: trigger.parentElement! };
+  };
+
+  for (const key of ['Escape', 'ArrowLeft']) {
+    it.each([0, 50, 100, 150, 250])(`${key} a los %i ms de pasar por encima lo deja cerrado, hasta usar el teclado o volver a entrar`, (ms) => {
+      const { trigger, wrap } = open();
+      fireEvent.keyDown(trigger, { key: 'ArrowRight' });
+      fireEvent.mouseEnter(wrap);
+      wait(ms);
+      fireEvent.keyDown(inside()!, { key });
+      expect(inside()).toBeNull();
+      wait(2000);
+      expect(inside()).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+
+      fireEvent.keyDown(trigger, { key: 'Enter' });
+      expect(inside()).not.toBeNull();
+      fireEvent.keyDown(inside()!, { key });
+      fireEvent.mouseLeave(wrap);
+      fireEvent.mouseEnter(wrap);
+      wait(200);
+      expect(inside()).not.toBeNull();
+    });
+  }
+
+  it('la flecha izquierda sobre su entrada también cancela la apertura pendiente', () => {
+    const { trigger, wrap } = open();
+    fireEvent.keyDown(trigger, { key: 'ArrowRight' });
+    fireEvent.mouseEnter(wrap);
+    fireEvent.keyDown(trigger, { key: 'ArrowLeft' });
+    wait(2000);
+    expect(inside()).toBeNull();
   });
 });
