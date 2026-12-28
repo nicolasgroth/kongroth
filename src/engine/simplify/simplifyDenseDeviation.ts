@@ -37,7 +37,8 @@ export interface DenseDeviation {
 /**
  * ¿La desviación densa entre `a` y `b` pasa de `limit`? Mismos puntos y aristas que `denseDeviation`, pero termina en el
  * primero que lo pasa. Si una arista roza el límite (`unsure`), decide la medida. Solo `denseDeviation` afina el interior de
- * las caras desde sus puntos más lejanos: por eso la búsqueda comprueba con ella lo que va a entregar.
+ * las caras desde sus puntos más lejanos y puede dar algo más: por eso «Por tolerancia» y la versión segura comprueban con
+ * ella lo que van a entregar.
  */
 export function denseExceeds(a: MeshData, aBvh: MeshBVH, b: MeshData, bBvh: MeshBVH, limit: number, negligible = DENSE_NEGLIGIBLE_MM): boolean {
   const ba = new SurfaceSweep(b, aBvh, limit, false);

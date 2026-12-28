@@ -73,8 +73,9 @@ export function nearestErrorLevel(mm: number): number {
  * Reintento con vértices fijos de «Por tolerancia». Medido el 28-nov-2026: en la ocarina real, meshoptimizer quita
  * desde el error 0 un vértice que mueve la superficie 0,054 mm (piso de desviación: ninguna tolerancia de 0,05 mm
  * reducía nada); fijar los 5 vértices de la original que quedan lejos y repetir baja a 0,046 mm con 8 triángulos
- * más. También se fijan los de las aristas que se alejan (en Fénix y Frieren a 0,05 mm son las que se pasan). Solo se reintenta si los lejanos son pocos (`maxFarMin` o `maxFarRel` de los vértices): si son muchos, el
- * nivel es demasiado agresivo y fijar no sirve. Lejos = más de `farRel` de la tolerancia.
+ * más. También se fijan los de las aristas que se alejan (en Fénix y Frieren a 0,05 mm son las que se pasan). Solo se
+ * reintenta si los lejanos son pocos (`maxFarMin` o `maxFarRel` de los vértices): si son muchos, el nivel es demasiado
+ * agresivo y fijar no sirve. Lejos = más de `farRel` de la tolerancia.
  */
 export const SIMPLIFY_LOCK_RETRY = { retries: 1, maxFarMin: 32, maxFarRel: 0.0005, farRel: 0.9, closeMissRel: 2, maxPerSearch: 4 } as const;
 
@@ -398,6 +399,7 @@ function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, 
   };
   new SurfaceSweep(original, resultBvh, aboveLocal, false).eachOver(add);
   if (far.size > cap) return new Set();
+  // `bvhOf` reordena estos mismos índices al armar el BVH de la original: por eso la cara que devuelve se lee aquí.
   const I = original.indices;
   if (far.size + rest.size <= cap) {
     new SurfaceSweep(result, originalBvh, aboveLocal, false).eachOver((_vertices, face) => add([I[face * 3], I[face * 3 + 1], I[face * 3 + 2]]));

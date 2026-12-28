@@ -253,6 +253,8 @@ export function findSafeOnLevels(
     const found = best as Candidate | null;
     if (!found) return null;
     const toleranceMm = toleranceOf(pool.dense(found));
+    // La cifra que se informa puede pasar por poco del límite con que se aceptó: ya medida, `isSafe` la descarta.
+    if (!isSafe(found)) return findSafeOnLevels(pool, belowLevel, trianglesBefore, cheapDestructive, deviationLimit, toleranceOf, requestedTriangles);
     // La de cantidad no sale de la escala de error: «Por tolerancia» no la reproduce y buscarla costaría una búsqueda
     // entera (minutos en mallas de millones). Su `toleranceMm` es solo la desviación que tiene.
     const again = pool.overTime() || byCount ? null : searchByTolerance(pool, toleranceMm).best;
