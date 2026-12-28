@@ -297,23 +297,14 @@ export class CandidatePool {
     return this.deviation(c) <= toleranceMm;
   }
 
-  /**
-   * Repite el nivel con vértices de la original fijos donde `base` se aleja (`collectFar`): primero solo los que quedan
-   * lejos ellos mismos y, si el resultado todavía se pasa, también los de las aristas y caras. Fijar de más deja más caras.
-   */
+  /** Repite el nivel con los vértices de la original donde `base` se aleja fijos (`collectFar`); `base` si no hay qué fijar. */
   private lockedRetry(base: Candidate, k: number, toleranceMm: number): Candidate {
     const above = (SIMPLIFY_LOCK_RETRY.farRel * toleranceMm) / this.ctx.maxScale;
-    const { far, all } = this.withBuilt(base, (b) => collectFar(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh, above));
-    let kept = base;
-    for (const vertices of all.size > far.size ? [far, all] : [far]) {
-      if (vertices.size === 0) continue;
-      const retried = this.withFixed(vertices, k, toleranceMm);
-      // Un reintento que la limpieza rechaza, o que por fijar demasiado no quita ninguna cara, no reemplaza lo que ya había.
-      if (!retried || retried.triangles >= this.ctx.originalMesh.indices.length / 3) continue;
-      kept = retried;
-      if (!this.exceeds(retried, toleranceMm)) break;
-    }
-    return kept;
+    const far = this.withBuilt(base, (b) => collectFar(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh, above));
+    if (far.size === 0) return base;
+    const retried = this.withFixed(far, k, toleranceMm);
+    // Un reintento que la limpieza rechaza, o que por fijar demasiado no quita ninguna cara, no reemplaza lo que ya había.
+    return retried && retried.triangles < this.ctx.originalMesh.indices.length / 3 ? retried : base;
   }
 
   /** El intento del nivel `k` con `vertices` de la original fijos. */
@@ -392,23 +383,24 @@ export class CandidatePool {
 }
 
 /**
- * Vértices de `original` por fijar para que nada quede a más de `aboveLocal`. `far`: los que quedan lejos del resultado
- * ellos mismos. `all`: también los de las aristas y caras que se alejan y, si lo que se aleja es del resultado, los de la
- * cara original más cercana. Se buscan con el recorrido que decide la desviación; un grupo con más vértices de los que
- * conviene fijar no se ofrece (`far` vacío, o `all` igual a `far`).
+ * Vértices de `original` por fijar para que nada quede a más de `aboveLocal`: los que quedan lejos del resultado ellos
+ * mismos y, de cada arista o cara que se aleja sin tocar ninguno de esos, los suyos (los de la cara original más cercana,
+ * si es del resultado). La que toca uno se corrige al fijarlo, y fijar de más deja más caras. Se buscan con el recorrido
+ * que decide la desviación. Si todos son más de los que conviene fijar, solo los lejanos; vacío si también son demasiados.
  */
-function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, resultBvh: MeshBVH, aboveLocal: number): { far: Set<number>; all: Set<number> } {
+function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, resultBvh: MeshBVH, aboveLocal: number): Set<number> {
   const cap = Math.max(SIMPLIFY_LOCK_RETRY.maxFarMin, Math.ceil((original.positions.length / 3) * SIMPLIFY_LOCK_RETRY.maxFarRel));
-  const far = new Set<number>(), all = new Set<number>();
+  const far = new Set<number>(), rest = new Set<number>();
   const add = (vertices: readonly number[]) => {
-    for (const v of vertices) all.add(v);
     if (vertices.length === 1) far.add(vertices[0]);
-    return all.size <= cap;
+    else if (!vertices.some((v) => far.has(v))) for (const v of vertices) rest.add(v);
+    return far.size + rest.size <= cap;
   };
   new SurfaceSweep(original, resultBvh, aboveLocal, false).eachOver(add);
-  if (far.size > cap) return { far: new Set(), all: new Set() };
-  if (all.size > cap) return { far, all: far };
+  if (far.size > cap) return new Set();
   const I = original.indices;
-  new SurfaceSweep(result, originalBvh, aboveLocal, false).eachOver((_vertices, face) => add([I[face * 3], I[face * 3 + 1], I[face * 3 + 2]]));
-  return { far, all: all.size > cap ? far : all };
+  if (far.size + rest.size <= cap) {
+    new SurfaceSweep(result, originalBvh, aboveLocal, false).eachOver((_vertices, face) => add([I[face * 3], I[face * 3 + 1], I[face * 3 + 2]]));
+  }
+  return far.size + rest.size > cap ? far : new Set([...far, ...rest]);
 }
