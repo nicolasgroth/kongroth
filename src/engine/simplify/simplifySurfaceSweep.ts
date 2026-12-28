@@ -33,7 +33,7 @@ import { sharedFaces } from './sharedFaces';
  * - `maxPeaks`, `peakStepRel`: al medir, desde cuántos puntos interiores (el más lejano de cada zona) se sube al máximo, y
  *   hasta qué paso, relativo al límite.
  */
-export const SURFACE_SWEEP = { stepRel: 0.001, cutRel: 0.5, roundRel: 1e-6, maxPeaks: 512, peakStepRel: 0.005 } as const;
+export const SURFACE_SWEEP = { stepRel: 0.001, cutRel: 0.5, roundRel: 1e-6, maxPeaks: 128, peakStepRel: 0.005 } as const;
 
 /** ¿La superficie recorrida pasa del límite fijo? `unsure`: una arista queda a menos de `stepRel` del límite. */
 export type SweepAnswer = 'within' | 'over' | 'unsure';
@@ -199,7 +199,8 @@ export class SurfaceSweep {
 
   /**
    * Mide un punto de la cara `t`. Con `known`, primero prueba los triángulos ya hallados para ella: si uno está dentro del
-   * límite (al medir, de la parte del límite que ya no puede ser un máximo), no hay más que medir.
+   * límite, no hay más que medir. Al medir se exige que esté bajo `cutRel` del límite: un punto más lejano puede estar al pie
+   * de un máximo, y para ubicar su zona hace falta el triángulo más cercano.
    */
   private atBarycentric(t: number, r1: number, r2: number, known = false): number {
     this.setBarycentric(t, r1, r2);
@@ -236,9 +237,13 @@ export class SurfaceSweep {
       const side = this.longestSide(start.t);
       // La distancia no crece más de lo que se avanza: si ni con toda la cara por delante pasa del máximo, no hay qué subir.
       if (start.d + side <= this.limit) continue;
-      let { d, r1, r2 } = start;
+      let { r1, r2 } = start;
+      this.setBarycentric(start.t, r1, r2);
+      this.measure(false);
+      let d = this.hit.distance;
       const finest = (SURFACE_SWEEP.peakStepRel * this.limit) / side;
-      for (let step = 0.25; step > finest;) {
+      // Se abandona cuando a este paso ya no alcanza el máximo: lo que falta por subir es del orden del paso.
+      for (let step = 0.25; step > finest && d + 4 * step * side > this.limit;) {
         let better = false;
         for (const [a, b] of CLIMB_DIRECTIONS) {
           const q1 = r1 + a * step, q2 = r2 + b * step;
