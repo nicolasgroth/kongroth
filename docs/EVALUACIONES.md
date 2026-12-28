@@ -3770,6 +3770,30 @@ Fénix y Frieren se midieron con corridas seguidas y la misma carga. (*) Medidas
 
 **Donde hoy quedan más triángulos.** Fénix (+7,6 %) y el toro a 0,05 mm (5.570 → 7.204, +29 %), porque el resultado de `main` se pasaba de la tolerancia. **El criterio 3.2 (a lo más +2 %) no se cumple en 3 de las 100 mallas al azar**, que ya cumplían en `main`: la 58 (78 → 88 triángulos), la 78 (96 → 98) y la 93 (140 → 176). Un segundo reintento las corregía, pero Fénix pasaba de 68,9 a 96,9 s en corridas seguidas (+41 %, sobre el tope de 30 %), y se dejó uno solo.
 
+**Antes y después de ese arreglo** (mallas al azar que ya cumplían en `main` y quedaban con más de 2 % de triángulos extra):
+
+| Malla | `main` | Antes (`d6df6ce9`) | Con dos reintentos (`b8d9fb64`) | Con uno, el final (`829ea75c` en adelante) |
+|---|---|---|---|---|
+| 3 | 378 | 390 (+3,2 %) | en el 2 % | en el 2 % |
+| 44 | 158 | 164 (+3,8 %) | en el 2 % | en el 2 % |
+| 58 | 78 | 88 (+12,8 %) | en el 2 % | 88 (+12,8 %) |
+| 78 | 96 | 98 (+2,1 %) | en el 2 % | 98 (+2,1 %) |
+| 93 | 140 | 176 (+25,7 %) | en el 2 % | 176 (+25,7 %) |
+
+En las tres columnas de la rama, 0 casos bajo la real y 0 sobre la tolerancia.
+
+Las tres que quedan (semilla 8 de la batería), en cifras absolutas; `main` cumplía la tolerancia en todas:
+
+| Malla | Tolerancia | Triángulos en `main` | En la rama | Desviación real en `main` | En la rama |
+|---|---|---|---|---|---|
+| 58 | 0,5 mm | 78 | 88 | 0,4911 mm | 0,3175 mm |
+| 78 | 1 mm | 96 | 98 | 0,8765 mm | 0,8765 mm |
+| 93 | 0,5 mm | 140 | 176 | 0,4957 mm | 0,4572 mm |
+
+Los evaluadores no recibieron aviso de estas tres mallas: tampoco estaban en su lista de limitaciones conocidas. El alcance sí decía que los triángulos de piezas comunes no cambian salvo donde `main` incumplía, y en estas tres eso no es así. **La reevaluación debe llevarlo dicho.**
+
+**Desvío de tiempo:** 6 horas (20:13 a 02:14) contra 2 de presupuesto y 3 h 30 de tope; el orquestador corrió la hora límite. Causas: esas 5 mallas aparecieron en la batería justo antes de evaluar, a las 23:14, y elegir entre uno y dos reintentos tomó hasta las 00:12, porque las compilaciones ajenas obligaron a repetir los tiempos de a pares; un tope mal puesto cortó dos veces la suite; y la ronda de corrección tomó de las 00:30 a la 01:47, con un camino descartado (partir las caras). De eso, a las compilaciones ajenas (de Codex) les tocan unos 30 minutos, entre las 23:41 y las 00:12; es una estimación por la hora de cada corrida, no una medida.
+
 **Limitaciones conocidas que se dieron a los evaluadores:** el algoritmo de reducción, las reglas de aviso y el panel no cambian; `simplifyRealModels.perf.test.ts` copia dos funciones del motor; tinker a 0,5 mm toma cerca de 4 minutos; el botón «Reparar malla» está escrito tres veces y hay tres formas de atar un fallo a su malla.
 
 **Suites** (`7ccdfb77`): `npx vitest run` 7.987 en verde y 4 omitidas; `mcp:test` 754; `build` correcto. `docs:enlaces` y `cargo check` se corrieron antes de la ronda y no cambió nada de lo que miran. **Recorridos con ventana:** los 9 de Simplificar y el nuevo `e2e/simplificar-hilo-fino.spec.ts`, 39 de 40. La que falla, `qa-simplificar-usabilidad:203` (el foco en «Reparar malla»), pasó 4 de 4 repetida sola y el lote no toca el panel; no se comprobó si también falla en `main` dentro de una corrida larga.
