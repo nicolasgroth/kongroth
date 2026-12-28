@@ -1,10 +1,11 @@
 /**
  * @file src/engine/__tests__/simplifyThinDeviation.test.ts
  * @description La desviación que informa Simplificar en piezas con partes finísimas, contra el medidor de referencia
- * (`simplifyReference`): nunca queda bajo la real y «Por tolerancia» nunca entrega algo que se aparte más de lo pedido.
- * Un hilo eliminado aparta la superficie la mitad de su largo (el punto medio de sus aristas); antes se informaba un
- * tercio. Una membrana que tapaba una ventana se aparta en el interior de una cara. También: decidir (`denseExceeds`) y medir (`denseDeviation`) responden lo mismo a los dos lados del límite, y
- * «Sin pérdida» informa con la misma medida.
+ * (`simplifyReference`): no queda bajo la real más que el margen declarado y «Por tolerancia» no entrega algo que se
+ * aparte más de lo pedido. Un hilo eliminado aparta la superficie la mitad de su largo (el punto medio de sus aristas);
+ * antes se informaba un tercio. Una membrana que tapaba una ventana se aparta en el interior de una cara. También: decidir
+ * (`denseExceeds`) y medir (`denseDeviation`) responden lo mismo a los dos lados del límite, y «Sin pérdida» informa con
+ * la misma medida.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -17,7 +18,7 @@ import { bvhOf, simplifyMeshDetailed, type SimplifyRequest } from '../simplify';
 import { DENSE_NEGLIGIBLE_MM, denseDeviation, denseExceeds } from '../simplify/simplifyDenseDeviation';
 import { makeObject } from './geometryTestUtils';
 import { referenceDeviation, referenceMarginMm } from './simplifyReference';
-import { membraneWindow, needleCube, thinPlate, threadedCubes } from './simplifyThinMeshes';
+import { coveredWindows, needleCube, thinPlate, threadedCubes } from './simplifyThinMeshes';
 
 const WIDTHS = [0.0002, 0.001, 0.01];
 const LENGTHS = [0.2, 0.6, 2];
@@ -26,10 +27,10 @@ const THREADS = WIDTHS.flatMap((width) => LENGTHS.map((length) => ({ width, leng
 const copyOf = (m: MeshData): MeshData => ({ positions: m.positions.slice(), indices: m.indices.slice() });
 
 /** Simplifica y compara la cifra informada y la tolerancia con la referencia sobre la malla ENTREGADA. */
-async function expectHonest(mesh: MeshData, request: SimplifyRequest) {
+async function expectHonest(mesh: MeshData, request: SimplifyRequest, spread = 6000) {
   const { mesh: out, report } = await simplifyMeshDetailed(makeObject('x', copyOf(mesh)), request);
   expect(out).not.toBeNull();
-  const real = referenceDeviation(mesh, out!, { spread: 6000 });
+  const real = referenceDeviation(mesh, out!, { spread });
   expect(report.maxDeviationMm).toBeGreaterThanOrEqual(real - referenceMarginMm(real));
   if (request.mode === 'tolerance') {
     expect(report.maxDeviationMm).toBeLessThanOrEqual(request.toleranceMm);
@@ -61,13 +62,27 @@ describe('Simplificar: desviación informada en partes finísimas', () => {
     }
   }, 60_000);
 
-  it('una membrana que tapa una ventana: el punto más lejano está en el interior de una cara', async () => {
-    for (const thickness of [0.0002, 0.001]) {
-      const mesh = await membraneWindow(thickness);
-      const { report } = await expectHonest(mesh, { mode: 'target', targetPercent: 40, onDestructive: 'force' });
-      expect(report.maxDeviationMm).toBeGreaterThan(1.33);
-      for (const toleranceMm of [0.7, 1.34]) await expectHonest(mesh, { mode: 'tolerance', toleranceMm });
-    }
+  // Cada semilla es un caso en que falla la prueba si se quita lo que nombra.
+  it.each([
+    { seed: 8, toleranceMm: 0.9, covers: 'buscar el máximo en cada zona de cada cara' },
+    { seed: 23, toleranceMm: 0.9, covers: 'comprobar el resultado con la cifra que se informa' },
+  ])('placa con ventanas tapadas, semilla $seed a $toleranceMm mm: $covers', async ({ seed, toleranceMm }) => {
+    // Las ventanas son chicas frente a la placa: con menos puntos el medidor no llega a su centro.
+    await expectHonest(await coveredWindows(seed), { mode: 'tolerance', toleranceMm }, 100_000);
+  }, 60_000);
+
+  it('placa con ventanas tapadas: la versión segura tampoco pasa de su tope (un cuarto del lado menor)', async () => {
+    const { report } = await simplifyMeshDetailed(makeObject('x', await coveredWindows(79)), { mode: 'target', targetPercent: 20 });
+    expect(report.appliedVariant).toBe('safe');
+    expect(report.maxDeviationMm).toBeLessThanOrEqual(1);
+  }, 60_000);
+
+  it.each([
+    { seed: 2, atMost: 560, covers: 'el reintento fija también los vértices de las aristas que se alejan (sin eso, 580)' },
+    { seed: 30, atMost: 560, covers: 'un reintento con más caras que lo ya hallado no guía la búsqueda (sin eso, 576)' },
+  ])('placa con ventanas tapadas, semilla $seed: $covers', async ({ seed, atMost }) => {
+    const { report } = await expectHonest(await coveredWindows(seed), { mode: 'tolerance', toleranceMm: 0.9 });
+    expect(report.trianglesAfter).toBeLessThanOrEqual(atMost);
   }, 60_000);
 
   it('«Sin pérdida» mide igual: un hilo que se corta se informa con la mitad de su largo y no se aplica', async () => {

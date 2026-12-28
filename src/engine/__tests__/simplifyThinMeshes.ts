@@ -2,7 +2,7 @@
  * @file src/engine/__tests__/simplifyThinMeshes.ts
  * @description Mallas con partes finísimas para las pruebas de la desviación de Simplificar: dos cubos unidos por un hilo
  * (al quitarlo, la superficie se aparta la mitad de su largo), una placa de 0,1 mm con un ala, un cubo con una aguja y una
- * ventana tapada por una membrana (al quitarla, el punto más lejano queda en el interior de una cara).
+ * placa con ventanas tapadas por membranas (al quitarlas, el punto más lejano queda en el interior de una cara).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -11,6 +11,7 @@
 import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { MeshData } from '../../types/kura';
 import { initManifoldEngine, manifoldToMeshData } from '../manifoldKernel';
+import { seededRandom } from './simplifyReference';
 
 type V3 = [number, number, number];
 
@@ -42,18 +43,32 @@ export async function threadedCubes(gap: number, width: number): Promise<MeshDat
   );
 }
 
-/** Placa de 12 × 12 × 4 mm con una ventana de siete lados (radio 1,5 mm) tapada por una membrana de `thickness` mm. */
-export async function membraneWindow(thickness: number): Promise<MeshData> {
+/**
+ * Placa de 200 × 200 × 4 mm con 12 ventanas de tamaño y forma al azar (`seed`), cada una tapada por una membrana de
+ * 0,0005 mm: al quitarlas, los puntos más lejanos quedan en el interior de caras repartidas por toda la placa.
+ */
+export async function coveredWindows(seed: number): Promise<MeshData> {
   const wasm = await initManifoldEngine();
-  const outline = Array.from({ length: 7 }, (_, i): [number, number] => [1.5 * Math.cos((2 * Math.PI * i) / 7), 1.5 * Math.sin((2 * Math.PI * i) / 7)]);
-  const window = new wasm.CrossSection([outline]);
-  const wider = window.offset(0.2, 'Miter');
-  const plate = wasm.Manifold.cube([12, 12, 4], true);
-  const hole = window.extrude(6).translate([-1, -1, -3]);
-  const membrane = wider.extrude(thickness).translate([-1, -1, 0.3]);
-  const open = plate.subtract(hole);
-  for (const used of [window, wider, plate, hole]) used.delete();
-  return meshOf(open, membrane);
+  const random = seededRandom(seed);
+  // Los pasos intermedios se liberan al final: si no están vivos, Manifold junta las operaciones y triangula de otra forma.
+  const made: Manifold[] = [];
+  const keep = (solid: Manifold) => { made.push(solid); return solid; };
+  const membranes: Manifold[] = [];
+  let plate = keep(wasm.Manifold.cube([200, 200, 4], true));
+  for (let i = 0; i < 12; i++) {
+    const x = -80 + (i % 4) * 50, y = -70 + Math.floor(i / 4) * 60;
+    const sides = 3 + Math.floor(random() * 6), radius = 1 + random() * 4, stretch = 0.4 + random() * 3, turn = random() * 360;
+    const prism = (height: number, r: number, z: number) =>
+      keep(wasm.Manifold.cylinder(height, r, r, sides, true).scale([stretch, 1, 1]).rotate([0, 0, turn]).translate([x, y, z]));
+    plate = keep(plate.subtract(prism(6, radius, 0)));
+    membranes.push(prism(0.0005, radius + 0.2, 0.3));
+  }
+  for (const membrane of membranes) plate = keep(plate.add(membrane));
+  try {
+    return manifoldToMeshData(plate);
+  } finally {
+    for (const solid of made) solid.delete();
+  }
 }
 
 /** Placa de 20 × 20 × 0,1 mm con un ala de 1 mm de alto en un borde. */
