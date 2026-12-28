@@ -3,7 +3,7 @@
  * @description La desviación que informa Simplificar en piezas con partes finísimas, contra el medidor de referencia
  * (`simplifyReference`): nunca queda bajo la real y «Por tolerancia» nunca entrega algo que se aparte más de lo pedido.
  * Un hilo eliminado aparta la superficie la mitad de su largo (el punto medio de sus aristas); antes se informaba un
- * tercio. También: decidir (`denseExceeds`) y medir (`denseDeviation`) responden lo mismo a los dos lados del límite, y
+ * tercio. Una membrana que tapaba una ventana se aparta en el interior de una cara. También: decidir (`denseExceeds`) y medir (`denseDeviation`) responden lo mismo a los dos lados del límite, y
  * «Sin pérdida» informa con la misma medida.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -17,7 +17,7 @@ import { bvhOf, simplifyMeshDetailed, type SimplifyRequest } from '../simplify';
 import { DENSE_NEGLIGIBLE_MM, denseDeviation, denseExceeds } from '../simplify/simplifyDenseDeviation';
 import { makeObject } from './geometryTestUtils';
 import { referenceDeviation, referenceMarginMm } from './simplifyReference';
-import { needleCube, thinPlate, threadedCubes } from './simplifyThinMeshes';
+import { membraneWindow, needleCube, thinPlate, threadedCubes } from './simplifyThinMeshes';
 
 const WIDTHS = [0.0002, 0.001, 0.01];
 const LENGTHS = [0.2, 0.6, 2];
@@ -58,6 +58,15 @@ describe('Simplificar: desviación informada en partes finísimas', () => {
   it('placa de 0,1 mm y aguja de 0,3 mm: la cifra informada es la real', async () => {
     for (const mesh of [await thinPlate(), await needleCube()]) {
       for (const toleranceMm of [0.05, 0.3]) await expectHonest(mesh, { mode: 'tolerance', toleranceMm });
+    }
+  }, 60_000);
+
+  it('una membrana que tapa una ventana: el punto más lejano está en el interior de una cara', async () => {
+    for (const thickness of [0.0002, 0.001]) {
+      const mesh = await membraneWindow(thickness);
+      const { report } = await expectHonest(mesh, { mode: 'target', targetPercent: 40, onDestructive: 'force' });
+      expect(report.maxDeviationMm).toBeGreaterThan(1.33);
+      for (const toleranceMm of [0.7, 1.34]) await expectHonest(mesh, { mode: 'tolerance', toleranceMm });
     }
   }, 60_000);
 

@@ -118,6 +118,15 @@ export interface ToleranceSearchResult {
  * (`floorFromFinest`). `floor.trianglesBefore`: los de la original (sin piso si el nivel 0 no quita ninguno).
  */
 export function searchByTolerance(pool: CandidatePool, asked: number, floor?: { trianglesBefore: number }): ToleranceSearchResult {
+  for (;;) {
+    const found = searchOnce(pool, asked, floor);
+    // La medida que se informa afina el interior de las caras y puede pasar de lo pedido por poco: ese candidato queda
+    // descartado (`exceeds` usa la cifra ya medida) y se busca otra vez, casi todo desde la caché.
+    if (!found.best || pool.dense(found.best) <= asked) return found;
+  }
+}
+
+function searchOnce(pool: CandidatePool, asked: number, floor?: { trianglesBefore: number }): ToleranceSearchResult {
   const K = SIMPLIFY_ERROR_GRID.levels - 1;
   let best: Candidate | null = null;
   let bestLevel = -1;

@@ -6,7 +6,7 @@
  * aristas completas (`SurfaceSweep`): un hilo finísimo no tiene área y su punto más lejano está a mitad de arista. La
  * medición muestreada de la búsqueda (25 mil vértices y centroides) subestimaba: frieren a 0,1 mm daba 0,080 y a
  * 200 mil muestras 0,119. `denseExceeds` decide «¿pasa del límite?» con los mismos puntos y las mismas aristas: es lo
- * que usa la búsqueda «Por tolerancia», y lo que acepta nunca se informa sobre el límite.
+ * que usa la búsqueda «Por tolerancia», que al final comprueba su resultado con `denseDeviation`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -36,8 +36,8 @@ export interface DenseDeviation {
 
 /**
  * ¿La desviación densa entre `a` y `b` pasa de `limit`? Mismos puntos y aristas que `denseDeviation`, pero termina en el
- * primero que lo pasa. Si una arista roza el límite (`unsure`), decide la medida: siempre responde lo mismo que comparar
- * `denseDeviation` con el límite.
+ * primero que lo pasa. Si una arista roza el límite (`unsure`), decide la medida. Solo `denseDeviation` afina el interior de
+ * las caras desde sus puntos más lejanos: por eso la búsqueda comprueba con ella lo que va a entregar.
  */
 export function denseExceeds(a: MeshData, aBvh: MeshBVH, b: MeshData, bBvh: MeshBVH, limit: number, negligible = DENSE_NEGLIGIBLE_MM): boolean {
   const ba = new SurfaceSweep(b, aBvh, limit, false);

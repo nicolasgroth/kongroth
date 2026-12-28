@@ -26,14 +26,19 @@ import { sharedFaces } from './sharedFaces';
  *   se aparta más de medio avance sobre el mayor de los dos: la cifra informada queda corta a lo más en 0,05 %.
  * - `cutRel`: una consulta puede terminar en cuanto halla un triángulo a esta fracción del límite.
  * - `roundRel`: holgura de redondeo al medir, relativa al cuadrado del límite.
+ * - `peaks`, `peakStep`: al medir, desde cuántos de los puntos interiores más lejanos se busca el máximo de su cara, y hasta
+ *   qué paso (fracción de la cara).
  */
-export const SURFACE_SWEEP = { stepRel: 0.001, cutRel: 0.5, roundRel: 1e-6 } as const;
+export const SURFACE_SWEEP = { stepRel: 0.001, cutRel: 0.5, roundRel: 1e-6, peaks: 8, peakStep: 1e-3 } as const;
 
 /** ¿La superficie recorrida pasa del límite fijo? `unsure`: una arista queda a menos de `stepRel` del límite. */
 export type SweepAnswer = 'within' | 'over' | 'unsure';
 
 /** Lo que devuelve una consulta cuando el punto se pasa del límite fijo, en vez del triángulo hallado. */
 const OVER = -1;
+
+/** Punto interior de la cara `t` (pesos `r1` y `r2` de su segundo y tercer vértice) a distancia `d`. */
+interface Peak { d: number; t: number; r1: number; r2: number }
 
 export class SurfaceSweep {
   /** Mayor distancia medida en esta dirección (exacta con `raise`). */
@@ -47,6 +52,8 @@ export class SurfaceSweep {
   private readonly centerFace: Int32Array;
   /** 1 en las caras de `from` que un solo triángulo de `to` cubre hasta el límite. */
   private readonly covered: Uint8Array;
+  /** Al medir, los puntos interiores más lejanos, de mayor a menor. */
+  private readonly peaks: Peak[] = [];
   private readonly toPositions: ArrayLike<number>;
   private readonly toIndices: ArrayLike<number>;
   private readonly p = new Vector3();
@@ -104,7 +111,10 @@ export class SurfaceSweep {
 
   /** Recorre las aristas de las caras sin cubrir (después de `points`). `floor`: máximo ya hallado en la otra dirección. */
   edges(floor = 0): SweepAnswer {
-    if (this.raise) this.lift(floor);
+    if (this.raise) {
+      this.lift(floor);
+      this.climbPeaks();
+    }
     let answer: SweepAnswer = 'within';
     this.eachEdge((u, v, t) => {
       const edge = this.walkEdge(u, v, this.centerFace[t]);
@@ -197,7 +207,38 @@ export class SurfaceSweep {
         return face;
       }
     }
-    return this.measure();
+    const face = this.measure();
+    if (this.raise) this.keepPeak({ d: this.hit.distance, t, r1, r2 });
+    return face;
+  }
+
+  private keepPeak(peak: Peak): void {
+    const { peaks } = this;
+    if (peaks.length === SURFACE_SWEEP.peaks && peak.d <= peaks[peaks.length - 1].d) return;
+    peaks.push(peak);
+    peaks.sort((a, b) => b.d - a.d);
+    peaks.length = Math.min(peaks.length, SURFACE_SWEEP.peaks);
+  }
+
+  /** Sube desde cada punto de `peaks` al máximo de su cara: seis direcciones, con el paso a la mitad si ninguna mejora. */
+  private climbPeaks(): void {
+    for (const start of this.peaks.splice(0)) {
+      if (start.d < this.limit * SURFACE_SWEEP.cutRel) continue;
+      let { d, r1, r2 } = start;
+      for (let step = 0.25; step > SURFACE_SWEEP.peakStep;) {
+        let better = false;
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]]) {
+          const q1 = r1 + a * step, q2 = r2 + b * step;
+          if (q1 < 0 || q2 < 0 || q1 + q2 > 1) continue;
+          this.atBarycentric(start.t, q1, q2);
+          if (this.hit.distance <= d) continue;
+          d = this.hit.distance; r1 = q1; r2 = q2;
+          better = true;
+        }
+        if (!better) step /= 2;
+      }
+    }
+    this.peaks.length = 0;
   }
 
   /** ¿El triángulo `face` cubre la cara `t` completa? (sus tres vértices a `limit` o menos de él) */
