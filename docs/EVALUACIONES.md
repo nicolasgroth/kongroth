@@ -3902,7 +3902,8 @@ El evaluador funcional midió pausas de 380 a 494 ms en 17 cortes, y una de 550 
 **Lo que cambia respecto de `main`, y no para mejor:**
 
 - Dos análisis pedidos por comando a la vez: en `main` respondían los dos (salvo `check_fit` dos veces); ahora el primero responde `cancelled`.
-- Con el diálogo «Ajustar a la impresora» calculando, si un comando pide otro análisis, el diálogo queda sin medidas y sin decir por qué; hay que abrirlo de nuevo o cambiar de cama. Lo vieron los dos evaluadores y ninguno lo contó como bloqueo.
+- **El criterio 3.3 del encargo no se cumple en un caso.** Pedía que quien pidió el primer análisis vuelva a «sin resultado» con el texto de cancelado. Con el diálogo «Ajustar a la impresora» calculando, si un comando pide otro análisis, el diálogo queda sin medidas, sin decir por qué y sin cómo recalcular; hay que abrirlo de nuevo o cambiar de cama. Lo vieron los dos evaluadores, lo descontaron de la nota y ninguno lo contó como bloqueo.
+- **Dato equivocado de la sesión:** antes de evaluar le dijo al orquestador que en la interfaz no se rompía ningún flujo. Lo corrigió al recibir los informes y esperó su decisión. El orquestador decidió unir lo evaluado y pasar el arreglo al lote 12.
 
 **Resultados iguales a `main`.** Cortes de una esfera girada y del Fénix, por panel y por comando, sin conector y con clavija: mismos triángulos, caja, volumen y malla. STL, 3MF y OBJ de los dos modelos, por comando y por la interfaz: mismos bytes. `llaveros.kura` (95 piezas, 2,5 millones de triángulos) abre con la misma huella.
 
