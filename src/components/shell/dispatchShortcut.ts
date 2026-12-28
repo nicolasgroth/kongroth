@@ -31,6 +31,12 @@ export interface ShortcutUi {
   requestPrecision: (mode: TransformMode) => void;
 }
 
+/** Control de vista (`data-view-control`) al que pertenece un campo sin texto de su panel. */
+function viewControlOfField(el: Element | null): string | undefined {
+  if (el?.tagName !== 'INPUT' || !el.matches('[type="radio"], [type="range"], [type="checkbox"]')) return undefined;
+  return el.closest<HTMLElement>('[data-view-control]')?.dataset.viewControl;
+}
+
 /** Contexto de teclado desde el store y el DOM (lo único que `App` calcula). */
 export function readShortcutContext(target: EventTarget | null): ShortcutContext {
   const state = useKuraStore.getState();
@@ -42,6 +48,7 @@ export function readShortcutContext(target: EventTarget | null): ShortcutContext
     modalOpen: typeof document !== 'undefined' && document.querySelector('dialog[open]:modal') !== null,
     typingTarget: tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(el?.isContentEditable),
     layoutField: tag === 'INPUT' && el?.matches?.('.kura-scene-search-input, [role="spinbutton"], [type="number"]'),
+    viewControlField: viewControlOfField(el),
     confirmedField: Boolean(el?.hasAttribute?.('data-confirmed')),
     controlTarget: Boolean(el?.closest?.('button, a[href], summary, [role="button"], [role="menuitem"], [role="option"], [role="tab"]')),
     zen: state.uiDensity === 'zen',
@@ -184,9 +191,17 @@ export function dispatchShortcut(action: ShortcutAction, e: KeyboardEvent, ui: S
     case 'cycleViewMode':
       cycleViewMode();
       return false;
-    case 'viewControl':
-      runViewControl(action.id, state);
+    case 'viewControl': {
+      // Desde un control de su panel, que se cierra con la vista: el foco vuelve al botón que la enciende.
+      const wrap = e.target instanceof HTMLInputElement ? e.target.closest('[data-view-control]') : null;
+      if (!wrap) {
+        runViewControl(action.id, state);
+        return false;
+      }
+      flushSync(() => runViewControl(action.id, state));
+      focusWithRing(wrap.querySelector('button'));
       return false;
+    }
     case 'togglePaint':
       toggleRailTool('paint');
       return false;
