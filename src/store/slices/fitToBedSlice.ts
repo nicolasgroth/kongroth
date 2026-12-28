@@ -28,8 +28,8 @@ export interface FitToBedSliceState {
   openFitToBed: (ids?: string[]) => boolean;
   closeFitToBed: () => void;
   setFitPreview: (preview: Record<string, FitTransform> | null) => void;
-  /** Analiza sin cambiar la escena; null si no hay objetos válidos (el error ya se avisó). */
-  analyzeFitToBed: (ids: string[], bed?: FitBed) => Promise<FitAnalysisResult | null>;
+  /** Analiza sin cambiar la escena; null si no hay objetos válidos, falló (ya se avisó) o se canceló (`onCancelled`). */
+  analyzeFitToBed: (ids: string[], bed?: FitBed, onCancelled?: () => void) => Promise<FitAnalysisResult | null>;
   /** Aplica una alternativa (no `split`) en un paso de deshacer. */
   applyFitToBed: (ids: string[], kind: FitAlternativeKind, bed?: FitBed) => Promise<{ analysis: FitAnalysisResult; applied: FitAlternative } | null>;
 }
@@ -62,7 +62,7 @@ export function createFitToBedSlice(ctx: StoreContext): Partial<KuraStoreState> 
     },
     closeFitToBed: () => set({ fitToBedIds: null, fitPreview: null }),
     setFitPreview: (fitPreview) => set({ fitPreview }),
-    analyzeFitToBed: async (ids, bed) => {
+    analyzeFitToBed: async (ids, bed, onCancelled) => {
       const targets = fitTargets(get().objects, ids);
       if (targets.length === 0) return null;
       // El análisis no bloquea la escena, pero se ve en el cuadro común y se puede cancelar (devuelve null, sin error).
@@ -82,14 +82,17 @@ export function createFitToBedSlice(ctx: StoreContext): Partial<KuraStoreState> 
         await get().initEngine();
         if (cancelled) {
           noteCancelled();
+          onCancelled?.();
           return null;
         }
         job = startEngineJob('fitToBed', { objects: targets, bed: bed ?? activeFitBed(get(), targets) });
         const { analysis } = await job.promise;
         return analysis;
       } catch (err) {
-        if (isEngineCancelled(err)) noteCancelled();
-        else reportOperationError(err);
+        if (isEngineCancelled(err)) {
+          noteCancelled();
+          onCancelled?.();
+        } else reportOperationError(err);
         return null;
       } finally {
         if (live.cancel === cancel) live.cancel = null;
