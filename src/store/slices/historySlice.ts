@@ -59,15 +59,18 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
     if (step) get().addToast(tr(key, { step }), 'info');
   };
 
-  /** La escena de una instantánea; su selección no la eligió el usuario ahora. */
-  const sceneOf = (step: ProjectSceneSnapshot) => ({
-    objects: step.objects,
-    selectedIds: step.selectedIds,
-    selectionByUser: false,
-    groups: step.groups ?? [],
-    plates: step.plates ?? [],
-    layout: step.layout ?? DEFAULT_LAYOUT,
-  });
+  /** La escena de una instantánea. Solo queda elegido lo que existe en ella, y no lo eligió el usuario ahora. */
+  const sceneOf = (step: ProjectSceneSnapshot) => {
+    const ids = new Set(step.objects.map((o) => o.id));
+    return {
+      objects: step.objects,
+      selectedIds: step.selectedIds.every((id) => ids.has(id)) ? step.selectedIds : step.selectedIds.filter((id) => ids.has(id)),
+      selectionByUser: false,
+      groups: step.groups ?? [],
+      plates: step.plates ?? [],
+      layout: step.layout ?? DEFAULT_LAYOUT,
+    };
+  };
 
   /** Todo lo que cambia al moverse por el historial: un paso o un salto de varios escriben lo mismo. */
   type HistoryMove = ReturnType<typeof sceneOf> & Pick<KuraStoreState, 'past' | 'future' | 'activeSegmentation'>;
