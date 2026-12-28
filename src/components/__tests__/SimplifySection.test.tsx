@@ -89,9 +89,11 @@ describe('Simplificar con modos (panel)', () => {
 
   it('el informe trae «Deshacer» mientras el paso siga siendo el último del historial', async () => {
     await mount();
+    const step = { label: 'simplify' } as never;
     act(() => useKuraStore.setState({
       simplifySelectedMesh: async (_id, _request, options) => {
-        useKuraStore.setState({ past: [{ label: 'simplify' } as never] });
+        useKuraStore.setState({ past: [step] });
+        options?.onStep?.(step);
         options?.onReport?.(REPORT);
         return true;
       },
@@ -100,9 +102,41 @@ describe('Simplificar con modos (panel)', () => {
     const undo = await screen.findByTestId('simplify-report-undo');
     expect(undo.textContent).toBe(t('es', 'toast.undo'));
     // Otro paso después: el «Deshacer» del informe ya no vale.
-    act(() => useKuraStore.setState({ past: [{ label: 'simplify' } as never, { label: 'otro' } as never] }));
+    act(() => useKuraStore.setState({ past: [step, { label: 'otro' } as never] }));
     await waitFor(() => expect(screen.queryByTestId('simplify-report-undo')).toBeNull());
     expect(screen.getByTestId('simplify-report')).toBeTruthy();
+  });
+
+  it('lo aplicado sigue a su paso: otra operación deshecha encima no lo apaga, y se va o vuelve al deshacerlo o rehacerlo', async () => {
+    const { id } = await mount();
+    const other = () => act(() => store().updateObjectMeta(id, { name: `Otro nombre ${store().past.length}` }));
+    act(() => useKuraStore.setState({
+      simplifySelectedMesh: async (_id, _request, options) => {
+        store().updateObjectMeta(id, { name: 'Simplificada' });
+        options?.onStep?.(store().past.at(-1)!);
+        options?.onReport?.(REPORT);
+        return true;
+      },
+    }));
+    const applied = () => screen.queryByTestId('simplify-report') !== null;
+    const undoOffered = () => screen.queryByTestId('simplify-report-undo') !== null;
+    fireEvent.click(screen.getByRole('button', { name: t('es', 'inspector.pro.simplifyBtn') }));
+    await screen.findByTestId('simplify-report-undo');
+    other();
+    expect([applied(), undoOffered()]).toEqual([true, false]);
+    act(() => store().undo());
+    expect([applied(), undoOffered()]).toEqual([true, true]);
+    act(() => store().undo());
+    expect(applied()).toBe(false);
+    expect(screen.getByTestId('simplify-undone')).toBeTruthy();
+    act(() => store().redo());
+    expect([applied(), undoOffered()]).toEqual([true, true]);
+    expect(screen.queryByTestId('simplify-undone')).toBeNull();
+    // Otra operación en su lugar: la misma cantidad de pasos, y ya no está aplicado.
+    act(() => store().undo());
+    other();
+    expect(store().past).toHaveLength(1);
+    expect(applied()).toBe(false);
   });
 
   it('la tolerancia acepta en la interfaz el mismo rango que el motor y MCP (una sola fuente)', async () => {

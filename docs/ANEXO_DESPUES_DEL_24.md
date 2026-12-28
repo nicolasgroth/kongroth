@@ -152,7 +152,7 @@ Modelos con cientos de colores, esculpido, STEP, restricciones paramétricas, co
 
 ### Lote M, lo que pidieron los evaluadores (unido por excepción el 22-dic)
 
-Código 80 y funcional 72 (ver `EVALUACIONES.md`). Lo que falta para llegar a 85, según los evaluadores: atar cada «Deshacer» al paso que registró su operación sin depender del turno; `selectionByUser` en `jumpToHistory` y un invariante de selección que el código haga cumplir; Recalcular como un solo paso; la paleta reconoce acciones por id y no por rótulo; Suavizar detecta el deshacer por identidad del paso; motivos de apagado accesibles (no solo `title`) en Unidad y Ajustar a la impresora; resumen de avisos que corte en «。» y «।». Sin probar en navegador tras la ronda 2: la pila de dos avisos, el despeje con el panel de Vista de corte, asistentes y División con la barra de booleanas, Pintar a 1024 px, Suavizar, paletas Pastel y Vivos. Guías de `docs/guia/` con nombres viejos (lote 8): las que nombran «Importar 3D», «Aplicar ahuecado», «Validar imprimibilidad», «Proyectar sobre Modelo», «Generar Molde 3D», «Módulos (sumar o restar)» u «Ojo de cerradura».
+Código 80 y funcional 72 (ver `EVALUACIONES.md`). Lo que falta para llegar a 85, según los evaluadores (el «Deshacer» atado a su paso, la selección al saltar en el historial, Recalcular y Suavizar los corrigió el lote 11 el 28-dic): la paleta reconoce acciones por id y no por rótulo; motivos de apagado accesibles (no solo `title`) en Unidad y Ajustar a la impresora; resumen de avisos que corte en «。» y «।». Sin probar en navegador tras la ronda 2: la pila de dos avisos, el despeje con el panel de Vista de corte, asistentes y División con la barra de booleanas, Pintar a 1024 px, Suavizar, paletas Pastel y Vivos. Guías de `docs/guia/` con nombres viejos (lote 8): las que nombran «Importar 3D», «Aplicar ahuecado», «Validar imprimibilidad», «Proyectar sobre Modelo», «Generar Molde 3D», «Módulos (sumar o restar)» u «Ojo de cerradura».
 
 ### Lote J, lo que pidieron los evaluadores (unido por excepción el 22-dic)
 
@@ -268,7 +268,6 @@ Código 89 y funcional 87 (ver `EVALUACIONES.md`).
 
 Código 85 y funcional 91 (ver `EVALUACIONES.md`). Lo primero es lo que más se nota.
 
-- **Mensajes vaciados antes de reparar:** al deshacer no vuelve ningún aviso; queda el botón del inspector.
 - **Nombres:** al cambiar de idioma se mezclan las marcas de copia («X (copia)» y «X (copy)»).
 - **Código:** el botón «Reparar malla» sigue escrito tres veces (Corte, Simplificar, Detallar).
 
@@ -587,3 +586,20 @@ Ya pasa en `main`:
 - **Colocar las mitades del Fénix** sigue tomando unos 300 ms seguidos (hasta 494, y una vez 550, con el equipo ocupado): es el dibujo de React y Three.
 - `analyzeFitToBed` no vuelve a mirar si se canceló después de la tarea; con clics reales es muy improbable.
 - **Comprobar encaje justo después de importar un modelo de 1,2 millones de triángulos** espera unos 16 s sin decir la fase: el Worker sigue con el cálculo que dejó la importación. Medido en la rama; ese código es el de `main`.
+
+### Lote 11, Deshacer: lo que quedó fuera (28-dic)
+
+Código 87 y funcional 93 (ver `EVALUACIONES.md`).
+
+Lo dejó el lote:
+
+- **Repetir (F4) una operación de motor no ofrece «Deshacer»:** ahuecar una pieza, elegir otra y pulsar F4; el aviso «Repetido: Ahuecar (2 mm)» sale sin el botón y tapa al de Ahuecar, que sí lo trae. En `main` «Repetido» no lo ofrecía nunca. Que `replay` (`quickActionsSlice.ts`) devuelva el paso que registró, también cuando espera al motor.
+- **El paso se entrega por un argumento opcional:** si un envoltorio no lo reenvía, el aviso pierde «Deshacer» sin error de tipos (pasó con mover a placa y lo encontró una prueba). Más seguro: que cada operación devuelva su paso, como Recalcular.
+- **Ramas sin una prueba que falle al quitarlas** (evaluador de código): el paso al actualizar un asistente (`updateRecipeRun`), Repetir sobre varias piezas (`past.at(-2) === before`) y «Aplicar de todos modos» en Simplificar (`!applying`).
+- **Sin probar en navegador:** el botón de reforzar uniones con una unión débil, y Dividir con otra operación entre su paso y su aviso.
+- `quickActionsSlice.ts` tiene 520 líneas; imports de `historyStepIdentity` al final del bloque en varios archivos.
+
+Ya pasa en `main`:
+
+- **Alinear por comando no devuelve la selección al deshacer:** con una pieza elegida, `align_objects` con tres piezas y deshacer deja elegidas las tres. Las posiciones vuelven bien. El comando elige antes de registrar el paso (`commandBus.ts`).
+- **Una advertencia ligada a una pieza, pero sin botón de malla, no vuelve** al borrar la pieza y deshacer (`toastCenter.ts`).

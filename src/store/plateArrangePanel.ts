@@ -20,6 +20,7 @@ import { releasedParts } from '../core/scene/pieceLinks';
 import { assignable } from '../core/scene/plates';
 import { spreadSeparatedPieces } from '../core/scene/plateSpread';
 import { t } from '../i18n';
+import { catchStep } from './historyStepIdentity';
 import type { SceneObject } from '../types/kura';
 import { arrangeGhost, type ArrangeGhost } from './plateArrangeGhost';
 import { undoToastAction } from './toastActionState';
@@ -189,20 +190,22 @@ export async function applyPlateArrange(): Promise<boolean> {
 
   if (panel.criterion === 'onePerObject') {
     closePlateArrangePanel();
-    const result = store.spreadOnePlatePerObject(ids, { keepPartsTogether: panel.keepPartsTogether });
+    const made = catchStep();
+    const result = store.spreadOnePlatePerObject(ids, { keepPartsTogether: panel.keepPartsTogether, onStep: made.onStep });
     if (!result) {
       store.addToast(t(language, 'plates.spread.reason'), 'info');
       return false;
     }
     store.addToast(
       withSeparated(language, t(language, 'plates.toast.spread', { count: result.pieces, created: result.created }), result.separated), 'success',
-      undoToastAction(t(language, 'toast.undo'), () => useKuraStore.getState().past, () => useKuraStore.getState().undo(), true),
+      made.step ? undoToastAction(t(language, 'toast.undo'), made.step, useKuraStore.getState, { persistent: true }) : undefined,
     );
     return true;
   }
 
   const wasPrint = store.layout === 'print';
-  const report = await store.arrangeOnPlatesApply(plateArrangeOptionsOf(panel, ids), { quiet: true });
+  const made = catchStep();
+  const report = await store.arrangeOnPlatesApply(plateArrangeOptionsOf(panel, ids), { quiet: true, onStep: made.onStep });
   if (!report) return false;
   closePlateArrangePanel();
   // Sin nada que mover, el aviso del motivo es del panel (con `quiet` el store calla).
@@ -222,7 +225,7 @@ export async function applyPlateArrange(): Promise<boolean> {
     : t(language, 'plates.arrangeDlg.toast.doneNoNew', { count: report.placed.length, plates: report.platesUsed.length });
   state.addToast(
     withSeparated(language, switched ? `${text} ${t(language, 'plates.arrangeDlg.toast.switched')}` : text, report.separated), 'success',
-    undoToastAction(t(language, 'toast.undo'), () => useKuraStore.getState().past, () => useKuraStore.getState().undo(), true),
+    made.step ? undoToastAction(t(language, 'toast.undo'), made.step, useKuraStore.getState, { persistent: true }) : undefined,
   );
   if (report.unplaced.length) state.addToast(t(language, 'plates.arrangeDlg.toast.unplaced', { list: unplacedList(language, report, state.objects) }), 'info');
   return true;

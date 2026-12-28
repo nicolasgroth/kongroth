@@ -30,13 +30,14 @@ import { focusWithRing } from '../shell/focusRing';
 import { useInvalidFields } from '../useInvalidFields';
 import { type InspectorSectionProps } from './inspectorTypes';
 import { SmoothStatus } from './SmoothStatus';
+import { shownSmoothSession } from '../../store/slices/smoothSlice';
 import '../../styles/smoothPanel.css';
 
 /** Suavizar malla: opciones, vista previa y aplicación sobre el objeto seleccionado. */
 export const SmoothPanel: React.FC<InspectorSectionProps> = ({ primary }) => {
   const language = useKuraStore((s) => s.language);
   const busyOperation = useKuraStore((s) => s.busyOperation);
-  const session = useKuraStore((s) => s.smoothSession);
+  const session = useKuraStore(shownSmoothSession);
   const previewSmooth = useKuraStore((s) => s.previewSmooth);
   const applySmooth = useKuraStore((s) => s.applySmooth);
   const cancelSmoothPreview = useKuraStore((s) => s.cancelSmoothPreview);

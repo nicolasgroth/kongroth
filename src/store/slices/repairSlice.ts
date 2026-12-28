@@ -157,7 +157,7 @@ export function createRepairSlice(ctx: StoreContext): Partial<KuraStoreState> {
           reportEngineWarnings(change.warnings);
           return report;
         }
-        commitChange(change, { extra: { meshDiagnosis: null } });
+        const step = commitChange(change, { extra: { meshDiagnosis: null } });
         // Antes del resumen: a la vista caben dos avisos y una advertencia se queda, un resultado no.
         reportEngineWarnings(change.warnings);
         // El aviso dice qué se reparó y cómo cambió la malla, y lleva a las estadísticas del inspector.
@@ -166,6 +166,7 @@ export function createRepairSlice(ctx: StoreContext): Partial<KuraStoreState> {
         const tris = tr('ux3.repair.tris', { before: formatNumber(lang, obj.stats.triangles), after: formatNumber(lang, after) });
         get().addResultToast(
           `${tr('toast.repairDone', { summary: repairSummaryText(tr, lang, report) })} · ${tris}`,
+          step,
           'success',
           { label: tr('toastDetail.button'), detail: true, run: () => void focusById(GEOMETRY_STATS_ID), targetIds: [id], transient: true },
         );
@@ -213,17 +214,14 @@ export function createRepairSlice(ctx: StoreContext): Partial<KuraStoreState> {
             pieces += objs.length;
           } else failed.push(first.name);
         }
-        if (patches.length > 0) {
-          commitChange({ added: [], removedIds: [], patches, warnings: [] }, { extra: { meshDiagnosis: null } });
-        }
+        // Sin parches no hay paso, y el aviso no ofrece «Deshacer».
+        const step = patches.length > 0 ? commitChange({ added: [], removedIds: [], patches, warnings: [] }, { extra: { meshDiagnosis: null } }) : null;
         const total = targets.length;
         const text = failed.length === 0
           ? tr('realesMotor.repairAllDone', { closed, total, pieces })
           : tr('realesMotor.repairAllPartial', { closed, total, pieces, list: failed.slice(0, 3).join(', ') + (failed.length > 3 ? '…' : '') });
         reportEngineWarnings(mergeHoleWarnings(warnings));
-        // «Deshacer» solo si hubo un paso: sin parches no se registró nada que deshacer.
-        if (patches.length > 0) get().addResultToast(text, failed.length === 0 ? 'success' : 'info');
-        else get().addToast(text, failed.length === 0 ? 'success' : 'info');
+        get().addResultToast(text, step, failed.length === 0 ? 'success' : 'info');
         return { closed, total, failed };
       });
     },

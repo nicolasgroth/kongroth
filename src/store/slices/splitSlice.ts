@@ -138,8 +138,8 @@ export function createSplitSlice(ctx: StoreContext): Partial<KuraStoreState> {
       // La vista explosionada se apaga: las piezas quedan donde dice la disposición.
       set({ splitExplode: null });
       if (patches.length === 0) return true;
-      commitChange(change({ patches }));
-      get().addResultToast(tr(mode === 'print' ? 'split.toast.arrangedPrint' : 'split.toast.arrangedAssembly', { count: group.parts.length }));
+      const step = commitChange(change({ patches }));
+      get().addResultToast(tr(mode === 'print' ? 'split.toast.arrangedPrint' : 'split.toast.arrangedAssembly', { count: group.parts.length }), step);
       // Las piezas (las placas, en modo imprimir) se encuadran siempre, sin quedar tapadas por otros objetos.
       get().requestCameraPreset('focus', group.parts.map((p) => p.id));
       return true;

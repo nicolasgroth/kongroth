@@ -11,7 +11,7 @@
  */
 
 import { OPERATION_DEFAULTS } from '../../engine/operationLimits';
-import { tagLastPushedStep } from '../historyLabels';
+import { tagLastPushedStep, tagStepLabel } from '../historyLabels';
 import { attachToTarget } from '../../core/scene/attachPiece';
 import { withoutModulePrefix } from '../../core/scene/resultNames';
 import { createPrimitive as createPrimitiveObject, positionOnTarget } from '../../core/operations';
@@ -30,6 +30,7 @@ import type { PieceMode, RepeatOutcome, RepeatRecord } from '../quickActionsType
 import { sanitizeTransformPatch } from '../transformLimits';
 import { isNegative, isReference, isSolid } from '../../core/scene/objectRole';
 import { negativeSpotsFor, showNegativeSpots } from '../negativeSpawn';
+import { regenerateParametrics, type ParametricRegeneration } from '../regenerateParametrics';
 
 /** Objetos cuyo nombre contiene `filter` (sin distinguir mayúsculas ni tildes). */
 export function matchSceneObjects(objects: SceneObject[], filter: string): SceneObject[] {
@@ -43,7 +44,7 @@ const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const isZero = (v: Vec3) => v.every((x) => Math.abs(x) < 1e-9);
 
 export function createQuickActionsSlice(ctx: StoreContext, base: Partial<KuraStoreState>): Partial<KuraStoreState> {
-  const { set, get, tr, pushHistory, runExclusive, opCtx } = ctx;
+  const { set, get, tr, pushHistory, runExclusive, rejectWhileLocked, opCtx } = ctx;
 
   const record = (rec: RepeatRecord) => {
     // El paso recién registrado en el historial toma el nombre de la acción (desplegable del historial).
@@ -77,7 +78,7 @@ export function createQuickActionsSlice(ctx: StoreContext, base: Partial<KuraSto
         materialPreset: target.materialPreset,
         role: isHole ? 'negative' : 'solid',
       });
-      pushHistory();
+      const step = pushHistory();
       // La pieza queda agrupada con su objeto (grupo con el nombre del objeto) para que se muevan juntos.
       let grouped = false;
       set((s) => {
@@ -94,7 +95,7 @@ export function createQuickActionsSlice(ctx: StoreContext, base: Partial<KuraSto
       const names = { name: label, target: withoutModulePrefix(target.name) };
       const created = () => (grouped ? tr('toast.pieceGrouped', names) : tr('toast.modularHelperCreated', { mode: '+', name: label }));
       const negative = () => negativeAddedText(get(), grouped ? 'toast.pieceNegativeGrouped' : 'toast.subtractHelperCreated', names);
-      get().addResultToast(isHole ? negative() : created(), 'info');
+      get().addResultToast(isHole ? negative() : created(), step, 'info');
       return obj;
     });
 
@@ -445,29 +446,34 @@ export function createQuickActionsSlice(ctx: StoreContext, base: Partial<KuraSto
     },
 
     recomputeSelected: async () => {
-      const targets = unlockedSelection();
-      let count = 0;
-      for (const obj of targets) {
+      const items = unlockedSelection().flatMap((obj): ParametricRegeneration[] => {
         const st = parametricStateOf(obj);
-        const edit = st.status === 'primitive'
-          ? ({ kind: 'primitive', params: st.params } as const)
-          : st.status === 'thread'
-            ? ({ kind: 'thread', options: st.options } as const)
-            : null;
-        if (!edit) continue;
-        if (await get().updatePrimitiveParams(obj.id, edit)) count += 1;
-      }
-      return count;
+        if (st.status === 'primitive') return [{ obj, edit: { kind: 'primitive', params: st.params } }];
+        return st.status === 'thread' ? [{ obj, edit: { kind: 'thread', options: st.options } }] : [];
+      });
+      if (items.length === 0) return { count: 0, step: null };
+      if (rejectWhileLocked()) return null;
+      return runExclusive('update_primitive_params', null, async () => {
+        const step = await regenerateParametrics(ctx, items);
+        tagStepLabel(step, { key: 'menu.recompute' });
+        return { count: items.length, step };
+      });
     },
 
-    repeatLastAction: async () => {
+    repeatLastAction: async (listener) => {
       const rec = get().lastRepeatable;
       if (!rec) return 'none';
       if (get().busyOperation) return 'notApplicable';
       const request = repeatLossRequest(rec, get());
       const asked = request && ctx.paramsLoss.confirm(request);
       if (asked && !(await asked)) return 'cancelled';
-      return asked ? ctx.runUnattended((view) => replay(rec, view.get)) : replay(rec);
+      const before = get().past.at(-1);
+      const outcome = asked ? ctx.runUnattended((view) => replay(rec, view.get)) : replay(rec);
+      // Lo que se repite sin esperar al motor ya registró su paso aquí, antes de que pueda entrar otro. Con varios pasos
+      // (uno por pieza) ninguno deshace la repetición entera: no se entrega.
+      const last = get().past.at(-1);
+      if (last && last !== before && get().past.at(-2) === before) listener?.onStep?.(last);
+      return outcome;
     },
 
     // ---- Búsqueda en la escena (F3) ----

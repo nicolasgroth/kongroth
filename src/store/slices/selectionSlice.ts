@@ -27,7 +27,7 @@ import { cloneSnapshot } from '../projectDocument';
 import type { StoreContext } from '../storeContext';
 import { sanitizeTransformPatch, type TransformPatch } from '../transformLimits';
 import type { KuraStoreState } from '../storeTypes';
-import { undoToastAction } from '../toastActionState';
+import type { HistoryStep } from '../historySteps';
 
 // El editor trabaja con magnitudes. Para una pieza ya reflejada se valida la magnitud
 // con los límites comunes y se repone su orientación original, sin crear reflejos nuevos.
@@ -98,11 +98,11 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
     clearScene: () => {
       const count = get().objects.length;
       if (count === 0) return;
-      pushHistory();
+      const step = pushHistory();
       set({ objects: [], selectedIds: [], selectionByUser: false, activePrintReport: null, showOverhangs: false, activeSegmentation: null });
       // Vaciar la cama deja sin objetos que medir: las mediciones y la capacidad se descartan.
       useMeasureStore.getState().reset();
-      get().addToast(tCount(get().language, { one: 'toast.sceneCleared.one', other: 'toast.sceneCleared.other' }, count), 'info', undoToastAction(tr('toast.undo'), () => get().past, () => get().undo()));
+      get().addResultToast(tCount(get().language, { one: 'toast.sceneCleared.one', other: 'toast.sceneCleared.other' }, count), step, 'info');
     },
 
     updateObjectMeta: (id, patch) => {
@@ -210,7 +210,7 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
       for (const id of dependentAddonIds(get().objects, targetIds, { includeLocked: true })) targetIds.add(id);
       const sourceObjs = get().objects.filter((o) => targetIds.has(o.id));
       if (sourceObjs.length === 0 || rejectWhileLocked()) return [];
-      pushHistory();
+      const step = pushHistory();
       const copyName = nameCopies(get().objects);
       const pairs = sourceObjs.map((src) => ({
         sourceId: src.id,
@@ -249,7 +249,7 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
         nameCopies(get().groups),
       );
       set({ objects: next.objects, groups: next.groups, selectedIds: created.map((c) => c.id), selectionByUser: false });
-      get().addResultToast(tr('toast.duplicated'), 'info');
+      get().addResultToast(tr('toast.duplicated'), step, 'info');
       ctx.reportCopiesOutside(created.map((c) => c.id));
       if (spot.moved) get().requestCameraPreset('ensure', created.map((c) => c.id));
       return created;
@@ -262,7 +262,7 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
       if (removableIds.size === 0) return;
       // Los imanes de una pieza borrada se van con ella (mismo paso de deshacer): no quedan negativos huérfanos.
       for (const id of dependentAddonIds(get().objects, removableIds)) removableIds.add(id);
-      pushHistory();
+      const step = pushHistory();
       set((state) => ({
         objects: state.objects.filter((o) => !removableIds.has(o.id)),
         // Lo que queda elegido conserva su origen: si la selección era del usuario, el resto lo sigue siendo.
@@ -273,11 +273,7 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
         activeSegmentation:
           state.activeSegmentation && removableIds.has(state.activeSegmentation.objectId) ? null : state.activeSegmentation,
       }));
-      get().addToast(
-        tCount(get().language, { one: 'toast.deleted.one', other: 'toast.deleted.other' }, removableIds.size),
-        'info',
-        undoToastAction(tr('toast.undo'), () => get().past, () => get().undo()),
-      );
+      get().addResultToast(tCount(get().language, { one: 'toast.deleted.one', other: 'toast.deleted.other' }, removableIds.size), step, 'info');
     },
 
     nudgeSelectedObjects: (deltaMm) => {
@@ -329,22 +325,23 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
       // Con placas, cada pieza se alinea o acomoda en la cama de SU placa (agrupadas por placa, un solo paso).
       const { change, moved, fitsBed, unplaced, overflow } = alignPerPlate(objects, targetObjs, mode, printerProfile, get());
       const result = { moved, fitsBed, ...(unplaced.length ? { unplaced } : {}) };
-      const warnOverflow = () => get().addToast(tr('store.align.overflow', {
+      // Lo que no cupo también es el resultado de la operación: si movió algo, trae el «Deshacer» de su paso.
+      const warnOverflow = (step: HistoryStep | null = null) => get().addToast(tr('store.align.overflow', {
         width: overflow?.bed.widthMm ?? printerProfile.bedWidthMm, depth: overflow?.bed.depthMm ?? printerProfile.bedDepthMm, count: unplaced.length,
-      }), 'error', undefined, { objectIds: unplaced });
+      }), 'error', undefined, { objectIds: unplaced, step });
       if (moved === 0) {
         // Sin movimiento no hay paso de historial, pero tampoco silencio: con placas, los sólidos sin placa no se acomodan.
         if ((get().plates?.length ?? 0) > 0 && groupTargetsByPlate(get(), targetObjs).length === 0) get().addToast(tr('plates.align.noPlate'), 'info');
         if (!fitsBed) warnOverflow();
         return result;
       }
-      pushHistory();
+      const step = pushHistory();
       set((state) => ({ objects: ops.applySceneChange(state.objects, change) }));
       // Un solo aviso coherente: si la distribución no cabe, no se anuncia como lograda.
       if (fitsBed) {
-        get().addResultToast(tr(`toast.alignedDone.${mode}`));
+        get().addResultToast(tr(`toast.alignedDone.${mode}`), step);
       } else {
-        warnOverflow();
+        warnOverflow(step);
       }
       get().requestCameraPreset('ensure', targetObjs.map((o) => o.id));
       return result;

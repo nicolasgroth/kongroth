@@ -19,6 +19,7 @@ import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
 import { freeName } from '../../core/scene/copyNames';
 import { nearbyAddonObjects, placedMeshOf, placeNegativeAddon, type NegativeAddonBlock } from './negativeAddonPlace';
+import { catchStep } from '../historyStepIdentity';
 
 export interface CablePassRequest {
   hostId: string;
@@ -47,7 +48,9 @@ export function createCablePassSlice(ctx: StoreContext): Partial<KuraStoreState>
       const lang = get().language;
       const p = request.params;
       const size = p.shape === 'slot' ? `${formatMm(p.lengthMm, lang)} × ${formatMm(p.widthMm, lang)}` : `Ø ${formatMm(p.widthMm, lang)}`;
+      const made = catchStep();
       const result = await placeNegativeAddon(ctx, {
+        onStep: made.onStep,
         hostId: request.hostId,
         busyName: 'cable_pass',
         needSolidKey: 'cable.needSolid',
@@ -61,7 +64,7 @@ export function createCablePassSlice(ctx: StoreContext): Partial<KuraStoreState>
         }),
       });
       if (!result || request.silent) return result;
-      get().addResultToast(tr('cable.created', { name: result.object.name, button: applyHolesLabelNow(get()) }));
+      get().addResultToast(tr('cable.created', { name: result.object.name, button: applyHolesLabelNow(get()) }), made.step);
       for (const w of cablePassWarnings(result.report, get().language)) get().addToast(cablePassWarningText(w, get().language), 'info');
       return result;
     },

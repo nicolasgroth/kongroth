@@ -30,6 +30,7 @@ import { localizeWarnings } from '../../store/operationErrors';
 import { useKuraStore } from '../../store/useKuraStore';
 import type { LanguageCode, SceneObject } from '../../types/kura';
 import { formatNumber, tCount } from '../../utils/plural';
+import { isLastStep } from '../../store/historyStepIdentity';
 import '../../styles/splitJoints.css';
 import '../../styles/splitUx.css';
 
@@ -75,7 +76,7 @@ export const SplitJointsSection: React.FC<{ primary: SceneObject }> = ({ primary
   const reinforceGroup = useKuraStore((s) => s.reinforceSplitGroup);
   const canReinforce = useKuraStore((s) => {
     const rec = group0(s.objects, primary.id) ? s.splitRequests[group0(s.objects, primary.id)!] : undefined;
-    return Boolean(rec && !rec.request.execute.reinforceWeakJoints && s.past.length === rec.historyDepth);
+    return Boolean(rec && !rec.request.execute.reinforceWeakJoints && isLastStep(s.past, rec.step));
   });
   const reinforced = useKuraStore((s) => {
     const gid = group0(s.objects, primary.id);

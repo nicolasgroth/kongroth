@@ -16,6 +16,7 @@ import { isSolid } from '../../core/scene/objectRole';
 import type { TranslationKey } from '../../i18n';
 import type { SceneObject } from '../../types/kura';
 import type { StoreContext } from '../storeContext';
+import type { StepListener } from '../historyStepIdentity';
 
 /** Malla y transformación de una pieza: lo único que viaja al Worker. */
 export const placedMeshOf = (o: SceneObject): PlacedMesh => ({
@@ -36,7 +37,7 @@ export interface NegativeAddonMade<R> {
 /** Bloqueos de un negativo de una pieza: más ancho que la cara, o (ojo) sin labio que retenga. */
 export type NegativeAddonBlock = 'spansFace' | 'notRetained';
 
-export interface NegativeAddonPlaceOptions<R> {
+export interface NegativeAddonPlaceOptions<R> extends StepListener {
   hostId: string;
   /** Nombre de la operación en curso (barra de estado y exclusión). */
   busyName: string;
@@ -68,7 +69,8 @@ export async function placeNegativeAddon<R>(ctx: StoreContext, options: Negative
       else ctx.refuse(blocked === 'spansFace' ? options.tooWideKey : (options.notRetainedKey ?? options.tooWideKey), { kind: 'error' });
       return null;
     }
-    pushHistory();
+    const step = pushHistory();
+    options.onStep?.(step);
     set((s) => {
       const next = attachToTarget(s, made.object, host.id);
       return { objects: next.objects, groups: next.groups, spawnedAtById: { ...s.spawnedAtById, [made.object.id]: Date.now() } };

@@ -12,6 +12,7 @@ import type { SplitGroupNotes, SplitValidationReport } from '../../core/scene/sp
 import type { SplitForBedRequest } from '../splitCommandSchemas';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
+import { isLastStep, type StepIdentity } from '../historyStepIdentity';
 
 export type SplitValidationState =
   | { status: 'running' }
@@ -24,8 +25,8 @@ export interface SplitRequestRecord {
   /** Objeto que se dividió (al deshacer vuelve con este id). */
   objectId: string;
   request: Omit<SplitForBedRequest, 'target'>;
-  /** Pasos de deshacer justo después de dividir: si cambia, ya hay otros pasos encima y no se puede rehacer. */
-  historyDepth: number;
+  /** El paso que dividió: solo si es el último se puede deshacer para dividir de nuevo. */
+  step: StepIdentity;
 }
 
 export interface SplitJointsSliceState {
@@ -57,9 +58,9 @@ export function createSplitJointsSlice(ctx: StoreContext): Partial<KuraStoreStat
     setSplitRequest: (groupId, record) => set((s) => ({ splitRequests: { ...s.splitRequests, [groupId]: record } })),
     reinforceSplitGroup: async (groupId) => {
       const rec = get().splitRequests[groupId];
-      if (!rec || rec.request.execute.reinforceWeakJoints || get().past.length !== rec.historyDepth || get().busyOperation) return false;
+      if (!rec || rec.request.execute.reinforceWeakJoints || !isLastStep(get().past, rec.step) || get().busyOperation) return false;
       get().undo();
-      if (get().past.length >= rec.historyDepth) return false;
+      if (!rec.step.undone) return false;
       // La misma división que ya se aceptó, con refuerzos: no se vuelve a preguntar por los parámetros.
       const out = await ctx.runUnattended((view) => view.get().splitObjectForBed(rec.objectId, {
         ...rec.request,

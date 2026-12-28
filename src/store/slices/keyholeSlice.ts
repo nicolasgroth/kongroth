@@ -19,6 +19,7 @@ import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
 import { freeName } from '../../core/scene/copyNames';
 import { placedMeshOf, placeNegativeAddon, type NegativeAddonBlock } from './negativeAddonPlace';
+import { catchStep } from '../historyStepIdentity';
 
 export interface KeyholeRequest {
   hostId: string;
@@ -46,7 +47,9 @@ export function createKeyholeSlice(ctx: StoreContext): Partial<KuraStoreState> {
   const { get, tr } = ctx;
   return {
     addKeyhole: async (request) => {
+      const made = catchStep();
       const placed = await placeNegativeAddon(ctx, {
+        onStep: made.onStep,
         hostId: request.hostId,
         busyName: 'keyhole',
         needSolidKey: 'keyhole.needSolid',
@@ -64,7 +67,7 @@ export function createKeyholeSlice(ctx: StoreContext): Partial<KuraStoreState> {
       const report: KeyholeReport = { ...placed.report, levelOffsetMm: keyholeLevelOffsetMm(get().objects, placed.object) };
       const result = { object: placed.object, report };
       if (request.silent) return result;
-      get().addResultToast(tr('keyhole.created', { name: result.object.name, button: applyHolesLabelNow(get()) }));
+      get().addResultToast(tr('keyhole.created', { name: result.object.name, button: applyHolesLabelNow(get()) }), made.step);
       for (const w of keyholeWarnings(report, get().language)) get().addToast(keyholeWarningText(w, get().language), 'info');
       return result;
     },

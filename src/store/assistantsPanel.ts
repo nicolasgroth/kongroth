@@ -15,6 +15,7 @@ import type { AssistantEditPlan } from '../components/assistants/editPlan';
 import { t } from '../i18n';
 import { takeAssistantPreview } from './assistantPreview';
 import { useKuraStore } from './useKuraStore';
+import { catchStep } from './historyStepIdentity';
 
 interface AssistantsPanelState {
   open: boolean;
@@ -75,9 +76,10 @@ export async function runAssistant(request: AssistantRunRequest): Promise<Assist
   };
   // Si la vista previa ya calculó estas respuestas, crear no recalcula (y queda idéntico al fantasma).
   const precomputed = await takeAssistantPreview({ recipeId: request.recipeId ?? String((request.recipe as { id?: unknown } | null)?.id ?? ''), request: runRequest, ...(request.replaceIds ? { targetIds: request.replaceIds } : {}) });
+  const made = catchStep();
   const result = request.replaceIds
-    ? await store.updateRecipeRun(runRequest, request.replaceIds, precomputed)
-    : await store.runRecipe(runRequest, precomputed);
+    ? await store.updateRecipeRun(runRequest, request.replaceIds, precomputed, made)
+    : await store.runRecipe(runRequest, precomputed, made);
   // `runRecipe` ya avisó si el motor estaba ocupado o falló (aviso único): aquí no se repite.
   if (!result) return { status: 'failed' };
   if (!result.ok) return { status: 'invalid', errors: result.errors };
@@ -90,7 +92,7 @@ export async function runAssistant(request: AssistantRunRequest): Promise<Assist
   const names = result.change.added.map((o) => o.name);
   const updated = request.replaceIds !== undefined;
   if (!updated) store.requestCameraPreset('fit', ids);
-  store.addResultToast(t(language, updated ? 'asis.updated' : 'asis.created', { names: names.join(', ') }));
+  store.addResultToast(t(language, updated ? 'asis.updated' : 'asis.created', { names: names.join(', ') }), made.step);
   // Cada tipo de chequeo con su mensaje; un mismo mensaje no se repite.
   const messages = new Set(result.checks.filter((c) => c.kind !== 'screw_fit').map((c) => (c.kind === 'fits_bed' ? 'asis.fitsBed' : 'asis.checkOther')));
   for (const key of messages) store.addToast(t(language, key), 'info');

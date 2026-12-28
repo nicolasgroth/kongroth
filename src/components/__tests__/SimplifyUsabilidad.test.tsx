@@ -137,9 +137,10 @@ describe('Simplificar: foco', () => {
     mount();
     const forcedReport: SimplifyReport = { ...SAFE_APPLIED, appliedVariant: 'requested', requested: undefined, destructive: [], forced: true, trianglesAfter: 256, toleranceMm: 2 };
     // Primero el resultado con la versión segura aplicada (con su «Deshacer»), ya en el panel.
+    const step = {} as never;
     act(() => useKuraStore.setState({
-      past: [{} as never], undo: (() => {}) as never,
-      simplifySelectedMesh: (async (_id: string, _req: unknown, o: { onReport?: (r: SimplifyReport) => void }) => { o.onReport?.(SAFE_APPLIED); return true; }) as never,
+      past: [step], undo: (() => {}) as never,
+      simplifySelectedMesh: (async (_id: string, _req: unknown, o: { onReport?: (r: SimplifyReport) => void; onStep?: (s: unknown) => void }) => { o.onStep?.(step); o.onReport?.(SAFE_APPLIED); return true; }) as never,
     }));
     fireEvent.click(screen.getByTestId('simplify-run'));
     await screen.findByTestId('simplify-report');

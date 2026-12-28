@@ -11,7 +11,9 @@
 
 import type { SceneObject } from '../types/kura';
 import { repairLeftOpen } from './repairLeftOpen';
-import type { ToastAction } from './storeTypes';
+import { isLastStep, stepIdentity } from './historyStepIdentity';
+import type { HistoryStep } from './historySteps';
+import type { KuraStoreState, ToastAction } from './storeTypes';
 
 /** Motivo por el que una acción ya no se puede ejecutar; `null` = aplicable. */
 export type ToastActionBlock = 'applied' | 'gone' | 'stale' | 'repairFailed' | null;
@@ -23,6 +25,13 @@ export function indexObjects(objects: readonly SceneObject[]): ObjectIndex {
   return new Map(objects.map((o) => [o.id, o]));
 }
 
+/**
+ * Lo que se compara para saber si cambió lo vigilado. De la malla, sus vértices: pintarla crea otra malla con los mismos,
+ * y no arregla ni estropea lo que el aviso ofrece.
+ */
+export const watchedValue = (o: Pick<SceneObject, 'mesh' | 'scale' | 'rotation'>, key: NonNullable<ToastAction['watch']>): unknown =>
+  key === 'mesh' ? o.mesh.positions : o[key];
+
 /** Guarda el valor vigilado (malla, escala o giro) de cada objeto al emitir el aviso; uno que vuelve conserva el suyo. */
 export function snapshotWatch(action: ToastAction, objects: ObjectIndex): ToastAction {
   if (!action.watch || !action.targetIds || action.watched) return action;
@@ -30,7 +39,7 @@ export function snapshotWatch(action: ToastAction, objects: ObjectIndex): ToastA
   const watched = new Map<string, unknown>();
   for (const id of action.targetIds) {
     const o = objects.get(id);
-    if (o) watched.set(id, o[key]);
+    if (o) watched.set(id, watchedValue(o, key));
   }
   return { ...action, watched };
 }
@@ -38,7 +47,7 @@ export function snapshotWatch(action: ToastAction, objects: ObjectIndex): ToastA
 /** Es una reparación y ninguna de las mallas que siguen como al salir el aviso se puede cerrar: ya se probó con todas. */
 export function repairAlreadyFailed(action: ToastAction, objects: ObjectIndex): boolean {
   if (!action.repairs) return false;
-  const pending = (action.targetIds ?? []).filter((id) => objects.has(id) && (!action.watched || objects.get(id)!.mesh === action.watched.get(id)));
+  const pending = (action.targetIds ?? []).filter((id) => objects.has(id) && (!action.watched || watchedValue(objects.get(id)!, 'mesh') === action.watched.get(id)));
   return pending.length > 0 && pending.every((id) => repairLeftOpen(objects.get(id)!.mesh));
 }
 
@@ -49,11 +58,12 @@ const sameWatched = (a: unknown, b: unknown): boolean =>
 export function toastActionBlock(action: ToastAction, applied: boolean, objects: ObjectIndex): ToastActionBlock {
   // Antes que «ya se aplicó»: la reparación pulsada en este aviso también pudo fallar.
   if (repairAlreadyFailed(action, objects)) return 'repairFailed';
-  if (applied) return 'applied';
+  // Un «Deshacer» usado vuelve a servir si su paso se rehízo y es de nuevo el último.
+  if (applied && !(action.undoes && action.applicable?.())) return 'applied';
   const alive = action.targetIds?.filter((id) => objects.has(id)) ?? null;
   if (alive && action.targetIds!.length > 0 && alive.length === 0) return 'gone';
   // La malla, la escala o el giro ya cambió en todos (se reparó, se escaló o giró a mano…): ya no hace falta.
-  if (alive && action.watch && action.watched && alive.every((id) => !sameWatched(objects.get(id)![action.watch!], action.watched!.get(id)))) return 'stale';
+  if (alive && action.watch && action.watched && alive.every((id) => !sameWatched(watchedValue(objects.get(id)!, action.watch!), action.watched!.get(id)))) return 'stale';
   if (action.applicable && !action.applicable()) return 'stale';
   return null;
 }
@@ -71,22 +81,30 @@ export const TOAST_BLOCK_KEY: Record<Exclude<ToastActionBlock, null>, string> = 
   repairFailed: 'ux7.toast.repairFailed',
 };
 
-/**
- * «Deshacer» de un aviso: vale mientras el último paso del historial siga siendo el de este aviso. Con `persistent`
- * el aviso no caduca solo mientras siga valiendo (operaciones largas: el usuario puede volver minutos después).
- */
-export function undoToastAction(label: string, getPast: () => readonly unknown[], undo: () => void, persistent = false, closeOnUndo = false): ToastAction {
-  const past = getPast();
-  const step = past[past.length - 1];
-  const depth = past.length;
+export type UndoAction = ToastAction & Required<Pick<ToastAction, 'undoes' | 'applicable'>>;
+
+export interface UndoActionOptions {
+  /** El aviso no caduca solo mientras siga valiendo (operaciones largas: el usuario puede volver minutos después). */
+  persistent?: boolean;
+  /** El aviso se cierra si el paso se deshace por otra vía. */
+  closeOnUndo?: boolean;
+}
+
+/** «Deshacer» del paso `step`: vale mientras ese paso sea el último del historial, y nunca revierte otro. */
+export function undoToastAction(label: string, step: HistoryStep, get: () => Pick<KuraStoreState, 'past' | 'undo'>, { persistent = false, closeOnUndo = false }: UndoActionOptions = {}): UndoAction {
+  const identity = stepIdentity(step);
+  const applicable = () => isLastStep(get().past, identity);
   return {
     label,
-    run: undo,
+    run: () => {
+      if (!applicable()) return false;
+      get().undo();
+      // Con el historial bloqueado (una operación en curso) no se deshizo nada: la acción sigue disponible.
+      return !applicable();
+    },
+    undoes: identity,
     transient: !persistent,
     ...(closeOnUndo ? { closeOnUndo } : {}),
-    applicable: () => {
-      const now = getPast();
-      return now.length === depth && now[now.length - 1] === step;
-    },
+    applicable,
   };
 }

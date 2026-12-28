@@ -13,6 +13,8 @@ import { historyTimeline } from '../historyLabels';
 import { summarizeToastText, TOAST_SUMMARY_MAX } from '../toastSummary';
 import { useKuraStore } from '../useKuraStore';
 import { addBox, resetStore, store } from './storeTestUtils';
+import { stepIdentity } from '../historyStepIdentity';
+import { shownSmoothSession } from '../slices/smoothSlice';
 
 describe('resumen de avisos largos', () => {
   beforeEach(() => resetStore());
@@ -89,9 +91,10 @@ describe('Deshacer en los avisos de resultado y avisos de Ctrl+Z', () => {
   it('un resultado que llega mucho después de registrar su paso igual trae «Deshacer» (no depende del reloj)', async () => {
     const a = await addBox(10, [0, 0, 0], { name: 'A' });
     store().mirrorObject(a.id, 'x');
+    const step = store().past.at(-1)!;
     vi.useFakeTimers({ now: Date.now() + 60_000 });
     try {
-      store().addResultToast('Operación lenta lista');
+      store().addResultToast('Operación lenta lista', step);
     } finally {
       vi.useRealTimers();
     }
@@ -103,7 +106,7 @@ describe('Deshacer en los avisos de resultado y avisos de Ctrl+Z', () => {
   it('un resultado que ya trae su acción lleva «Deshacer» como secundaria', async () => {
     const a = await addBox(10, [0, 0, 0], { name: 'A' });
     store().mirrorObject(a.id, 'x');
-    store().addResultToast('Reparado', 'success', { label: 'Ver detalle', run: () => {}, transient: true });
+    store().addResultToast('Reparado', store().past.at(-1)!, 'success', { label: 'Ver detalle', run: () => {}, transient: true });
     const shown = store().toasts.at(-1)!;
     expect(shown.action?.label).toBe('Ver detalle');
     expect(shown.secondaryAction?.label).toBe('Deshacer');
@@ -215,11 +218,14 @@ describe('barra de booleanas: selección del usuario', () => {
 describe('panel de Suavizar tras Ctrl+Z', () => {
   beforeEach(() => resetStore());
 
-  it('el resultado «aplicado» se retira al deshacer el paso del suavizado', async () => {
+  it('el resultado «aplicado» se retira al deshacer el paso del suavizado y vuelve al rehacerlo', async () => {
     const a = await addBox(10, [0, 0, 0], { name: 'A' });
-    const depth = store().past.length;
-    useKuraStore.setState({ smoothSession: { objectId: a.id, status: 'applied', phase: null, signature: 's', params: {} as never, report: null, warnings: [], error: null, errorCode: null, comparing: false, appliedDepth: depth } });
+    const appliedStep = stepIdentity(store().past.at(-1)!);
+    useKuraStore.setState({ smoothSession: { objectId: a.id, status: 'applied', phase: null, signature: 's', params: {} as never, report: null, warnings: [], error: null, errorCode: null, comparing: false, appliedStep } });
+    expect(shownSmoothSession(store())?.status).toBe('applied');
     store().undo();
-    expect(store().smoothSession).toBeNull();
+    expect(shownSmoothSession(store())).toBeNull();
+    store().redo();
+    expect(shownSmoothSession(store())?.status).toBe('applied');
   });
 });

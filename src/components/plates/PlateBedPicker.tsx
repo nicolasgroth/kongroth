@@ -12,6 +12,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { getLocalizedPrinterName, t, type TranslationKey } from '../../i18n';
+import { catchStep } from '../../store/historyStepIdentity';
 import { formatNumber } from '../../utils/plural';
 import { projectBed } from '../../core/scene/activePlateBed';
 import { useKuraStore } from '../../store/useKuraStore';
@@ -62,9 +63,10 @@ export const PlateBedPicker: React.FC<{ plateId: string | null; onClose: () => v
     if (!chosen) return;
     if (chosen.key !== model.selected) {
       const store = useKuraStore.getState();
-      const done = store.setPlateBed(plate.id, chosen.bed);
+      const made = catchStep();
+      const done = store.setPlateBed(plate.id, chosen.bed, made);
       if (!done) store.addToast(t(language, 'plates.bed.toast.failed'), 'error');
-      else store.addToast(chosen.bed ? t(language, 'plates.bed.toast.set', { name: plate.name, bed: chosen.bed.name }) : t(language, 'plates.bed.toast.project', { name: plate.name }), 'success');
+      else store.addResultToast(chosen.bed ? t(language, 'plates.bed.toast.set', { name: plate.name, bed: chosen.bed.name }) : t(language, 'plates.bed.toast.project', { name: plate.name }), made.step);
     }
     onClose();
   };

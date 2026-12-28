@@ -9,6 +9,7 @@
  */
 
 import { t } from '../../i18n';
+import { catchStep } from '../../store/historyStepIdentity';
 import type { AlignMode, ObjectRole } from '../../types/kura';
 import { actionHasPanel, type ActionId } from '../../store/actionsCatalog';
 import { announcePiecesMoved } from '../../store/plateMoveNotice';
@@ -156,20 +157,22 @@ export function runAlign(mode: AlignMode): void {
 /** «Una placa por objeto»: reparte la selección (o todas las piezas) y avisa cuántas piezas y placas nuevas hubo. */
 export function runSpreadOnePlatePerObject(): void {
   const state = useKuraStore.getState();
-  const result = state.spreadOnePlatePerObject();
+  const made = catchStep();
+  const result = state.spreadOnePlatePerObject(undefined, made);
   if (!result) {
     state.addToast(t(state.language, 'plates.spread.reason'), 'info');
     return;
   }
-  state.addResultToast(t(state.language, 'plates.toast.spread', { count: result.pieces, created: result.created }));
+  state.addResultToast(t(state.language, 'plates.toast.spread', { count: result.pieces, created: result.created }), made.step);
 }
 
 /** «Mover a placa»: lleva la selección a la placa `plateId` (`null` = placa nueva) y avisa cuántas piezas pasaron. */
 export function runMoveToPlate(plateId: string | null): void {
   const state = useKuraStore.getState();
-  const count = state.moveToPlate(plateId);
-  if (count === 0) return;
+  const made = catchStep();
+  const count = state.moveToPlate(plateId, undefined, made);
+  if (count === 0 || !made.step) return;
   const after = useKuraStore.getState();
   // Mismo aviso que el arrastre (`plateMoveNotice`). Si el bloque es más grande que la cama destino, se movió igual y el aviso lo dice.
-  announcePiecesMoved(count, plateId ?? after.activePlateId ?? '', { noFit: !after.lastMoveToPlateFits, crowded: after.lastMoveToPlateCrowded });
+  announcePiecesMoved(count, plateId ?? after.activePlateId ?? '', made.step, { noFit: !after.lastMoveToPlateFits, crowded: after.lastMoveToPlateCrowded });
 }

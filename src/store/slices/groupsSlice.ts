@@ -23,19 +23,18 @@ import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
 import { sanitizeTransformPatch } from '../transformLimits';
 import { cloneSnapshot } from '../projectDocument';
-import { undoToastAction } from '../toastActionState';
 
 export function createGroupsSlice(ctx: StoreContext): Partial<KuraStoreState> {
   const { set, get, tr, pushHistory, rejectWhileLocked, runtime, refuse } = ctx;
 
   const scene = (): GroupScene => ({ objects: get().objects, groups: get().groups });
 
-  /** Aplica una escena nueva de grupos con un paso de deshacer. */
+  /** Aplica una escena nueva de grupos y devuelve su paso de deshacer (`null` si no había nada que aplicar). */
   const commitScene = (next: GroupScene | null, extra: Partial<KuraStoreState> = {}) => {
-    if (!next) return false;
-    pushHistory();
+    if (!next) return null;
+    const step = pushHistory();
     set({ objects: next.objects, groups: next.groups, ...extra });
-    return true;
+    return step;
   };
 
   const targetIds = (ids?: string[]) => (ids && ids.length ? ids : get().selectedIds);
@@ -78,9 +77,9 @@ export function createGroupsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         refuse('groups.toast.tooDeep', { kind: 'error' });
         return null;
       }
-      commitScene(next, { selectedIds: descendantObjectIds(next.objects, next.groups, id), selectionByUser: false, groupContextId: null, lastRepeatable: { kind: 'group' } });
+      const step = commitScene(next, { selectedIds: descendantObjectIds(next.objects, next.groups, id), selectionByUser: false, groupContextId: null, lastRepeatable: { kind: 'group' } });
       const group = get().groups.find((g) => g.id === id) ?? null;
-      get().addToast(tCount(get().language, { one: 'groups.toast.grouped.one', other: 'groups.toast.grouped.other' }, objs.length), 'success', undoToastAction(tr('toast.undo'), () => get().past, () => get().undo()));
+      get().addResultToast(tCount(get().language, { one: 'groups.toast.grouped.one', other: 'groups.toast.grouped.other' }, objs.length), step);
       return group;
     },
 
@@ -116,8 +115,8 @@ export function createGroupsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         }
       }
       if (count === 0) return 0;
-      commitScene(next, { groupContextId: null });
-      get().addToast(tr('groups.toast.ungrouped'), 'success', undoToastAction(tr('toast.undo'), () => get().past, () => get().undo()));
+      const step = commitScene(next, { groupContextId: null });
+      get().addResultToast(tr('groups.toast.ungrouped'), step);
       return count;
     },
 
@@ -149,9 +148,9 @@ export function createGroupsSlice(ctx: StoreContext): Partial<KuraStoreState> {
       }
       const finalName = (name?.trim() || tr('groups.combinedName', { name: objs[0].name })).slice(0, MAX_GROUP_NAME);
       const { result, change } = ops.combineObjects(ctx.opCtx(), objs, finalName);
-      ctx.commitChange(change, { select: [result.id] });
+      const step = ctx.commitChange(change, { select: [result.id] });
       set({ lastRepeatable: { kind: 'combine' } });
-      get().addToast(tCount(get().language, { one: 'groups.toast.combined.one', other: 'groups.toast.combined.other' }, objs.length), 'success', undoToastAction(tr('toast.undo'), () => get().past, () => get().undo()));
+      get().addResultToast(tCount(get().language, { one: 'groups.toast.combined.one', other: 'groups.toast.combined.other' }, objs.length), step);
       return get().objects.find((o) => o.id === result.id) ?? null;
     },
 
@@ -185,10 +184,10 @@ export function createGroupsSlice(ctx: StoreContext): Partial<KuraStoreState> {
     setGroupCollapsed: (groupId, collapsed) =>
       set((st) => ({ groups: st.groups.map((g) => (g.id === groupId && g.collapsed !== collapsed ? { ...g, collapsed } : g)) })),
 
-    moveSceneNode: (key, parentId, beforeKey) => !rejectWhileLocked() && commitScene(moveNode(scene(), key, parentId, beforeKey)),
-    reorderSceneNode: (key, direction) => !rejectWhileLocked() && commitScene(reorderNode(scene(), key, direction)),
-    indentSceneNode: (key) => !rejectWhileLocked() && commitScene(indentNode(scene(), key)),
-    outdentSceneNode: (key) => !rejectWhileLocked() && commitScene(outdentNode(scene(), key)),
+    moveSceneNode: (key, parentId, beforeKey) => !rejectWhileLocked() && commitScene(moveNode(scene(), key, parentId, beforeKey)) !== null,
+    reorderSceneNode: (key, direction) => !rejectWhileLocked() && commitScene(reorderNode(scene(), key, direction)) !== null,
+    indentSceneNode: (key) => !rejectWhileLocked() && commitScene(indentNode(scene(), key)) !== null,
+    outdentSceneNode: (key) => !rejectWhileLocked() && commitScene(outdentNode(scene(), key)) !== null,
 
     enterGroup: (objectId) => {
       const s = get();

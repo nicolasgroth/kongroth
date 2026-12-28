@@ -20,6 +20,11 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - **Exportar desde un comando o MCP mientras exportas en la app:** cada exportación sigue por su lado. Antes la del comando podía cambiar el cuadro de la tuya, cancelarse con ella o mezclar sus avisos.
 - **Comprobar encaje, Buscar orientaciones y Ajustar a la impresora corren de a uno:** empezar otro cancela el anterior y lo dice. Antes el anterior seguía corriendo sin que se viera ni se pudiera detener. Con la app abierta vale también para `kura_check_fit` y `kura_fit_to_bed` con `dryRun`: el que se corta responde `cancelled`.
 - **Abrir un proyecto:** mientras arma la escena, Cancelar queda a la vista, apagado y con su motivo. Un Esc en ese momento ya no queda guardado para la operación siguiente.
+- **«Deshacer» en un aviso deshace esa operación y ninguna otra,** aunque entre medio haya entrado un comando o el motor haya tardado. Un aviso viejo lo muestra apagado y vuelve a servir si su paso es otra vez el último. También lo ofrecen el cambio de cama de una placa y Repetir, cuando repitió en un solo paso.
+- **Recalcular varias piezas es un solo paso:** un Deshacer las devuelve todas, y si una falla o cancelas no cambia ninguna. Quedan todas elegidas; antes, solo la última.
+- **Mensajes de una malla:** al deshacer una reparación vuelven a Mensajes los avisos que esa reparación quitó, con su botón. Pintar una pieza abierta ya no los borra.
+- **Simplificar, Suavizar y reforzar uniones en Dividir:** el panel ya no da por aplicado algo que deshiciste, ni olvida lo aplicado al deshacer otra cosa. Si lo rehaces, el informe vuelve.
+- **Saltar en el menú de historial** deja la misma selección que deshacer paso a paso.
 - **Foco, avisos:** dos avisos largos ya no tapan la barra flotante de la pieza, y un clic sobre un aviso se queda en el aviso. Antes podía llegar al botón de atrás y eliminar la pieza.
 - **Foco, lista de piezas:** Esc limpia primero el filtro, después cierra la lista y vuelve al control desde el que la abriste, también dentro de un grupo, al renombrar, al buscar o al borrar la última pieza.
 - **Foco, modelos recientes:** las copias con el mismo nombre dicen cuál es la más nueva, su tamaño y su hora. Al quitar una con el teclado, el foco pasa a la siguiente.

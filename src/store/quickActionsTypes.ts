@@ -11,6 +11,8 @@
 import type { SimplifyRequest } from '../engine/simplify';
 import type { PieceShape } from '../core/scene/pieceSizing';
 import type { AlignMode, MaterialPresetId, ObjectRole, PlaneCutOptions, SceneObject, Vec3 } from '../types/kura';
+import type { StepListener } from './historyStepIdentity';
+import type { HistoryStep } from './historySteps';
 
 export type PieceMode = 'positive' | 'negative';
 
@@ -48,7 +50,8 @@ export type RepeatOutcome = 'done' | 'none' | 'notApplicable' | 'cancelled';
 export interface QuickActionsSliceState {
   /** Última acción repetible (F4); null si no hay. */
   lastRepeatable: RepeatRecord | null;
-  repeatLastAction: () => Promise<RepeatOutcome>;
+  /** `listener` recibe el paso que registró la repetición, si fue uno solo y sin esperar al motor. */
+  repeatLastAction: (listener?: StepListener) => Promise<RepeatOutcome>;
   /** Agrega una pieza (+) o pieza negativa (−) a `targetId` (o la selección). */
   addPieceToObject: (shape: PieceShape, mode: PieceMode, targetId?: string) => Promise<SceneObject | null>;
   /** Destino pendiente de la pieza SVG (el diálogo SVG es asíncrono). */
@@ -59,8 +62,11 @@ export interface QuickActionsSliceState {
   toggleSelectionRole: () => boolean;
   /** Ctrl+Mayús+U: aplica las restas o une los sólidos según la selección; devuelve qué hizo (null: nada). */
   applyHolesOrUnion: () => Promise<'applyHoles' | 'union' | null>;
-  /** Regenera los paramétricos seleccionados (F5). Devuelve cuántos se recalcularon. */
-  recomputeSelected: () => Promise<number>;
+  /**
+   * Regenera los paramétricos seleccionados (F5) en un solo paso de deshacer: todos o ninguno. Devuelve cuántos y su paso,
+   * o `null` si no se hizo (ocupado, cancelado o falló: ya se avisó).
+   */
+  recomputeSelected: () => Promise<{ count: number; step: HistoryStep | null } | null>;
   /** Búsqueda en la escena (F3). */
   sceneFilter: string;
   setSceneFilter: (value: string) => void;

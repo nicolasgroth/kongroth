@@ -109,10 +109,10 @@ export function createFitToBedSlice(ctx: StoreContext): Partial<KuraStoreState> 
         if (!change || !applied) return null;
         // Con placas, el bloque queda centrado en la placa de las piezas (sin placas: el origen, como siempre).
         const placed = shiftChangeXZ(change, plateFrameFor(get(), targets).origin);
-        commitChange(placed, { select: targets.map((o) => o.id), extra: { fitPreview: null } });
+        const step = commitChange(placed, { select: targets.map((o) => o.id), extra: { fitPreview: null } });
         const pct = formatLocaleNumber(get().language, applied.factor * 100, { maxFrac: 1 });
         const summary = kind === 'rotate' ? tr('fit.alt.rotate') : tr(kind === 'scale' ? 'fit.alt.scale' : 'fit.alt.rotateScale', { pct });
-        get().addResultToast(tr('fit.applied', { summary }));
+        get().addResultToast(tr('fit.applied', { summary }), step);
         get().requestCameraPreset('ensure', targets.map((o) => o.id));
         return { analysis, applied };
       });

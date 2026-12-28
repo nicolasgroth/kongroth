@@ -54,7 +54,7 @@ export function createMenuIdeasSlice(ctx: StoreContext): Partial<KuraStoreState>
       // Ya centrada: no hay paso propio, así que el aviso no ofrece «Deshacer» (sería el de otra operación).
       const step = moved.length > 0 ? pushHistory() : null;
       if (step) patchAll(new Map(targets.map((o) => [o.id, { position: positions[o.id] as Vec3 }])));
-      get().addResultToast(tr('toast.centeredOnBed'), 'success', undefined, step);
+      get().addResultToast(tr('toast.centeredOnBed'), step);
       get().requestCameraPreset('ensure', targets.map((o) => o.id));
       set({ lastRepeatable: { kind: 'centerOnBed' } });
       return true;
@@ -63,18 +63,18 @@ export function createMenuIdeasSlice(ctx: StoreContext): Partial<KuraStoreState>
     resetObjectsRotation: (ids) => {
       const targets = editable(ids).filter((o) => o.rotation.some((v) => v !== 0));
       if (targets.length === 0 || rejectWhileLocked()) return false;
-      pushHistory();
+      const step = pushHistory();
       patchAll(new Map(targets.map((o) => [o.id, { rotation: [0, 0, 0] as Vec3 }])));
-      get().addResultToast(tr('toast.rotationReset'));
+      get().addResultToast(tr('toast.rotationReset'), step);
       return true;
     },
 
     resetObjectsScale: (ids) => {
       const targets = editable(ids).filter((o) => o.scale.some((v) => v !== 1));
       if (targets.length === 0 || rejectWhileLocked()) return false;
-      pushHistory();
+      const step = pushHistory();
       patchAll(new Map(targets.map((o) => [o.id, { scale: [1, 1, 1] as Vec3 }])));
-      get().addResultToast(tr('toast.scaleReset'));
+      get().addResultToast(tr('toast.scaleReset'), step);
       return true;
     },
 
@@ -105,9 +105,9 @@ export function createMenuIdeasSlice(ctx: StoreContext): Partial<KuraStoreState>
           const target = get().objects.find((o) => o.id === id);
           if (!target || target.locked) return false;
           const { patch, sizeChangePct } = replacedGeometryPatch(target, engine.normalizeMeshToBed(part.mesh));
-          pushHistory();
+          const step = pushHistory();
           set((s) => ({ objects: s.objects.map((o) => (o.id === id ? { ...o, ...patch } : o)) }));
-          get().addResultToast(tr('toast.replaced', { name: target.name }));
+          get().addResultToast(tr('toast.replaced', { name: target.name }), step);
           if (sizeChangePct > REPLACE_SIZE_WARN_PCT) {
             get().addToast(tr('toast.replaced.sizeChanged', { percent: Math.round(sizeChangePct) }), 'info');
           }

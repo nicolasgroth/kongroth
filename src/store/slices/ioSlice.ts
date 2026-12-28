@@ -117,9 +117,9 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
 
   /** Agrega un objeto creado, lo selecciona, avisa con su nombre y lo deja a la vista. */
   const addCreated = (obj: SceneObject, toastKey: 'toast.imported' | `toast.imageDone.${ImageShapeMode}`, free: FreePlacer) => {
-    pushHistory();
+    const step = pushHistory();
     set((state) => ({ objects: [...state.objects, obj], selectedIds: [obj.id], selectionByUser: false }));
-    get().addResultToast(tr(toastKey, { name: obj.name }));
+    get().addResultToast(tr(toastKey, { name: obj.name }), step);
     announceFreePlacement(get(), tr, free.result, obj.id);
     return obj;
   };
@@ -148,7 +148,7 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
           });
         });
 
-        pushHistory();
+        const step = pushHistory();
         const now = Date.now();
         set((prev) => ({
           objects: [...prev.objects, ...created],
@@ -156,7 +156,7 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
           selectionByUser: false,
           spawnedAtById: { ...prev.spawnedAtById, ...Object.fromEntries(created.map((c) => [c.id, now])) },
         }));
-        get().addResultToast(tr('toast.modularHelperCreated', { mode: prefix, name: created[0].name }));
+        get().addResultToast(tr('toast.modularHelperCreated', { mode: prefix, name: created[0].name }), step);
         const entries = created.map((object, i) => ({ object, part: sourceParts[i], fileName: file.name }));
         reportEngineWarnings(warnings, mixedOrientationTarget(entries, { tr, ...repairDeps }));
         // Va anclada a su pieza, no a la cama: enderezarla con el botón la soltaría. Al final, para que

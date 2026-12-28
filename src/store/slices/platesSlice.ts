@@ -43,12 +43,12 @@ export function createPlatesSlice(ctx: StoreContext): Partial<KuraStoreState> {
     return refs.size === 1 && only !== undefined && only !== activePlateId && findPlate(plates, only) ? { activePlateId: only } : {};
   };
 
-  /** Aplica una escena de placas nueva con un paso de deshacer. */
+  /** Aplica una escena de placas nueva y devuelve su paso de deshacer (`null` si no había nada que aplicar). */
   const commit = (next: PlateScene | null, extra: Partial<KuraStoreState> = {}) => {
-    if (!next) return false;
-    pushHistory();
+    if (!next) return null;
+    const step = pushHistory();
     set({ objects: next.objects, plates: next.plates, ...extra });
-    return true;
+    return step;
   };
 
   return {
@@ -70,11 +70,11 @@ export function createPlatesSlice(ctx: StoreContext): Partial<KuraStoreState> {
         bed: options.bed,
       });
       if (!result) return null;
-      commit(result.scene, { activePlateId: result.plate.id });
+      const step = commit(result.scene, { activePlateId: result.plate.id });
       // La placa nueva queda lejos del encuadre: la cámara deja a la vista todas las camas.
       get().requestCameraPreset('plates');
       // Confirmacion visible: la placa nueva queda fuera del encuadre actual y, sin aviso, parece que no pasó nada.
-      get().addResultToast(tr('plates.toast.created', { name: result.plate.name }));
+      get().addResultToast(tr('plates.toast.created', { name: result.plate.name }), step);
       return result.plate;
     },
 
@@ -83,20 +83,21 @@ export function createPlatesSlice(ctx: StoreContext): Partial<KuraStoreState> {
       const next = deletePlate(scene(), plateId, reassignTo);
       if (!next) return false;
       const active = get().activePlateId;
-      return commit(next, active === plateId ? { activePlateId: next.plates[0]?.id ?? null } : {});
+      return commit(next, active === plateId ? { activePlateId: next.plates[0]?.id ?? null } : {}) !== null;
     },
 
-    removePlate: (plateId, targetId) => {
+    removePlate: (plateId, targetId, listener) => {
       if (rejectWhileLocked()) return null;
       const state = get();
       const before = scene();
       const done = removePlateMoving(before, plateId, { layout: state.layout, ctx: layoutContextOf(state), projectBed: projectBed(state) }, targetId);
       if (!done) return null;
-      commit(done.scene, resolveActivePlate(before.plates, state.activePlateId)?.id === plateId ? { activePlateId: done.targetId } : {});
+      const step = commit(done.scene, resolveActivePlate(before.plates, state.activePlateId)?.id === plateId ? { activePlateId: done.targetId } : {});
+      if (step) listener?.onStep?.(step);
       return done.targetId;
     },
 
-    renamePlate: (plateId, name) => !rejectWhileLocked() && commit(renamePlate(scene(), plateId, name)),
+    renamePlate: (plateId, name) => !rejectWhileLocked() && commit(renamePlate(scene(), plateId, name)) !== null,
 
     editPlateDetails: (plateId, name, description) => {
       if (rejectWhileLocked()) return false;
@@ -126,10 +127,10 @@ export function createPlatesSlice(ctx: StoreContext): Partial<KuraStoreState> {
         get().addToast(tr('plates.convert.none'), 'info');
         return null;
       }
-      commit(result.scene, { activePlateId: result.created[0], ...(result.dissolved.length ? { groups: result.groups } : {}) });
+      const step = commit(result.scene, { activePlateId: result.created[0], ...(result.dissolved.length ? { groups: result.groups } : {}) });
       tagLastPushedStep({ kind: 'convertGroupsToPlates', count: result.created.length }, get().past);
       get().requestCameraPreset('plates');
-      get().addResultToast(tr('plates.convert.done', { count: result.created.length }));
+      get().addResultToast(tr('plates.convert.done', { count: result.created.length }), step);
       if (result.skipped.length) {
         const names = result.skipped.map((id) => state.groups.find((g) => g.id === id)?.name ?? id).join(', ');
         get().addToast(tr('plates.convert.skipped', { names }), 'info');
@@ -137,12 +138,13 @@ export function createPlatesSlice(ctx: StoreContext): Partial<KuraStoreState> {
       return { created: result.created, skipped: result.skipped };
     },
 
-    setPlateBed: (plateId, bed) => {
+    setPlateBed: (plateId, bed, listener) => {
       if (rejectWhileLocked()) return null;
       const state = get();
       const result = setPlateBed(scene(), plateId, bed, { projectBed: projectBed(state), layout: state.layout, ctx: layoutContextOf(state) });
       if (!result) return null;
-      commit(result.scene);
+      const step = commit(result.scene);
+      if (step) listener?.onStep?.(step);
       const names = (ids: readonly string[], list: ReadonlyArray<{ id: string; name: string }>) => ids.map((id) => list.find((x) => x.id === id)?.name ?? id).join(', ');
       if (result.relocated.length) {
         get().addToast(tr('plates.bed.toast.relocated', { names: names(result.relocated, result.scene.plates) }), 'info');
@@ -170,7 +172,7 @@ export function createPlatesSlice(ctx: StoreContext): Partial<KuraStoreState> {
       get().requestCameraPreset(solo ? 'activePlateFit' : 'plates');
     },
 
-    moveToPlate: (plateId, ids) => {
+    moveToPlate: (plateId, ids, listener) => {
       if (rejectWhileLocked()) return 0;
       const state = get();
       const chosen = ids && ids.length ? ids : state.selectedIds;
@@ -179,7 +181,8 @@ export function createPlatesSlice(ctx: StoreContext): Partial<KuraStoreState> {
       });
       // Sin piezas que mover no se crea la placa vacía: «Placa nueva» solo existe para recibir piezas.
       if (!result) return 0;
-      commit(result.scene, result.created ? { activePlateId: result.created } : followSelection(result.scene.objects));
+      const step = commit(result.scene, result.created ? { activePlateId: result.created } : followSelection(result.scene.objects));
+      if (step) listener?.onStep?.(step);
       set({ lastMoveToPlateFits: result.fits, lastMoveToPlateCrowded: result.crowded });
       if (result.created) get().requestCameraPreset('plates');
       return result.moved.length;
@@ -194,8 +197,9 @@ export function createPlatesSlice(ctx: StoreContext): Partial<KuraStoreState> {
         projectBed: projectBed(state), layout: state.layout, ctx: layoutContextOf(state), makeId: () => makeId('plate'), nameFor: plateName, keepPartsTogether,
       });
       if (!result) return null;
-      commit(result.scene, { activePlateId: result.scene.objects.find((o) => o.id === result.pieces[0])?.plateRef ?? get().activePlateId });
+      const step = commit(result.scene, { activePlateId: result.scene.objects.find((o) => o.id === result.pieces[0])?.plateRef ?? get().activePlateId });
       get().requestCameraPreset('plates');
+      if (step) options?.onStep?.(step);
       const done = { pieces: result.pieces.length, created: result.created };
       return keepPartsTogether ? done : { ...done, separated: result.separated };
     },
@@ -215,14 +219,14 @@ export function createPlatesSlice(ctx: StoreContext): Partial<KuraStoreState> {
     // Al soltar cualquier gesto de mover (arrastre del cuerpo, flechas del gizmo, campos del panel) las piezas que cayeron
     // en otra placa se acercan para caber en su cama y se avisa una sola vez. Va después de cerrar el paso de deshacer:
     // el «Deshacer» del aviso revierte el gesto y el cambio de placa juntos.
-    settleDraggedPieces: (before) => {
+    settleDraggedPieces: (before, step) => {
       const state = get();
       if (state.plates.length < 2) return;
       if (state.layout === 'print') {
         const fitted = fitReassignedIntoBeds(before, state.objects, state.plates, projectBed(state));
         if (fitted) set({ objects: fitted });
       }
-      announceReassignments(platesReached(new Map(before.map((o) => [o.id, o.plateRef])), get().objects));
+      announceReassignments(platesReached(new Map(before.map((o) => [o.id, o.plateRef])), get().objects), step);
     },
 
     setActivePlate: (plateId) => {
