@@ -3723,3 +3723,60 @@ Sin bloqueos en ninguno.
 | `eval-funcional` | Opus | 21 min | 204 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) integró y coordinó desde las 19:21; sus tokens no se midieron.
+
+## 28-dic-2026 · Lote 8: la desviación que informa Simplificar es la real, carril funcional (SIN UNIR por tiempo; código 82, funcional 90, sin bloqueos; corregido después y sin reevaluar)
+
+**Qué se corrigió.** La medida miraba vértices, centroides y puntos por área. Un hilo finísimo casi no tiene área y su punto más lejano está a mitad de arista, así que se informaba un tercio de su largo en vez de la mitad, y «Por tolerancia» aceptaba resultados que se pasaban. Ahora:
+
+1. La medida recorre las aristas completas y busca el máximo dentro de las caras, desde el punto más lejano de cada zona (`simplifySurfaceSweep.ts`). Decidir usa el mismo recorrido, salvo esa búsqueda dentro de las caras.
+2. «Por tolerancia» y la versión segura comprueban su resultado con la cifra que van a informar y descartan el que se pase.
+3. El reintento con vértices fijos ve también las aristas y caras. Sin eso, Fénix y Frieren a 0,05 mm dejaban de reducir.
+4. Las caras idénticas en las dos mallas no se consultan (`sharedFaces.ts`). Con eso la medida es más rápida que antes.
+
+**Por qué no se unió.** La evaluación dio código 82 (mínimo 85) y funcional 90. La ronda de corrección quedó en commit a las 01:47 (`7ccdfb77`), y la suite completa más la reevaluación no alcanzaban antes del tope de las 02:15. Las suites y los recorridos sí se corrieron después sobre ese commit. **Falta:** la reevaluación de código y funcional con evaluadores nuevos, el tiempo de las primitivas medido de a pares y los registros de cierre (`CHANGELOG.md`, `README.md`, `FUNCIONALIDADES.md` y la línea 18 del anexo).
+
+**Qué bajó el código y qué se hizo:**
+
+| Hallazgo | Corrección |
+|---|---|
+| En una placa grande con 12 ventanas tapadas por membranas se informaba hasta 13 % de menos, y 1 de 101 resultados se pasaba de la tolerancia (en `main`, 7 de 18) | Se sube desde cada zona de cada cara, no desde 8 puntos en total. Sus dos barridos: 205 resultados, ninguno bajo la real ni sobre la tolerancia |
+| Tres piezas nuevas se podían quitar sin que fallara una prueba | Hay un caso por pieza; cada uno falla al quitar la suya, comprobado una por una |
+| La versión segura no se comprobaba con la cifra informada | Se comprueba. El defecto era real: la semilla 79 daba una segura a 1,04 mm con tope 1 |
+| Comentarios que prometían exactitud en el interior de las caras | Dicen que ahí la medida es por puntos y sin garantía |
+
+Se probó también partir cada cara hasta cubrirla, que sí daría garantía, y se revirtió: sobre muchas caras coplanares los trozos se multiplican (una prueba de lámina chica pasó a 31 s).
+
+**Lo que anotó el evaluador funcional y no se tocó:** un cilindro de 96 lados a 0,4 mm queda con 78 triángulos y 0,307 mm (`main`: 76 y 0,230 mm); y en unas esferas unidas por un hilo de 0,01 × 3,7 mm, pedir la tolerancia de la versión segura da 214 triángulos y no los 254 de la segura (en `main` coincidían).
+
+**Batería contra `main`** (medidor independiente `simplifyReference.ts`; semilla 8 para las mallas al azar; margen: 2 % o 0,001 mm, lo mayor):
+
+| Grupo | `main` informa de menos | `main` se pasa de la tolerancia | Rama, los dos |
+|---|---|---|---|
+| Hilos, placa y aguja (60 corridas) | 43 | 16 | 0 y 0 |
+| Primitivas (21) | 2 | 2 | 0 y 0 |
+| Al azar, normales y con partes finas (200) | 91 | 10 | 0 y 0 |
+| Ocarina, Fénix y Frieren a 0,05 mm | 3 | 2 | 0 y 0 |
+
+Las cifras de la rama son del código final (`7ccdfb77`), batería completa.
+
+| Modelo | Triángulos, `main` → rama | Informada / real en `main` | Informada / real en la rama | Tiempo, `main` → rama |
+|---|---|---|---|---|
+| Ocarina, 0,05 mm | 31.020 → 29.602 | 0,0445 / 0,0468 | 0,0468 / 0,0468 | 10,6 → 8,0 s (*) |
+| Fénix, 0,05 mm | 182.746 → 196.684 | 0,0465 / 0,0556 | 0,0449 / 0,0449 | 82,1 → 67,1 s, código final |
+| Frieren, 0,05 mm | 368.720 → 357.044 | 0,0492 / 0,0717 | 0,0492 / 0,0492 | 123,0 → 112,8 s, código evaluado |
+| Tinker, 0,5 mm, versión segura | 181.594 → 181.594 | 0,1190 / 0,1190 | 0,1190 / 0,1190 | 244,9 → 83,0 s (*) |
+
+Fénix y Frieren se midieron con corridas seguidas y la misma carga. (*) Medidas en momentos distintos: había compilaciones ajenas y los tiempos variaban mucho (Frieren en `main` dio 69,7, 94,1 y 123,0 s). Con el código final y la suite corriendo a la vez, Frieren tomó 97,1 s y tinker 62,5 s. **Las primitivas no se midieron de a pares con el código final:** con esa misma carga el toro a 0,05 mm pasó de 3,7 a 6,9 s.
+
+**Donde hoy quedan más triángulos.** Fénix (+7,6 %) y el toro a 0,05 mm (5.570 → 7.204, +29 %), porque el resultado de `main` se pasaba de la tolerancia. **El criterio 3.2 (a lo más +2 %) no se cumple en 3 de las 100 mallas al azar**, que ya cumplían en `main`: la 58 (78 → 88 triángulos), la 78 (96 → 98) y la 93 (140 → 176). Un segundo reintento las corregía, pero Fénix pasaba de 68,9 a 96,9 s en corridas seguidas (+41 %, sobre el tope de 30 %), y se dejó uno solo.
+
+**Limitaciones conocidas que se dieron a los evaluadores:** el algoritmo de reducción, las reglas de aviso y el panel no cambian; `simplifyRealModels.perf.test.ts` copia dos funciones del motor; tinker a 0,5 mm toma cerca de 4 minutos; el botón «Reparar malla» está escrito tres veces y hay tres formas de atar un fallo a su malla.
+
+**Suites** (`7ccdfb77`): `npx vitest run` 7.987 en verde y 4 omitidas; `mcp:test` 754; `build` correcto. `docs:enlaces` y `cargo check` se corrieron antes de la ronda y no cambió nada de lo que miran. **Recorridos con ventana:** los 9 de Simplificar y el nuevo `e2e/simplificar-hilo-fino.spec.ts`, 39 de 40. La que falla, `qa-simplificar-usabilidad:203` (el foco en «Reparar malla»), pasó 4 de 4 repetida sola y el lote no toca el panel; no se comprobó si también falla en `main` dentro de una corrida larga.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 16 min | 170 mil |
+| `eval-funcional` | Opus | 17 min | 207 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 20:13 del 27-dic; sus tokens no se midieron.
