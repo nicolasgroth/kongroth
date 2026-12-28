@@ -3880,3 +3880,49 @@ En la batería, 8 semillas cambian de número de cuerpos o agujeros: en 3 (76, 9
 | `eval-funcional`, ronda 1 | Opus | 11 min | 190 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 04:29 hasta las 07:10; sus tokens no se midieron.
+
+## 28-dic-2026 · Lote 10: Cancelar y el cuadro de avance dicen la verdad, carril funcional (unido; código 86, funcional 93)
+
+**Qué se corrigió.**
+
+1. **Corte por plano.** En `main`, con «Sí, cancelar» a la vista, un clic mientras se colocaban las mitades no hacía nada y el corte se completaba (3 de 3). Ahora cancela mientras se ofrece; al colocar está apagado con su motivo, y la pregunta se cierra sola antes.
+2. **Exportar por comando y desde la interfaz a la vez.** Cada exportación lleva sus pasos, su cancelación y sus avisos. 9 de las 12 pruebas nuevas fallaban en `main`.
+3. **Los tres análisis corren de a uno.** Empezar uno cancela de verdad el anterior. Más allá del encargo: si otro cálculo (Exportar, Abrir, conectores del Corte) tapa el cuadro, al terminar vuelve lo que siga corriendo.
+4. **Abrir.** Al armar la escena, Cancelar queda a la vista, apagado y con su motivo; un Esc ahí ya no queda guardado para la operación siguiente.
+
+**Lo medido (Fénix, 253 mil triángulos, corte horizontal sin conector; tres cortes seguidos):**
+
+| | `main` | Rama |
+|---|---|---|
+| Tarea más larga | 519, 463 y 443 ms | 317, 300 y 280 ms |
+| Mayor atraso del reloj | 548, 519 y 466 ms | 348, 327 y 306 ms |
+
+El evaluador funcional midió pausas de 380 a 494 ms en 17 cortes, y una de 550 ms, con otra evaluación corriendo en el equipo. El sombreado de cada mitad se prepara en su propio turno; lo que queda es el dibujo de React y Three.
+
+**Lo que cambia respecto de `main`, y no para mejor:**
+
+- Dos análisis pedidos por comando a la vez: en `main` respondían los dos (salvo `check_fit` dos veces); ahora el primero responde `cancelled`.
+- Con el diálogo «Ajustar a la impresora» calculando, si un comando pide otro análisis, el diálogo queda sin medidas y sin decir por qué; hay que abrirlo de nuevo o cambiar de cama. Lo vieron los dos evaluadores y ninguno lo contó como bloqueo.
+
+**Resultados iguales a `main`.** Cortes de una esfera girada y del Fénix, por panel y por comando, sin conector y con clavija: mismos triángulos, caja, volumen y malla. STL, 3MF y OBJ de los dos modelos, por comando y por la interfaz: mismos bytes. `llaveros.kura` (95 piezas, 2,5 millones de triángulos) abre con la misma huella.
+
+**Secuencias de operar, cancelar, deshacer y rehacer** (300, semillas 1000 a 1299, sobre Corte, Exportar, los tres análisis y Abrir): con falla, 179 en `main` y 0 en la rama. En la suite quedan 50; `KURA_SECUENCIAS=300` corre todas.
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Primera (`67cfaa19`) | 86 | 93 | Ninguno |
+
+**Motivo de las notas.** Código: el aislamiento de avisos quedó a medias (un comando de exportar puede traer un aviso de copias fuera de la cama que provocó el usuario; pasa igual en `main`), el diálogo Ajustar vacío y mecanismos nuevos sin una prueba que falle al quitarlos. Funcional: el diálogo Ajustar y el poco margen bajo los 500 ms. Lo que falta está en el [anexo](ANEXO_DESPUES_DEL_24.md).
+
+**Pruebas revisadas y actualizadas:** nuevas `cutApplyCancel`, `exportParallel`, `analysisReplace`, `cancelSequences` y `heldEngine.ts` (motor controlable), y `e2e/qa40-cancelar-verdad.spec.ts` (4 casos; los 4 fallan en `main`). Actualizadas `projectOpenCancel`, `exportTracking`, `modelImportNotices`, `parametricLossConcurrent`, `progressPhaseLabels` y `e2e/qa29-avance-cancelar.spec.ts` (Orientar y Ajustar con un modelo más pesado: con el liviano terminaban antes de poder contestar la pregunta).
+
+**Limitaciones conocidas que se dieron a los evaluadores:** la regla de «no retrocede» repetida; el porcentaje y el foco de Comprobar encaje; el Esc y los valores perdidos de `ExportDialog`; `captureProjectAsync` sin `signal`, `previous` en `runEngine` y la importación por tandas; el «Paso 2 de 2» y el reloj de Abrir con 5,6 millones de triángulos; la medida escrita en Corte; el foco si la operación termina con la pregunta abierta; lo nativo de Tauri; y los casos de `qa29-avance-cancelar` que dependen de la velocidad. Se les dijo además que el punto 1 es solo del Corte y cuál es el cambio a propósito con dos análisis por comando.
+
+**Suites** (`67cfaa19`): `npx vitest run` 8.001 en verde y 4 omitidas; `mcp:test` 753; `build`, `docs:enlaces` y `cargo check` correctos; tabla de MCP al día. **Recorridos con ventana** (los `qa29-*`, `simplificar-reloj-cancelar`, `qa25e-exportar-placas`, `qa26-importar-exportar` y `qa40`): 224 en verde, 9 saltados y 1 en rojo («Ajustar», por el modelo liviano), que pasa 4 de 4 en sus dos variantes tras el cambio de modelo.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 17 min | 218 mil |
+| `eval-funcional` | Opus | 22 min | 197 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 07:12 hasta las 09:50; sus tokens no se midieron.
