@@ -124,6 +124,8 @@ export function searchByTolerance(pool: CandidatePool, asked: number, floor?: { 
   const feasible = (k: number): boolean => {
     const c = pool.byLevel(k, asked);
     if (!c || pool.exceeds(c, asked)) return false;
+    // Cumple solo por los vértices fijos y deja más caras que lo ya hallado: no dice que haya que seguir subiendo.
+    if (best && c.triangles >= best.triangles && c !== pool.byLevel(k, asked, 'none')) return false;
     if (!best || c.triangles < best.triangles || (c.triangles === best.triangles && k < bestLevel)) { best = c; bestLevel = k; }
     return true;
   };

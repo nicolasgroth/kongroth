@@ -380,19 +380,22 @@ export class CandidatePool {
 
 /**
  * Vértices de `original` que hay que fijar para que nada quede a más de `aboveLocal`: los que quedan lejos del resultado,
- * los de las aristas y caras que se alejan y, si lo que se aleja es del resultado, los de la cara original más cercana. Se buscan con el recorrido que decide la desviación. Vacío si son más de los que conviene fijar.
+ * los de las aristas y caras que se alejan y, si lo que se aleja es del resultado, los de la cara original más cercana. Se
+ * buscan con el recorrido que decide la desviación. Si todos juntos son más de los que conviene fijar, solo los que
+ * quedan lejos ellos mismos; vacío si también son demasiados.
  */
 function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, resultBvh: MeshBVH, aboveLocal: number): Set<number> {
   const cap = Math.max(SIMPLIFY_LOCK_RETRY.maxFarMin, Math.ceil((original.positions.length / 3) * SIMPLIFY_LOCK_RETRY.maxFarRel));
-  const far = new Set<number>();
-  const add = (...vertices: number[]) => {
-    for (const v of vertices) far.add(v);
-    return far.size <= cap;
+  const far = new Set<number>(), all = new Set<number>();
+  const add = (vertices: readonly number[]) => {
+    for (const v of vertices) all.add(v);
+    if (vertices.length === 1) far.add(vertices[0]);
+    return all.size <= cap;
   };
-  new SurfaceSweep(original, resultBvh, aboveLocal, false).eachOver((vertices) => add(...vertices));
-  if (far.size <= cap) {
-    const I = original.indices;
-    new SurfaceSweep(result, originalBvh, aboveLocal, false).eachOver((_vertices, face) => add(I[face * 3], I[face * 3 + 1], I[face * 3 + 2]));
-  }
-  return far.size <= cap ? far : new Set();
+  new SurfaceSweep(original, resultBvh, aboveLocal, false).eachOver(add);
+  if (far.size > cap) return new Set();
+  if (all.size > cap) return far;
+  const I = original.indices;
+  new SurfaceSweep(result, originalBvh, aboveLocal, false).eachOver((_vertices, face) => add([I[face * 3], I[face * 3 + 1], I[face * 3 + 2]]));
+  return all.size > cap ? far : all;
 }
