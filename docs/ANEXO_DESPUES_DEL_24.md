@@ -559,13 +559,17 @@ Ya pasa en `main`, o quedó decidido así:
 
 - **El cortador con 4 aristas abiertas no se pudo reproducir** en `main`: 11.376 siluetas y cortadores de íconos al azar y la batería de 200 figuras en los dos modos, ninguno abierto (677 de 4.560 con caras degeneradas, pero cerrados). Falta la imagen original.
 - **Al alisar se rellenan los huecos y las separaciones de hasta unos 7 px** (en la imagen ya reducida a 140 px): letras muy juntas salen unidas y el hueco de la «a» se tapa. Es el cierre de `smoothStaircase` (`CLOSE_K`); achicarlo cambia el contorno de todas las piezas.
+- **Bloqueo 1:** una rayita opaca suelta de 1 × 4 px o más larga entra en la pieza y achica la figura (70 % de opacidad o más, también sobre blanco). Salida posible: que `lostStrokes.ts` devuelva un trazo solo si toca la figura o tiene un largo que se note; hay que decidir ese largo.
+- **Bloqueo 2:** una mota opaca en la punta de un trazo tenue o dentro de una parte de 4 × 4 px borra píxeles de la figura. Salida posible: que `blendDust` no borre los píxeles del borde que tienen la opacidad de la figura.
+- Seis cambios que ninguna prueba detecta: `DUST_PX` de 6 a 5; `dust` entero en vez de `dust.slice(0, largest.dustCount)`; no reiniciar la fila al cambiar de línea (dos lugares de `imageOpacity.ts`); quitar `!dust?.[i]` de `isFaint`; y `MIN_TRANSPARENT_FRACTION` de 1 a 3 % (`imageInput.ts`).
 - Una mancha o raya suelta de menos de unos 4 px desaparece, y un saliente de 1 px pierde hasta 3 px.
 - Un ícono a sangre sobre blanco opaco, con el borde de la imagen casi todo oscuro, da las esquinas como figura.
-- **Una parte a menos de la mitad de la opacidad del resto queda fuera, sin aviso** (lo introdujo el lote; en `main` entraba): un disco con contorno opaco y relleno al 45 % sale como anillo. La opacidad de referencia es la del píxel más opaco, así que un solo píxel suelto opaco junto a una figura al 40 % deja solo ese píxel, agrandado a 70 mm; conviene tomarla de un área mínima y avisar en el panel qué quedó fuera.
+- **Mejora posible:** una opción para incluir las partes tenues, que hoy quedan fuera con aviso (regla del autor, consulta 67).
+- Un círculo de 8 px de diámetro, centrado en medio píxel, sale de 9 × 7 px sobre transparente: Chrome no reparte igual el borde a lo ancho y a lo alto, y el corte está justo en la mitad. En `main` sale de 9 × 9.
+- El motor llamado directo con imágenes de 2.048 px o más y miles de motas opacas tarda de 0,7 a 2,7 s más (`imageOpacity.ts`). El panel no llega ahí: reduce a 140 px.
 - Un logo sobre blanco opaco con 1 % o más de transparencia adentro da la tarjeta completa, también sin aviso.
 - `signedArea` y `locate` viven en `drainSpot.ts` y los usa también `lostStrokes.ts`: su lugar es un módulo común de polígonos.
 - La base y el relieve por defecto se resuelven en tres lugares del motor, y el diálogo abre con ancho y radio distintos (70 y 42 mm contra 60 y 30); no hay comando ni herramienta MCP de imagen a 3D.
-- **Pruebas que faltan:** al cambiar a propósito el orden de los trozos y el descuento del área crecida (`lostStrokes.ts`), el margen `2 * openR` (`generators.ts`) o la regla de «mitad del borde transparente» (`imageInput.ts`), ninguna prueba falla.
 - Una figura al 15 % de opacidad pierde algo de borde (manda el mínimo de 32 de 255); una de color sobre blanco sale hasta 1 mm más grande que sobre transparente (umbral fijo de claridad). Las dos cosas pasan en `main`.
 - El cortador de una rejilla de 256 px con trazos de 1 px, llamando al motor directo, toma cerca de 40 % más que en `main` (6,5 contra 9,7 s y 9,3 contra 13,3 s, según el evaluador).
 

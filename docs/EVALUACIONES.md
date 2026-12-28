@@ -3830,7 +3830,7 @@ Los evaluadores no recibieron aviso de estas tres mallas: tampoco estaban en su 
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 20:13 del 27-dic hasta las 04:20 del 28; sus tokens no se midieron.
 
-## 28-dic-2026 · Lote 9: Silueta y Cortador con la forma y el tamaño de la figura, carril funcional (SIN UNIR; código 90, funcional 92; espera una decisión del autor, consulta 67)
+## 28-dic-2026 · Lote 9: Silueta y Cortador con la forma y el tamaño de la figura, carril funcional (SIN UNIR; la última ronda dio código 80 y funcional 77, con dos bloqueos)
 
 **Qué se corrigió.**
 
@@ -3890,6 +3890,55 @@ En la batería, 8 semillas cambian de número de cuerpos o agujeros: en 3 (76, 9
 | `eval-funcional`, ronda 1 | Opus | 11 min | 190 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 04:29 hasta las 07:10; sus tokens no se midieron.
+
+### Ronda corta del 28-dic, tras la respuesta del autor (consulta 67, opción A)
+
+**Qué se hizo.** Una mancha opaca suelta ya no fija la opacidad de la figura (`imageOpacity.ts`): un cuadrado de 60 × 60 px al 40 % con un punto de 1 px, 2 × 2 o 1 × 4 px opaco sale como el cuadrado solo, en los dos modos. El diálogo avisa cuando una parte tenue que se nota queda fuera (6 idiomas). Se agregaron las pruebas que faltaban.
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Ronda corta (`37129c28`) | 88 | 78 | Uno: una raya de 1 px a media cobertura desaparece sobre transparente |
+
+**El bloqueo, reproducido por la sesión contra `main`.** Una raya de 1 px en coordenada entera cubre media fila a cada lado; Chrome la guarda con alfa 127 y el corte es 127,5. Dos placas unidas por esa raya salen en 2 cuerpos (en `main`, 1), y una «L» de 3 px, con 2.659 mm³ (en `main`, 5.244). Ya pasaba en `0f2459c6` y esa evaluación no lo encontró.
+
+**Segundo caso, de `eval-codigo`, también reproducido:** con unos 200 px visibles o menos, una mancha opaca de 4 px todavía reemplaza a la figura. Una línea de 90 × 2 px al 40 % con una raya opaca de 1 × 4 px sale como la raya sola; en `main` sale la línea.
+
+**Batería contra `0f2459c6`:** 400 de 400 piezas de figuras y 1.800 de 1.800 de trazos cerradas, 0 distintas. Relieve y litofanía idénticos. No cubría el bloqueo: su generador redondea la media cobertura a 128 y Chrome la guarda como 127.
+
+**Suites** (`37129c28`): 8.148 en verde y 4 omitidas; `mcp:test` 753; `build` y `docs:enlaces` correctos; `cargo check` no se corrió (Rust sin cambios). **Recorridos con ventana:** `imagen-figura` y `gen-ui-imagen-svg`, 9 de 9; los otros de imagen, cortador e invertir, 10 de 10.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, ronda corta | Opus | 10 min | 151 mil |
+| `eval-funcional`, ronda corta | Opus | 13 min | 190 mil |
+
+### Una ronda más, la última (28-dic; código 80, funcional 77, con un bloqueo cada uno; SIN UNIR)
+
+La autorizó el orquestador para dos arreglos y sus pruebas, con esta condición: se une con 85 o más en las dos notas y sin bloqueos; si no, queda sin unir y sigue el lote 12.
+
+**Qué se hizo.** (1) El corte se redondea hacia abajo: una raya de 1 px a media cobertura ya no desaparece sobre transparente. (2) Unas manchas opacas ya no reemplazan a una figura tenue chica ni le suben el corte: mínimo de 144 px, y las motas de menos de 6 px no suman. (3) Con miles de motas, `figureOpacity` baja de 2,5 a 0,7 s en imágenes de 2.048 px (llamada directa al motor).
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Última ronda (`e34be31a`) | 80 | 77 | Dos, uno en cada informe |
+
+**Los dos bloqueos, reproducidos por la sesión contra `main` en Silueta y en Cortador:**
+
+1. **Una rayita opaca suelta de 1 × 4 px o más larga entra en la pieza y la achica** (`eval-funcional`). Un disco de 80 px con esa rayita da 9.967 mm³ en vez de 15.547 (−36 %); en `main` la rayita se borra. Pasa con la figura al 70 % de opacidad o más, también opaca y sobre blanco. Ya estaba en `0f2459c6`: es efecto de no borrar trazos finos al alisar (`lostStrokes.ts`).
+2. **Una mota opaca en la punta de un trazo tenue, o dentro de una parte de 4 × 4 px, borra píxeles de la figura** (`eval-codigo`). Una «L» de 3 px al 40 % pierde 5 px de un brazo y mide 56,0 mm de ancho en vez de 52,5; en `main` mide 52,5. Es del arreglo de las motas de esta ronda corta (`blendDust`, en `imageOpacity.ts`); en `0f2459c6` esas imágenes salían peor.
+
+**Comparación previa contra `main`:** 1.200 imágenes dibujadas en Chrome, en los dos modos, ninguna abierta. **No evitó los bloqueos, por dos fallas de la sesión.** Las figuras con manchas iban de 30 a 60 % de opacidad, así que el primero no podía aparecer. El segundo sí aparecía (imagen 1047) y la sesión no lo revisó antes de evaluar.
+
+**Lo demás que anotó `eval-codigo`:** 6 de 22 cambios a propósito en el código no los detecta ninguna prueba (entre ellos, el tamaño de mota de 6 a 5 px y el mínimo de 1 % de transparencia), y `figureOpacity` cuesta de seguir.
+
+**Batería contra `0f2459c6`:** 400 de 400 y 1.800 de 1.800 piezas cerradas. Cambian 54 y 729, todas por el redondeo: contra `0f2459c6` con solo ese cambio, 0 distintas. Relieve y litofanía idénticos. Tiempo por pieza contra `main`: de −7 a +15 % en 512 y 2.048 px.
+
+**Suites** (`e34be31a`): 8.163 en verde y 4 omitidas; `build` y `docs:enlaces` correctos. `mcp:test` 753 en verde; en dos corridas anteriores, con las evaluaciones en marcha, cayeron 1 y 3 por el tope de 5 s. `cargo check` no se corrió (Rust sin cambios). **Recorridos con ventana:** 11 de 11 y 10 de 10.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, última ronda | Opus | 14 min | 160 mil |
+| `eval-funcional`, última ronda | Opus | 12 min | 177 mil |
 
 ## 28-dic-2026 · Lote 10: Cancelar y el cuadro de avance dicen la verdad, carril funcional (unido; código 86, funcional 93)
 
