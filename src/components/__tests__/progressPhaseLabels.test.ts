@@ -25,7 +25,7 @@ function literalBusyNames(): string[] {
     for (const m of text.matchAll(/computeAskApply(?:<[^(]*>)?\(\w+, \{\s*name: '([a-z_0-9]+)'/g)) names.add(m[1]);
     for (const m of text.matchAll(/busyName: '([a-z_0-9]+)'/g)) names.add(m[1]);
     for (const m of text.matchAll(/\brun\('([a-z_0-9]+)'/g)) names.add(m[1]);
-    for (const m of text.matchAll(/trackBackground\(\s*'([a-z_0-9]+)'/g)) names.add(m[1]);
+    for (const m of text.matchAll(/track(?:Background|Analysis)\(\s*'([a-z_0-9]+)'/g)) names.add(m[1]);
     for (const m of text.matchAll(/track\('([a-z_0-9]+)'/g)) names.add(m[1]);
   }
   return [...names];
