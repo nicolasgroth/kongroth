@@ -1,8 +1,8 @@
 /**
  * @file src/store/__tests__/createPlacement.store.test.ts
  * @description Una pieza creada por comando o por MCP sin posición queda donde la pone el panel, con el mismo aviso si no
- * cabe: escena vacía, ocupada, llena, con piezas giradas, escaladas, altas, fuera del origen y en la segunda placa. Una
- * pieza importada más grande que la cama va junto a ella y avisa, sea la primera o la segunda.
+ * cabe: escena vacía, ocupada, llena, con piezas giradas, escaladas, altas, fuera del origen y en la segunda placa. La
+ * primera pieza importada queda centrada aunque sea más grande que la cama; la segunda va junto a ella y avisa.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -133,12 +133,11 @@ describe('importar', () => {
   };
   const importOne = (name: string, size: Size) => store().importModelFiles([obj(name, size)]);
 
-  it('una pieza más grande que la cama va junto a ella y avisa, sea la primera o la segunda', async () => {
+  it('más grande que la cama: la primera queda centrada; la segunda, junto a la cama, con aviso y sin pisarla', async () => {
     await importOne('viga', [400, 40, 20]);
-    expect(noticed()).toBe(1);
     const first = box(last());
-    expect(first.minX).toBeGreaterThanOrEqual(128);
-    useKuraStore.setState({ toasts: [], toastHistory: [] });
+    expect(first.minX + first.maxX).toBeCloseTo(0);
+    expect(noticed()).toBe(0);
     await importOne('viga2', [400, 40, 20]);
     expect(noticed()).toBe(1);
     expect(overlapXZ(first, box(last()))).toBe(false);
