@@ -10,7 +10,9 @@
  */
 
 import type { PlaceMesh } from '../core/operations';
+import { placedOutsideWarnings } from '../core/scene/copiesOutside';
 import { placeInFreeSpot } from '../core/scene/freeSpot';
+import type { EngineWarning } from '../engine/engineErrors';
 import type { Vec3 } from '../types/kura';
 import { placementBedSize } from './bedSize';
 import type { KuraStoreState } from './storeTypes';
@@ -40,10 +42,12 @@ export function createFreePlacer(get: () => PlacementState, rotation: Vec3 = [0,
  * cama: encuadre de la pieza; si ya había objetos, se asegura que la pieza nueva quede a la vista.
  */
 export function announceFreePlacement(
-  state: Pick<KuraStoreState, 'addToast' | 'requestCameraPreset'> & Partial<Pick<KuraStoreState, 'layout' | 'setViewMode'>>,
+  state: Pick<KuraStoreState, 'addToast' | 'requestCameraPreset'> & Partial<Pick<KuraStoreState, 'layout' | 'setViewMode' | 'objects'>>,
   tr: (key: 'toast.placedOutsideBed' | 'viewMode.newPiece' | 'viewMode.badge.back') => string,
   result: FreePlacer['result'],
   newId: string,
+  /** Deja el aviso «no cupo» en la respuesta del comando que creó la pieza. */
+  record: (warnings: EngineWarning[]) => void = () => undefined,
 ): void {
   // Armado y Libre: lo nuevo queda junto a la figura y sin placa; la cama no se evalúa en esta vista.
   // El aviso lleva el botón «Volver a Imprimir» (donde se usa «Mover a placa»).
@@ -51,7 +55,10 @@ export function announceFreePlacement(
     const back = state.setViewMode;
     state.addToast(tr('viewMode.newPiece'), 'info', back ? { label: tr('viewMode.badge.back'), run: () => void back('print') } : undefined);
   }
-  else if (!result.fits) state.addToast(tr('toast.placedOutsideBed'), 'warning');
+  else if (!result.fits) {
+    state.addToast(tr('toast.placedOutsideBed'), 'warning');
+    record((state.objects ?? []).filter((o) => o.id === newId).flatMap(placedOutsideWarnings));
+  }
   if (!result.fits || result.wasEmpty) state.requestCameraPreset('fit', [newId]);
   else state.requestCameraPreset('ensure', [newId]);
 }

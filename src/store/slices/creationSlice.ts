@@ -28,7 +28,7 @@ export function createCreationSlice(ctx: StoreContext): Partial<KuraStoreState> 
   const { set, get, tr, pushHistory, runExclusive, opCtx, rejectWhileLocked, reportOperationError, reportEngineWarnings, refuse } = ctx;
 
   const freePlacer = (rotation?: Vec3, scale?: Vec3) => createFreePlacer(get, rotation, scale);
-  const afterFreePlacement = (free: FreePlacer, newId: string) => announceFreePlacement(get(), tr, free.result, newId);
+  const afterFreePlacement = (free: FreePlacer, newId: string) => announceFreePlacement(get(), tr, free.result, newId, ctx.recordEngineWarnings);
 
   /**
    * Objeto a perforar por un macho negativo: el pedido por id o el único seleccionado (sin bloquear).

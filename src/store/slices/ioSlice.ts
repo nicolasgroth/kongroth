@@ -120,7 +120,7 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
     const step = pushHistory();
     set((state) => ({ objects: [...state.objects, obj], selectedIds: [obj.id], selectionByUser: false }));
     get().addResultToast(tr(toastKey, { name: obj.name }), step);
-    announceFreePlacement(get(), tr, free.result, obj.id);
+    announceFreePlacement(get(), tr, free.result, obj.id, ctx.recordEngineWarnings);
     return obj;
   };
 

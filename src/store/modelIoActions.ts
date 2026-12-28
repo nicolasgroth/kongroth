@@ -252,9 +252,11 @@ export function createModelIoActions(deps: ModelIoDeps) {
       rememberPlacement(snapshot, plainModels[0], placement, placed);
     }
     let blockFits = true;
-    if (placement === 'bed' && !wasEmpty && placed.length > 0) {
+    // En una escena vacía el conjunto ya está centrado; una pieza sola que no cabe va junto a la cama, con su aviso, igual que
+    // si fuera la segunda o la creara el panel.
+    if (placement === 'bed' && placed.length > 0 && (!wasEmpty || placed.length === 1)) {
       const spot = placeGroupInFreeSpot(state.objects, placed, bed);
-      for (const p of placed) p.position = [p.position[0] + spot.offset[0], p.position[1], p.position[2] + spot.offset[2]];
+      if (!wasEmpty || !spot.fits) for (const p of placed) p.position = [p.position[0] + spot.offset[0], p.position[1], p.position[2] + spot.offset[2]];
       blockFits = spot.fits;
     }
     // Con placas en el proyecto, cada bandeja del 3MF va entera a una de ellas (si el bloque no quedaba ya bien).
