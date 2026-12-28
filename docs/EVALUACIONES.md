@@ -3841,7 +3841,17 @@ La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarro
 
 **Qué se sacó.** El cortador con 4 aristas abiertas no se reproduce en `main` (11.376 casos al azar y la batería, ninguno abierto). Va al anexo.
 
-**Lo que empeora, y por qué no se unió.** Una parte a menos de la mitad de la opacidad del resto queda fuera, sin aviso; en `main` entraba. Un disco con contorno opaco y relleno al 45 % sale como anillo, y una figura al 40 % con un píxel suelto opaco sale como ese píxel. Los dos evaluadores lo anotaron sin contarlo como bloqueo, pero avisaron que calza con la definición de bloqueo del encargo. El encargo se contradice ahí: pide un solo corte al 50 % que deje fuera una sombra que parte en 40 %, y llama bloqueo a que una pieza salga con otra forma. El orquestador no lo contó como bloqueo duro y dejó la elección al autor, sin segunda ronda por ahora. Lo del píxel suelto es un defecto claro y se arregla en la ronda que siga a esa respuesta.
+**Lo que empeora, y por qué no se unió.** Una parte a menos de la mitad de la opacidad del resto queda fuera, sin aviso; en `main` entraba. Un disco con contorno opaco y relleno al 45 % sale como anillo, y una figura al 40 % con un píxel suelto opaco sale como ese píxel. Los dos evaluadores pusieron «Bloqueos: ninguno» con una salvedad. Código: «No lo cuento como bloqueo, porque el punto 1 del alcance dice que lo que esté bajo la mitad queda fuera. Pero `reglas.md` llama bloqueo a “correcta en `main` y otra forma aquí”, así que decide tú cuál manda». Funcional: «calza con la definición de bloqueo de las reglas (en `main` correcta, aquí con otra forma), así que decide tú si se acepta». Los tres casos, medidos de nuevo por la sesión en Silueta (imagen de 140 px, transparente, 70 mm; el Cortador cambia igual):
+
+| Imagen | `main` | Rama |
+|---|---|---|
+| Disco de 100 px, contorno opaco de 5 px, relleno al 45 % | Disco completo, 54.366 mm³ | Anillo, 11.069 mm³ |
+| Rectángulo de 100 × 60 px, 40 % hasta x = 90 y opaco desde ahí | Completo, 70 × 42 mm | Solo el lado opaco, 35 × 70 mm |
+| Cuadrado de 60 × 60 px al 40 % y un píxel opaco suelto | El cuadrado | Solo el píxel, agrandado a 70 × 70 mm |
+
+Evidencia: `.eval-tmp/lote-9/tenues.sonda.ts` y `tenues.txt` (de la sesión), y en `.eval-tmp/imagen-figura/`, `sondas-eval-funcional-imagen/c.txt` y `sondas-eval-codigo-imagen/c.test.ts`.
+
+El encargo se contradice ahí: pide un solo corte al 50 % que deje fuera una sombra que parte en 40 %, y llama bloqueo a que una pieza salga con otra forma. El orquestador no lo contó como bloqueo duro y dejó la elección al autor, sin segunda ronda por ahora. Lo del píxel suelto es un defecto claro y se arregla en la ronda que siga a esa respuesta.
 
 También cambia un dibujo negro sobre blanco opaco con el centro transparente: antes daba solo el dibujo, ahora la placa con su agujero.
 
