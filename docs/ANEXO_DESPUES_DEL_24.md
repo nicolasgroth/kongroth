@@ -126,8 +126,6 @@ Modelos con cientos de colores, esculpido, STEP, restricciones paramétricas, co
 ## Deuda técnica
 
 - **Avance y cancelar (lote J, 21-dic), lo que quedó fuera:**
-  - Las exportaciones por comando o MCP (`exportSceneStl`, `exportScene3mf`, `exportSceneObj`) no salen en el cuadro de avance y comparten el rastreo de `src/store/exportTracking.ts` con la de la interfaz: una exportación del bus durante una de la interfaz puede pisar su estado. Rastreo por exportación y, si corresponde, su propio cuadro.
-  - `backgroundProgress` guarda un solo análisis: uno nuevo (Comprobar encaje, buscar orientaciones, analizar el ajuste) tapa al anterior, que sigue corriendo sin cuadro ni Cancelar. Una lista de análisis, o cancelar el anterior al empezar otro.
   - La regla de «el avance no retrocede» y la lectura de fases están repetidas entre el store (`progressPatchForPhase` en `src/store/progressPhase.ts`) y el componente (`OperationProgressBar.tsx`, `progressPhaseLabels.ts`). Una sola función.
 
 - `src/store/__tests__/moveToPlateLlaveros.store.test.ts` lee el modelo con una ruta absoluta del equipo del autor; `importLlaverosPlates.store.test.ts` ya usa `KURA_MODELS_DIR` o la ruta relativa, y sirve de ejemplo. Con `node_modules` enlazado desde un worktree, Vite de desarrollo no sirve `manifold.wasm` (queda fuera de `server.fs.allow`); los agentes usan una configuración temporal.
@@ -158,13 +156,12 @@ Código 80 y funcional 72 (ver `EVALUACIONES.md`). Lo que falta para llegar a 85
 
 ### Lote J, lo que pidieron los evaluadores (unido por excepción el 22-dic)
 
-Código 82 y funcional 74 (ver `EVALUACIONES.md`). Se suma a lo que ya está en «Deuda técnica» (exportaciones del bus, un solo análisis en `backgroundProgress` y la regla de «no retrocede» repetida):
+Código 82 y funcional 74 (ver `EVALUACIONES.md`). Se suma a la regla de «no retrocede» repetida, que está en «Deuda técnica». Lo del Corte, las exportaciones del bus, los análisis y «armar la escena» lo corrigió el lote 10 (28-dic).
 
-- **Corte por plano con modelos pesados:** el corte del Phoenix (unos 2,3 s) traba la página al final y «Sí, cancelar» no responde a tiempo. (Que «Ejecutar Corte» no se habilitara con el busto lo resolvió el lote N, 23-dic.)
-- **Reloj atrasado más de 1 s:** 1 063 ms en el Corte y 1 530 ms al abrir un proyecto de 5,6 millones de triángulos (el «Paso 2 de 2» de Abrir no llega a verse).
+- **Reloj atrasado más de 1 s:** 1 530 ms al abrir un proyecto de 5,6 millones de triángulos (el «Paso 2 de 2» de Abrir no llega a verse).
 - **Comprobar encaje** no muestra porcentaje aunque cuenta pasos, y al cerrar el foco vuelve a «Volver».
-- **Exportar:** el Esc de captura de `ExportDialog.tsx` queda activo toda la exportación y se salta la cadena de Esc; el diálogo se cierra antes de exportar y, si falla, se pierden los valores; estado de módulo en `ExportDialog`, `cancelPrompt` y `exportTracking`.
-- **Abrir:** «armar la escena» sin `cancelBlocked` (el botón desaparece) y `defer` que deja la cancelación pendiente aunque la operación nunca fue cancelable; `captureProjectAsync` sin `signal`; `previous` obsoleto en `runEngine`.
+- **Exportar:** el Esc de captura de `ExportDialog.tsx` queda activo toda la exportación y se salta la cadena de Esc; el diálogo se cierra antes de exportar y, si falla, se pierden los valores; estado de módulo en `ExportDialog` y `cancelPrompt`.
+- **Abrir:** `captureProjectAsync` sin `signal`; `previous` obsoleto en `runEngine`.
 - **Pruebas:** `test.skip` por tiempo y `waitForTimeout` en `e2e/qa29-avance-cancelar.spec.ts`. El tramo de escritura con Cancelar apagado no se pudo ver en la web, y lo nativo (cerrar con cambios, descartar borrador) falta probarlo en el ejecutable de Windows.
 
 ### Unión de los lotes J y M, lo que quedó anotado (22-dic)
@@ -572,3 +569,21 @@ Ya pasa en `main`, o quedó decidido así:
 - **Pruebas que faltan:** al cambiar a propósito el orden de los trozos y el descuento del área crecida (`lostStrokes.ts`), el margen `2 * openR` (`generators.ts`) o la regla de «mitad del borde transparente» (`imageInput.ts`), ninguna prueba falla.
 - Una figura al 15 % de opacidad pierde algo de borde (manda el mínimo de 32 de 255); una de color sobre blanco sale hasta 1 mm más grande que sobre transparente (umbral fijo de claridad). Las dos cosas pasan en `main`.
 - El cortador de una rejilla de 256 px con trazos de 1 px, llamando al motor directo, toma cerca de 40 % más que en `main` (6,5 contra 9,7 s y 9,3 contra 13,3 s, según el evaluador).
+
+### Lote 10, Cancelar y avance: lo que quedó fuera (28-dic)
+
+Lo introdujo el lote:
+
+- **El diálogo «Ajustar a la impresora» queda vacío si un comando pide otro análisis mientras calcula:** sin medidas, sin motivo y sin cómo recalcular; con otro `fit_to_bed` no sale ni el aviso. Que diga «Cálculo cancelado» y ofrezca recalcular, como ya hace Orientar. Va en el lote 12.
+- **Dos análisis pedidos en paralelo por un cliente MCP con la app abierta:** el primero responde `cancelled` (en `main`, los dos). El puente manda las llamadas a la app sin cola (`toolDispatch.ts`, `bridge.ts`; leído en el código, no probado con un cliente real). Que el servidor mande `kura_check_fit` y `kura_fit_to_bed` de a uno, como ya hace sin la app.
+- **Mecanismos sin una prueba que falle al quitarlos** (evaluador de código): `warmShading` y la segunda espera de `resultPlacing.ts`; el tope de 250 ms de `nextFrame` con la ventana oculta; que los avisos de la exportación de la interfaz no lleguen al comando; `reportEngineWarnings` propio de `unattendedView.ts`; y `holdRelease` en `takePendingCancel`. Ningún recorrido mide el tiempo sin responder del Corte.
+- `cancelSequences` no exige valor nulo cuando la cancelación se aceptó y admite el aviso dos veces.
+- **Claridad:** `exportModel(request, run = {})` sin `run` exporta en el hilo principal, sin avisos ni cancelación y sin error de tipos; `nextFrame` vive en `saveProgress.ts` y lo usan también Corte y Abrir; `storeContext.ts` tiene 556 líneas.
+
+Ya pasa en `main`:
+
+- **Las demás operaciones del motor** (Reparar, Ahuecar, Suavizar y otras) tienen el mismo tramo que tenía el Corte: Cancelar sigue encendido mientras se coloca el resultado. Sirve `beginPlacing` (`resultPlacing.ts`). Importar apaga Cancelar al colocar, sin decir por qué (`ioSlice.ts`).
+- **Un comando de exportar puede responder con un aviso ajeno:** si mientras corre el usuario duplica una pieza y la copia no cabe en la cama, el aviso de esa copia llega en la respuesta. `reportCopiesOutside` (reproducido) y `refuseWithWarnings` (leído en el código) escriben en la lista común `busWarnings`.
+- **Colocar las mitades del Fénix** sigue tomando unos 300 ms seguidos (hasta 494, y una vez 550, con el equipo ocupado): es el dibujo de React y Three.
+- `analyzeFitToBed` no vuelve a mirar si se canceló después de la tarea; con clics reales es muy improbable.
+- **Comprobar encaje justo después de importar un modelo de 1,2 millones de triángulos** espera unos 16 s sin decir la fase: el Worker sigue con el cálculo que dejó la importación. Medido en la rama; ese código es el de `main`.

@@ -89,7 +89,7 @@ interface OrientLive {
 }
 
 export function createOrientSlice(ctx: StoreContext): Partial<KuraStoreState> {
-  const { set, get, runExclusive, runEngine, runEngineDetached, startEngineJob, trackBackground, commitChange, assertCurrent, reportOperationError, noteCancelled, tr } = ctx;
+  const { set, get, runExclusive, runEngine, runEngineDetached, startEngineJob, trackAnalysis, commitChange, assertCurrent, reportOperationError, noteCancelled, tr } = ctx;
   const live = sharedSliceState(ctx.runtime, 'orient', (): OrientLive => ({ job: null, previewGeneration: 0, overhangJob: null }));
   const cancelOverhang = () => {
     live.overhangJob?.cancel('soft');
@@ -119,7 +119,7 @@ export function createOrientSlice(ctx: StoreContext): Partial<KuraStoreState> {
       const source: Pose = { mesh: obj.mesh, position: obj.position, rotation: obj.rotation, scale: obj.scale };
       const bed = activeFitBed(get(), [obj]);
       set({ orientRunning: true });
-      const shown = trackBackground('orient_analyze', () => get().cancelOrient());
+      const shown = trackAnalysis('orient_analyze', () => get().cancelOrient());
       // Fase propia desde el inicio: el Worker solo informa `init` y `compute`.
       shown.phase('orient:candidates');
       const current = startEngineJob('orientForPrint', { obj, options: { overhangAngleDeg: angleDeg, bed } });

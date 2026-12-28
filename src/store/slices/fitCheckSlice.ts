@@ -44,7 +44,7 @@ export interface FitCheckSliceState {
 }
 
 export function createFitCheckSlice(ctx: StoreContext): Partial<KuraStoreState> {
-  const { set, get, startEngineJob, trackBackground, reportOperationError, noteCancelled } = ctx;
+  const { set, get, startEngineJob, trackAnalysis, reportOperationError, noteCancelled } = ctx;
   const running = sharedSliceState(ctx.runtime, 'fitCheck', (): { job: EngineJob<EngineTaskResult<'fitCheck'>> | null; turns: number } => ({ job: null, turns: 0 }));
 
   return {
@@ -64,7 +64,7 @@ export function createFitCheckSlice(ctx: StoreContext): Partial<KuraStoreState> 
       // En proceso, el progreso llega antes de que `startEngineJob` devuelva: se compara por turno.
       const turn = ++running.turns;
       // El cuadro común lo muestra también (fase, tiempo y Cancelar, que es el mismo `cancelFitCheck` del panel).
-      const shown = trackBackground('fit_check', () => get().cancelFitCheck());
+      const shown = trackAnalysis('fit_check', () => get().cancelFitCheck());
       const current = startEngineJob('fitCheck', { ...scope, options: request.options }, (phase) => {
         if (turn !== running.turns) return;
         set({ fitCheckRunning: { phase } });

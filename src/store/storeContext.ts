@@ -42,9 +42,10 @@ import type { EngineWarningTarget } from './importResultNotices';
 import { engineWarningKind } from './engineWarningKind';
 import { cloneSnapshot } from './projectDocument';
 import { notePushedStep } from './historyLabels';
-import { createBackgroundProgress, type BackgroundProgress } from './backgroundProgress';
+import { createBackgroundProgress, type BackgroundProgress, type BackgroundTrack, type SceneAnalysis } from './backgroundProgress';
 import { coalescePhases } from './progressCoalescer';
 import { progressPatchForPhase } from './progressPhase';
+import { beginPlacing as beginPlacingResult } from './resultPlacing';
 import { createParamsLossGuard, type ParamsLossGuard } from './parametricLossGuard';
 import type { RunUnattended } from './unattendedView';
 import { createPendingCancel, progressKey, type PendingCancel } from './pendingCancel';
@@ -100,6 +101,8 @@ export interface StoreContext extends ActionOutcome {
   reportEngineWarnings: (warnings: readonly engine.EngineWarning[] | undefined, targetOf?: EngineWarningTarget) => void;
   /** Guarda avisos para la respuesta del bus sin mostrarlos (la interfaz los resume aparte). */
   recordEngineWarnings: (warnings: readonly engine.EngineWarning[]) => void;
+  /** Un `reportEngineWarnings` que anota en `record`: cada comando del bus guarda los suyos (`unattendedView.ts`). */
+  engineWarningReporter: (record: (warnings: readonly engine.EngineWarning[]) => void) => StoreContext['reportEngineWarnings'];
   /** Avisa, en pantalla y en la respuesta del bus, cuántas de las copias recién puestas no caben en su cama. */
   reportCopiesOutside: (ids: readonly string[]) => void;
   currentSegmentationFor: (obj: SceneObject) => KuraStoreState['activeSegmentation'];
@@ -112,6 +115,11 @@ export interface StoreContext extends ActionOutcome {
   commitChange: (change: SceneChange, options?: CommitOptions) => HistoryStep;
   /** Ejecuta una tarea pesada en el Worker del motor (en proceso sin Worker), cancelable. */
   runEngine: <N extends EngineTaskName>(name: N, args: EngineTaskArgs<N>) => Promise<EngineTaskResult<N>>;
+  /**
+   * Con el resultado del motor en la mano y antes de tocar la escena: atiende un Cancelar que venía en camino (lanza la
+   * cancelación) y lo deja apagado con su motivo mientras se coloca (`resultPlacing.ts`).
+   */
+  beginPlacing: () => Promise<void>;
   cancelBusyOperation: () => boolean;
   /** Igual que `runEngine` pero sin tomar el bloqueo ni registrarse como cancelable (exportar). */
   runEngineDetached: <N extends EngineTaskName>(name: N, args: EngineTaskArgs<N>) => Promise<EngineTaskResult<N>>;
@@ -122,6 +130,8 @@ export interface StoreContext extends ActionOutcome {
    * de su dueño, que el cuadro (botón o Esc) llama cuando no hay una operación bloqueante en curso.
    */
   trackBackground: BackgroundProgress['track'];
+  /** Igual, para Comprobar encaje, buscar orientaciones y ajustar a la impresora: empezar uno cancela el anterior y lo dice. */
+  trackAnalysis: (name: SceneAnalysis, cancel: () => void) => BackgroundTrack;
   /**
    * Tras Cancelar, la operación cortada tarda unos microtiempos en soltar el bloqueo: `wait` espera a que lo suelte
    * (true si había una cancelación en curso) para que relanzarla en el mismo turno corra en vez de rechazarse; `end`
@@ -290,14 +300,15 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
     },
     add: recordEngineWarnings,
   };
-  const reportEngineWarnings: StoreContext['reportEngineWarnings'] = (warnings, targetOf) => {
-    if (warnings) busWarnings.push(...warnings);
+  const engineWarningReporter: StoreContext['engineWarningReporter'] = (record) => (warnings, targetOf) => {
+    if (warnings) record(warnings);
     const texts = localizeWarnings(get().language, warnings, get().unitSystem);
     (warnings ?? []).forEach((warning, i) => {
       const target = targetOf?.(warning);
       get().addToast(texts[i], engineWarningKind(warning), target?.action, target && { objectIds: target.objectIds });
     });
   };
+  const reportEngineWarnings = engineWarningReporter(recordEngineWarnings);
 
   const reportCopiesOutside: StoreContext['reportCopiesOutside'] = (ids) => {
     const state = get();
@@ -434,6 +445,13 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
     set({ busyProgress: { ...current, ...patch } });
   };
 
+  /** Consume la cancelación confirmada sin tarea viva; un relanzamiento espera a que la operación suelte el bloqueo. */
+  const takePendingCancel = () => {
+    if (!pendingCancel?.take(progressKey(get().busyProgress))) return false;
+    if (get().busyOperation || get().projectBusy) holdRelease();
+    return true;
+  };
+
   const runEngine = async <N extends EngineTaskName>(name: N, args: EngineTaskArgs<N>): Promise<EngineTaskResult<N>> => {
     const client = engineClientOverride ?? getEngineClient();
     // El progreso puede llegar antes de que `run` devuelva (ruta en proceso).
@@ -445,9 +463,8 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
       if (current && (job === null || runtime.activeJob === job)) patchProgress(progressPatchForPhase(current, phase));
     });
     // Cancelar confirmado entre la tarea anterior y esta: esta no corre (la operación se desenrolla como cancelada).
-    if (pendingCancel?.take(progressKey(get().busyProgress))) {
+    if (takePendingCancel()) {
       phases.stop();
-      if (get().busyOperation || get().projectBusy) holdRelease();
       throw new EngineCancelledError();
     }
     job = client.run(opCtx(), name, args, phases.push);
@@ -472,6 +489,9 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
     }
   };
 
+  const beginPlacing = () =>
+    beginPlacingResult({ takeCancel: takePendingCancel, block: (cancelBlocked) => patchProgress({ cancellable: false, cancelBlocked }) });
+
   const runEngineDetached = <N extends EngineTaskName>(name: N, args: EngineTaskArgs<N>) =>
     (engineClientOverride ?? getEngineClient()).run(opCtx(), name, args).promise;
 
@@ -492,6 +512,10 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
   };
 
   const background = createBackgroundProgress(get, set);
+  const trackAnalysis: StoreContext['trackAnalysis'] = (name, cancel) => {
+    if (background.replaceAnalysis(name)) outcome.noticeCancelled();
+    return background.track(name, cancel);
+  };
 
   const cancelBusyOperation = () => {
     const shown = get().busyProgress;
@@ -521,8 +545,8 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
 
   return {
     set, get, runtime, tr, pushHistory, pushHistoryStep, limitHistory, isHistoryLocked, ...outcome, ownOutcome,
-    reportEngineWarnings, recordEngineWarnings, reportCopiesOutside, currentSegmentationFor, projectErrorMessage, opCtx, assertCurrent, commitChange,
-    runEngine, cancelBusyOperation, runEngineDetached, startEngineJob, trackBackground: background.track, cancelRelease, paramsLoss,
+    reportEngineWarnings, recordEngineWarnings, engineWarningReporter, reportCopiesOutside, currentSegmentationFor, projectErrorMessage, opCtx, assertCurrent, commitChange,
+    runEngine, beginPlacing, cancelBusyOperation, runEngineDetached, startEngineJob, trackBackground: background.track, trackAnalysis, cancelRelease, paramsLoss,
     engineWarnings, noteParametersLost: () => undefined,
     // La pone quien ensambla el store: necesita las acciones de todos los slices.
     runUnattended: () => {

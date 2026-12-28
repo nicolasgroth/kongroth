@@ -182,7 +182,7 @@ export const useKuraStore = create<KuraStoreState>((rawSet, get, api) => {
       toBase64: uint8ToBase64,
       engineWarnings: ctx.engineWarnings,
       runSceneWrite: moduleSceneWrite(ctx),
-      runUnattended: (run) => ctx.runUnattended((view) => run({ get: view.get, runSceneWrite: moduleSceneWrite(view.ctx), lost: view.lost, outcome: view.ctx.operationErrors })),
+      runUnattended: (run) => ctx.runUnattended((view) => run({ get: view.get, runSceneWrite: moduleSceneWrite(view.ctx), lost: view.lost, warnings: view.warnings, outcome: view.ctx.operationErrors })),
     }),
   } as KuraStoreState;
 });

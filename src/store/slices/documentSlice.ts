@@ -28,6 +28,7 @@ import { captureProject, captureProjectAsync, fileHistoryFitOf, hasProjectChange
 import { claimCancel } from '../ownedCancel';
 import { OPEN_OPERATION, OPEN_PHASE_DECODE, OPEN_PHASE_SCENE, isUserCancel, throwIfCancelled } from '../projectOpenProgress';
 import { progressPatchForPhase } from '../progressPhase';
+import { SCENE_BLOCKED_REASON } from '../cancelReasons';
 import { nextFrame, trackSaveProgress } from '../saveProgress';
 import { isTauriRuntime } from '../../utils/platformBridge';
 import type { StoreContext } from '../storeContext';
@@ -209,9 +210,11 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
         if (!get().busyProgress) set({ busyProgress: { name: OPEN_OPERATION, phase: null, startedAt: Date.now(), cancellable: cancel.registered } });
         phase(OPEN_PHASE_DECODE);
         const { clippedPlateNotes, ...document } = await decodeProjectAsync(file.bytes, cancel.signal);
+        // Un Cancelar que venía en camino mientras llegaba lo leído se atiende antes de apagarlo.
+        await nextFrame();
         throwIfCancelled(cancel.signal);
         cancel.block();
-        phase(OPEN_PHASE_SCENE, { cancellable: false });
+        phase(OPEN_PHASE_SCENE, { cancellable: false, cancelBlocked: SCENE_BLOCKED_REASON });
         await nextFrame();
         if (!canChangeDocument()) throw new Error(tr('fileProject.busy'));
         replaceProject(document, file.name, { location: file.location });

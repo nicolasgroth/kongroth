@@ -20,12 +20,9 @@ import { WRITE_BLOCKED_REASON } from './cancelReasons';
 type StartJob = (args: EngineTaskArgs<'export'>) => EngineJob<EngineTaskResult<'export'>>;
 type Track = (name: string, cancel: () => void) => BackgroundTrack;
 
-export interface ExportTracking {
-  /** ¿Hay una exportación en curso (no cancelada)? Otra no parte hasta que termine o se cancele. */
-  isRunning: () => boolean;
-  /** Corre una exportación completa a la vista del cuadro. */
-  run: <T>(fn: () => Promise<T>) => Promise<T>;
-  /** Genera archivos en el Worker como tarea cancelable de la exportación en curso. */
+/** Pasos de una exportación concreta: los de una no tocan a otra que corra a la vez. */
+export interface ExportRun {
+  /** Genera archivos en el Worker como tarea cancelable de esta exportación. */
   exportFiles: (args: EngineTaskArgs<'export'>) => Promise<EngineTaskResult<'export'>>;
   /**
    * Antes de entregar lo generado al guardado: si se canceló, corta aquí (nada se escribe). En la web la descarga es
@@ -34,48 +31,57 @@ export interface ExportTracking {
   beforeSave: () => void;
 }
 
+export interface ExportTracking {
+  /** ¿Hay una exportación a la vista en curso (no cancelada)? Otra no parte hasta que termine o se cancele. */
+  isRunning: () => boolean;
+  /** Corre una exportación completa a la vista del cuadro; `fn` recibe sus pasos. */
+  run: <T>(fn: (own: ExportRun) => Promise<T>) => Promise<T>;
+  /** Pasos de una exportación por comando: sin cuadro y sin nada que ver con la que esté a la vista. */
+  detached: () => ExportRun;
+}
+
 export function createExportTracking(startJob: StartJob, track: Track, nativeSelector: () => boolean): ExportTracking {
-  let current: { shown: BackgroundTrack; jobs: Set<EngineJob<unknown>>; cancelled: boolean } | null = null;
+  let current: { cancelled: boolean } | null = null;
 
   return {
     isRunning: () => current !== null && !current.cancelled,
     run: async (fn) => {
-      const own = { shown: null as unknown as BackgroundTrack, jobs: new Set<EngineJob<unknown>>(), cancelled: false };
-      own.shown = track('export', () => {
+      const own = { cancelled: false };
+      const jobs = new Set<EngineJob<unknown>>();
+      const shown = track('export', () => {
         own.cancelled = true;
-        own.jobs.forEach((job) => job.cancel('hard'));
+        jobs.forEach((job) => job.cancel('hard'));
       });
       current = own;
+      const steps: ExportRun = {
+        exportFiles: (args) => {
+          if (own.cancelled) return Promise.reject(new EngineCancelledError());
+          const job = startJob(args);
+          // Fases propias (generar, escribir): las del Worker (`init`, `compute`) no dicen más que «generando».
+          shown.phase('export:build');
+          shown.block(null);
+          jobs.add(job as EngineJob<unknown>);
+          const settle = () => void jobs.delete(job as EngineJob<unknown>);
+          job.promise.then(settle, settle);
+          return job.promise;
+        },
+        beforeSave: () => {
+          if (own.cancelled) throw new EngineCancelledError();
+          if (nativeSelector()) {
+            shown.end();
+            return;
+          }
+          shown.phase('export:write');
+          shown.block(WRITE_BLOCKED_REASON);
+        },
+      };
       try {
-        return await fn();
+        return await fn(steps);
       } finally {
-        own.shown.end();
+        shown.end();
         if (current === own) current = null;
       }
     },
-    exportFiles: (args) => {
-      const own = current;
-      if (own?.cancelled) return Promise.reject(new EngineCancelledError());
-      const job = startJob(args);
-      if (!own) return job.promise;
-      // Fases propias (generar, escribir): las del Worker (`init`, `compute`) no dicen más que «generando».
-      own.shown.phase('export:build');
-      own.shown.block(null);
-      own.jobs.add(job as EngineJob<unknown>);
-      const settle = () => void own.jobs.delete(job as EngineJob<unknown>);
-      job.promise.then(settle, settle);
-      return job.promise;
-    },
-    beforeSave: () => {
-      const own = current;
-      if (!own) return;
-      if (own.cancelled) throw new EngineCancelledError();
-      if (nativeSelector()) {
-        own.shown.end();
-        return;
-      }
-      own.shown.phase('export:write');
-      own.shown.block(WRITE_BLOCKED_REASON);
-    },
+    detached: () => ({ exportFiles: (args) => startJob(args).promise, beforeSave: () => undefined }),
   };
 }

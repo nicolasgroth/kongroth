@@ -30,6 +30,7 @@ import { tCount } from '../../utils/plural';
 import type { StructuralSegmentationResult, Vec3 } from '../../types/kura';
 import { placementBedSize } from '../bedSize';
 import { computeAskApply } from '../computeAskApply';
+import { warmShading } from '../resultPlacing';
 import { localizeWarnings } from '../operationErrors';
 import type { SplitForBedOutcome } from '../splitCommandSchemas';
 import type { StoreContext } from '../storeContext';
@@ -44,7 +45,7 @@ const limitsOf = new WeakMap<StructuralSegmentationResult, string>();
 const NO_LIMITS = JSON.stringify([undefined, undefined]);
 
 export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
-  const { set, get, tr, runExclusive, opCtx, assertCurrent, commitChange, currentSegmentationFor, runEngine } = ctx;
+  const { set, get, tr, runExclusive, opCtx, assertCurrent, commitChange, currentSegmentationFor, runEngine, beginPlacing } = ctx;
   const { reportOperationError, reportEngineWarnings, recordEngineWarnings, paramsLoss, refuse, refuseWithWarnings } = ctx;
 
   /**
@@ -99,6 +100,10 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
       if (asked && !(await asked)) return [];
       return runExclusive('plane_cut', [], async () => {
         const { parts, change } = await runEngine('planeCut', { obj, options });
+        if (parts.length > 0) {
+          await beginPlacing();
+          await warmShading(parts);
+        }
         // Primero se confirma que la pieza sigue vigente: un corte descartado no muestra avisos.
         assertCurrent([obj]);
         if (parts.length === 0) {

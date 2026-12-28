@@ -14,8 +14,9 @@ import type { FitAlternative, FitAlternativeKind, FitBed, FitTransform } from '.
 import { fitBedOf, type FitAnalysisResult } from '../../core/operations/fitOperations';
 import { formatLocaleNumber } from '../../i18n/numberLocale';
 import type { SceneObject } from '../../types/kura';
-import { isEngineCancelled, type EngineJob } from '../../core/operations/engineClient';
+import { isEngineCancelled, type EngineCancelMode, type EngineJob } from '../../core/operations/engineClient';
 import type { EngineTaskResult } from '../../core/operations/engineTasks';
+import { sharedSliceState } from '../sharedSliceState';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
 
@@ -44,7 +45,9 @@ export function fitTargets(objects: readonly SceneObject[], ids: readonly string
 }
 
 export function createFitToBedSlice(ctx: StoreContext): Partial<KuraStoreState> {
-  const { set, get, tr, runExclusive, runEngine, startEngineJob, trackBackground, assertCurrent, commitChange, reportOperationError, refuse, noteCancelled } = ctx;
+  const { set, get, tr, runExclusive, runEngine, startEngineJob, trackAnalysis, assertCurrent, commitChange, reportOperationError, refuse, noteCancelled } = ctx;
+  /** Análisis en curso (uno a la vez, también entre las vistas del store). */
+  const live = sharedSliceState<{ cancel: ((mode: EngineCancelMode) => void) | null }>(ctx.runtime, 'fitToBedAnalysis', () => ({ cancel: null }));
   return {
     fitToBedIds: null,
     fitPreview: null,
@@ -65,10 +68,14 @@ export function createFitToBedSlice(ctx: StoreContext): Partial<KuraStoreState> 
       // El análisis no bloquea la escena, pero se ve en el cuadro común y se puede cancelar (devuelve null, sin error).
       let job: EngineJob<EngineTaskResult<'fitToBed'>> | null = null;
       let cancelled = false;
-      const shown = trackBackground('fit_to_bed_analyze', () => {
+      const cancel = (mode: EngineCancelMode) => {
         cancelled = true;
-        job?.cancel('hard');
-      });
+        job?.cancel(mode);
+      };
+      // Pedirlo otra vez reemplaza al anterior: suave, como en Orientar y Comprobar encaje, para no recargar el Worker.
+      live.cancel?.('soft');
+      live.cancel = cancel;
+      const shown = trackAnalysis('fit_to_bed_analyze', () => cancel('hard'));
       // Fase propia desde el inicio: las del Worker (`init`, `compute`) llegan tarde o no llegan en un cálculo corto.
       shown.phase('fit:measure');
       try {
@@ -85,6 +92,7 @@ export function createFitToBedSlice(ctx: StoreContext): Partial<KuraStoreState> 
         else reportOperationError(err);
         return null;
       } finally {
+        if (live.cancel === cancel) live.cancel = null;
         shown.end();
       }
     },
