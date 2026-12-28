@@ -2,14 +2,17 @@
  * @file src/store/toastActionState.ts
  * @description Validez de la acción de un aviso: un aviso con acción no caduca solo mientras la acción siga
  * siendo aplicable, y en el historial su botón queda operable o deshabilitado con el motivo (ya aplicada,
- * el objeto ya no existe, la escena cambió). También construye la acción «Deshacer» que solo vale mientras
+ * el objeto ya no existe, la escena cambió, no es de esta vista). También construye la acción «Deshacer» que solo vale mientras
  * no haya otro cambio después del aviso.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
 
+import { plateToolBlockReason } from '../core/scene/viewMode';
+import type { TranslationKey } from '../i18n';
 import type { SceneObject } from '../types/kura';
+import type { SceneLayout } from '../types/plates';
 import { repairLeftOpen } from './repairLeftOpen';
 import { isLastStep, stepIdentity } from './historyStepIdentity';
 import type { HistoryStep } from './historySteps';
@@ -73,13 +76,27 @@ export function toastIsSticky(actions: readonly ToastAction[], objects: ObjectIn
   return actions.some((a) => !a.transient && toastActionBlock(a, false, objects) === null);
 }
 
-/** Clave i18n del motivo mostrado junto al botón deshabilitado. */
-export const TOAST_BLOCK_KEY: Record<Exclude<ToastActionBlock, null>, string> = {
+/** Clave i18n del motivo de un bloqueo definitivo. */
+const TOAST_BLOCK_KEY: Record<Exclude<ToastActionBlock, null>, TranslationKey> = {
   applied: 'ux7.toast.applied',
   gone: 'ux7.toast.gone',
   stale: 'ux7.toast.stale',
   repairFailed: 'ux7.toast.repairFailed',
 };
+
+/** Por qué el botón de una acción está apagado: `waiting` si es solo mientras dure la vista actual. */
+export interface ToastActionOff {
+  key: TranslationKey;
+  waiting: boolean;
+}
+
+/** Lo que muestran el aviso a la vista y Mensajes en el botón de una acción; `null` = se puede usar. */
+export function toastActionOff(action: ToastAction, applied: boolean, objects: ObjectIndex, layout: SceneLayout | undefined): ToastActionOff | null {
+  const block = toastActionBlock(action, applied, objects);
+  if (block) return { key: TOAST_BLOCK_KEY[block], waiting: false };
+  const wrongView = action.printOnly ? plateToolBlockReason(layout) : null;
+  return wrongView && { key: wrongView, waiting: true };
+}
 
 export type UndoAction = ToastAction & Required<Pick<ToastAction, 'undoes' | 'applicable'>>;
 

@@ -12,9 +12,9 @@ import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { t, type TranslationKey } from '../i18n';
 import { useKuraStore } from '../store/useKuraStore';
-import type { ToastHistoryEntry } from '../store/storeTypes';
+import type { ToastAction, ToastHistoryEntry } from '../store/storeTypes';
 import type { ToastBucket } from '../store/toastCenter';
-import { indexObjects, TOAST_BLOCK_KEY, toastActionBlock } from '../store/toastActionState';
+import { indexObjects, toastActionOff } from '../store/toastActionState';
 import { ToastActionButton } from './ToastActionButton';
 import { focusWithRing } from './shell/focusRing';
 
@@ -42,6 +42,7 @@ export const ToastCenterPanel: React.FC<Props> = ({ id, bucket, entries, highlig
   const removeEntry = useKuraStore((s) => s.removeToastHistoryEntry);
   const runToastAction = useKuraStore((s) => s.runToastAction);
   const objects = useKuraStore((s) => s.objects);
+  const layout = useKuraStore((s) => s.layout);
   // Se suscribe al historial de deshacer para recalcular la validez de «Deshacer».
   useKuraStore((s) => s.past);
   const objectIds = indexObjects(objects);
@@ -113,10 +114,11 @@ export const ToastCenterPanel: React.FC<Props> = ({ id, bucket, entries, highlig
             {(entry.actions ?? []).length > 0 && (
             <span className="kura-toast-center-row">
               {(entry.actions ?? []).map((action, i, all) => {
-                const block = toastActionBlock(action, Boolean(entry.applied), objectIds);
-                const reason = block ? t(language, TOAST_BLOCK_KEY[block] as TranslationKey) : null;
+                const offOf = (a: ToastAction) => toastActionOff(a, Boolean(entry.applied), objectIds, layout);
+                const off = offOf(action);
+                const reason = off && t(language, off.key);
                 // Un motivo igual al de la acción anterior no se repite a la vista: ambos botones lo usan de descripción.
-                const firstWithSameReason = all.findIndex((other) => toastActionBlock(other, Boolean(entry.applied), objectIds) === block);
+                const firstWithSameReason = all.findIndex((other) => offOf(other)?.key === off?.key);
                 const showReason = reason !== null && firstWithSameReason === i;
                 const reasonId = `${reasonBase}-${entry.id}-${firstWithSameReason}`;
                 return (
@@ -124,7 +126,8 @@ export const ToastCenterPanel: React.FC<Props> = ({ id, bucket, entries, highlig
                     <ToastActionButton
                       action={action}
                       className={i === 0 ? 'kura-btn kura-btn-sm' : 'kura-btn kura-btn-sm kura-btn-ghost is-secondary'}
-                      disabled={block !== null}
+                      disabled={off !== null && !off.waiting}
+                      waiting={off?.waiting}
                       reason={reason}
                       reasonId={reason !== null ? reasonId : undefined}
                       onRun={() => {

@@ -185,6 +185,8 @@ export interface ToastAction {
   undoes?: StepIdentity;
   /** Validez propia además de `targetIds` (p. ej. Deshacer: nada cambió desde el aviso). */
   applicable?: () => boolean;
+  /** Actúa sobre la cama: fuera de la vista Imprimir queda apagada con su motivo, y vuelve al regresar. */
+  printOnly?: boolean;
   /** Acción de conveniencia (Deshacer): el aviso caduca solo como uno informativo. */
   transient?: boolean;
   /**

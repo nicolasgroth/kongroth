@@ -186,7 +186,7 @@ function assumedAxisNotice(
   });
   return {
     summary: models.length > 1 ? tr('import.objAxisAssumedMany', { count: assumed.length }) : tr('import.objAxisAssumed'),
-    action: { label: tr('import.straighten'), run: () => straighten(files), targetIds: files.flat().map((p) => p.id), watch: 'rotation' },
+    action: { label: tr('import.straighten'), run: () => straighten(files), targetIds: files.flat().map((p) => p.id), watch: 'rotation', printOnly: true },
   };
 }
 
