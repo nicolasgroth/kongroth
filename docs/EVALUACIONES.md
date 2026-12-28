@@ -3724,18 +3724,35 @@ Sin bloqueos en ninguno.
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) integró y coordinó desde las 19:21; sus tokens no se midieron.
 
-## 28-dic-2026 · Lote 8: la desviación que informa Simplificar es la real, carril funcional (SIN UNIR por tiempo; código 82, funcional 90, sin bloqueos; corregido después y sin reevaluar)
+## 28-dic-2026 · Lote 8: la desviación que informa Simplificar es la real, carril funcional (SIN UNIR; la rama queda con código 79 y funcional 88, sin bloqueos; una segunda ronda dio 79 y 58 con un bloqueo y se revirtió)
 
 **Qué se corrigió.** La medida miraba vértices, centroides y puntos por área. Un hilo finísimo casi no tiene área y su punto más lejano está a mitad de arista, así que se informaba un tercio de su largo en vez de la mitad, y «Por tolerancia» aceptaba resultados que se pasaban. Ahora:
 
 1. La medida recorre las aristas completas y busca el máximo dentro de las caras, desde el punto más lejano de cada zona (`simplifySurfaceSweep.ts`). Decidir usa el mismo recorrido, salvo esa búsqueda dentro de las caras.
 2. «Por tolerancia» y la versión segura comprueban su resultado con la cifra que van a informar y descartan el que se pase.
 3. El reintento con vértices fijos ve también las aristas y caras. Sin eso, Fénix y Frieren a 0,05 mm dejaban de reducir.
-4. Las caras idénticas en las dos mallas no se consultan (`sharedFaces.ts`). Con eso la medida es más rápida que antes.
+4. Las caras idénticas en las dos mallas no se consultan (`sharedFaces.ts`). Con eso la medida de las búsquedas es más rápida que antes; «Sin pérdida» no (ver los tiempos).
 
-**Por qué no se unió.** La evaluación dio código 82 (mínimo 85) y funcional 90. La ronda de corrección quedó en commit a las 01:47 (`7ccdfb77`), y la suite completa más la reevaluación no alcanzaban antes del tope de las 02:15. Las suites y los recorridos sí se corrieron después sobre ese commit. **Falta:** la reevaluación de código y funcional con evaluadores nuevos, el tiempo de las primitivas medido de a pares y los registros de cierre (`CHANGELOG.md`, `README.md`, `FUNCIONALIDADES.md` y la línea 18 del anexo).
+**Por qué no se unió.** El código no llegó a 85 en ninguna de las tres evaluaciones, y además se pasa del tope de 30 % de tiempo en un caso (criterio 4.2).
 
-**Qué bajó el código y qué se hizo:**
+| Versión | Código | Funcional | Qué pasó |
+|---|---|---|---|
+| Primera (`829ea75c`) | 82 | 90 | Cifra corta con ventanas tapadas por membranas |
+| Ronda 1 (`7ccdfb77`), **la que queda en la rama** | 79 | 88 | Cifra corta al tapar un agujero chico en una cara grande |
+| Ronda 2 (`0d5354ce`), **revertida** | 79 | 58 | **Bloqueo:** no termina con piezas giradas que `main` resuelve en segundos |
+
+La tercera ronda pedía entre 80 y 84 sin bloqueos, así que no correspondía. El orquestador reinició el lote a las 02:15 para reevaluar la ronda 1, que había quedado en commit sin evaluar por el corte de hora que él mismo puso.
+
+**Lo que sigue mal en la rama** (reproducido; en `main` falla igual o peor):
+
+- Una bandeja de 300 mm con fondo de 0,2 mm y un agujero de 0,35 a 0,55 mm de radio: pidiendo 0,25 mm informa 0,2000 y lo real es 0,4511. Casi no cae ningún punto de medida sobre el agujero, porque la cara que lo tapa mide cientos de milímetros.
+- Lo mismo con paredes inclinadas.
+
+**El bloqueo de la ronda 2.** Medía en el centro de cada hueco y desde ahí buscaba el punto más lejano. Arregló la bandeja (0 fallas en 651 resultados propios), pero la búsqueda cuenta el ruido de redondeo como mejora y no tiene tope de pasos ni de distancia. Una placa de 64 × 40 × 3 mm con 4 agujeros (540 triángulos), girada (23, 41, 17)° dentro de la malla, no termina «Por cantidad» al 10 % ni «Por tolerancia» a 1 mm; en `main` y en la ronda 1 toma de 1 a 4 s. La suite completa pasaba en verde (7.993): **ninguna prueba usa piezas comunes giradas**. Tampoco medía los huecos con paredes de menos de 45°.
+
+**Para retomarlo:** la idea del centro del hueco sirve, con una mejora mínima relativa al límite, un tope de pasos y sin salirse del hueco; el filtro de 45° hay que quitarlo o subirlo (el evaluador probó 0,99 y las bandejas quedaron sin fallas, sin medir el costo); y hacen falta pruebas con piezas comunes giradas y tope de tiempo. El código y sus pruebas están en `0d5354ce`.
+
+**Qué bajó el código en la primera evaluación y qué se hizo en la ronda 1:**
 
 | Hallazgo | Corrección |
 |---|---|
@@ -3766,7 +3783,11 @@ Las cifras de la rama son del código final (`7ccdfb77`), batería completa.
 | Frieren, 0,05 mm | 368.720 → 357.044 | 0,0492 / 0,0717 | 0,0492 / 0,0492 | 123,0 → 112,8 s, código evaluado |
 | Tinker, 0,5 mm, versión segura | 181.594 → 181.594 | 0,1190 / 0,1190 | 0,1190 / 0,1190 | 244,9 → 83,0 s (*) |
 
-Fénix y Frieren se midieron con corridas seguidas y la misma carga. (*) Medidas en momentos distintos: había compilaciones ajenas y los tiempos variaban mucho (Frieren en `main` dio 69,7, 94,1 y 123,0 s). Con el código final y la suite corriendo a la vez, Frieren tomó 97,1 s y tinker 62,5 s. **Las primitivas no se midieron de a pares con el código final:** con esa misma carga el toro a 0,05 mm pasó de 3,7 a 6,9 s.
+Fénix y Frieren se midieron con corridas seguidas y la misma carga. (*) Medidas en momentos distintos: había compilaciones ajenas y los tiempos variaban mucho (Frieren en `main` dio 69,7, 94,1 y 123,0 s). Con el código final y la suite corriendo a la vez, Frieren tomó 97,1 s y tinker 62,5 s.
+
+**Primitivas de a pares** (`7ccdfb77`; orden `main`, rama, rama, `main`; el mejor de dos corridas de dos repeticiones; había compilaciones ajenas): el total de 24 casos baja de 105,6 a 98,2 s (−7 %). **Uno se pasa del 30 %:** toro de 262 mil triángulos «Por cantidad» al 50 %, 5,0 → 6,7 s (+33 %; en el segundo par, +31 %). El toro chico sube entre 18 y 26 %.
+
+**«Sin pérdida»** en 80 mallas al azar de la batería: triángulos, volumen, cuerpos, túneles, avisos y lo que se aplica, idénticos; cambia la desviación informada, que ahora es la real (bajo 0,001 mm informa 0 cuando la diferencia es de millonésimas). Sí tarda más: Ocarina 0,50 → 0,88 s y un cubo de 120 mil triángulos 0,52 → 1,18 s, según el evaluador.
 
 **Donde hoy quedan más triángulos.** Fénix (+7,6 %) y el toro a 0,05 mm (5.570 → 7.204, +29 %), porque el resultado de `main` se pasaba de la tolerancia. **El criterio 3.2 (a lo más +2 %) no se cumple en 3 de las 100 mallas al azar**, que ya cumplían en `main`: la 58 (78 → 88 triángulos), la 78 (96 → 98) y la 93 (140 → 176). Un segundo reintento las corregía, pero Fénix pasaba de 68,9 a 96,9 s en corridas seguidas (+41 %, sobre el tope de 30 %), y se dejó uno solo.
 
@@ -3790,17 +3811,21 @@ Las tres que quedan (semilla 8 de la batería), en cifras absolutas; `main` cump
 | 78 | 1 mm | 96 | 98 | 0,8765 mm | 0,8765 mm |
 | 93 | 0,5 mm | 140 | 176 | 0,4957 mm | 0,4572 mm |
 
-Los evaluadores no recibieron aviso de estas tres mallas: tampoco estaban en su lista de limitaciones conocidas. El alcance sí decía que los triángulos de piezas comunes no cambian salvo donde `main` incumplía, y en estas tres eso no es así. **La reevaluación debe llevarlo dicho.**
+Los evaluadores no recibieron aviso de estas tres mallas: tampoco estaban en su lista de limitaciones conocidas. El alcance sí decía que los triángulos de piezas comunes no cambian salvo donde `main` incumplía, y en estas tres eso no es así. En las evaluaciones siguientes sí iba dicho, como algo que trae el lote. El evaluador halló otra: un cono de 96 lados a 0,05 mm, 130 → 136.
 
 **Desvío de tiempo:** 6 horas (20:13 a 02:14) contra 2 de presupuesto y 3 h 30 de tope; el orquestador corrió la hora límite. Causas: esas 5 mallas aparecieron en la batería justo antes de evaluar, a las 23:14, y elegir entre uno y dos reintentos tomó hasta las 00:12, porque las compilaciones ajenas obligaron a repetir los tiempos de a pares; un tope mal puesto cortó dos veces la suite; y la ronda de corrección tomó de las 00:30 a la 01:47, con un camino descartado (partir las caras). De eso, a las compilaciones ajenas (de Codex) les tocan unos 30 minutos, entre las 23:41 y las 00:12; es una estimación por la hora de cada corrida, no una medida.
 
 **Limitaciones conocidas que se dieron a los evaluadores:** el algoritmo de reducción, las reglas de aviso y el panel no cambian; `simplifyRealModels.perf.test.ts` copia dos funciones del motor; tinker a 0,5 mm toma cerca de 4 minutos; el botón «Reparar malla» está escrito tres veces y hay tres formas de atar un fallo a su malla.
 
-**Suites** (`7ccdfb77`): `npx vitest run` 7.987 en verde y 4 omitidas; `mcp:test` 754; `build` correcto. `docs:enlaces` y `cargo check` se corrieron antes de la ronda y no cambió nada de lo que miran. **Recorridos con ventana:** los 9 de Simplificar y el nuevo `e2e/simplificar-hilo-fino.spec.ts`, 39 de 40. La que falla, `qa-simplificar-usabilidad:203` (el foco en «Reparar malla»), pasó 4 de 4 repetida sola y el lote no toca el panel; no se comprobó si también falla en `main` dentro de una corrida larga.
+**Suites** (`7ccdfb77`): `npx vitest run` 7.987 en verde y 4 omitidas; `mcp:test` 754; `build` correcto. `docs:enlaces` y `cargo check` se corrieron antes de la ronda y no cambió nada de lo que miran. **Recorridos con ventana:** los 9 de Simplificar y el nuevo `e2e/simplificar-hilo-fino.spec.ts`, 39 de 40. La que falla, `qa-simplificar-usabilidad:203` (el foco en «Reparar malla»), falla a veces y también en `main`: la misma corrida larga dio 40 de 40 en la rama y 37 de 38 en `main`, con esa misma falla. El código que queda en la rama es idéntico al de `7ccdfb77`, así que estas suites valen.
 
 | Agente | Modelo | Duración | Tokens |
 |---|---|---|---|
 | `eval-codigo` | Opus | 16 min | 170 mil |
 | `eval-funcional` | Opus | 17 min | 207 mil |
+| `eval-codigo`, ronda 1 | Opus | 17 min | 176 mil |
+| `eval-funcional`, ronda 1 | Opus | 20 min | 189 mil |
+| `eval-codigo`, ronda 2 | Opus | 18 min | 189 mil |
+| `eval-funcional`, ronda 2 | Opus | 23 min | 174 mil |
 
-La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 20:13 del 27-dic; sus tokens no se midieron.
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 20:13 del 27-dic hasta las 04:20 del 28; sus tokens no se midieron.
