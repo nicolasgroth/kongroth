@@ -101,3 +101,59 @@ describe('X con el foco en el panel de la Vista de corte', () => {
     expect(document.activeElement).toBe(document.body);
   });
 });
+
+describe('F8 desde un campo de número', () => {
+  const group = ['Mover (mm) X', 'Mover (mm) Y', 'Mover (mm) Z', /Girar|Rotar/, /Escala/] as const;
+  const showGroup = () => {
+    act(() => useKuraStore.setState({ selectedIds: ['a', 'b'] }));
+    render(<RightInspector />);
+  };
+  const field = (name: string | RegExp) => screen.getByRole<HTMLInputElement>('textbox', { name });
+
+  /** Escribe un número, pulsa F8 dos veces y comprueba que solo cambió la disposición. */
+  const check = (find: () => HTMLInputElement, text = '12,5') => {
+    const { objects, past, selectedIds } = store();
+    fireEvent.change(find(), { target: { value: text } });
+    press(find(), 'x');
+    expect(switches).not.toHaveBeenCalled();
+    press(find(), 'F8');
+    press(document.body, 'F8', { repeat: true });
+    expect(switches).toHaveBeenCalledTimes(1);
+    expect(useFocoLayout.getState().enabled).toBe(true);
+    fireEvent.keyDown(document.body, { key: 'F8' });
+    expect(switches).toHaveBeenCalledTimes(2);
+    expect(find().value).toBe(text);
+    expect(store().objects).toBe(objects);
+    expect(store().past).toBe(past);
+    expect(store().selectedIds).toEqual(selectedIds);
+  };
+
+  it.each(group)('grupo, «%s»: cambia una vez, sin aplicar y sin perder lo escrito', (name) => {
+    showGroup();
+    check(() => field(name));
+  });
+
+  it('holgura de Comprobar encaje', () => {
+    const checkFit = vi.fn();
+    act(() => useKuraStore.setState({ selectedIds: ['a', 'b'], activeAction: 'fitCheck', checkFit } as never));
+    render(<RightInspector />);
+    check(() => field(/holgura/i));
+    expect(checkFit).not.toHaveBeenCalled();
+  });
+
+  it('ángulo de Orientar: se confirma como al salir del campo, una sola vez', () => {
+    const analyzeOrient = vi.fn(async () => null);
+    act(() => useKuraStore.setState({ activeAction: 'orient', analyzeOrient } as never));
+    render(<RightInspector />);
+    analyzeOrient.mockClear();
+    check(() => screen.getByTestId<HTMLInputElement>('orient-angle'), '52,5');
+    expect(analyzeOrient.mock.calls).toEqual([['a', 52.5]]);
+  });
+
+  it('desde el nombre de un grupo no hace nada', () => {
+    act(() => useKuraStore.setState((s) => ({ groups: [{ id: 'g', name: 'Caja', visible: true, locked: false, collapsed: false }], objects: s.objects.map((o) => ({ ...o, groupRef: 'g' })) })));
+    showGroup();
+    press(field(/nombre/i), 'F8');
+    expect(switches).not.toHaveBeenCalled();
+  });
+});

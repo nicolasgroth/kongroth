@@ -31,6 +31,14 @@ export interface ShortcutUi {
   requestPrecision: (mode: TransformMode) => void;
 }
 
+/**
+ * ¿Deja pasar F8 (cambiar de disposición) este campo? Los de número, sean `number`, `spinbutton` o texto con teclado
+ * decimal, y el buscador de la escena. Los de texto libre (el nombre de una pieza o de un grupo), no.
+ */
+export function isLayoutShortcutField(el: Element | null): boolean {
+  return el?.tagName === 'INPUT' && el.matches('.kura-scene-search-input, [role="spinbutton"], [type="number"], [inputmode="decimal"]');
+}
+
 /** Control de vista (`data-view-control`) al que pertenece un campo sin texto de su panel. */
 function viewControlOfField(el: Element | null): string | undefined {
   if (el?.tagName !== 'INPUT' || !el.matches('[type="radio"], [type="range"], [type="checkbox"]')) return undefined;
@@ -47,7 +55,7 @@ export function readShortcutContext(target: EventTarget | null): ShortcutContext
     commandPaletteOpen: state.commandPaletteOpen,
     modalOpen: typeof document !== 'undefined' && document.querySelector('dialog[open]:modal') !== null,
     typingTarget: tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(el?.isContentEditable),
-    layoutField: tag === 'INPUT' && el?.matches?.('.kura-scene-search-input, [role="spinbutton"], [type="number"]'),
+    layoutField: isLayoutShortcutField(el),
     viewControlField: viewControlOfField(el),
     confirmedField: Boolean(el?.hasAttribute?.('data-confirmed')),
     controlTarget: Boolean(el?.closest?.('button, a[href], summary, [role="button"], [role="menuitem"], [role="option"], [role="tab"]')),
