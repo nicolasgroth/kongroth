@@ -9,6 +9,8 @@
 
 import type { PlateBed, SceneLayout, ScenePlate } from '../types/plates';
 import type { SceneObject } from '../types/kura';
+import type { StepListener } from './historyStepIdentity';
+import type { HistoryStep } from './historySteps';
 
 export interface PlatesSliceState {
   /** Placas de la escena; vacío = una placa implícita en el origen (como siempre). Entra en el historial. */
@@ -34,7 +36,7 @@ export interface PlatesSliceState {
    * las que chocan se recolocan con sus piezas (`core/scene/plateBedChange.ts`). Un paso de deshacer. Devuelve las
    * placas recolocadas, o null si no se pudo (placa inexistente, cama inválida, sin cambios o sin espacio).
    */
-  setPlateBed: (plateId: string, bed: PlateBed | null) => { relocated: string[]; keptLocked: string[] } | null;
+  setPlateBed: (plateId: string, bed: PlateBed | null, listener?: StepListener) => { relocated: string[]; keptLocked: string[] } | null;
   /**
    * «Convertir grupos en placas» (P7): una placa real por grupo raíz (`groupIds`; sin ellos, los de la selección o los
    * que se llaman como placas), con sus piezas centradas en su cama (`core/scene/plateConvert.ts`). Solo en Imprimir.
@@ -51,7 +53,7 @@ export interface PlatesSliceState {
    * placa que queda (la que la interfaz anuncia). Un solo paso de deshacer. Devuelve el id de la placa destino, o null
    * si no se pudo borrar.
    */
-  removePlate: (plateId: string, targetId?: string) => string | null;
+  removePlate: (plateId: string, targetId?: string, listener?: StepListener) => string | null;
   /** Vista «Solo esta»: el visor dibuja solo la cama de la placa activa. Preferencia de sesión, sin deshacer. */
   plateSolo: boolean;
   setPlateSolo: (solo: boolean) => void;
@@ -59,7 +61,7 @@ export interface PlatesSliceState {
    * Mueve `ids` (o la selección) a una placa y las traslada al hueco equivalente de ella; `null` crea una placa
    * nueva para recibirlas. Un solo paso de deshacer. Devuelve cuántas piezas cambiaron de placa.
    */
-  moveToPlate: (plateId: string | null, ids?: string[]) => number;
+  moveToPlate: (plateId: string | null, ids?: string[], listener?: StepListener) => number;
   /** El último `moveToPlate` dejó las piezas dentro de la cama destino (false: el bloque es más grande que ella). Solo sesión. */
   lastMoveToPlateFits: boolean;
   /** El último `moveToPlate` no halló hueco libre en la placa destino: la pieza quedó dentro de su cama, encima de otras. Solo sesión. */
@@ -71,7 +73,7 @@ export interface PlatesSliceState {
    * `keepPartsTogether: false`: cada parte de una pieza cuenta como un objeto y las movidas pierden el vínculo en el
    * mismo paso; entonces devuelve también `separated` (piezas de dos o más partes que se separaron).
    */
-  spreadOnePlatePerObject: (ids?: string[], options?: { keepPartsTogether?: boolean }) => { pieces: number; created: number; separated?: number } | null;
+  spreadOnePlatePerObject: (ids?: string[], options?: StepListener & { keepPartsTogether?: boolean }) => { pieces: number; created: number; separated?: number } | null;
   /**
    * Tras un arrastre: cada pieza pasa a la placa sobre la que quedó. Dentro de un arrastre va en el paso de deshacer
    * del propio arrastre; fuera de uno, abre su paso (nunca cambia la escena sin poder deshacerse).
@@ -79,9 +81,9 @@ export interface PlatesSliceState {
   reassignPlatesByPosition: (ids: string[]) => void;
   /**
    * Al cerrar un gesto de mover (ya con su paso de deshacer): las piezas que cambiaron de placa respecto de `before` se
-   * acercan para quedar dentro de la cama destino y se avisa una vez «N piezas pasaron a …» con «Deshacer».
+   * acercan para quedar dentro de la cama destino y se avisa una vez «N piezas pasaron a …» con el «Deshacer» de `step`.
    */
-  settleDraggedPieces: (before: SceneObject[]) => void;
+  settleDraggedPieces: (before: SceneObject[], step: HistoryStep) => void;
   /**
    * Modo de vista de la escena: poses de impresión o de armado (`core/scene/layoutPoses.ts`). Entra en la
    * instantánea del historial (cada paso recuerda su modo) y en el `.kura` v4; 'print' = el de siempre.

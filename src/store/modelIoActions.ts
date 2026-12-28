@@ -47,6 +47,8 @@ import { IMPORT_BATCH_TRIANGLES, insertImportedObjects, yieldToMain } from './im
 import { primeCreasedMesh } from '../utils/creasedNormals';
 import { meshLocalBox3 } from '../core/scene/meshBox';
 import { primeMeshBodies } from '../core/scene/meshBodies';
+import type { HistoryStep } from './historySteps';
+import type { KuraStoreState } from './storeTypes';
 
 /** Escena previa a una importación (para su paso de deshacer). */
 export interface HistoryBase {
@@ -128,7 +130,7 @@ interface IoState {
   layout?: import('../types/plates').SceneLayout;
   importPlacementMode: engine.ImportPlacementMode;
   addToast: (text: string, kind?: 'info' | 'success' | 'warning' | 'error', action?: import('./storeTypes').ToastAction, options?: { objectIds?: readonly string[] }) => void;
-  addResultToast: (text: string, kind?: 'success' | 'info') => void;
+  addResultToast: KuraStoreState['addResultToast'];
   requestCameraPreset: (preset: 'fit' | 'ensure', ids?: string[]) => void;
 }
 
@@ -143,7 +145,7 @@ export interface ModelIoDeps extends Pick<ActionOutcome, 'refuse' | 'noteCancell
   set: (updater: (state: IoState) => Partial<IoState> & Record<string, unknown>) => void;
   tr: Translate;
   /** Paso de deshacer; con `before`, el estado previo es ese (la importación ya lo cambió por tandas). */
-  pushHistory: (before?: HistoryBase) => void;
+  pushHistory: (before?: HistoryBase) => HistoryStep;
   buildObject: (params: {
     name: string; mesh: MeshData; position: Vec3; color: string; role?: ObjectRole; rotation?: Vec3; scale?: Vec3;
     /** Estadísticas locales calculadas en el Worker (evita recorrer la malla en el hilo principal). */
@@ -331,7 +333,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
       get().addToast(tr('uxEscena.importCancelled'), 'info');
       return false;
     }
-    pushHistory(before);
+    const step = pushHistory(before);
     if (wasEmpty || placement === 'original') get().requestCameraPreset('fit', createdIds);
     else get().requestCameraPreset('ensure', createdIds);
 
@@ -340,13 +342,13 @@ export function createModelIoActions(deps: ModelIoDeps) {
     // Con un OBJ sin eje declarado el resumen trae qué hacer («Enderezar») y sale después de las advertencias: a la vista
     // caben dos avisos y, saliendo antes, un modelo con varias advertencias lo mandaba directo a Mensajes.
     const deferSummary = models.some((m) => m.assumedUpAxis);
-    const openMesh = reportImportNotices(entries, models, noticeDeps, { deferOpenMesh: grouping.plateOffers.length > 0, deferSummary });
+    const openMesh = reportImportNotices(entries, models, noticeDeps, { deferOpenMesh: grouping.plateOffers.length > 0, deferSummary, step });
     // Placas de un laminador (P7): el aviso ofrece volverlas placas reales (otro paso de deshacer, aparte del de importar).
     const offers = new Map(grouping.plateOffers.map((o) => [o.notice, { label: tr('plates.convert.offer'), ariaLabel: tr('plates.convert.importOffer', { name: o.fileName, count: o.count }), run: () => void get().convertGroupsToPlates?.(o.groupIds, { dissolve: true }), focusAfter: '[data-testid="plate-strip"] .kura-plate-chip[data-active="true"] button.kura-plate-chip-main' }]));
     showGroupingNotices(notices, offers, openMesh, get().addToast, (plates, open) => tr('importReal.platesWithOpenMesh', { plates, openMesh: open }));
     reportUnitHint(plainModels, entries);
     deps.reportWarnings?.(models.flatMap((m) => m.warnings ?? []), mixedOrientationTarget(entries, noticeDeps));
-    if (deferSummary) reportImportSummary(entries, models, noticeDeps);
+    if (deferSummary) reportImportSummary(entries, models, noticeDeps, step);
     if (failures.length > 0) {
       get().addToast(tCount(get().language, { one: 'import.partialFailed.one', other: 'import.partialFailed.other' }, failures.length, { list: failures.join(' · ') }), 'error');
     }
@@ -362,10 +364,10 @@ export function createModelIoActions(deps: ModelIoDeps) {
     const targets = get().objects.filter((o) => wanted.has(o.id));
     if (targets.length === 0 || !Number.isFinite(factor) || factor <= 0) return false;
     const scaled = new Map(rescaleAsBlock(targets, factor).map((o) => [o.id, o]));
-    pushHistory();
+    const step = pushHistory();
     set((prev) => ({ objects: prev.objects.map((o) => scaled.get(o.id) ?? o) }));
     const fmt = new Intl.NumberFormat(get().language, { maximumFractionDigits: 2 });
-    get().addResultToast(tr('realesMotor.unitRescaled', { name: targets[0].name, factor: fmt.format(factor), size: fmt.format(maxDimension([...scaled.values()])) }));
+    get().addResultToast(tr('realesMotor.unitRescaled', { name: targets[0].name, factor: fmt.format(factor), size: fmt.format(maxDimension([...scaled.values()])) }), step);
     get().requestCameraPreset('fit', [...scaled.keys()]);
     return true;
   }

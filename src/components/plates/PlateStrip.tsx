@@ -17,6 +17,7 @@ import { PlateDetailsDialog } from './PlateDetailsDialog';
 import { plateShortLabel } from '../../core/scene/plateShortLabel';
 import { MAX_PLATE_NAME, otherPlateNameTaken } from '../../core/scene/plates';
 import { t } from '../../i18n';
+import { catchStep } from '../../store/historyStepIdentity';
 import { useKuraStore } from '../../store/useKuraStore';
 import { openPlateArrangePanel } from '../../store/plateArrangePanel';
 import { askDecision } from '../../utils/confirmDialog';
@@ -222,14 +223,15 @@ export const PlateStrip: React.FC = () => {
       });
       if (decision !== 'delete') return;
     }
-    const to = store().removePlate(active.id);
+    const made = catchStep();
+    const to = store().removePlate(active.id, undefined, made);
     if (to) {
       const targetName = store().plates.find((p) => p.id === to)?.name ?? target.name;
       requestChipFocus();
       store().addToast(
         t(language, 'plates.toast.removed', { name: active.name, target: targetName }),
         'info',
-        undoToastAction(t(language, 'toast.undo'), () => store().past, () => store().undo(), false, true),
+        made.step ? undoToastAction(t(language, 'toast.undo'), made.step, store, { closeOnUndo: true }) : undefined,
       );
     }
   };

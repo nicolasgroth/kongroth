@@ -17,8 +17,9 @@ afterEach(cleanup);
 
 function setup() {
   const undo = vi.fn();
-  useKuraStore.setState({ language: 'es', past: [{} as never], future: [], toasts: [], toastHistory: [], objects: [] } as never);
-  const action = undoToastAction('Deshacer', () => useKuraStore.getState().past, undo, true);
+  const step = {} as never;
+  useKuraStore.setState({ language: 'es', past: [step], future: [], toasts: [], toastHistory: [], objects: [] } as never);
+  const action = undoToastAction('Deshacer', step, () => ({ past: useKuraStore.getState().past, undo }), { persistent: true });
   useKuraStore.getState().addToast('Repartidas', 'success', action);
   const toast = useKuraStore.getState().toasts[0];
   render(<ToastItem toast={toast} language="es" onDismiss={() => {}} />);

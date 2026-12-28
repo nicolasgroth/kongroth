@@ -52,9 +52,9 @@ export function createCreationSlice(ctx: StoreContext): Partial<KuraStoreState> 
     return { ...obj, position: [obj.position[0] + ox, obj.position[1], obj.position[2] + oz] };
   };
 
-  /** Agrega un objeto recién creado con animación de aparición. */
+  /** Agrega un objeto recién creado con animación de aparición y devuelve su paso de deshacer. */
   const addSpawned = (obj: SceneObject, selectedIds: string[]) => {
-    pushHistory();
+    const step = pushHistory();
     const now = Date.now();
     set((state) => ({
       objects: [...state.objects, obj],
@@ -62,6 +62,7 @@ export function createCreationSlice(ctx: StoreContext): Partial<KuraStoreState> 
       selectionByUser: false,
       spawnedAtById: { ...state.spawnedAtById, [obj.id]: now },
     }));
+    return step;
   };
 
   return {
@@ -93,8 +94,8 @@ export function createCreationSlice(ctx: StoreContext): Partial<KuraStoreState> 
         const over = solid && isNegative(obj) ? negativeSpotFor(obj, get().objects) : null;
         // Sin posición ni colocador (comandos, MCP): el «origen» es el de la placa activa, no el del mundo.
         const placed = over ? { ...obj, position: over.position } : options?.position || free ? obj : onActivePlate(obj);
-        addSpawned(placed, [placed.id]);
-        get().addResultToast(tr('toast.created', { name: placed.name }));
+        const step = addSpawned(placed, [placed.id]);
+        get().addResultToast(tr('toast.created', { name: placed.name }), step);
         if (over) get().requestCameraPreset('ensure', [placed.id]);
         else if (free) afterFreePlacement(free, placed.id);
         return placed;
@@ -112,11 +113,12 @@ export function createCreationSlice(ctx: StoreContext): Partial<KuraStoreState> 
         await get().initEngine();
         const op = opCtx();
         const modObj = await createModulePrimitive(op, type, mode, targetObj);
-        addSpawned(modObj, isHole ? [modObj.id] : [targetObj.id, modObj.id]);
+        const step = addSpawned(modObj, isHole ? [modObj.id] : [targetObj.id, modObj.id]);
         get().addResultToast(
           isHole
             ? negativeAddedText(get(), 'toast.subtractHelperCreated')
             : tr('toast.modularHelperCreated', { mode: '+', name: op.naming.primitiveLabel(type) }),
+          step,
           'info',
         );
         return modObj;
@@ -149,7 +151,7 @@ export function createCreationSlice(ctx: StoreContext): Partial<KuraStoreState> 
         if (target) {
           const { object: created, warnings } = await ctx.runEngine('thread', { options, placement: { name: extra.name } });
           const obj = { ...created, position: negativeOnTopFace(target, created.mesh) };
-          pushHistory();
+          const step = pushHistory();
           let grouped = false;
           set((s) => {
             const next = attachToTarget(s, obj, target.id);
@@ -159,16 +161,16 @@ export function createCreationSlice(ctx: StoreContext): Partial<KuraStoreState> 
           reportGrip(warnings, obj.id);
           get().addResultToast(grouped
             ? negativeAddedText(get(), 'toast.pieceNegativeGrouped', { name: obj.name, target: withoutModulePrefix(target.name) })
-            : tr('toast.created', { name: obj.name }), 'success');
+            : tr('toast.created', { name: obj.name }), step);
           return obj;
         }
         const free = freePlacer();
         // La rosca se genera en el Worker en el origen y se ubica después en un espacio libre, salvo que se pida ahí.
         const { object: created, warnings } = await ctx.runEngine('thread', { options, placement: { name: extra.name } });
         const obj = extra.placement === 'origin' ? created : { ...created, position: free.place(created.mesh) };
-        addSpawned(obj, [obj.id]);
+        const step = addSpawned(obj, [obj.id]);
         reportGrip(warnings, obj.id);
-        get().addResultToast(tr('toast.created', { name: obj.name }));
+        get().addResultToast(tr('toast.created', { name: obj.name }), step);
         afterFreePlacement(free, obj.id);
         return obj;
       }),

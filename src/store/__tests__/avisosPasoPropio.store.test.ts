@@ -16,8 +16,6 @@ import { historyTimeline } from '../historyLabels';
 import { useKuraStore } from '../useKuraStore';
 import { addBox, resetStore, store } from './storeTestUtils';
 
-/** Deja pasar el turno: el paso recién registrado ya no puede reclamarlo un aviso posterior sin paso propio. */
-const nextTurn = () => new Promise((resolve) => setTimeout(resolve, 0));
 const last = () => store().toasts.at(-1)!;
 
 function stl(size: number): ArrayBuffer {
@@ -33,7 +31,6 @@ describe('«Deshacer» atado al paso propio', () => {
   it('Centrar en la cama con la pieza ya centrada no ofrece el «Deshacer» de la operación anterior', async () => {
     const a = await addBox(10, [0, 0, 0], { name: 'A' });
     store().centerSelectionOnBed([a.id]);
-    // Ya centrada: el mismo turno que el cubo (sin esperar) tampoco presta su paso.
     expect(last().text).toBe(t('es', 'toast.centeredOnBed'));
     expect(last().action).toBeUndefined();
     store().mirrorObject(a.id, 'x');
@@ -47,33 +44,40 @@ describe('«Deshacer» atado al paso propio', () => {
 
   it('Centrar que sí mueve trae su «Deshacer» y lo revierte', async () => {
     const a = await addBox(10, [40, 0, 30], { name: 'A' });
-    await nextTurn();
     store().centerSelectionOnBed([a.id]);
     expect(last().action?.label).toBe('Deshacer');
     store().runToastAction(last().id, last().action!);
     expect(store().objects.find((o) => o.id === a.id)!.position[0]).toBeCloseTo(40);
   });
 
-  it('un resultado emitido en otro turno, sin paso propio, no hereda el último paso', async () => {
+  it('un resultado sin paso propio no ofrece el de otra operación', async () => {
     const a = await addBox(10, [0, 0, 0], { name: 'A' });
     store().mirrorObject(a.id, 'x');
-    await nextTurn();
-    store().addResultToast('Nada cambió');
+    store().addResultToast('Nada cambió', null);
     expect(last().action).toBeUndefined();
   });
 
-  it('un paso dado explícitamente que ya no es el último no trae «Deshacer»', async () => {
+  it('el «Deshacer» de un paso que ya no es el último no aplica, y vuelve a servir cuando lo es de nuevo', async () => {
     const a = await addBox(10, [0, 0, 0], { name: 'A' });
     store().mirrorObject(a.id, 'x');
     const mirrored = store().past.at(-1)!;
     store().mirrorObject(a.id, 'z');
-    store().addResultToast('Viejo', 'success', undefined, mirrored);
-    expect(last().action).toBeUndefined();
+    store().addResultToast('Viejo', mirrored);
+    const { id, action } = last();
+    expect(action!.applicable!()).toBe(false);
+    const steps = store().past.length;
+    store().runToastAction(id, action!);
+    expect(store().past.length).toBe(steps);
+    store().undo();
+    expect(action!.applicable!()).toBe(true);
+    store().undo();
+    expect(action!.applicable!()).toBe(false);
+    store().redo();
+    expect(action!.applicable!()).toBe(true);
   });
 
   it('Duplicar (Ctrl+D) trae «Deshacer» que quita la copia', async () => {
     const a = await addBox(10, [0, 0, 0], { name: 'A' });
-    await nextTurn();
     const copies = store().duplicateObjects([a.id]);
     expect(copies).toHaveLength(1);
     const shown = store().toasts.find((x) => x.text === t('es', 'toast.duplicated'))!;
@@ -115,7 +119,6 @@ describe('dos avisos a la vista: uno persistente no bloquea a los siguientes', (
     store().addToast(t('es', 'toast.placedOutsideBed'), 'warning');
     const warningId = store().toasts[0].id;
     const a = await addBox(10, [0, 0, 0], { name: 'A' });
-    await nextTurn();
     store().duplicateObjects([a.id]);
     expect(last().text).toBe(t('es', 'toast.duplicated'));
     expect(store().toasts.map((x) => x.id)).toContain(warningId);

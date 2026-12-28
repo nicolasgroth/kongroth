@@ -8,6 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import type { StepListener } from './historyStepIdentity';
 import type { SimplifyRequest } from '../engine/simplify';
 import type { PieceShape } from '../core/scene/pieceSizing';
 import type { AlignMode, MaterialPresetId, ObjectRole, PlaneCutOptions, SceneObject, Vec3 } from '../types/kura';
@@ -48,7 +49,8 @@ export type RepeatOutcome = 'done' | 'none' | 'notApplicable' | 'cancelled';
 export interface QuickActionsSliceState {
   /** Última acción repetible (F4); null si no hay. */
   lastRepeatable: RepeatRecord | null;
-  repeatLastAction: () => Promise<RepeatOutcome>;
+  /** `listener` recibe el paso que registró la repetición, si fue uno solo y sin esperar al motor. */
+  repeatLastAction: (listener?: StepListener) => Promise<RepeatOutcome>;
   /** Agrega una pieza (+) o pieza negativa (−) a `targetId` (o la selección). */
   addPieceToObject: (shape: PieceShape, mode: PieceMode, targetId?: string) => Promise<SceneObject | null>;
   /** Destino pendiente de la pieza SVG (el diálogo SVG es asíncrono). */

@@ -23,6 +23,7 @@ import { printPosedObjects } from '../sceneLayout';
 import { sharedSliceState } from '../sharedSliceState';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
+import type { StepListener } from '../historyStepIdentity';
 
 export interface ArrangePreview {
   plan: ArrangePlan;
@@ -43,7 +44,7 @@ export interface PlateArrangeSliceState {
    * No cambia de modo: en armado mueve las poses de impresión. El paso queda nombrado «Repartir en placas» en el
    * historial. `quiet`: no emite sus avisos (el panel «Repartir en placas…» da el suyo).
    */
-  arrangeOnPlatesApply: (options?: ArrangeOptions, flags?: { quiet?: boolean }) => Promise<ArrangeReport | null>;
+  arrangeOnPlatesApply: (options?: ArrangeOptions, flags?: StepListener & { quiet?: boolean }) => Promise<ArrangeReport | null>;
   /** Cancela en suave la vista previa en curso. */
   cancelArrangeOnPlates: () => void;
 }
@@ -142,14 +143,15 @@ export function createPlateArrangeSlice(ctx: StoreContext): Partial<KuraStoreSta
           return plan.report;
         }
         const { scene: next, keyToId } = applyPlan(scene, plan);
-        pushHistory();
+        const step = pushHistory();
+        flags?.onStep?.(step);
         tagLastPushedStep({ kind: 'arrangePlates' }, get().past);
         const firstUsed = firstUsedPlate(plan.report, keyToId);
         set({ objects: next.objects, plates: next.plates, ...(firstUsed ? { activePlateId: firstUsed } : {}) });
         if (plan.createdPlates.length) get().requestCameraPreset('plates');
         const report = reportWithPlateIds(plan.report, keyToId);
         if (!flags?.quiet) {
-          get().addResultToast(tr('plates.arrange.toast.done', { count: report.placed.length, plates: report.platesUsed.length }));
+          get().addResultToast(tr('plates.arrange.toast.done', { count: report.placed.length, plates: report.platesUsed.length }), step);
           if (report.unplaced.length) get().addToast(tr('plates.arrange.toast.unplaced', { count: report.unplaced.length }), 'info');
         }
         return report;

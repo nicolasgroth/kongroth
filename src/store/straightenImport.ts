@@ -72,10 +72,10 @@ export function straightenImported({ get, set, tr, pushHistory }: Pick<StoreCont
     scene = scene.map((o) => byId.get(o.id) ?? o);
     allFit &&= fits;
   }
-  pushHistory();
+  const step = pushHistory();
   set({ objects: scene });
   const done = tr('import.straightened', { count: blocks.length });
-  get().addResultToast(turnedByHand ? `${done} ${tr('import.straightenedRest')}` : done);
+  get().addResultToast(turnedByHand ? `${done} ${tr('import.straightenedRest')}` : done, step);
   if (!allFit) get().addToast(tr('toast.placedOutsideBed'), 'warning');
   get().requestCameraPreset('fit', blocks.flat().map((o) => o.id));
   return true;

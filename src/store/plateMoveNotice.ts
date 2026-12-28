@@ -11,6 +11,7 @@
 import { t } from '../i18n';
 import type { TranslationKey } from '../i18n';
 import type { SceneObject } from '../types/kura';
+import type { HistoryStep } from './historySteps';
 import { undoToastAction } from './toastActionState';
 import { useKuraStore } from './useKuraStore';
 
@@ -29,17 +30,17 @@ export function moveNoticeKey(options: MoveNoticeOptions = {}): TranslationKey {
 }
 
 /**
- * Avisa que `count` piezas pasaron a la placa `plateId`. Debe llamarse después de cerrar el paso de deshacer del
- * movimiento: «Deshacer» se ata al último paso del historial en ese momento.
+ * Avisa que `count` piezas pasaron a la placa `plateId`. «Deshacer» revierte `step`, el paso de
+ * ese movimiento.
  */
-export function announcePiecesMoved(count: number, plateId: string, options: MoveNoticeOptions = {}): void {
+export function announcePiecesMoved(count: number, plateId: string, step: HistoryStep, options: MoveNoticeOptions = {}): void {
   if (count <= 0) return;
   const state = useKuraStore.getState();
   const name = state.plates.find((p) => p.id === plateId)?.name ?? '';
   state.addToast(
     t(state.language, moveNoticeKey(options), { count, name }),
     'info',
-    undoToastAction(t(state.language, 'toast.undo'), () => useKuraStore.getState().past, () => useKuraStore.getState().undo(), false, true),
+    undoToastAction(t(state.language, 'toast.undo'), step, useKuraStore.getState, { closeOnUndo: true }),
   );
 }
 
@@ -60,6 +61,6 @@ export function platesReached(start: ReadonlyMap<string, string | undefined>, ob
 }
 
 /** Avisa cada destino de un reparto por arrastre (casi siempre uno solo). */
-export function announceReassignments(moves: readonly PlateReassignment[]): void {
-  for (const m of moves) announcePiecesMoved(m.count, m.plateId);
+export function announceReassignments(moves: readonly PlateReassignment[], step: HistoryStep): void {
+  for (const m of moves) announcePiecesMoved(m.count, m.plateId, step);
 }

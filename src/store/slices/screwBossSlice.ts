@@ -24,6 +24,7 @@ import { screwBossWarnings, screwBossWarningText } from '../screwBossWarnings';
 import { applyHolesLabelNow } from '../holeScopeLabel';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
+import { catchStep } from '../historyStepIdentity';
 
 export interface ScrewBossRequest {
   hostId: string;
@@ -59,6 +60,7 @@ export function createScrewBossSlice(ctx: StoreContext): Partial<KuraStoreState>
         ctx.refuse('turret.needSolid', { kind: 'error' });
         return null;
       }
+      const placedStep = catchStep();
       const result = await runExclusive('screw_boss', null, async () => {
         await get().initEngine();
         const names = screwBossNames(request.params, get().language, new Set(get().objects.map((o) => o.name)));
@@ -74,7 +76,7 @@ export function createScrewBossSlice(ctx: StoreContext): Partial<KuraStoreState>
           return null;
         }
         const { post, hole } = made;
-        pushHistory();
+        placedStep.onStep(pushHistory());
         set((s) => {
           const withPost = attachToTarget(s, post, host.id);
           const next = attachToTarget({ objects: withPost.objects, groups: withPost.groups }, hole, host.id);
@@ -86,7 +88,7 @@ export function createScrewBossSlice(ctx: StoreContext): Partial<KuraStoreState>
       });
       if (!result) return null;
       if (request.silent) return result;
-      get().addResultToast(tr('turret.created', { name: result.post.name, button: applyHolesLabelNow(get()) }));
+      get().addResultToast(tr('turret.created', { name: result.post.name, button: applyHolesLabelNow(get()) }), placedStep.step);
       for (const w of screwBossWarnings(result.report, get().language)) get().addToast(screwBossWarningText(w, get().language), 'info');
       return result;
     },

@@ -37,7 +37,7 @@ describe('aviso al pasar piezas a otra placa', () => {
 
   it('plural: varias piezas', () => {
     useKuraStore.setState({ plates: [{ id: 'p', name: 'Bases', origin: [0, 0] }], activePlateId: 'p' });
-    announcePiecesMoved(3, 'p');
+    announcePiecesMoved(3, 'p', {} as never);
     expect(store().toasts.at(-1)?.text).toBe('3 piezas pasaron a «Bases».');
   });
 

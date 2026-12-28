@@ -69,11 +69,6 @@ export interface StoreRuntime {
   historyBudgetWarned: boolean;
   /** Tarea en curso que el cuadro puede cancelar (del motor o propia: guardar, abrir, importar). */
   activeJob: CancellableTask | null;
-  /**
-   * Paso registrado en el turno en curso (se olvida en el siguiente turno del bucle de eventos): el que puede
-   * reclamar un aviso de resultado que no nombra su paso. Un aviso emitido sin registrar paso no hereda uno anterior.
-   */
-  freshHistoryStep: HistoryStep | null;
 }
 
 let engineClientOverride: EngineClient | null = null;
@@ -257,7 +252,6 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
     transformSnapshotBeforeDrag: null,
     historyBudgetWarned: false,
     activeJob: null,
-    freshHistoryStep: null,
   };
   const tr: Translate = (key, params) => t(get().language, key, params);
 
@@ -273,10 +267,6 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
   const pushHistoryStep = (step: HistoryStep) => {
     notePushedStep(step);
     set(limitHistory([...get().past, step], []));
-    runtime.freshHistoryStep = step;
-    setTimeout(() => {
-      if (runtime.freshHistoryStep === step) runtime.freshHistoryStep = null;
-    }, 0);
     return step;
   };
   const pushHistory = () => {

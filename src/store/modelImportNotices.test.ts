@@ -78,7 +78,7 @@ describe('exportModel avisa al superar el tamaño que otros programas rechazan',
       tr,
       refuse: () => {},
       noteCancelled: () => {},
-      pushHistory: () => {},
+      pushHistory: () => ({}) as never,
       buildObject: () => obj,
     });
     const run = { exportFiles: async () => ({ files: [{ suffix: '.stl', data: big }] }) as never };

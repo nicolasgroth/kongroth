@@ -77,7 +77,7 @@ export function createQuickActionsSlice(ctx: StoreContext, base: Partial<KuraSto
         materialPreset: target.materialPreset,
         role: isHole ? 'negative' : 'solid',
       });
-      pushHistory();
+      const step = pushHistory();
       // La pieza queda agrupada con su objeto (grupo con el nombre del objeto) para que se muevan juntos.
       let grouped = false;
       set((s) => {
@@ -94,7 +94,7 @@ export function createQuickActionsSlice(ctx: StoreContext, base: Partial<KuraSto
       const names = { name: label, target: withoutModulePrefix(target.name) };
       const created = () => (grouped ? tr('toast.pieceGrouped', names) : tr('toast.modularHelperCreated', { mode: '+', name: label }));
       const negative = () => negativeAddedText(get(), grouped ? 'toast.pieceNegativeGrouped' : 'toast.subtractHelperCreated', names);
-      get().addResultToast(isHole ? negative() : created(), 'info');
+      get().addResultToast(isHole ? negative() : created(), step, 'info');
       return obj;
     });
 
@@ -460,14 +460,20 @@ export function createQuickActionsSlice(ctx: StoreContext, base: Partial<KuraSto
       return count;
     },
 
-    repeatLastAction: async () => {
+    repeatLastAction: async (listener) => {
       const rec = get().lastRepeatable;
       if (!rec) return 'none';
       if (get().busyOperation) return 'notApplicable';
       const request = repeatLossRequest(rec, get());
       const asked = request && ctx.paramsLoss.confirm(request);
       if (asked && !(await asked)) return 'cancelled';
-      return asked ? ctx.runUnattended((view) => replay(rec, view.get)) : replay(rec);
+      const before = get().past.at(-1);
+      const outcome = asked ? ctx.runUnattended((view) => replay(rec, view.get)) : replay(rec);
+      // Lo que se repite sin esperar al motor ya registró su paso aquí, antes de que pueda entrar otro. Con varios pasos
+      // (uno por pieza) ninguno deshace la repetición entera: no se entrega.
+      const last = get().past.at(-1);
+      if (last && last !== before && get().past.at(-2) === before) listener?.onStep?.(last);
+      return outcome;
     },
 
     // ---- Búsqueda en la escena (F3) ----

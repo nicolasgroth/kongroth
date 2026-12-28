@@ -14,6 +14,7 @@ import { t } from '../i18n';
 import { repeatLabel } from '../store/repeatLabel';
 import { useKuraStore } from '../store/useKuraStore';
 import { isTauriRuntime } from '../utils/platformBridge';
+import { catchStep } from '../store/historyStepIdentity';
 
 export interface FunctionKeyDeps {
   /** Muestra el panel izquierdo (en pantallas estrechas es un cajón). */
@@ -25,18 +26,18 @@ export async function recomputeWithToast(): Promise<void> {
   const s = useKuraStore.getState();
   const count = await s.recomputeSelected();
   const language = useKuraStore.getState().language;
-  // Solo un recálculo que cambió piezas registró un paso: ese aviso lleva «Deshacer».
-  if (count > 0) s.addResultToast(t(language, 'menu.recompute.done', { count }));
+  if (count > 0) s.addResultToast(t(language, 'menu.recompute.done', { count }), useKuraStore.getState().past.at(-1) ?? null);
   else s.addToast(t(language, 'menu.recompute.none'), 'info');
 }
 
 /** Repite la última acción y avisa si no hay o no aplica a la selección. */
 export async function repeatWithToast(): Promise<void> {
   const s = useKuraStore.getState();
-  const outcome = await s.repeatLastAction();
+  const made = catchStep();
+  const outcome = await s.repeatLastAction(made);
   const after = useKuraStore.getState();
   if (outcome === 'done' && s.lastRepeatable) {
-    after.addToast(t(after.language, 'repeat.done', { name: repeatLabel(after.language, s.lastRepeatable) }), 'info');
+    after.addResultToast(t(after.language, 'repeat.done', { name: repeatLabel(after.language, s.lastRepeatable) }), made.step, 'info');
   } else if (outcome === 'none') after.addToast(t(after.language, 'repeat.none'), 'info');
   else if (outcome === 'notApplicable' && s.lastRepeatable) {
     after.addToast(t(after.language, 'repeat.notApplicable', { name: repeatLabel(after.language, s.lastRepeatable) }), 'info');

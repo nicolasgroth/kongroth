@@ -110,8 +110,9 @@ export function createPatternSlice(ctx: StoreContext): Partial<KuraStoreState> {
       // Espejo sin conservar la original: se reemplaza la malla de cada pieza (un solo paso).
       if (request.kind === 'mirror' && !request.spec.keepOriginal && mirror) {
         const res = mirrorAcrossPlane(opCtx(), { sources, plane: mirror, keepOriginal: false, nameOf: (s) => s.name });
-        tagStepLabel(commitChange(res.change, { select: sources.map((s) => s.id) }), { key: 'pattern.title' });
-        get().addResultToast(tr('pattern.toast.mirrored', { count: sources.filter((s) => !isAddon(s)).length }));
+        const step = commitChange(res.change, { select: sources.map((s) => s.id) });
+        tagStepLabel(step, { key: 'pattern.title' });
+        get().addResultToast(tr('pattern.toast.mirrored', { count: sources.filter((s) => !isAddon(s)).length }), step);
         return { createdIds: [], groupId: null, groupName: null, cells: 1, overlapCells: 0 };
       }
 
@@ -131,9 +132,10 @@ export function createPatternSlice(ctx: StoreContext): Partial<KuraStoreState> {
       if (!request.union) {
         const { scene, added } = posedForPrint([sources, ...copyRows], copies, request.kind === 'mirror' ? mirror : null);
         // El paso se llama como el patrón («Patrón de A ×3»), no «Agregar N objetos».
-        tagStepLabel(pushHistory(), groupName ? { text: groupName } : { key: 'pattern.title' });
+        const step = pushHistory();
+        tagStepLabel(step, groupName ? { text: groupName } : { key: 'pattern.title' });
         const groupId = place(scene, added, sources, groupName);
-        get().addResultToast(tr('pattern.toast.done', { count: copies.length, name: groupName ?? '' }));
+        get().addResultToast(tr('pattern.toast.done', { count: copies.length, name: groupName ?? '' }), step);
         if (plan.overlapCells > 0 && request.kind !== 'mirror') get().addToast(tr('pattern.warn.overlap', { count: plan.overlapCells }), 'info');
         ctx.reportCopiesOutside(copies.map((c) => c.id));
         return { createdIds: copies.map((c) => c.id), groupId, groupName, cells, overlapCells: plan.overlapCells };
@@ -152,8 +154,9 @@ export function createPatternSlice(ctx: StoreContext): Partial<KuraStoreState> {
         // Las originales salen con las copias (que nunca entraron a la escena): solo se quitan las originales.
         const sourceIds = new Set(sources.map((s) => s.id));
         const merged: SceneChange = change({ added: [result], removedIds: boolChange.removedIds.filter((id) => sourceIds.has(id)), warnings: boolChange.warnings });
-        tagStepLabel(commitChange(merged, { select: [result.id], spawned: [result] }), groupName ? { text: groupName } : { key: 'pattern.title' });
-        get().addResultToast(tr('pattern.toast.united', { count: pieces.length }));
+        const step = commitChange(merged, { select: [result.id], spawned: [result] });
+        tagStepLabel(step, groupName ? { text: groupName } : { key: 'pattern.title' });
+        get().addResultToast(tr('pattern.toast.united', { count: pieces.length }), step);
         return { createdIds: [result.id], groupId: null, groupName: null, cells, overlapCells: plan.overlapCells, unionId: result.id };
       });
     },

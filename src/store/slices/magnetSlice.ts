@@ -22,6 +22,7 @@ import { magnetWarnings, magnetWarningText } from '../magnetWarnings';
 import { applyHolesLabelNow } from '../holeScopeLabel';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
+import { catchStep } from '../historyStepIdentity';
 
 export { wallWarningKey } from '../magnetWarnings';
 export { nearbyNegatives } from '../../core/addons/addonNeighbors';
@@ -52,6 +53,7 @@ export function createMagnetSlice(ctx: StoreContext): Partial<KuraStoreState> {
         ctx.refuse('magnet.needSolid', { kind: 'error' });
         return null;
       }
+      const placedStep = catchStep();
       const result = await runExclusive('magnet_pocket', null, async () => {
         await get().initEngine();
         // Los repetidos se numeran («Imán 5 × 2», «Imán 5 × 2 (2)»…) con el menor número libre, para distinguirlos en el árbol.
@@ -69,7 +71,7 @@ export function createMagnetSlice(ctx: StoreContext): Partial<KuraStoreState> {
           return null;
         }
         const obj = made.obj;
-        pushHistory();
+        placedStep.onStep(pushHistory());
         set((s) => {
           const next = attachToTarget(s, obj, host.id);
           return { objects: next.objects, groups: next.groups, spawnedAtById: { ...s.spawnedAtById, [obj.id]: Date.now() } };
@@ -78,7 +80,7 @@ export function createMagnetSlice(ctx: StoreContext): Partial<KuraStoreState> {
       });
       if (!result) return null;
       if (request.silent) return result;
-      get().addResultToast(tr('magnet.created', { name: result.obj.name, button: applyHolesLabelNow(get()) }));
+      get().addResultToast(tr('magnet.created', { name: result.obj.name, button: applyHolesLabelNow(get()) }), placedStep.step);
       for (const w of magnetWarnings(result.wall, get().language)) get().addToast(magnetWarningText(w, get().language), 'info');
       return result;
     },

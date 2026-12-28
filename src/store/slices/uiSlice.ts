@@ -245,13 +245,8 @@ export function createUiSlice(ctx: StoreContext): Partial<KuraStoreState> {
     addToast: (text, kind = 'info', rawAction, options) => {
       const id = makeId('toast');
       const index = indexObjects(get().objects);
-      // Un aviso marcado como resultado de un cambio (`undoable`) trae «Deshacer» atado a su propio paso: el que nombra
-      // (`step`) o el registrado en este mismo turno, y solo si ese paso es el último del historial (vale mientras lo
-      // siga siendo). Va como acción principal o, si el aviso ya trae una, como secundaria.
-      const ownStep = options?.step === undefined ? ctx.runtime.freshHistoryStep : options.step;
-      const resultUndo = options?.undoable && ownStep && get().past.at(-1) === ownStep
-        ? undoToastAction(tr('toast.undo'), () => get().past, () => get().undo())
-        : undefined;
+      // El resultado de un paso trae el «Deshacer» de ese paso: como acción principal o, si el aviso ya trae una, como secundaria.
+      const resultUndo = options?.step ? undoToastAction(tr('toast.undo'), options.step, get) : undefined;
       // Segunda acción: la pedida o la que un módulo dejó registrada para este texto (`toastEnhancers.ts`).
       const askedSecondary = options?.historyOnly ? options?.secondaryAction : options?.secondaryAction ?? takeSecondaryAction(text);
       const primary = rawAction ?? resultUndo;
@@ -286,13 +281,13 @@ export function createUiSlice(ctx: StoreContext): Partial<KuraStoreState> {
       // errores y advertencias esperan a que el usuario los cierre.
       return id;
     },
-    addResultToast: (text, kind = 'success', action, step) => get().addToast(text, kind, action, { undoable: true, ...(step !== undefined ? { step } : {}) }),
+    addResultToast: (text, step, kind = 'success', action) => get().addToast(text, kind, action, { step }),
     runToastAction: (id, action) => {
       const mark = (applied: boolean) => set((state) => ({ toastHistory: state.toastHistory.map((x) => (x.id === id ? { ...x, applied } : x)) }));
       set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) }));
-      mark(true);
       // Una acción que dejó de ser aplicable (p. ej. «Deshacer» de un paso que ya no es el último) no se ejecuta.
       if (action.applicable && !action.applicable()) return;
+      mark(true);
       if (action.run() === false) mark(false);
     },
     resetMessages: () => {
