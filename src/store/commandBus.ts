@@ -84,6 +84,7 @@ interface OwnView {
   get: () => KuraStoreState;
   runSceneWrite: ModuleSceneWrite;
   lost: readonly EngineWarning[];
+  warnings: readonly EngineWarning[];
   outcome: Pick<OperationErrorTracker, 'take'>;
 }
 
@@ -98,8 +99,8 @@ export interface CommandBusDeps {
   engineWarnings?: { clear: () => void; take: () => EngineWarning[]; add: (warnings: readonly EngineWarning[]) => void };
   /**
    * Corre el comando sin preguntas al usuario (nadie las respondería): le da su propia vista del store y en `lost` los
-   * `PARAMETERS_LOST` de ese comando, sin los de lo que haga el usuario mientras tanto (`unattendedView.ts`). `outcome`
-   * registra por qué fallaron o no hicieron nada las acciones de ese comando (`actionOutcome.ts`).
+   * `PARAMETERS_LOST` de ese comando, sin los de lo que haga el usuario mientras tanto (`unattendedView.ts`). `warnings`
+   * son los avisos del motor de sus acciones, sin los de otro comando que corra a la vez. `outcome` registra por qué fallaron o no hicieron nada las acciones de ese comando (`actionOutcome.ts`).
    */
   runUnattended?: <T>(run: (own: OwnView) => T) => T;
   /** Escritura de escena de los comandos de módulos (ver `ModuleSceneWrite`). */
@@ -493,8 +494,9 @@ export function createCommandBus(deps: CommandBusDeps) {
       const execute = async (own?: OwnView) =>
         handler((params ?? {}) as RawParams, { ...deps, engineWarnings, ...(own ? { get: own.get, runSceneWrite: own.runSceneWrite } : {}) }, command, req.id);
       let lost: readonly EngineWarning[] = [];
-      const result = await (deps.runUnattended ? deps.runUnattended((own) => (({ lost, outcome } = own), execute(own))) : execute());
-      const warnings = [...lost, ...added, ...(deps.engineWarnings?.take() ?? [])];
+      let own: readonly EngineWarning[] = [];
+      const result = await (deps.runUnattended ? deps.runUnattended((view) => (({ lost, outcome, warnings: own } = view), execute(view))) : execute());
+      const warnings = [...lost, ...added, ...own, ...(deps.engineWarnings?.take() ?? [])];
       return warnings.length > 0 ? { id: req.id, ok: true, result, warnings: responseWarnings(warnings) } : { id: req.id, ok: true, result };
     } catch (err) {
       // Una acción del store que devolvió vacío: el motivo es el que registró ella (un fallo o un rechazo).

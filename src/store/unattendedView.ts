@@ -51,6 +51,8 @@ export interface UnattendedView {
   ctx: StoreContext;
   /** `PARAMETERS_LOST` de lo que corrió por esta vista, y de nada más. */
   lost: EngineWarning[];
+  /** Avisos del motor de esas acciones, para la respuesta de su comando: otro que corra a la vez no se los lleva. */
+  warnings: EngineWarning[];
 }
 
 export type RunUnattended = <T>(run: (view: UnattendedView) => T) => T;
@@ -102,6 +104,8 @@ export function createUnattendedRunner(shared: StoreContext, base: Actions, acti
     let from: KuraStoreState | null = null;
     let seen: KuraStoreState | null = null;
     const lost: EngineWarning[] = [];
+    const warnings: EngineWarning[] = [];
+    const recordEngineWarnings: StoreContext['recordEngineWarnings'] = (list) => void warnings.push(...list);
     const noteParametersLost: StoreContext['noteParametersLost'] = (change) => {
       const warning = parametersLostWarning(piecesLosingParameters(shared.get().objects, change));
       if (warning) lost.push(warning);
@@ -121,6 +125,8 @@ export function createUnattendedRunner(shared: StoreContext, base: Actions, acti
       get,
       paramsLoss: { confirm: () => null, asks: () => false },
       noteParametersLost,
+      recordEngineWarnings,
+      reportEngineWarnings: shared.engineWarningReporter(recordEngineWarnings),
       commitChange: (change, options) => {
         noteParametersLost(change);
         return shared.commitChange(change, options);
@@ -135,7 +141,7 @@ export function createUnattendedRunner(shared: StoreContext, base: Actions, acti
       const current = state as unknown as Record<string, unknown>;
       return Object.fromEntries(names.filter((name) => current[name] === normal[name]).map((name) => [name, own[name]]));
     };
-    const view: UnattendedView = { get, ctx, lost };
+    const view: UnattendedView = { get, ctx, lost, warnings };
     return { view, close: () => void (open = false) };
   };
 

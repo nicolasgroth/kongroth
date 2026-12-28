@@ -21,7 +21,7 @@ import { isTauriRuntime, MAX_MODEL_FILE_BYTES, openLocalFile, openLocalFiles } f
 import { flushRecoveryDraft } from '../../project/recoveryFlush';
 import { placementBedSize } from '../bedSize';
 import { cloneSnapshot, isProjectDirty } from '../projectDocument';
-import { createModelIoActions, type ModelImportSource } from '../modelIoActions';
+import { createModelIoActions, type ModelImportSource, type ExportCall, type ExportRequest } from '../modelIoActions';
 import { loadInitialImportPlacement, STORAGE_IMPORT_PLACEMENT_KEY, writeStorage } from '../preferencesStorage';
 import { tagModelImport } from '../historyLabels';
 import { captureRecentFiles, rememberModelImports } from '../recentModelImports';
@@ -73,6 +73,16 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
   const exportTracking = sharedSliceState(ctx.runtime, 'exportTracking', () => createExportTracking((args) => ctx.startEngineJob('export', args), ctx.trackBackground, isTauriRuntime));
   /** Avisos de la última exportación (negativos sin aplicar, piezas fuera de su cama). */
   const exportToasts = sharedSliceState<string[]>(ctx.runtime, 'exportToasts', () => []);
+  /** Muestra los avisos de una exportación en lugar de los de la anterior; `record` los guarda para quien la pidió. */
+  const exportWarnings = (record: StoreContext['recordEngineWarnings']): ExportCall['reportWarnings'] => (warnings) => {
+    for (const id of exportToasts.splice(0)) get().expireToast(id);
+    const before = new Set(get().toasts.map((toast) => toast.id));
+    ctx.engineWarningReporter(record)(warnings);
+    exportToasts.push(...get().toasts.map((toast) => toast.id).filter((id) => !before.has(id)));
+  };
+  // La de un comando corre con sus propios pasos (no usa el cuadro ni toca la que esté a la vista) y responde sus avisos.
+  const exportByCommand = (request: ExportRequest) =>
+    modelIo.exportModel(request, { ...exportTracking.detached(), reportWarnings: exportWarnings(ctx.recordEngineWarnings) });
   const modelIo = createModelIoActions({
     get: () => ({ ...get(), requestCameraPreset: fitImported }),
     set: (updater) => set((state) => updater(state) as Partial<KuraStoreState>),
@@ -87,15 +97,7 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
     },
     refuse: ctx.refuse,
     noteCancelled: ctx.noteCancelled,
-    exportFiles: exportTracking.exportFiles,
-    beforeExportSave: exportTracking.beforeSave,
     reportWarnings: reportEngineWarnings,
-    reportExport: (warnings) => {
-      for (const id of exportToasts.splice(0)) get().expireToast(id);
-      const before = new Set(get().toasts.map((toast) => toast.id));
-      reportEngineWarnings(warnings);
-      exportToasts.push(...get().toasts.map((toast) => toast.id).filter((id) => !before.has(id)));
-    },
     openSimplify: (id) => get().requestSimplifyPanel(id, { mode: 'target' }),
     ...repairDeps,
     separateBodies: (id) => void get().splitDisconnectedObject(id),
@@ -269,19 +271,19 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
 
     // Un segundo pedido (doble Enter en «Exportar») no se encola detrás de la exportación en curso: se rechaza y se avisa.
     exportModel: (request) => {
-      if (!exportTracking.isRunning()) return exportTracking.run(() => modelIo.exportModel(request));
+      if (!exportTracking.isRunning()) return exportTracking.run((own) => modelIo.exportModel(request, { ...own, reportWarnings: exportWarnings(() => undefined) }));
       ctx.refuse('export.alreadyRunning');
       return Promise.resolve(false);
     },
     exportSceneStl: async (onlySelected = false, plateId) =>
-      modelIo.exportModel({ format: 'stl', scope: onlySelected ? 'selection' : 'scene', ...(plateId ? { plateId } : {}) }),
+      exportByCommand({ format: 'stl', scope: onlySelected ? 'selection' : 'scene', ...(plateId ? { plateId } : {}) }),
     exportScene3mf: async (onlySelected = false, plateId, piecesAsObjects) =>
-      modelIo.exportModel({
+      exportByCommand({
         format: '3mf', scope: onlySelected ? 'selection' : 'scene', ...(plateId ? { plateId } : {}),
         ...(piecesAsObjects === false ? { piecesAsObjects } : {}),
       }),
     exportSceneObj: async (onlySelected = false, plateId, upAxis, fileName) =>
-      modelIo.exportModel({
+      exportByCommand({
         format: 'obj', scope: onlySelected ? 'selection' : 'scene', ...(plateId ? { plateId } : {}),
         ...(upAxis ? { objUpAxis: upAxis } : {}), ...(fileName ? { fileName } : {}),
       }),

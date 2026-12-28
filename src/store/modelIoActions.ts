@@ -26,7 +26,8 @@ import { outsideBedWarnings } from '../core/scene/threeMfReport';
 import { unappliedNegatives } from '../core/scene/unappliedNegatives';
 import { printPosedObjects } from './sceneLayout';
 import { placeGroupInFreeSpot, type BedSize } from '../core/scene/freeSpot';
-import { exportSceneFiles, type ExportTaskArgs, type ExportTaskResult } from '../core/operations/engineTasks';
+import { exportSceneFiles } from '../core/operations/engineTasks';
+import type { ExportRun } from './exportTracking';
 import { projectMetaOf } from '../project/projectMeta3mf';
 import { hasSplitParts, printLayoutTargets, zipPerPiece, type SplitExportMode } from './splitExport';
 import { MAX_GROUP_NAME, objectAncestors, reconcileGroups } from '../core/scene/groups';
@@ -131,6 +132,12 @@ interface IoState {
   requestCameraPreset: (preset: 'fit' | 'ensure', ids?: string[]) => void;
 }
 
+/** Lo propio de una exportación: sus pasos (motor, cancelación y cuadro) y dónde van sus avisos. */
+export interface ExportCall extends ExportRun {
+  /** Avisos de lo que trae esta exportación (vacío si no hay): reemplazan en pantalla a los de la anterior. */
+  reportWarnings: (warnings: readonly engine.EngineWarning[]) => void;
+}
+
 export interface ModelIoDeps extends Pick<ActionOutcome, 'refuse' | 'noteCancelled'> {
   get: () => IoState;
   set: (updater: (state: IoState) => Partial<IoState> & Record<string, unknown>) => void;
@@ -152,14 +159,8 @@ export interface ModelIoDeps extends Pick<ActionOutcome, 'refuse' | 'noteCancell
   bedSize?: () => BedSize | null;
   /** Cama de cada placa, para repartir las bandejas de un 3MF (ausente en pruebas que no lo usan). */
   plateBeds?: () => CopyBedSource;
-  /** Genera los archivos de exportación (la app usa el Worker del motor; por defecto en proceso). */
-  exportFiles?: (args: ExportTaskArgs) => Promise<ExportTaskResult>;
-  /** Antes de guardar lo exportado: corta si se canceló; el cuadro apaga Cancelar o se retira (selector nativo). */
-  beforeExportSave?: () => void;
   /** Muestra los avisos del motor al leer (p. ej. normales reorientadas). */
   reportWarnings?: (warnings: readonly engine.EngineWarning[], targetOf?: EngineWarningTarget) => void;
-  /** Avisos de lo que trae esta exportación (vacío si no hay): reemplazan en pantalla a los de la anterior. */
-  reportExport?: (warnings: readonly engine.EngineWarning[]) => void;
   /** Abre el panel Simplificar para un objeto (acción del aviso de malla pesada). */
   openSimplify?: (id: string) => void;
   /** Repara la malla de un objeto (acción del aviso de malla abierta). */
@@ -405,15 +406,18 @@ export function createModelIoActions(deps: ModelIoDeps) {
    * Antes de generar el archivo: qué piezas salen sin el hueco de un negativo, cuántos otros negativos se omiten y, en
    * 3MF, qué piezas quedan fuera de su cama (`outside`).
    */
-  function reportExport(exported: readonly SceneObject[], holes: readonly SceneObject[], outside: readonly SceneObject[] = []) {
+  function reportExport(run: Partial<ExportCall>, exported: readonly SceneObject[], holes: readonly SceneObject[], outside: readonly SceneObject[] = []) {
     const { warnings, holeIds } = unappliedNegatives(printPosedObjects(get()), exported.map((o) => o.id), { short: true });
     const rest = holes.filter((o) => !holeIds.has(o.id)).length;
     if (rest > 0) get().addToast(tCount(get().language, { one: 'export.holesSkipped.one', other: 'export.holesSkipped.other' }, rest), 'info');
-    deps.reportExport?.([...warnings, ...outsideBedWarnings(outside, { short: true })]);
+    run.reportWarnings?.([...warnings, ...outsideBedWarnings(outside, { short: true })]);
   }
 
-  /** Exporta selección o escena en el formato pedido; false si no hay nada, se cancela o falla. */
-  async function exportModel(request: ExportRequest): Promise<boolean> {
+  /**
+   * Exporta selección o escena en el formato pedido; false si no hay nada, se cancela o falla. `run` es lo propio de esta
+   * exportación (`ExportCall`); sin él los archivos se generan en proceso, sin avisos ni cancelación.
+   */
+  async function exportModel(request: ExportRequest, run: Partial<ExportCall> = {}): Promise<boolean> {
     const plates = get().plates ?? [];
     const { targets: scoped, holes } = exportTargets(request.scope);
     const targets = request.plateId ? onlyPlate(scoped, plates, request.plateId) : scoped;
@@ -425,7 +429,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
     // Proyecto sin nombre: el nombre visible («Escena sin título»), no uno genérico de la app.
     const base = exportFileBase(request.fileName, state.projectName, targets, tr('app.untitled'));
     const fileName = `${base}.${request.format}`;
-    const exportFiles = deps.exportFiles ?? exportSceneFiles;
+    const exportFiles = run.exportFiles ?? exportSceneFiles;
     const splitMode = hasSplitParts(targets) ? request.splitMode : request.perObject ? 'perPiece' : undefined;
     // Opciones propias del formato: van en todos los caminos (un archivo, uno por pieza y uno por placa).
     const formatOptions = {
@@ -434,7 +438,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
     };
     try {
       if (splitMode === 'perPiece') {
-        reportExport(targets, holes);
+        reportExport(run, targets, holes);
         const zipName = `${base}.zip`;
         // Dentro del ZIP: <proyecto>_<código>; sin proyecto, el nombre del modelo original. Un grupo usa el
         // nombre elegido (el del grupo). Nunca arrastra la extensión del proyecto («grupos.kura»).
@@ -451,7 +455,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
           unitSystem: state.unitSystem,
           ...formatOptions,
         }, exportFiles);
-        deps.beforeExportSave?.();
+        run.beforeSave?.();
         const saved = await saveFileSet([{ name: zipName, data, filters: [{ name: 'ZIP', extensions: ['zip'] }] }]);
         if (saved) get().addToast(tr('export.split.zipDone', { count, name: zipName }), 'success');
         return saved;
@@ -467,10 +471,10 @@ export function createModelIoActions(deps: ModelIoDeps) {
       const exported = byPlate ? byPlate.buckets.flatMap((b) => b.objects) : targets;
       if (byPlate && byPlate.buckets.length >= 2 && (!is3mf || request.plateMode === 'perPlate')) {
         // Un archivo por placa: en cada uno, sus piezas respecto de la cama de su placa (el archivo no lleva otra).
-        reportExport(exported, holes, is3mf ? byPlate.buckets.flatMap((b) => threeMfReportOf(b.objects, {}, state).outside) : []);
+        reportExport(run, exported, holes, is3mf ? byPlate.buckets.flatMap((b) => threeMfReportOf(b.objects, {}, state).outside) : []);
         const zipName = `${base}.zip`;
         const { data, names } = await zipPerPlate(byPlate.buckets, { format: request.format, unitSystem: state.unitSystem, ...formatOptions }, exportFiles);
-        deps.beforeExportSave?.();
+        run.beforeSave?.();
         const saved = await saveFileSet([{ name: zipName, data, filters: [{ name: 'ZIP', extensions: ['zip'] }] }]);
         if (saved) get().addToast(tr('export.plates.zipDone', { count: names.length, name: zipName }), 'success');
         return saved;
@@ -485,7 +489,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
       const fileTargets = single ? single.targets : layoutTargets;
       const scene = single ? threeMfSceneOf(state, single.plateLayout, fullScene) : { bed: slicerBedOf(state) };
       // Sin plan de placas («Disposición de impresión») las piezas van acomodadas en la cama del proyecto, no en su placa.
-      reportExport(exported, holes, is3mf ? threeMfReportOf(fileTargets, scene, single ? state : { ...state, plates: [] }).outside : []);
+      reportExport(run, exported, holes, is3mf ? threeMfReportOf(fileTargets, scene, single ? state : { ...state, plates: [] }).outside : []);
       const { files } = await exportFiles({
         format: request.format,
         targets: fileTargets,
@@ -501,7 +505,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
         data: f.data,
         filters: f.suffix === '.mtl' ? [{ name: 'Wavefront MTL', extensions: ['mtl'] }] : filters,
       }));
-      deps.beforeExportSave?.();
+      run.beforeSave?.();
       const saved = await saveFileSet(entries);
       if (saved) {
         get().addToast(tr('toast.exported', { name: entries.map((e) => e.name).join(' + ') }), 'success');

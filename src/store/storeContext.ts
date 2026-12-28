@@ -100,6 +100,8 @@ export interface StoreContext extends ActionOutcome {
   reportEngineWarnings: (warnings: readonly engine.EngineWarning[] | undefined, targetOf?: EngineWarningTarget) => void;
   /** Guarda avisos para la respuesta del bus sin mostrarlos (la interfaz los resume aparte). */
   recordEngineWarnings: (warnings: readonly engine.EngineWarning[]) => void;
+  /** Un `reportEngineWarnings` que anota en `record`: cada comando del bus guarda los suyos (`unattendedView.ts`). */
+  engineWarningReporter: (record: (warnings: readonly engine.EngineWarning[]) => void) => StoreContext['reportEngineWarnings'];
   /** Avisa, en pantalla y en la respuesta del bus, cuántas de las copias recién puestas no caben en su cama. */
   reportCopiesOutside: (ids: readonly string[]) => void;
   currentSegmentationFor: (obj: SceneObject) => KuraStoreState['activeSegmentation'];
@@ -290,14 +292,15 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
     },
     add: recordEngineWarnings,
   };
-  const reportEngineWarnings: StoreContext['reportEngineWarnings'] = (warnings, targetOf) => {
-    if (warnings) busWarnings.push(...warnings);
+  const engineWarningReporter: StoreContext['engineWarningReporter'] = (record) => (warnings, targetOf) => {
+    if (warnings) record(warnings);
     const texts = localizeWarnings(get().language, warnings, get().unitSystem);
     (warnings ?? []).forEach((warning, i) => {
       const target = targetOf?.(warning);
       get().addToast(texts[i], engineWarningKind(warning), target?.action, target && { objectIds: target.objectIds });
     });
   };
+  const reportEngineWarnings = engineWarningReporter(recordEngineWarnings);
 
   const reportCopiesOutside: StoreContext['reportCopiesOutside'] = (ids) => {
     const state = get();
@@ -521,7 +524,7 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
 
   return {
     set, get, runtime, tr, pushHistory, pushHistoryStep, limitHistory, isHistoryLocked, ...outcome, ownOutcome,
-    reportEngineWarnings, recordEngineWarnings, reportCopiesOutside, currentSegmentationFor, projectErrorMessage, opCtx, assertCurrent, commitChange,
+    reportEngineWarnings, recordEngineWarnings, engineWarningReporter, reportCopiesOutside, currentSegmentationFor, projectErrorMessage, opCtx, assertCurrent, commitChange,
     runEngine, cancelBusyOperation, runEngineDetached, startEngineJob, trackBackground: background.track, cancelRelease, paramsLoss,
     engineWarnings, noteParametersLost: () => undefined,
     // La pone quien ensambla el store: necesita las acciones de todos los slices.
