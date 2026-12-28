@@ -558,3 +558,17 @@ Ya pasa en `main`, o quedó decidido así:
 - Con placas, aplicar huecos o restar en Armado deja la pieza sin placa, y exportar la escena dice «No hay objetos visibles».
 - Al salir una pieza de su grupo, el grupo puede arrastrar a su hueco si las copias que quedan comparten desplazamiento.
 - Cancelar una importación por tandas (`importInsertion.ts`) no usa `restoreScene`.
+
+### Lote 9, sin unir: lo que quedó fuera (28-dic)
+
+- **El cortador con 4 aristas abiertas no se pudo reproducir** en `main`: 11.376 siluetas y cortadores de íconos al azar y la batería de 200 figuras en los dos modos, ninguno abierto (677 de 4.560 con caras degeneradas, pero cerrados). Falta la imagen original.
+- **Al alisar se rellenan los huecos y las separaciones de hasta unos 7 px** (en la imagen ya reducida a 140 px): letras muy juntas salen unidas y el hueco de la «a» se tapa. Es el cierre de `smoothStaircase` (`CLOSE_K`); achicarlo cambia el contorno de todas las piezas.
+- Una mancha o raya suelta de menos de unos 4 px desaparece, y un saliente de 1 px pierde hasta 3 px.
+- Un ícono a sangre sobre blanco opaco, con el borde de la imagen casi todo oscuro, da las esquinas como figura.
+- **Una parte a menos de la mitad de la opacidad del resto queda fuera, sin aviso** (lo introdujo el lote; en `main` entraba): un disco con contorno opaco y relleno al 45 % sale como anillo. La opacidad de referencia es la del píxel más opaco, así que un solo píxel suelto opaco junto a una figura al 40 % deja solo ese píxel; conviene tomarla de un área mínima y avisar en el panel qué quedó fuera.
+- Un logo sobre blanco opaco con 1 % o más de transparencia adentro da la tarjeta completa, también sin aviso.
+- `signedArea` y `locate` viven en `drainSpot.ts` y los usa también `lostStrokes.ts`: su lugar es un módulo común de polígonos.
+- La base y el relieve por defecto se resuelven en tres lugares del motor, y el diálogo abre con ancho y radio distintos (70 y 42 mm contra 60 y 30); no hay comando ni herramienta MCP de imagen a 3D.
+- **Pruebas que faltan:** al cambiar a propósito el orden de los trozos y el descuento del área crecida (`lostStrokes.ts`), el margen `2 * openR` (`generators.ts`) o la regla de «mitad del borde transparente» (`imageInput.ts`), ninguna prueba falla.
+- Una figura al 15 % de opacidad pierde algo de borde (manda el mínimo de 32 de 255); una de color sobre blanco sale hasta 1 mm más grande que sobre transparente (umbral fijo de claridad). Las dos cosas pasan en `main`.
+- El cortador de una rejilla de 256 px con trazos de 1 px, llamando al motor directo, toma cerca de 40 % más que en `main` (6,5 contra 9,7 s y 9,3 contra 13,3 s, según el evaluador).

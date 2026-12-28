@@ -3829,3 +3829,54 @@ Los evaluadores no recibieron aviso de estas tres mallas: tampoco estaban en su 
 | `eval-funcional`, ronda 2 | Opus | 23 min | 174 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 20:13 del 27-dic hasta las 04:20 del 28; sus tokens no se midieron.
+
+## 28-dic-2026 · Lote 9: Silueta y Cortador con la forma y el tamaño de la figura, carril funcional (SIN UNIR; código 90, funcional 92; espera una decisión del autor, consulta 67)
+
+**Qué se corrigió.**
+
+1. **Ancho de trazos y texto.** Un píxel es de la figura desde la mitad de la opacidad del píxel más opaco (antes, desde el 12 %). Un trazo de 3, 5 o 9 px mide 3,02, 5,02 y 9,02 px sobre transparente y sobre blanco; en `main`, sobre transparente, 4,02, 6,02 y 10,02. Una figura pareja al 40 % sale completa.
+2. **Marco a sangre con centro transparente.** Sale con su agujero y cerrado; en `main`, «No se detectó ninguna figura».
+3. **Sombra difusa sobre transparente.** Con sombras de 10, 20 y 30 px la pieza mide 55,98 mm contra 55,97 sin sombra (en `main`, 57,70, 59,04 y 60,12). Sobre blanco ya quedaba fuera en `main` (crece 0,008 mm): nada que corregir.
+4. **Fuera del encargo:** alisar ya no borra ni corta trazos de 1 a 1,5 px, tampoco sobre blanco (`lostStrokes.ts`). Hizo falta porque el corte del punto 1 rompía trazos que en `main` salían enteros.
+
+**Qué se sacó.** El cortador con 4 aristas abiertas no se reproduce en `main` (11.376 casos al azar y la batería, ninguno abierto). Va al anexo.
+
+**Lo que empeora, y por qué no se unió.** Una parte a menos de la mitad de la opacidad del resto queda fuera, sin aviso; en `main` entraba. Un disco con contorno opaco y relleno al 45 % sale como anillo, y una figura al 40 % con un píxel suelto opaco sale como ese píxel. Los dos evaluadores lo anotaron sin contarlo como bloqueo, pero avisaron que calza con la definición de bloqueo del encargo. El encargo se contradice ahí: pide un solo corte al 50 % que deje fuera una sombra que parte en 40 %, y llama bloqueo a que una pieza salga con otra forma. El orquestador no lo contó como bloqueo duro y dejó la elección al autor, sin segunda ronda por ahora. Lo del píxel suelto es un defecto claro y se arregla en la ronda que siga a esa respuesta.
+
+También cambia un dibujo negro sobre blanco opaco con el centro transparente: antes daba solo el dibujo, ahora la placa con su agujero.
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Primera (`bab0772d`) | 83 | 80 | Uno: un trazo de 1,15 px salía cortado y en `main` entero |
+| Ronda 1 (`0f2459c6`) | 90 | 92 | Ninguno, con la salvedad de las partes tenues |
+
+**Ronda 1.** Los trazos se deciden uno por uno y no para toda la imagen: vuelve lo borrado que es grande o que unía dos partes. Se probó primero revisar cada trozo por separado contra la figura, pero una rejilla de 1 px subía a 7 s; con una sola operación para todos toma 0,7 s.
+
+**Batería contra `main`:**
+
+| Grupo | `main` | Rama |
+|---|---|---|
+| 200 figuras × 2 modos (semillas 0 a 199): piezas cerradas | 400 de 400 | 400 de 400 |
+| De ellas, sobre blanco (200) y de borde duro sobre transparente (44) | | idénticas a `main` |
+| Tiempo máximo por pieza | 523 ms | 432 ms |
+| 600 dibujos de trazos de 1 a 2 px (semillas 5000 a 5599), 1.200 siluetas: cortadas | 364 | 0 |
+| Los mismos: siluetas que pierden 5 px o más de un trazo | 226 | 0 |
+| Los mismos, 600 cortadores: abiertos | 0 | 0 |
+| Rejilla de 256 px con trazos de 1 px: silueta / cortador | 0,2 s, 784 trozos / 5,6 s | 0,7 s, 1 cuerpo / 8,4 s |
+
+En la batería, 8 semillas cambian de número de cuerpos o agujeros: en 3 (76, 90 y 146, el ojo) la rama conserva un agujero que `main` tapaba, y en 5 es una cuenta distinta de caras de área cero con la misma forma. Los tiempos de la rejilla se midieron en momentos distintos; el evaluador de código midió 6,5 contra 9,7 s en el cortador, y el funcional 9,3 contra 13,3 s. Relieve y litofanía: idénticos.
+
+**Pruebas revisadas y actualizadas:** nuevas `imageFigureSize.test.ts`, `lostStrokes.test.ts` y `e2e/imagen-figura.spec.ts`; dos casos más en `engineWorkerCreation.test.ts`; en `imageTransparentBackground.test.ts`, la prueba que pedía que una transparencia interior no fuera fondo cambió de contrato por el punto 2.
+
+**Limitaciones conocidas que se dieron a los evaluadores:** la vista previa del cortador; los tres puntos de la resta y «Repartir en placas»; valores iniciales del diálogo distintos a los del motor y falta de comando y MCP; y, en la ronda 1, los huecos de hasta 7 px que se rellenan, las manchas de menos de 4 px que desaparecen y el ícono a sangre sobre blanco opaco. Todo eso pasa en `main`.
+
+**Suites** (`0f2459c6`): `npx vitest run` 8.036 en verde y 4 omitidas; `mcp:test` 753; `build` y `docs:enlaces` correctos. `cargo check` y la tabla de MCP se corrieron antes de la ronda, que no tocó lo que miran. **Recorridos con ventana:** `imagen-figura` y `gen-ui-imagen-svg`, 7 de 7; los otros de imagen, cortador e invertir (5) pasaron antes de la ronda y no se repitieron.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 11 min | 132 mil |
+| `eval-funcional` | Opus | 12 min | 199 mil |
+| `eval-codigo`, ronda 1 | Opus | 11 min | 148 mil |
+| `eval-funcional`, ronda 1 | Opus | 11 min | 190 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 04:29 hasta las 07:10; sus tokens no se midieron.
