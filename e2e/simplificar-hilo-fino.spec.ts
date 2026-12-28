@@ -38,7 +38,7 @@ test('por cantidad: quitar el hilo se informa con la mitad de su largo', async (
   await page.getByRole('spinbutton', { name: 'Conservar (%)' }).fill('55');
   await page.getByTestId('simplify-run').click();
   await libre(page);
-  await expect(page.getByTestId('simplify-report')).toContainText('0,3 mm');
+  await expect(page.getByTestId('simplify-report')).toContainText('Desviación medida: 0,30 mm');
   expect(await triangulos(page)).toBeLessThan(30);
   expect(errs, errs.join('\n')).toEqual([]);
 });
@@ -51,7 +51,6 @@ test('por tolerancia a 0,21 mm: lo entregado no se pasa de lo pedido', async ({ 
   await libre(page);
   const informe = page.getByTestId('simplify-report');
   await expect(informe).toBeVisible();
-  await expect(informe).toContainText(/0,00\d* mm/);
-  await expect(informe).not.toContainText('0,2 mm');
+  await expect(informe).toContainText(/Desviación medida: (menos de 0,01|0,00\d*) mm/);
   expect(errs, errs.join('\n')).toEqual([]);
 });
