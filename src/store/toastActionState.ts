@@ -25,6 +25,13 @@ export function indexObjects(objects: readonly SceneObject[]): ObjectIndex {
   return new Map(objects.map((o) => [o.id, o]));
 }
 
+/**
+ * Lo que se compara para saber si cambió lo vigilado. De la malla, sus vértices: pintarla crea otra malla con los mismos,
+ * y no arregla ni estropea lo que el aviso ofrece.
+ */
+export const watchedValue = (o: Pick<SceneObject, 'mesh' | 'scale' | 'rotation'>, key: NonNullable<ToastAction['watch']>): unknown =>
+  key === 'mesh' ? o.mesh.positions : o[key];
+
 /** Guarda el valor vigilado (malla, escala o giro) de cada objeto al emitir el aviso; uno que vuelve conserva el suyo. */
 export function snapshotWatch(action: ToastAction, objects: ObjectIndex): ToastAction {
   if (!action.watch || !action.targetIds || action.watched) return action;
@@ -32,7 +39,7 @@ export function snapshotWatch(action: ToastAction, objects: ObjectIndex): ToastA
   const watched = new Map<string, unknown>();
   for (const id of action.targetIds) {
     const o = objects.get(id);
-    if (o) watched.set(id, o[key]);
+    if (o) watched.set(id, watchedValue(o, key));
   }
   return { ...action, watched };
 }
@@ -40,7 +47,7 @@ export function snapshotWatch(action: ToastAction, objects: ObjectIndex): ToastA
 /** Es una reparación y ninguna de las mallas que siguen como al salir el aviso se puede cerrar: ya se probó con todas. */
 export function repairAlreadyFailed(action: ToastAction, objects: ObjectIndex): boolean {
   if (!action.repairs) return false;
-  const pending = (action.targetIds ?? []).filter((id) => objects.has(id) && (!action.watched || objects.get(id)!.mesh === action.watched.get(id)));
+  const pending = (action.targetIds ?? []).filter((id) => objects.has(id) && (!action.watched || watchedValue(objects.get(id)!, 'mesh') === action.watched.get(id)));
   return pending.length > 0 && pending.every((id) => repairLeftOpen(objects.get(id)!.mesh));
 }
 
@@ -56,7 +63,7 @@ export function toastActionBlock(action: ToastAction, applied: boolean, objects:
   const alive = action.targetIds?.filter((id) => objects.has(id)) ?? null;
   if (alive && action.targetIds!.length > 0 && alive.length === 0) return 'gone';
   // La malla, la escala o el giro ya cambió en todos (se reparó, se escaló o giró a mano…): ya no hace falta.
-  if (alive && action.watch && action.watched && alive.every((id) => !sameWatched(objects.get(id)![action.watch!], action.watched!.get(id)))) return 'stale';
+  if (alive && action.watch && action.watched && alive.every((id) => !sameWatched(watchedValue(objects.get(id)!, action.watch!), action.watched!.get(id)))) return 'stale';
   if (action.applicable && !action.applicable()) return 'stale';
   return null;
 }
