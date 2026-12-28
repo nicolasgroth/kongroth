@@ -98,10 +98,9 @@ export function RecentModelImports({ onClose }: { onClose: () => void }) {
         const order = peers.length > 1
           ? t(language, position === 1 ? 'foco.import.latest' : 'foco.import.older', { position, count: peers.length })
           : '';
-        const details = order
-          ? [file.size == null ? '' : bytes.format(file.size), detailedClock.format(time)].filter(Boolean).join(' · ')
-          : formatDateTime(language, time);
-        const description = order ? [file.name, order, details].join(' · ') : file.name;
+        const size = order && file.size != null ? bytes.format(file.size) : '';
+        const stamp = order ? detailedClock.format(time) : formatDateTime(language, time);
+        const description = order ? [file.name, order, size, stamp].filter(Boolean).join(' · ') : file.name;
         const name = t(language, 'foco.import.reuse', { name: description });
         const label = asReference ? name + ' · ' + t(language, 'import.asReference') : name;
         const removeLabel = t(language, 'project.recent.removeOne', { name: description });
@@ -117,7 +116,10 @@ export function RecentModelImports({ onClose }: { onClose: () => void }) {
               <span>
                 <bdi>{file.name}</bdi>
                 {order && <small><strong>{order}</strong></small>}
-                <small>{storage} · {details}</small>
+                <small className="foco-recent-meta">
+                  <span>{size ? storage + ' · ' + size : storage}</span>{' '}
+                  <span>{stamp}</span>
+                </small>
               </span>
             </button>
             <button type="button" className="foco-recent-remove" disabled={updating} title={removeLabel} aria-label={removeLabel}
