@@ -165,7 +165,9 @@
   gap: 6px;
 }
 
-.kura-toast-center-action .kura-btn:disabled {
+.kura-toast-center-action .kura-btn:disabled,
+.kura-toast-center-action .kura-btn[aria-disabled='true'],
+.kura-toast .kura-toast-action[aria-disabled='true'] {
   opacity: 0.55;
   cursor: not-allowed;
 }

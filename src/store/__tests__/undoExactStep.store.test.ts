@@ -125,6 +125,26 @@ describe('el «Deshacer» de un aviso es el de su operación', () => {
     offered(store().toasts.at(-1)!.text)!.press();
     expect(byId(a.id)!.position[0]).toBeCloseTo(5);
   });
+
+  const ENGINE = {
+    Ahuecar: (id: string) => store().hollowObject(id, { enabled: true, wallThickness: 2 }),
+    Cortar: (id: string) => store().planeCutObject(id, { axis: 'y', offset: 0, keepMode: 'both', connectorType: 'none', connectorSize: 4, connectorDepth: 6, tolerance: 0.2, connectorCount: 0 }),
+    Simplificar: (id: string) => store().simplifySelectedMesh(id, 0.5),
+  };
+  it.each(Object.entries(ENGINE))('repetir (F4) %s deja a la vista su «Deshacer», que revierte solo la repetición', async (_name, run) => {
+    const a = await store().createPrimitive('sphere', { radius: 10 }, { name: 'A', position: [0, 0, 0] });
+    const b = await store().createPrimitive('sphere', { radius: 10 }, { name: 'B', position: [80, 0, 0] });
+    await run(a!.id);
+    store().setUserSelection([b!.id]);
+    const before = photo().objects;
+    const past = store().past.length;
+    await repeatWithToast();
+    expect(store().past.length).toBe(past + 1);
+    expect(photo().objects).not.toEqual(before);
+    offered(store().toasts.at(-1)!.text)!.press();
+    expect(store().past.length).toBe(past);
+    expect(photo().objects).toEqual(before);
+  }, 20_000);
 });
 
 describe('Recalcular es un solo paso', () => {

@@ -35,3 +35,8 @@ export function copiesOutsideBed(printObjects: readonly SceneObject[], ids: Read
 export function copiesOutsideWarnings(outside: readonly SceneObject[], options?: { short?: boolean }): EngineWarning[] {
   return outsideBedWarnings(outside, options).map((w) => ({ ...w, params: { ...w.params, reason: 'copies' } }));
 }
+
+/** Aviso de una pieza recién creada que no cupo en la cama y quedó junto a ella (el mismo texto que muestra la app). */
+export function placedOutsideWarnings(piece: SceneObject): EngineWarning[] {
+  return outsideBedWarnings([piece]).map((w) => ({ ...w, params: { ...w.params, reason: 'placed' } }));
+}

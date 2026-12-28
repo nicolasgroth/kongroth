@@ -39,6 +39,8 @@ export interface ShortcutContext {
   typingTarget: boolean;
   /** El buscador de piezas y los campos numéricos admiten el cambio de disposición. */
   layoutField?: boolean;
+  /** Control de vista en cuyo panel está el foco, en un campo sin texto: su tecla sí apaga esa vista. */
+  viewControlField?: string;
   /** El campo numérico ya se confirmó con Enter y no se volvió a editar. */
   confirmedField?: boolean;
   /** El foco está en un control que Enter activa (botón, enlace): Enter es suyo y no entra a un grupo. */
@@ -161,6 +163,13 @@ export function resolveShortcut(e: ShortcutEvent, ctx: ShortcutContext): Shortcu
   if (e.key === LAYOUT_SHORTCUT && !mod && !e.altKey && !e.shiftKey) {
     if (ctx.modalOpen || ctx.dialogOpen || ctx.commandPaletteOpen || (ctx.typingTarget && !ctx.layoutField)) return NONE;
     return e.repeat ? SWALLOW : act({ type: 'toggleLayout' });
+  }
+
+  // Un control sin texto del panel de una vista (orientación, deslizador) deja pasar la tecla que apaga esa vista, y ninguna
+  // otra: las flechas y Espacio son suyas.
+  if (ctx.viewControlField && !mod && !e.altKey && !e.shiftKey && !ctx.modalOpen && !ctx.dialogOpen && !ctx.commandPaletteOpen) {
+    const own = viewControlForKey(key, ctx.disabledModules ?? DEFAULT_DISABLED);
+    if (own?.id === ctx.viewControlField) return act({ type: 'viewControl', id: own.id as ModuleViewControlId });
   }
 
   // Dentro de un campo de texto no se dispara nada más (Ctrl+Z deshace la edición del propio campo), salvo deshacer y rehacer

@@ -2,7 +2,8 @@
  * @file src/core/scene/copyNames.ts
  * @description Nombres de las copias al duplicar, repetir en un patrón o reflejar: el del original con la marca del idioma
  * («Cubo 1 (copia)», «Cubo 1 (espejo)») y, si ya está en uso, con un número («Cubo 1 (copia 2)»). Copiar una copia sigue la
- * misma cuenta en vez de repetir la marca. Funciones puras: las marcas llegan ya traducidas.
+ * misma cuenta en vez de repetir la marca, también si la marca está en otro idioma. Funciones puras: las marcas llegan ya
+ * traducidas (`src/i18n/copyMarks.ts`).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -14,18 +15,24 @@ export interface CopyMarks {
   numbered: (n: number) => string;
 }
 
+/** Marcas del idioma activo y las de todos los idiomas, para reconocer un nombre ya marcado en otro. */
+export interface CopyMarkSet extends CopyMarks {
+  known: readonly CopyMarks[];
+}
+
 /** Lugar del número en la marca numerada, para reconocerla (no aparece en ningún texto). */
 const SLOT = 987654321;
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * Entrega un generador de nombres de copia: cada uno queda fuera de `taken` y de los que ya entregó, así que varias piezas
- * duplicadas a la vez (también con el mismo nombre) reciben nombres distintos.
+ * duplicadas a la vez (también con el mismo nombre) reciben nombres distintos. Las marcas con que termina el nombre de
+ * origen, en cualquier idioma, se cambian por una sola del idioma activo.
  */
-export function copyNamer(taken: Iterable<string>, marks: CopyMarks): (sourceName: string) => string {
+export function copyNamer(taken: Iterable<string>, marks: CopyMarkSet): (sourceName: string) => string {
   const used = new Set(taken);
-  const numbered = escapeRegExp(marks.numbered(SLOT)).replace(String(SLOT), '\\d+');
-  const mark = new RegExp(`^(.+) (?:${escapeRegExp(marks.first)}|${numbered})$`, 's');
+  const forms = marks.known.flatMap((m) => [escapeRegExp(m.first), escapeRegExp(m.numbered(SLOT)).replace(String(SLOT), '\\d+')]);
+  const mark = new RegExp(`^(.+?)(?: (?:${forms.join('|')}))+$`, 's');
   return (sourceName) => {
     const base = mark.exec(sourceName)?.[1] ?? sourceName;
     let name = `${base} ${marks.first}`;

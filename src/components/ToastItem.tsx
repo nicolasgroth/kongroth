@@ -9,13 +9,13 @@
  * @license AGPL-3.0-or-later
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { t } from '../i18n';
 import type { LanguageCode } from '../types/kura';
 import type { ToastAction, ToastMessage } from '../store/storeTypes';
 import { useKuraStore } from '../store/useKuraStore';
-import { indexObjects, repairAlreadyFailed, toastIsSticky } from '../store/toastActionState';
+import { indexObjects, repairAlreadyFailed, toastActionOff, toastIsSticky } from '../store/toastActionState';
 import { summarizeToastText } from '../store/toastSummary';
 import { ToastActionButton } from './ToastActionButton';
 import { restoreFocusAfter } from './toastFocus';
@@ -57,10 +57,11 @@ export const ToastItem: React.FC<Props> = ({ toast, language, onDismiss, onExpir
   const shownText = useMemo(() => summarizeToastText(toast.text), [toast.text]);
   const summarized = shownText !== toast.text;
   // Un mensaje con una acción vigente tampoco caduca solo: espera a que se use, se cierre o la acción deje de valer.
+  const objectIndex = useMemo(() => indexObjects(objects), [objects]);
   const actionSticky = useMemo(
-    () => toastIsSticky([toast.action, toast.secondaryAction].filter((a): a is ToastAction => Boolean(a)), indexObjects(objects)),
+    () => toastIsSticky([toast.action, toast.secondaryAction].filter((a): a is ToastAction => Boolean(a)), objectIndex),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [toast.action, toast.secondaryAction, objects, past],
+    [toast.action, toast.secondaryAction, objectIndex, past],
   );
   const sticky = staysUntilClosed(toast) || actionSticky;
 
@@ -71,6 +72,25 @@ export const ToastItem: React.FC<Props> = ({ toast, language, onDismiss, onExpir
   const repairFailed = useKuraStore((s) =>
     [toast.action, toast.secondaryAction].some((a) => a?.repairs && repairAlreadyFailed(a, indexObjects(s.objects))));
   const actionLive = (a: ToastAction) => (!a.applicable || a.applicable()) && !(a.repairs && repairFailed);
+
+  // Las que siguen ofreciéndose pero ahora no sirven (otra vista, piezas ya giradas a mano): apagadas y con su motivo, como en Mensajes.
+  const layout = useKuraStore((s) => s.layout);
+  const reasonBase = useId();
+  const offers = [toast.action, toast.secondaryAction].map((a) => (a && actionLive(a) ? { action: a, off: toastActionOff(a, false, objectIndex, layout) } : null));
+  const reasons = [...new Set(offers.flatMap((o) => (o?.off ? [o.off.key] : [])))];
+  /** El botón de una de las dos acciones. */
+  const offerButton = (offer: (typeof offers)[number], className: string) => offer && (
+    <ToastActionButton
+      tabIndex={tabIndex}
+      action={offer.action}
+      className={className}
+      disabled={offer.off !== null && !offer.off.waiting}
+      waiting={offer.off?.waiting}
+      reason={offer.off && t(language, offer.off.key)}
+      reasonId={offer.off ? `${reasonBase}-${offer.off.key}` : undefined}
+      onRun={() => leave(() => runToastAction(toast.id, offer.action))}
+    />
+  );
 
   // El cuerpo del aviso deja pasar el puntero al visor (`toastZone.css`): la pausa se mide por posición.
   usePointerOver(rootRef, setPaused);
@@ -116,6 +136,7 @@ export const ToastItem: React.FC<Props> = ({ toast, language, onDismiss, onExpir
       <span>
         {shownText}
         {repairFailed && <span className="kura-toast-note" data-testid="toast-repair-failed">{t(language, 'repair.leftOpen')}</span>}
+        {reasons.map((key) => <span key={key} id={`${reasonBase}-${key}`} className="kura-toast-note" data-testid="toast-action-off">{t(language, key)}</span>)}
       </span>
       {summarized && (
         <button
@@ -128,17 +149,8 @@ export const ToastItem: React.FC<Props> = ({ toast, language, onDismiss, onExpir
           {t(language, 'toastDetail.button')}
         </button>
       )}
-      {toast.action && !(summarized && toast.action.detail) && actionLive(toast.action) && (
-        <ToastActionButton tabIndex={tabIndex} action={toast.action} className="kura-btn kura-btn-sm kura-toast-action" onRun={() => leave(() => runToastAction(toast.id, toast.action!))} />
-      )}
-      {toast.secondaryAction && actionLive(toast.secondaryAction) && (
-        <ToastActionButton
-          tabIndex={tabIndex}
-          action={toast.secondaryAction}
-          className="kura-btn kura-btn-sm kura-btn-ghost kura-toast-action is-secondary"
-          onRun={() => leave(() => runToastAction(toast.id, toast.secondaryAction!))}
-        />
-      )}
+      {!(summarized && toast.action?.detail) && offerButton(offers[0], 'kura-btn kura-btn-sm kura-toast-action')}
+      {offerButton(offers[1], 'kura-btn kura-btn-sm kura-btn-ghost kura-toast-action is-secondary')}
       <button
         type="button"
         className="kura-mini-icon-btn"

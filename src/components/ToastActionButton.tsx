@@ -27,13 +27,15 @@ interface ButtonProps {
   onRun: () => void;
   /** Acción no disponible: queda deshabilitada y `reason` (tooltip y descripción) explica por qué. */
   disabled?: boolean;
+  /** No disponible por ahora: se ve apagada y no hace nada, pero conserva el foco para que su motivo se lea con el teclado. */
+  waiting?: boolean;
   reason?: string | null;
   /** Id de un texto visible que ya muestra el motivo; si se pasa, el botón lo usa como descripción. */
   reasonId?: string;
   tabIndex?: number;
 }
 
-export const ToastActionButton: React.FC<ButtonProps> = ({ action, className, onRun, disabled = false, reason = null, reasonId, tabIndex }) => {
+export const ToastActionButton: React.FC<ButtonProps> = ({ action, className, onRun, disabled = false, waiting = false, reason = null, reasonId, tabIndex }) => {
   const descId = useId();
   const a11y = toastActionA11y(action);
   const { name } = a11y;
@@ -47,8 +49,10 @@ export const ToastActionButton: React.FC<ButtonProps> = ({ action, className, on
         aria-describedby={reason && reasonId ? reasonId : description ? descId : undefined}
         title={description}
         disabled={disabled}
+        aria-disabled={waiting || undefined}
         tabIndex={tabIndex}
         onClick={() => {
+          if (waiting) return;
           onRun();
           if (action.focusAfter) focusWhenMounted(action.focusAfter);
         }}

@@ -9,7 +9,8 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeBox } from '../../test/fakeObjects';
-import type { LanguageCode } from '../../types/kura';
+import { copyMarks } from '../../i18n/copyMarks';
+import { SUPPORTED_LANGUAGES, type LanguageCode } from '../../types/kura';
 import { useKuraStore } from '../useKuraStore';
 
 const store = () => useKuraStore.getState();
@@ -66,5 +67,34 @@ describe('nombres al duplicar', () => {
     store().duplicateObjects(['a']);
     const [copy] = store().duplicateObjects(['a']);
     expect(copy.name).toBe(want);
+  });
+});
+
+describe('duplicar tras cambiar de idioma', () => {
+  const CODES = SUPPORTED_LANGUAGES.map((l) => l.code);
+  const PAIRS = CODES.flatMap((a) => CODES.filter((b) => b !== a).map((b) => [a, b] as const));
+  const ALL_MARKS = CODES.flatMap((code) => [copyMarks(code, 'copy').first, copyMarks(code, 'copy').numbered(2), copyMarks(code, 'copy').numbered(3)]);
+  const marksOf = (name: string) => ALL_MARKS.reduce((count, mark) => count + name.split(mark).length - 1, 0);
+
+  it.each(PAIRS)('%s → %s: nada se renombra, ninguna copia lleva dos marcas y no hay nombres repetidos', (a, b) => {
+    useKuraStore.setState({ objects: [fakeBox('x', 'X')], language: a } as never);
+    const [copy] = store().duplicateObjects(['x']);
+    const before = names();
+    store().setLanguage(b);
+    expect(names()).toEqual(before);
+
+    const made = [store().duplicateObjects(['x']), store().duplicateObjects([copy.id])].flat().map((o) => o.name);
+    const marks = copyMarks(b, 'copy');
+    expect(made).toEqual([`X ${marks.first}`, `X ${marks.numbered(2)}`]);
+    expect(names().slice(0, 2)).toEqual(before);
+    expect(names().map(marksOf)).toEqual([0, 1, 1, 1]);
+    expect(new Set(names()).size).toBe(4);
+  });
+
+  it('por comando y en un grupo, igual', async () => {
+    useKuraStore.setState({ objects: [{ ...fakeBox('a', 'Tapa (copy)'), groupRef: 'g' }], groups: [{ id: 'g', name: 'Caja (Kopie 2)' }] } as never);
+    const res = await store().executeCommand({ id: 'c', command: 'duplicate_object', params: { id: 'a' } });
+    expect((res.result as Array<{ name: string }>)[0].name).toBe('Tapa (copia)');
+    expect(store().groups.at(-1)?.name).toBe('Caja (copia)');
   });
 });

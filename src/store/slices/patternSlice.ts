@@ -15,6 +15,7 @@ import { addonHostId, remapAddonHosts } from '../../core/addons/addonFollow';
 import { change, mirrorAcrossPlane, patternCopies, type SceneChange } from '../../core/operations';
 import { copyBedFor } from '../../core/scene/activePlateBed';
 import { copyNamer, freeName } from '../../core/scene/copyNames';
+import { copyMarks } from '../../i18n/copyMarks';
 import { groupSelection, MAX_GROUP_NAME } from '../../core/scene/groups';
 import { patternPrintPoses, withPrintPoses, type CopyMirror } from '../../core/scene/patternPrintPoses';
 import { makeId } from '../../core/scene/sceneObjects';
@@ -118,9 +119,7 @@ export function createPatternSlice(ctx: StoreContext): Partial<KuraStoreState> {
 
       // Misma regla que Duplicar: cada copia lleva la marca del idioma y un nombre que nadie usa en la escena.
       const names = get().objects.map((o) => o.name);
-      const copyName = request.kind === 'mirror'
-        ? copyNamer(names, { first: tr('pattern.mirrorSuffix'), numbered: (n) => tr('pattern.mirrorSuffixN', { n }) })
-        : copyNamer(names, { first: tr('store.copySuffix'), numbered: (n) => tr('store.copySuffixN', { n }) });
+      const copyName = copyNamer(names, copyMarks(get().language, request.kind === 'mirror' ? 'mirror' : 'copy'));
       const nameOf = (src: SceneObject) => copyName(src.name);
       const built = request.kind === 'mirror' && mirror
         ? mirrorAcrossPlane(opCtx(), { sources, plane: mirror, keepOriginal: true, nameOf })

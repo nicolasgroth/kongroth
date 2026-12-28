@@ -15,6 +15,7 @@ import { repeatLabel } from '../store/repeatLabel';
 import { useKuraStore } from '../store/useKuraStore';
 import { isTauriRuntime } from '../utils/platformBridge';
 import { catchStep } from '../store/historyStepIdentity';
+import type { RepeatRecord } from '../store/quickActionsTypes';
 
 export interface FunctionKeyDeps {
   /** Muestra el panel izquierdo (en pantallas estrechas es un cajón). */
@@ -31,6 +32,9 @@ export async function recomputeWithToast(): Promise<void> {
   else s.addToast(t(language, 'menu.recompute.none'), 'info');
 }
 
+/** Operaciones de motor: su aviso ya dice qué hicieron y trae el «Deshacer» de su paso. Un «Repetido» encima lo taparía. */
+const ANNOUNCE_THEMSELVES: ReadonlySet<RepeatRecord['kind']> = new Set<RepeatRecord['kind']>(['hollow', 'planeCut', 'simplify', 'applyHoles', 'addPiece']);
+
 /** Repite la última acción y avisa si no hay o no aplica a la selección. */
 export async function repeatWithToast(): Promise<void> {
   const s = useKuraStore.getState();
@@ -38,6 +42,7 @@ export async function repeatWithToast(): Promise<void> {
   const outcome = await s.repeatLastAction(made);
   const after = useKuraStore.getState();
   if (outcome === 'done' && s.lastRepeatable) {
+    if (ANNOUNCE_THEMSELVES.has(s.lastRepeatable.kind)) return;
     after.addResultToast(t(after.language, 'repeat.done', { name: repeatLabel(after.language, s.lastRepeatable) }), made.step, 'info');
   } else if (outcome === 'none') after.addToast(t(after.language, 'repeat.none'), 'info');
   else if (outcome === 'notApplicable' && s.lastRepeatable) {

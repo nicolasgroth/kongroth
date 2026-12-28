@@ -64,6 +64,24 @@ test('el aviso de Ahuecar deshace Ahuecar, y no el comando que entró después',
   expect((await escena(page))[0].name).toBe('Por comando');
 });
 
+test('Repetir Ahuecar con F4 deja a la vista su «Deshacer», y deshace solo esa repetición', async ({ page }) => {
+  await abrir(page);
+  const [primera, segunda] = await cajas(page, 2);
+  await page.evaluate(async ([a, b]) => {
+    const s = (window as any).__s.getState();
+    await s.hollowObject(a, { enabled: true, wallThickness: 2 });
+    s.setUserSelection([b]);
+    s.dismissAllToasts();
+  }, [primera, segunda]);
+  const antes = await escena(page);
+  await page.keyboard.press('F4');
+  await expect.poll(async () => (await escena(page))[1].triangulos).toBeGreaterThan(antes[1].triangulos);
+  await libre(page);
+  await expect(aviso(page, 'Repetido')).toHaveCount(0);
+  await page.locator('.kura-toast').getByRole('button', { name: 'Deshacer', exact: true }).last().click();
+  await expect.poll(() => escena(page)).toEqual(antes);
+});
+
 test('Recalcular tres piezas es un paso: el aviso, Ctrl+Mayús+Z y el menú lo tratan entero', async ({ page }) => {
   await abrir(page);
   const ids = await cajas(page, 3);

@@ -255,6 +255,8 @@ export const SubMenu: React.FC<{
   };
 
   const close = () => {
+    // Con el puntero encima puede quedar una apertura pendiente: sin cancelarla, el submenú se reabre solo.
+    clearHover();
     setOpen(false);
     triggerRef.current?.focus();
   };
@@ -291,7 +293,7 @@ export const SubMenu: React.FC<{
           } else if (e.key === 'ArrowLeft' && open) {
             e.preventDefault();
             e.stopPropagation();
-            setOpen(false);
+            close();
           }
         }}
       >

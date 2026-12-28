@@ -110,6 +110,41 @@ describe('con la app de verdad por el WebSocket del puente', () => {
     expect(useKuraStore.getState().objects).toHaveLength(2);
   });
 
+  it('análisis pedidos a la vez: se mandan de a uno y responden todos, sin cortarse entre ellos', async () => {
+    const s = await live();
+    const [cubes] = useKuraStore.getState().objects;
+    useKuraStore.setState({ objects: [cubes, { ...cubes, id: 'vecino', position: [30, 0, 0] }] });
+    const sent = vi.spyOn(s.bridge, 'sendCommand');
+    const fit = { objectIds: ['cubos'], dryRun: true };
+    const all = await Promise.all([
+      call(s, 'kura_check_fit', { objectIds: ['cubos', 'vecino'] }),
+      call(s, 'kura_fit_to_bed', fit),
+      call(s, 'kura_check_fit', { objectIds: ['cubos', 'vecino'] }),
+      call(s, 'kura_fit_to_bed', fit),
+    ]);
+    for (const res of all) expect(res.isError, res.text).toBe(false);
+    expect(sent.mock.calls.map(([command]) => command)).toEqual(['check_fit', 'fit_to_bed', 'check_fit', 'fit_to_bed']);
+  });
+
+  it('un análisis que falla deja pasar al siguiente, y lo demás no espera su turno', async () => {
+    const s = await live();
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const real = s.bridge.sendCommand.bind(s.bridge);
+    let analyses = 0;
+    vi.spyOn(s.bridge, 'sendCommand').mockImplementation(async (command, ...rest) => {
+      if (command !== 'fit_to_bed' || analyses++ > 0) return real(command, ...rest);
+      await held;
+      throw new Error('sin respuesta');
+    });
+    const first = call(s, 'kura_fit_to_bed', { objectIds: ['cubos'], dryRun: true });
+    const second = call(s, 'kura_fit_to_bed', { objectIds: ['cubos'], dryRun: true });
+    expect((await call(s, 'kura_get_scene_state')).isError).toBe(false);
+    release();
+    expect((await first).isError).toBe(true);
+    expect((await second).isError).toBe(false);
+  });
+
   it('pedir «split» con la app da el mismo mensaje que sin ella', async () => {
     const res = await call(await live(), 'kura_fit_to_bed', { objectIds: ['cubos'], alternative: 'split', bedWidthMm: 20, bedDepthMm: 20, bedHeightMm: 20, marginMm: 0 });
     expect(res.parts[0]).toMatch(/^\[FIT_ALTERNATIVE_UNAVAILABLE\] Splitting is done with the ".+" tool\.$/);

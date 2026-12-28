@@ -151,13 +151,23 @@ test('ancho con teclado (se recuerda), plegar y abrir solo al activar una acció
   expect(await page.evaluate(() => localStorage.getItem('kura3d-right-panel-collapsed'))).toBe(null);
 });
 
-test('capturas a 1280 en claro y oscuro: barra de vista con rótulos', async ({ page }) => {
+test('capturas en claro y oscuro: la barra de vista va con iconos a 1280 y con rótulos a 1440, siempre con nombre accesible', async ({ page }) => {
   await cubo(page);
+  const barra = page.getByRole('toolbar', { name: 'Vista' });
+  const encuadrar = barra.getByText('Encuadrar', { exact: true });
+  let botones = 0;
   for (const scheme of ['light', 'dark'] as const) {
     await page.evaluate((s) => (window as any).__s.getState().setColorScheme(s), scheme);
     for (const width of [1280, 1440]) {
       await page.setViewportSize({ width, height: 800 });
-      await expect(page.getByRole('toolbar', { name: 'Vista' }).getByText('Encuadrar')).toBeVisible();
+      // Los rótulos salen solo donde caben (consulta 55); sin ellos, cada botón conserva su nombre.
+      await expect(encuadrar).toBeVisible({ visible: width === 1440 });
+      const todos = await barra.getByRole('button').count();
+      botones ||= todos;
+      expect(todos).toBe(botones);
+      expect(botones).toBeGreaterThan(4);
+      await expect(barra.getByRole('button', { name: /\S/ })).toHaveCount(todos);
+      await expect(barra.getByRole('button', { name: 'Encuadrar' })).toBeVisible();
       await page.screenshot({ path: `${OUT}/vista-${width}-${scheme}.png` });
     }
   }

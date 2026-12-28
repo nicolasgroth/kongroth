@@ -15,6 +15,7 @@ import { useKuraStore } from '../../store/useKuraStore';
 import { type AlignMode } from '../../types/kura';
 import { FilamentLegendCard } from './FilamentLegendCard';
 import { GroupTransformCard } from './GroupTransformCard';
+import { useGroupDraft } from './useGroupDraft';
 import { SplitJointsSection } from '../split/SplitJointsSection';
 import { BooleanRoles } from '../booleanPreview/BooleanRoles';
 import { applyHolesInfo } from '../../store/holeScopeLabel';
@@ -69,6 +70,7 @@ export const InspectorMulti: React.FC<{ foco?: boolean }> = ({ foco = false }) =
   const applyHolesOnSolids = useKuraStore((s) => s.applyHolesOnSolids);
   const runConvexHull = useKuraStore((s) => s.runConvexHull);
   const alignSelectedObjects = useKuraStore((s) => s.alignSelectedObjects);
+  const groupDraft = useGroupDraft();
   const selection = new Set(selectedIds);
   const selectedObjects = objects.filter((o) => selection.has(o.id));
   const primary = selectedObjects[0] ?? null;
@@ -100,7 +102,7 @@ export const InspectorMulti: React.FC<{ foco?: boolean }> = ({ foco = false }) =
           </p>
         </div>}
 
-        {section('group', <GroupTransformCard key={foco ? JSON.stringify([...selectedIds].sort()) : undefined} compact={foco} />)}
+        {section('group', <GroupTransformCard key={foco ? JSON.stringify([...selectedIds].sort()) : undefined} compact={foco} draft={groupDraft} />)}
 
         {primary?.metadata?.split && section('joints',
           <div className="kura-card">

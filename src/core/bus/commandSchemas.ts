@@ -132,8 +132,8 @@ export function parseCreatePrimitive(p: RawParams): CreatePrimitiveInput {
     // `isHole` es alias obsoleto de `role` (una versión).
     role: readRoleInput({ role: readEnum(p, OBJECT_ROLES, 'role'), isHole: readBoolean(p, 'isHole') }),
     materialPreset: readEnum(p, MATERIALS, 'materialPreset'),
-    // Por defecto 'origin' (comportamiento previo del bus); 'free' busca el primer hueco libre.
-    placement: placement ?? 'origin',
+    // Sin decir dónde, el primer hueco libre: donde la pondría el panel. Una `position` manda sobre esto.
+    placement: placement ?? 'free',
     // Quien dice dónde va la pieza la quiere ahí: un negativo no salta sobre el sólido seleccionado.
     overSelection: placement === undefined,
   };

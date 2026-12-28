@@ -108,6 +108,15 @@ const PLATES_EXPORT_TABLE = {
     '3MF में {names} अपने बेड के बाहर {count?है|हैं}; फ़ाइल फिर भी निर्यात होती है। {count?इसे|इन्हें} बेड के अंदर ले जाएँ या बड़ा बेड चुनें और फिर से निर्यात करें।',
     '在 3MF 中，{names} 位于其热床之外；文件仍会导出。请将其移到热床内或选择更大的热床，然后重新导出。',
   ],
+  // El mismo texto que `toast.placedOutsideBed`: lo que ve la persona es lo que lee quien creó la pieza por comando.
+  'engineWarning.EXPORT_OUTSIDE_BED.placed': [
+    'No había espacio libre en la cama: la pieza quedó junto a ella.',
+    'There was no free space on the bed: the part was placed next to it.',
+    'Auf dem Druckbett war kein Platz frei: Das Teil wurde daneben platziert.',
+    'Aucun espace libre sur le plateau : la pièce a été placée à côté.',
+    'बेड पर खाली जगह नहीं थी: हिस्सा उसके बगल में रखा गया।',
+    '打印床上没有空位：零件已放在床旁边。',
+  ],
   'engineWarning.EXPORT_OUTSIDE_BED.copies': [
     '{count} {count?copia no cabe en la cama y quedó|copias no caben en la cama y quedaron} fuera: {names}. {count?Muévela|Muévelas} a un lugar libre o a otra placa, o elige una cama más grande.',
     '{count} {count?copy does|copies do} not fit on the bed and {count?was|were} left outside: {names}. Move {count?it|them} to a free spot or another plate, or choose a larger bed.',

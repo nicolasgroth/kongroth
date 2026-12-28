@@ -50,7 +50,7 @@ export const SectionViewControl: React.FC<ViewBarControlProps> = ({ language, on
   const resetPosition = () => centerSectionOnSelection(useKuraStore.getState());
 
   return (
-    <span ref={wrapRef} className="kura-viewbar-menu-wrap">
+    <span ref={wrapRef} className="kura-viewbar-menu-wrap" data-view-control="view.xray">
       <button
         type="button"
         className={`kura-btn kura-btn-sm kura-viewbar-btn ${enabled ? 'is-active' : ''}`}

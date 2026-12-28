@@ -4070,3 +4070,54 @@ La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarro
 | `eval-funcional` | Opus | 20 min | 184 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 09:59 hasta las 12:25; sus tokens no se midieron.
+
+## 28-dic-2026 · Lote 12: menores de interfaz que son fallas, carril funcional (unido; código 89, funcional 91)
+
+**Qué se corrigió.** Los nueve puntos del encargo; ninguno se sacó.
+
+1. **Submenús:** cerrar con Escape o con la flecha izquierda cancela la apertura pendiente. En `main` el submenú se volvía a abrir solo si el puntero seguía encima.
+2. **Marcas de copia:** una sola, la del idioma actual, con una sola fuente para la app y el servidor MCP (`src/i18n/copyMarks.ts`). Ningún nombre existente cambia.
+3. **«Enderezar»** queda apagado, con su motivo, fuera de Imprimir, en el aviso y en Mensajes, y vuelve a servir al regresar.
+4. **Colocación por comando:** sin posición, primer lugar libre, como desde el panel. Si no cabe en la cama, `EXPORT_OUTSIDE_BED` con motivo `placed`, con la app y sin ella.
+5. **Prueba `rediseno-panel-contexto`:** pedía rótulos que la barra ya no muestra a 1280 px.
+6. **X** apaga la Vista de corte con el foco en la orientación, el deslizador o la casilla de su panel.
+7. **F8** desde los campos numéricos de grupo, Comprobar encaje y Orientar. El predicado es `isLayoutShortcutField` (`src/components/shell/dispatchShortcut.ts`).
+8. **Análisis cortado por otro:** «Ajustar a la impresora» lo dice y deja recalcular; y el servidor MCP manda `check_fit` y `fit_to_bed` de a uno.
+9. **Repetir (F4)** una operación de motor deja a la vista el aviso de la operación, con su «Deshacer».
+
+**Lo que cambia respecto de `main` y se nota:**
+
+- El aviso a la vista apaga con su motivo cualquier acción que ya no aplique, no solo «Enderezar» (más allá del encargo; es lo que ya hacía Mensajes).
+- `create_thread` e `import_svg` siguen la misma regla de colocación y aviso que `create_primitive`.
+- El motivo `placed` es nuevo en las respuestas.
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Primera (`9f535da8`) | 89 | 91 | Ninguno |
+
+**Motivo de las notas.** Los dos bajan el punto 4 a 83 por lo mismo: el par de roscas, el recipiente con rosca, el acople de tubería y el molde creados por comando pueden quedar fuera de la cama sin el aviso en la respuesta. En `main` ya pasaba. Código descuenta además dos piezas sin una prueba que falle al quitarlas (de 12 mutaciones detectó 10) y un texto duplicado. Con 85 o más en las dos no se retocó: lo que quedó está en el [anexo](ANEXO_DESPUES_DEL_24.md).
+
+**Pruebas revisadas y actualizadas:** nuevas `fitToBedCancelled`, `shortcutFields` y `e2e/menores-interfaz.spec.ts` (7 casos a 1280 × 800 y 1024 × 768). Actualizadas `qa22PaletaSubmenu`, `undoExactStep`, `createPlacement`, `liveBridgeResponse`, `checkFitTool` (su puente simulado no tenía la cola; lo encontró la suite), `e2e/deshacer-paso-exacto` y `e2e/rediseno-panel-contexto`, entre otras del diff. `src/components/foco/` no se tocó.
+
+**Limitaciones conocidas que se dieron a los evaluadores:** la lista de `ALCANCE.md` del lote, tomada del anexo, con la primera pieza importada más grande que la cama (centrada y sin aviso, decisión pendiente del autor) y que Foco no muestra lo escrito a medias para un grupo en Clásico.
+
+**Suites** (`9f535da8`, el código que se une): `npx vitest run` 8.123 en verde y 4 omitidas; `mcp:test` 756; `build`, `docs:enlaces` y `cargo check` correctos; tabla de MCP al día.
+
+**Suite completa de recorridos, con ventana, sobre la rama** (249 archivos, 1.578 casos, todos en la rama, tras la evaluación y sin cambiar código después): 1.556 en verde, 17 omitidas y 5 en rojo.
+
+| En rojo | Repetido solo, dos veces | En `main` |
+|---|---|---|
+| `paso-cable:116`: el submenú «Más» se cierra tras el clic | Pasa | Pasa |
+| `qa26-formas:197`, cilindro | Pasa | No se repitió |
+| `qa14-hueco-y-reparar:50`: espera 6.666,7 mm³ en una malla abierta; la app dice 8.000 (aproximado) | Falla | Falla igual (2 de 2) |
+| `qa23-arrastrar-asistentes:411`: fluidez, en milisegundos | Falla | Falla igual (2 de 2) |
+| `qa29-corte-pesado:88`: motivo a la vista antes de 3 s; tarda de 3,3 a 3,5 | Falla | Falla 1 de 2 (3,5) |
+
+Las tres que se confirman son de `main` y están en el anexo. De las 17 omitidas, cinco lo fueron porque la copia no tiene `.eval-tmp/modelos`: corridas aparte, pasan. Las otras 12 se omiten solas por su propia condición. **Atajos y Foco** (350 casos), antes y después: en `main` fallaban 3 (una, la del punto 5; las otras dos, intermitentes); en la rama, ninguna. `qa22-ajustes`, «flechas, Enter, Escape y Tab», 10 de 10. Otro proyecto ocupó casi todo el procesador entre las 16:13 y las 20:43.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 10 min | 231 mil |
+| `eval-funcional` | Opus | 24 min | 238 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó; sus tokens no se midieron.

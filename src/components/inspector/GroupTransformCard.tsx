@@ -8,7 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import React, { useId, useState } from 'react';
+import React, { useId } from 'react';
 import { Boxes, Group, Ungroup } from 'lucide-react';
 import { focusTarget, viewerElement } from '../shell/focusReturn';
 import { t } from '../../i18n';
@@ -18,11 +18,12 @@ import { useKuraStore } from '../../store/useKuraStore';
 import { FocoGroupControls } from '../foco/FocoGroupControls';
 import type { Vec3 } from '../../types/kura';
 import { tCount } from '../../utils/plural';
+import { useGroupDraft, type GroupDraft } from './useGroupDraft';
 import '../../styles/sceneTree.css';
 
 const num = (v: string) => (Number.isFinite(Number(v.replace(',', '.'))) ? Number(v.replace(',', '.')) : 0);
 
-export const GroupTransformCard: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+export const GroupTransformCard: React.FC<{ compact?: boolean; draft?: GroupDraft }> = ({ compact = false, draft }) => {
   const language = useKuraStore((s) => s.language);
   const objects = useKuraStore((s) => s.objects);
   const groups = useKuraStore((s) => s.groups);
@@ -34,9 +35,8 @@ export const GroupTransformCard: React.FC<{ compact?: boolean }> = ({ compact = 
   const combineObjects = useKuraStore((s) => s.combineObjects);
   const group = selectedGroup(objects, groups, selectedIds);
   const id = useId();
-  const [move, setMove] = useState(['0', '0', '0']);
-  const [angle, setAngle] = useState('90');
-  const [percent, setPercent] = useState('100');
+  const own = useGroupDraft();
+  const { move, setMove, angle, setAngle, percent, setPercent } = draft ?? own;
   const locked = objects.some((o) => selectedIds.includes(o.id) && o.locked);
 
   // Ambos inspectores comparten la conversión de ejes y un solo paso de historial por aplicación.
