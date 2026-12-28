@@ -3937,3 +3937,87 @@ El evaluador funcional midió pausas de 380 a 494 ms en 17 cortes, y una de 550 
 | `eval-funcional` | Opus | 22 min | 197 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 07:12 hasta las 09:50; sus tokens no se midieron.
+
+## 28-dic-2026 · Lote 11: «Deshacer» deshace lo que dice, carril funcional (unido; código 87, funcional 93)
+
+**Qué se corrigió.** Los cinco puntos del encargo se reprodujeron en `main`; ninguno se sacó.
+
+1. **El «Deshacer» de un aviso es el de su operación.** Cada operación entrega su paso al aviso y se quitó `freshHistoryStep`, que lo adivinaba por el turno. En `main`, si una operación registraba su paso y otra entraba antes de que saliera el aviso, el aviso de la primera ofrecía deshacer la segunda.
+2. **Recalcular es un solo paso**, con todas las piezas o ninguna. En `main` dejaba un paso por pieza y, si fallaba o se cancelaba a mitad, quedaban unas recalculadas y otras no.
+3. **Los mensajes que quitó una reparación vuelven al deshacerla**, iguales y una vez. En `main` se perdían los informativos y los ya cerrados.
+4. **Simplificar, Suavizar y reforzar uniones siguen a su paso.** En `main` contaban pasos: con otra operación en el lugar de la deshecha, seguían dando por aplicado lo que ya no estaba, y reforzar deshacía esa otra. Es todo lo que usaba ese patrón: no hay otros paneles que comparen el largo del historial.
+5. **Saltar en el historial** deja la misma selección que deshacer uno por uno, y nunca una pieza que no existe.
+6. **Por cada camino:** botón, atajo, menú de historial y aviso dan lo mismo. No existe comando ni herramienta MCP de deshacer, rehacer o recalcular, con app ni sin ella; se probó reparar por comando y deshacer por cada camino.
+
+**Inventario de avisos de resultado (criterio 1.1).** «Registra paso» es lo que hace la operación cuando cambió algo; si no cambió nada, no registra ni ofrece.
+
+| Operación con aviso | Registra paso | «Deshacer» en `main` | En la rama |
+|---|---|---|---|
+| Crear primitiva, rosca, pieza que suma o resta, texto SVG o relieve; reemplazar modelo; tornillo y tuerca | Sí | Sí | Sí |
+| Importar (con aviso de resumen), Enderezar, Escalar unidades | Sí | Sí | Sí |
+| Sumar, Restar, Intersecar, aplicar huecos, Ahuecar, Refinar, Envolvente, Espejo, textura, borrar relieve, proyectar | Sí | Sí | Sí |
+| Simplificar | Sí | Sí | Sí (aviso e informe del panel, por el mismo paso) |
+| Suavizar, Orientar, Ajustar a la impresora (aplicar) | Sí | Sí | Sí |
+| Cortar, Dividir para la cama, Separar piezas, Molde, Detallar, colorear y extraer estructuras | Sí | Sí | Sí |
+| Reparar una o todas | Sí, si corrigió algo | Sí | Sí; sin correcciones, no |
+| Agujero pasacable, ojo de cerradura, imán, torreta | Sí | Sí | Sí |
+| Agrupar, desagrupar, combinar, Disponer grupo | Sí | Sí | Sí |
+| Duplicar, borrar, vaciar escena, Alinear y Distribuir | Sí | Sí | Sí |
+| Alinear o Distribuir con «no cupo» (error) | Solo si movió algo | No | Sí, si movió algo |
+| Patrón, Espejo con copia, unir copias | Sí | Sí | Sí |
+| Centrar en la cama, quitar giro, quitar escala | Sí, si cambió | Sí | Sí; si ya estaba, no |
+| Crear placa, convertir en placas, Repartir, Una placa por objeto, mover a placa (menú o arrastre), quitar placa | Sí | Sí | Sí |
+| Cambiar la cama de una placa | Sí | No | Sí |
+| Asistentes: crear y actualizar | Sí | Sí | Sí |
+| Recalcular | Sí (en `main`, uno por pieza) | Sí, del último de ellos | Sí, del único |
+| Repetir (F4) | Sí | No | Sí, si repitió en un solo paso y sin esperar al motor |
+| Guardar, abrir, exportar, analizar imprimibilidad, medir, ajustes, guardar un preajuste | No | No | No |
+
+**Lo que cambia respecto de `main` y se nota:**
+
+- Recalcular conserva elegidas todas las piezas; en `main` quedaba solo la última.
+- Un aviso viejo muestra «Deshacer» apagado, y vuelve a servir si su paso es otra vez el último.
+- Tres avisos que registraban un paso y no lo ofrecían, ahora lo ofrecen (ver el inventario).
+- Rehacer un simplificado o un suavizado devuelve su informe al panel; en `main` se retiraba.
+- Pintar una pieza abierta, o deshacer el trazo, ya no quita sus mensajes de malla abierta. No estaba en el encargo: salió de las secuencias (semillas 5006, 5009 y 5064).
+
+**Secuencias de operar, deshacer, rehacer y saltar** (500, semillas 5000 a 5499, de 8 a 20 operaciones; miden piezas, grupos, placas, vista, selección, mensajes y lo que se exportaría): con falla, 340 en `main` y 0 en la rama. En `main`: 223 por la selección al saltar, 159 por Recalcular en varios pasos y el resto por mensajes que faltan; ninguna con una pieza, un grupo o una caja exportada distinta. En la suite quedan 40; `KURA_SECUENCIAS=500` corre todas, cerca de un minuto.
+
+**Archivos `.kura`:** uno guardado en `main` abre en la rama con sus pasos y cada escena es igual al recorrerlos, y al revés.
+
+**Qué prueba cubre cada punto** (todas fallan en `main`, salvo donde se dice):
+
+| Punto | Prueba |
+|---|---|
+| 1 | `undoExactStep`, «el «Deshacer» de un aviso…»: fallan el cruce de dos operaciones en el mismo turno y Repetir; los otros tres casos ya pasaban en `main` y quedan como resguardo |
+| 2 | `undoExactStep`, «Recalcular es un solo paso»: 1, 2 y 5 piezas, cancelar, fallar y dos que crecen a la vez |
+| 3 | `undoExactStep`, «los mensajes de una malla vuelven con ella» |
+| 4 | `undoExactStep`, «un resultado aplicado sigue a su paso», y `SimplifySection`, «lo aplicado sigue a su paso» |
+| 5 | `undoExactStep`, «saltar en el historial…» |
+| 6 | `undoExactStep`, «la misma escena y los mismos mensajes por cada camino» |
+| En navegador | `e2e/deshacer-paso-exacto.spec.ts`, cuatro casos |
+
+**La prueba de `restoreScene` que pedía el encargo no se pudo hacer:** esa función no existe en `main`; es de la rama del lote 7b, sin unir. Cubren lo mismo las secuencias y los casos fijos de saltar.
+
+**Encontrado por la suite antes de evaluar:** al entregar el paso, el comando `apply_orientation` había dejado de aplicar y mover a una placa por menú no avisaba. Los dos se corrigieron; los cubren `mcpNewToolsParity` y `plateMoveNotice`, que ya existían.
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Primera (`e3405036`) | 87 | 93 | Ninguno |
+
+**Un caso en que el criterio 1.2 no se cumple entero:** repetir (F4) una operación de motor (Ahuecar, Cortar, Simplificar) registra un paso, pero el aviso «Repetido: …» queda sin «Deshacer», y tapa al de la operación, que sí lo trae. Con las demás acciones sí lo ofrece. En `main` «Repetido» no lo ofrecía nunca. Ctrl+Z deshace bien. Se unió así, según la regla de no retocar lo evaluado, y está en el [anexo](ANEXO_DESPUES_DEL_24.md).
+
+**Motivo de las notas.** Código: ese caso de F4; el paso se entrega por un argumento opcional que un envoltorio puede perder sin error de tipos; y tres ramas nuevas sin una prueba que falle al quitarlas. Funcional: 44 operaciones con Deshacer, Rehacer y saltos, 14 de motor con otra operación metida entre su paso y su aviso, 300 secuencias y `.kura` cruzados con `main`, sin una falla del lote; lo descontado es lo que no alcanzó a probar en navegador (el botón de reforzar uniones, Dividir con otra operación entre medio).
+
+**Pruebas revisadas y actualizadas:** nuevas `undoExactStep`, `historySequences` y `e2e/deshacer-paso-exacto.spec.ts`. Actualizadas `avisosPasoPropio`, `avisosResultado`, `toastReturnOnUndo` (el error que ya se había visto vuelve solo a Mensajes), `toastCenter`, `toastUndoStale`, `plateMoveNotice`, `importMainThreadWork`, `modelImportNotices`, `SimplifySection`, `SimplifyUsabilidad`, `tiraVistas` y `PlateArrangePanel`. Ninguna espera ya «el turno siguiente». `src/components/foco/` no usa lo que cambió.
+
+**Limitaciones conocidas que se dieron a los evaluadores:** la paleta por id; los motivos de apagado de Unidad y Ajustar; el resumen de avisos con «。» y «।»; lo que el lote M dejó sin probar en navegador; las guías con nombres viejos; Rehacer Ahuecar encuadra la pieza; lo que tarda deshacer «Convertir en placas» con un 3MF grande; cancelar una importación por tandas; el informe de imprimibilidad que se ocultó una vez; el paso vacío de `kura_transform_object`; el hueco suelto movido en Armado; y las dos del lote 10 (el diálogo Ajustar y dos análisis a la vez por comando). Ninguna la introdujo el lote. También se les dijo qué cambia a propósito.
+
+**Suites** (`e3405036`; el código es el de `git diff 4c8c1033`): `npx vitest run` 8.030 en verde y 4 omitidas; `mcp:test` 753 (una venció por tiempo con el equipo cargado y pasa repetida); `build`, `docs:enlaces` y `cargo check` correctos; tabla de MCP al día. **Recorridos con ventana:** 21 archivos de Mensajes, avisos, historial, Simplificar, Suavizar, Orientar y placas, 218 casos: 217 en verde y 1 en rojo que pasa al repetirlo (el foco tras «Reparar malla» en Simplificar, `qa-simplificar-usabilidad`, con el equipo cargado). No se corrió la suite completa de recorridos.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 20 min | 250 mil |
+| `eval-funcional` | Opus | 20 min | 184 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 09:59 hasta las 12:25; sus tokens no se midieron.

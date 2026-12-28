@@ -586,3 +586,20 @@ Ya pasa en `main`:
 - **Colocar las mitades del Fénix** sigue tomando unos 300 ms seguidos (hasta 494, y una vez 550, con el equipo ocupado): es el dibujo de React y Three.
 - `analyzeFitToBed` no vuelve a mirar si se canceló después de la tarea; con clics reales es muy improbable.
 - **Comprobar encaje justo después de importar un modelo de 1,2 millones de triángulos** espera unos 16 s sin decir la fase: el Worker sigue con el cálculo que dejó la importación. Medido en la rama; ese código es el de `main`.
+
+### Lote 11, Deshacer: lo que quedó fuera (28-dic)
+
+Código 87 y funcional 93 (ver `EVALUACIONES.md`).
+
+Lo dejó el lote:
+
+- **Repetir (F4) una operación de motor no ofrece «Deshacer»:** ahuecar una pieza, elegir otra y pulsar F4; el aviso «Repetido: Ahuecar (2 mm)» sale sin el botón y tapa al de Ahuecar, que sí lo trae. En `main` «Repetido» no lo ofrecía nunca. Que `replay` (`quickActionsSlice.ts`) devuelva el paso que registró, también cuando espera al motor.
+- **El paso se entrega por un argumento opcional:** si un envoltorio no lo reenvía, el aviso pierde «Deshacer» sin error de tipos (pasó con mover a placa y lo encontró una prueba). Más seguro: que cada operación devuelva su paso, como Recalcular.
+- **Ramas sin una prueba que falle al quitarlas** (evaluador de código): el paso al actualizar un asistente (`updateRecipeRun`), Repetir sobre varias piezas (`past.at(-2) === before`) y «Aplicar de todos modos» en Simplificar (`!applying`).
+- **Sin probar en navegador:** el botón de reforzar uniones con una unión débil, y Dividir con otra operación entre su paso y su aviso.
+- `quickActionsSlice.ts` tiene 520 líneas; imports de `historyStepIdentity` al final del bloque en varios archivos.
+
+Ya pasa en `main`:
+
+- **Alinear por comando no devuelve la selección al deshacer:** con una pieza elegida, `align_objects` con tres piezas y deshacer deja elegidas las tres. Las posiciones vuelven bien. El comando elige antes de registrar el paso (`commandBus.ts`).
+- **Una advertencia ligada a una pieza, pero sin botón de malla, no vuelve** al borrar la pieza y deshacer (`toastCenter.ts`).

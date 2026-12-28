@@ -52,7 +52,7 @@ Solo hay un panel abierto a la vez: al abrir el de otro tipo, el anterior se cie
 ## Qué se va solo
 
 - Los mensajes que hablan de una pieza se quitan al **borrar la pieza** o al **reparar su malla**: ya no aplican.
-- El botón **Deshacer** de un mensaje vale hasta el siguiente cambio que hagas; después el mensaje queda en el histórico, con el botón apagado.
+- El botón **Deshacer** de un mensaje vale mientras su cambio sea el último. Si haces otro, el mensaje queda en el histórico con el botón apagado, y vuelve a servir si deshaces ese otro.
 - El histórico es de la sesión: no se guarda en el proyecto y parte vacío al recargar la página, al crear un proyecto nuevo o al abrir otro. Guarda hasta 50 mensajes.
 
 ## Problemas frecuentes
