@@ -152,7 +152,7 @@ Modelos con cientos de colores, esculpido, STEP, restricciones paramétricas, co
 
 ### Lote M, lo que pidieron los evaluadores (unido por excepción el 22-dic)
 
-Código 80 y funcional 72 (ver `EVALUACIONES.md`). Lo que falta para llegar a 85, según los evaluadores: atar cada «Deshacer» al paso que registró su operación sin depender del turno; `selectionByUser` en `jumpToHistory` y un invariante de selección que el código haga cumplir; Recalcular como un solo paso; la paleta reconoce acciones por id y no por rótulo; Suavizar detecta el deshacer por identidad del paso; motivos de apagado accesibles (no solo `title`) en Unidad y Ajustar a la impresora; resumen de avisos que corte en «。» y «।». Sin probar en navegador tras la ronda 2: la pila de dos avisos, el despeje con el panel de Vista de corte, asistentes y División con la barra de booleanas, Pintar a 1024 px, Suavizar, paletas Pastel y Vivos. Guías de `docs/guia/` con nombres viejos (lote 8): las que nombran «Importar 3D», «Aplicar ahuecado», «Validar imprimibilidad», «Proyectar sobre Modelo», «Generar Molde 3D», «Módulos (sumar o restar)» u «Ojo de cerradura».
+Código 80 y funcional 72 (ver `EVALUACIONES.md`). Lo que falta para llegar a 85, según los evaluadores (el «Deshacer» atado a su paso, la selección al saltar en el historial, Recalcular y Suavizar los corrigió el lote 11 el 28-dic): la paleta reconoce acciones por id y no por rótulo; motivos de apagado accesibles (no solo `title`) en Unidad y Ajustar a la impresora; resumen de avisos que corte en «。» y «।». Sin probar en navegador tras la ronda 2: la pila de dos avisos, el despeje con el panel de Vista de corte, asistentes y División con la barra de booleanas, Pintar a 1024 px, Suavizar, paletas Pastel y Vivos. Guías de `docs/guia/` con nombres viejos (lote 8): las que nombran «Importar 3D», «Aplicar ahuecado», «Validar imprimibilidad», «Proyectar sobre Modelo», «Generar Molde 3D», «Módulos (sumar o restar)» u «Ojo de cerradura».
 
 ### Lote J, lo que pidieron los evaluadores (unido por excepción el 22-dic)
 
@@ -268,7 +268,6 @@ Código 89 y funcional 87 (ver `EVALUACIONES.md`).
 
 Código 85 y funcional 91 (ver `EVALUACIONES.md`). Lo primero es lo que más se nota.
 
-- **Mensajes vaciados antes de reparar:** al deshacer no vuelve ningún aviso; queda el botón del inspector.
 - **Nombres:** al cambiar de idioma se mezclan las marcas de copia («X (copia)» y «X (copy)»).
 - **Código:** el botón «Reparar malla» sigue escrito tres veces (Corte, Simplificar, Detallar).
 
