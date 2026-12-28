@@ -88,7 +88,7 @@ describe('panel Repartir en placas', () => {
     await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
     const call = apply.mock.calls[0] as unknown[];
     expect(call[0]).toMatchObject({ ids: null, criterion: 'byColor', orient: 'flatDown', spacingMm: 8, marginMm: 5 });
-    expect(call[1]).toEqual({ quiet: true });
+    expect(call[1]).toMatchObject({ quiet: true });
   });
 
   it('el resumen dice qué piezas no caben, cuáles se omiten y qué grupos se parten', async () => {

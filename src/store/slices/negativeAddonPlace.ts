@@ -69,7 +69,8 @@ export async function placeNegativeAddon<R>(ctx: StoreContext, options: Negative
       else ctx.refuse(blocked === 'spansFace' ? options.tooWideKey : (options.notRetainedKey ?? options.tooWideKey), { kind: 'error' });
       return null;
     }
-    options.onStep?.(pushHistory());
+    const step = pushHistory();
+    options.onStep?.(step);
     set((s) => {
       const next = attachToTarget(s, made.object, host.id);
       return { objects: next.objects, groups: next.groups, spawnedAtById: { ...s.spawnedAtById, [made.object.id]: Date.now() } };

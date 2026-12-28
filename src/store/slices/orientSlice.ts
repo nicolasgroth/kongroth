@@ -232,7 +232,8 @@ export function createOrientSlice(ctx: StoreContext): Partial<KuraStoreState> {
         // Los negativos pendientes del mismo grupo acompañan a la pieza (los imanes y torretas ya la siguen solos):
         // si quedaran donde estaban, la resta cortaría otra zona sin aviso.
         change.patches.push(...orientFollowPatches(get().objects, obj, change));
-        listener?.onStep?.(commitChange(change));
+        const step = commitChange(change);
+        listener?.onStep?.(step);
         return true;
       });
     },
