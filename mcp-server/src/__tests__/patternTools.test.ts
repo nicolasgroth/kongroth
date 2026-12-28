@@ -207,6 +207,14 @@ describe('MCP sin interfaz: nombres de las copias', () => {
     for (let i = 0; i < 2; i++) await ok('kura_pattern_linear', { ids: [id], count: 2, distanceMm: 25 });
     expect(names()).toEqual([base, ...['(mirror)', '(mirror 2)', '(copy)', '(copy 2)'].map((mark) => `${base} ${mark}`)]);
   });
+
+  it('la marca que la app puso en otro idioma se cambia por una sola, en inglés', async () => {
+    const { headless, ok } = await setup();
+    const id = await box(headless, [30, 0, 0]);
+    headless.readonlyObjects().find((o) => o.id === id)!.name = 'Tapa (copia 2)';
+    await ok('kura_pattern_linear', { ids: [id], count: 2, distanceMm: 25 });
+    expect(headless.readonlyObjects().map((o) => o.name)).toEqual(['Tapa (copia 2)', 'Tapa (copy)']);
+  });
 });
 
 describe('MCP sin interfaz: patrón en armado', () => {

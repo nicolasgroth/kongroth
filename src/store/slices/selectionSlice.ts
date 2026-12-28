@@ -10,6 +10,7 @@
 
 import * as ops from '../../core/operations';
 import { copyNamer } from '../../core/scene/copyNames';
+import { copyMarks } from '../../i18n/copyMarks';
 import { computeBedPositionY, copySceneObject, makeId } from '../../core/scene/sceneObjects';
 import { PIECE_ID_PREFIX, relinkCopies, withoutPieceRef } from '../../core/scene/pieceLinks';
 import { dependentAddonIds, remapAddonHosts } from '../../core/addons/addonFollow';
@@ -44,7 +45,7 @@ export function createSelectionSlice(ctx: StoreContext): Partial<KuraStoreState>
 
   /** Nombres de copia en el idioma activo, distintos de los de `items` y entre sí. */
   const nameCopies = (items: ReadonlyArray<{ name: string }>) =>
-    copyNamer(items.map((o) => o.name), { first: tr('store.copySuffix'), numbered: (n) => tr('store.copySuffixN', { n }) });
+    copyNamer(items.map((o) => o.name), copyMarks(get().language, 'copy'));
 
   /** Reemplaza posición/rotación/escala de un objeto desbloqueado con un paso de historial (o dentro del ya abierto). */
   const placeObject = (id: string, place: (obj: SceneObject) => Partial<SceneObject>, recordHistory = true) => {
