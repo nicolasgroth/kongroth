@@ -15,10 +15,10 @@ import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { MeshBVH } from 'three-mesh-bvh';
 import type { MeshData } from '../../types/kura';
 import { runMeshopt, solidFromMeshopt, type MeshoptInput } from './meshoptDecimate';
-import { Vector3 } from 'three';
 import { maxDistanceTo } from './simplifyDeviation';
 import { BuiltSolid, BuiltSolidHold } from './simplifyBuiltSolid';
 import { genusAndBodies } from './simplifyGenus';
+import { SurfaceSweep } from './simplifySurfaceSweep';
 import { DENSE_NEGLIGIBLE_MM, denseDeviation, denseExceeds } from './simplifyDenseDeviation';
 import { SIMPLIFY_WARN_LIMITS, type SimplifyRunOptions } from './simplifyTypes';
 
@@ -73,7 +73,7 @@ export function nearestErrorLevel(mm: number): number {
  * Reintento con vértices fijos de «Por tolerancia». Medido el 28-nov-2026: en la ocarina real, meshoptimizer quita
  * desde el error 0 un vértice que mueve la superficie 0,054 mm (piso de desviación: ninguna tolerancia de 0,05 mm
  * reducía nada); fijar los 5 vértices de la original que quedan lejos y repetir baja a 0,046 mm con 8 triángulos
- * más. Solo se reintenta si los lejanos son pocos (`maxFarMin` o `maxFarRel` de los vértices): si son muchos, el
+ * más. También se fijan los de las aristas que se alejan (en Fénix y Frieren a 0,05 mm son las que se pasan). Solo se reintenta si los lejanos son pocos (`maxFarMin` o `maxFarRel` de los vértices): si son muchos, el
  * nivel es demasiado agresivo y fijar no sirve. Lejos = más de `farRel` de la tolerancia.
  */
 export const SIMPLIFY_LOCK_RETRY = { retries: 1, maxFarMin: 32, maxFarRel: 0.0005, farRel: 0.9, closeMissRel: 2, maxPerSearch: 4 } as const;
@@ -297,18 +297,19 @@ export class CandidatePool {
     return this.deviation(c) <= toleranceMm;
   }
 
-  /** Fija los vértices de la original que quedan lejos de `base` y repite el nivel; `base` si no hay qué fijar. */
+  /** Fija los vértices de la original donde `base` se aleja (`collectFar`) y repite el nivel; `base` si no hay qué fijar. */
   private lockedRetry(base: Candidate, k: number, toleranceMm: number): Candidate {
-    const far: number[] = [];
-    this.withBuilt(base, (b) => collectFar(this.ctx.originalMesh, b.bvh, (SIMPLIFY_LOCK_RETRY.farRel * toleranceMm) / this.ctx.maxScale, far));
-    if (far.length === 0) return base;
+    const above = (SIMPLIFY_LOCK_RETRY.farRel * toleranceMm) / this.ctx.maxScale;
+    const far = this.withBuilt(base, (b) => collectFar(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh, above));
+    if (far.size === 0) return base;
     const lock = new Uint8Array(this.ctx.input.canon.length);
     const fixed = new Uint8Array(this.ctx.input.canonPositions.length / 3);
     for (const v of far) fixed[v] = 1;
     const canon = this.ctx.input.canon;
     for (let i = 0; i < canon.length; i++) if (fixed[canon[i]]) lock[i] = 1;
-    // Un reintento que la limpieza rechaza no empeora lo que ya había.
-    return this.evaluate(0, errorLevelMm(k) / this.ctx.maxScale, true, lock, toleranceMm / this.ctx.maxScale) ?? base;
+    // Un reintento que la limpieza rechaza, o que por fijar demasiado no quita ninguna cara, no reemplaza lo que ya había.
+    const retried = this.evaluate(0, errorLevelMm(k) / this.ctx.maxScale, true, lock, toleranceMm / this.ctx.maxScale);
+    return retried && retried.triangles < this.ctx.originalMesh.indices.length / 3 ? retried : base;
   }
 
   /** Todos los candidatos válidos ya medidos (por cantidad y por nivel), sin repetir. */
@@ -377,28 +378,21 @@ export class CandidatePool {
   }
 }
 
-/** Vértices de `original` a más de `aboveLocal` del resultado (en `out`); vacío si son más de los que conviene fijar. */
-function collectFar(original: MeshData, resultBvh: MeshBVH, aboveLocal: number, out: number[]): void {
-  const P = original.positions;
-  const n = P.length / 3;
-  const cap = Math.max(SIMPLIFY_LOCK_RETRY.maxFarMin, Math.ceil(n * SIMPLIFY_LOCK_RETRY.maxFarRel));
-  const p = new Vector3();
-  const hit = { point: new Vector3(), distance: 0, faceIndex: 0 };
-  // Recorre con paso coprimo con n para cubrir toda la pieza pronto y cortar si hay demasiados lejanos.
-  let stride = Math.max(1, Math.floor(n * 0.618034)) | 1;
-  while (gcd(stride, n) !== 1) stride += 2;
-  for (let i = 0, v = 0; i < n; i++, v = (v + stride) % n) {
-    p.set(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
-    // `minThreshold`: corta en cuanto halla un punto más cerca que el umbral (no hace falta el más cercano).
-    const h = resultBvh.closestPointToPoint(p, hit, aboveLocal);
-    if (h && h.distance > aboveLocal) {
-      out.push(v);
-      if (out.length > cap) { out.length = 0; return; }
-    }
+/**
+ * Vértices de `original` que hay que fijar para que nada quede a más de `aboveLocal`: los que quedan lejos del resultado,
+ * los de las aristas y caras que se alejan y, si lo que se aleja es del resultado, los de la cara original más cercana. Se buscan con el recorrido que decide la desviación. Vacío si son más de los que conviene fijar.
+ */
+function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, resultBvh: MeshBVH, aboveLocal: number): Set<number> {
+  const cap = Math.max(SIMPLIFY_LOCK_RETRY.maxFarMin, Math.ceil((original.positions.length / 3) * SIMPLIFY_LOCK_RETRY.maxFarRel));
+  const far = new Set<number>();
+  const add = (...vertices: number[]) => {
+    for (const v of vertices) far.add(v);
+    return far.size <= cap;
+  };
+  new SurfaceSweep(original, resultBvh, aboveLocal, false).eachOver((vertices) => add(...vertices));
+  if (far.size <= cap) {
+    const I = original.indices;
+    new SurfaceSweep(result, originalBvh, aboveLocal, false).eachOver((_vertices, face) => add(I[face * 3], I[face * 3 + 1], I[face * 3 + 2]));
   }
-}
-
-function gcd(a: number, b: number): number {
-  while (b) [a, b] = [b, a % b];
-  return a;
+  return far.size <= cap ? far : new Set();
 }

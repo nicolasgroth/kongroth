@@ -6,7 +6,8 @@
  *
  * Se apoya en que la distancia a UN triángulo es una función convexa: si los extremos de una arista (o los tres vértices
  * de una cara) están a `limit` o menos del mismo triángulo, todo lo que hay entre ellos también. Con eso una cara cubierta
- * no gasta consultas y una arista se recorre saltando de triángulo en triángulo, sin puntos a intervalos fijos.
+ * no gasta consultas y una arista se recorre saltando de triángulo en triángulo, sin puntos a intervalos fijos. Las caras
+ * que están tal cual en las dos mallas (casi todas) se dan por cubiertas sin consultar (`sharedFaces`).
  * - Con `raise` (medir) el límite es el máximo hallado y sube con cada punto más lejano.
  * - Sin `raise` (decidir) el límite es fijo y la respuesta puede ser «dudosa» cuando una arista roza el límite: quien
  *   pregunta la resuelve midiendo, así decidir y medir nunca se contradicen.
@@ -18,6 +19,7 @@
 import { Vector3 } from 'three';
 import type { MeshBVH } from 'three-mesh-bvh';
 import type { MeshData } from '../../types/kura';
+import { sharedFaces } from './sharedFaces';
 
 /**
  * - `stepRel`: avance mínimo por una arista, relativo al límite. Entre dos puntos medidos a esa distancia la superficie no
@@ -39,7 +41,7 @@ export class SurfaceSweep {
   /** Puntos medidos o cubiertos por una cara ya comprobada. */
   samples = 0;
   private limit: number;
-  /** Triángulo de `to` hallado para cada vértice de `from`. */
+  /** Triángulo de `to` hallado para cada vértice de `from` (-1: todavía ninguno). */
   private readonly vertexFace: Int32Array;
   /** Triángulo de `to` hallado para el centroide de cada cara de `from`. */
   private readonly centerFace: Int32Array;
@@ -54,11 +56,12 @@ export class SurfaceSweep {
   constructor(private readonly from: MeshData, private readonly to: MeshBVH, limit: number, private readonly raise: boolean, worst = 0) {
     this.worst = worst;
     this.limit = Math.max(limit, worst);
-    this.vertexFace = new Int32Array(from.positions.length / 3);
     this.centerFace = new Int32Array(from.indices.length / 3);
-    this.covered = new Uint8Array(from.indices.length / 3);
     this.toPositions = to.geometry.attributes.position.array;
     this.toIndices = to.geometry.index!.array;
+    const shared = sharedFaces(from, { positions: this.toPositions, indices: this.toIndices });
+    this.vertexFace = shared.vertexFace;
+    this.covered = Uint8Array.from(shared.sameFace, (face) => (face < 0 ? 0 : 1));
   }
 
   /** Mide vértices, centroides y `surface` puntos por área. true si alguno se pasa del límite (solo sin `raise`). */
@@ -66,10 +69,7 @@ export class SurfaceSweep {
     const P = this.from.positions, I = this.from.indices;
     const tris = I.length / 3;
     for (let v = 0; v < this.vertexFace.length; v++) {
-      this.p.set(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
-      const face = this.measure();
-      if (face === OVER) return true;
-      this.vertexFace[v] = face;
+      if (this.vertex(v) === OVER) return true;
     }
     const area = new Float64Array(tris);
     let total = 0;
@@ -83,11 +83,7 @@ export class SurfaceSweep {
     }
     // Los centroides de todos los triángulos (los triángulos chicos casi no reciben puntos por área).
     for (let t = 0; t < tris; t++) {
-      if (this.coveredByVertexFaces(t)) { this.samples++; continue; }
-      const face = this.atBarycentric(t, 1 / 3, 1 / 3);
-      if (face === OVER) return true;
-      this.centerFace[t] = face;
-      if (this.covers(face, t)) this.covered[t] = 1;
+      if (this.center(t) === OVER) return true;
     }
     if (!(total > 0)) return false;
     // Reparto por área con arrastre del resto (determinista) y puntos baricéntricos de una secuencia R2.
@@ -109,10 +105,42 @@ export class SurfaceSweep {
   /** Recorre las aristas de las caras sin cubrir (después de `points`). `floor`: máximo ya hallado en la otra dirección. */
   edges(floor = 0): SweepAnswer {
     if (this.raise) this.lift(floor);
+    let answer: SweepAnswer = 'within';
+    this.eachEdge((u, v, t) => {
+      const edge = this.walkEdge(u, v, this.centerFace[t]);
+      if (edge !== 'within') answer = edge;
+      return edge !== 'over';
+    });
+    return answer;
+  }
+
+  /**
+   * Sin `raise`: avisa de cada vértice, centroide y arista que se pasa del límite, con los vértices de `from` que lo definen
+   * y el triángulo de la otra malla más cercano, hasta que `visit` devuelva false. Es un recorrido propio, sin `points`.
+   */
+  eachOver(visit: (vertices: readonly number[], face: number) => boolean): void {
+    const I = this.from.indices;
+    const over = new Uint8Array(this.vertexFace.length);
+    for (let v = 0; v < over.length; v++) {
+      if (this.vertex(v) !== OVER) continue;
+      over[v] = 1;
+      this.vertexFace[v] = this.hit.faceIndex;
+      if (!visit([v], this.hit.faceIndex)) return;
+    }
+    for (let t = 0; t < this.covered.length; t++) {
+      if (this.center(t) !== OVER) continue;
+      this.centerFace[t] = this.hit.faceIndex;
+      if (!visit([I[t * 3], I[t * 3 + 1], I[t * 3 + 2]], this.hit.faceIndex)) return;
+    }
+    this.eachEdge((u, v, t) => over[u] === 1 || over[v] === 1 || this.walkEdge(u, v, this.centerFace[t]) === 'within'
+      || visit([u, v], this.hit.faceIndex));
+  }
+
+  /** Cada arista de las caras sin cubrir, una vez, hasta que `visit` devuelva false. */
+  private eachEdge(visit: (u: number, v: number, t: number) => boolean): void {
     const I = this.from.indices;
     const n = this.vertexFace.length;
     const seen = new Set<number>();
-    let answer: SweepAnswer = 'within';
     for (let t = 0; t < this.covered.length; t++) {
       if (this.covered[t]) continue;
       for (let k = 0; k < 3; k++) {
@@ -120,12 +148,9 @@ export class SurfaceSweep {
         const key = u < v ? u * n + v : v * n + u;
         if (seen.has(key)) continue;
         seen.add(key);
-        const edge = this.walkEdge(u, v, this.centerFace[t]);
-        if (edge === 'over') return edge;
-        if (edge === 'unsure') answer = edge;
+        if (!visit(u, v, t)) return;
       }
     }
-    return answer;
   }
 
   /**
@@ -185,12 +210,29 @@ export class SurfaceSweep {
     return true;
   }
 
-  private coveredByVertexFaces(t: number): boolean {
+  /** Mide el vértice `v` (0 sin consultar si está tal cual en la otra malla). */
+  private vertex(v: number): number {
+    if (this.vertexFace[v] >= 0) { this.samples++; return this.vertexFace[v]; }
+    const P = this.from.positions;
+    this.p.set(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+    const face = this.measure();
+    if (face !== OVER) this.vertexFace[v] = face;
+    return face;
+  }
+
+  /** Mide el centroide de `t`, salvo que un solo triángulo ya cubra la cara, y anota si el hallado la cubre. */
+  private center(t: number): number {
     const I = this.from.indices;
-    for (let k = 0; k < 3; k++) {
-      if (this.covers(this.vertexFace[I[t * 3 + k]], t)) { this.covered[t] = 1; return true; }
+    for (let k = 0; k < 3 && !this.covered[t]; k++) {
+      if (this.covers(this.vertexFace[I[t * 3 + k]], t)) this.covered[t] = 1;
     }
-    return false;
+    if (this.covered[t]) { this.samples++; return this.centerFace[t]; }
+    const face = this.atBarycentric(t, 1 / 3, 1 / 3);
+    if (face !== OVER) {
+      this.centerFace[t] = face;
+      if (this.covers(face, t)) this.covered[t] = 1;
+    }
+    return face;
   }
 
   /** Recorre la arista `u`–`v` saltando de triángulo en triángulo; `center`: el hallado para el centroide de su cara. */

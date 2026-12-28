@@ -6,7 +6,7 @@
  *   hasta `targetSlackRel` debajo. Si el más cercano pierde agujeros pasantes, busca el menor que los conserva dentro
  *   de `genusSlackRel` sobre el objetivo.
  * - «Por tolerancia» (`searchByTolerance`): en la escala fija de error (`SIMPLIFY_ERROR_GRID`) busca el nivel más
- *   alto cuya desviación MEDIDA (`sampledDeviation`) queda en o bajo la tolerancia (galope desde tolerancia/3 y
+ *   alto cuya desviación MEDIDA (`denseExceeds`) queda en o bajo la tolerancia (galope desde tolerancia/3 y
  *   bisección: la desviación crece con el nivel). El `result_error` de meshoptimizer no se usa para decidir.
  * - Versión segura (`findSafeOnLevels`): el nivel más alto de la misma escala que no es destructivo (bisección,
  *   reutilizando la caché) y luego «Por tolerancia» a la tolerancia que lo reproduce.
