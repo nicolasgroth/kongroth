@@ -45,6 +45,7 @@ import { notePushedStep } from './historyLabels';
 import { createBackgroundProgress, type BackgroundProgress } from './backgroundProgress';
 import { coalescePhases } from './progressCoalescer';
 import { progressPatchForPhase } from './progressPhase';
+import { beginPlacing as beginPlacingResult } from './resultPlacing';
 import { createParamsLossGuard, type ParamsLossGuard } from './parametricLossGuard';
 import type { RunUnattended } from './unattendedView';
 import { createPendingCancel, progressKey, type PendingCancel } from './pendingCancel';
@@ -114,6 +115,11 @@ export interface StoreContext extends ActionOutcome {
   commitChange: (change: SceneChange, options?: CommitOptions) => HistoryStep;
   /** Ejecuta una tarea pesada en el Worker del motor (en proceso sin Worker), cancelable. */
   runEngine: <N extends EngineTaskName>(name: N, args: EngineTaskArgs<N>) => Promise<EngineTaskResult<N>>;
+  /**
+   * Con el resultado del motor en la mano y antes de tocar la escena: atiende un Cancelar que venía en camino (lanza la
+   * cancelación) y lo deja apagado con su motivo mientras se coloca (`resultPlacing.ts`).
+   */
+  beginPlacing: () => Promise<void>;
   cancelBusyOperation: () => boolean;
   /** Igual que `runEngine` pero sin tomar el bloqueo ni registrarse como cancelable (exportar). */
   runEngineDetached: <N extends EngineTaskName>(name: N, args: EngineTaskArgs<N>) => Promise<EngineTaskResult<N>>;
@@ -437,6 +443,13 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
     set({ busyProgress: { ...current, ...patch } });
   };
 
+  /** Consume la cancelación confirmada sin tarea viva; un relanzamiento espera a que la operación suelte el bloqueo. */
+  const takePendingCancel = () => {
+    if (!pendingCancel?.take(progressKey(get().busyProgress))) return false;
+    if (get().busyOperation || get().projectBusy) holdRelease();
+    return true;
+  };
+
   const runEngine = async <N extends EngineTaskName>(name: N, args: EngineTaskArgs<N>): Promise<EngineTaskResult<N>> => {
     const client = engineClientOverride ?? getEngineClient();
     // El progreso puede llegar antes de que `run` devuelva (ruta en proceso).
@@ -448,9 +461,8 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
       if (current && (job === null || runtime.activeJob === job)) patchProgress(progressPatchForPhase(current, phase));
     });
     // Cancelar confirmado entre la tarea anterior y esta: esta no corre (la operación se desenrolla como cancelada).
-    if (pendingCancel?.take(progressKey(get().busyProgress))) {
+    if (takePendingCancel()) {
       phases.stop();
-      if (get().busyOperation || get().projectBusy) holdRelease();
       throw new EngineCancelledError();
     }
     job = client.run(opCtx(), name, args, phases.push);
@@ -474,6 +486,9 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
       if (runtime.activeJob === job) runtime.activeJob = previous;
     }
   };
+
+  const beginPlacing = () =>
+    beginPlacingResult({ takeCancel: takePendingCancel, block: (cancelBlocked) => patchProgress({ cancellable: false, cancelBlocked }) });
 
   const runEngineDetached = <N extends EngineTaskName>(name: N, args: EngineTaskArgs<N>) =>
     (engineClientOverride ?? getEngineClient()).run(opCtx(), name, args).promise;
@@ -525,7 +540,7 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
   return {
     set, get, runtime, tr, pushHistory, pushHistoryStep, limitHistory, isHistoryLocked, ...outcome, ownOutcome,
     reportEngineWarnings, recordEngineWarnings, engineWarningReporter, reportCopiesOutside, currentSegmentationFor, projectErrorMessage, opCtx, assertCurrent, commitChange,
-    runEngine, cancelBusyOperation, runEngineDetached, startEngineJob, trackBackground: background.track, cancelRelease, paramsLoss,
+    runEngine, beginPlacing, cancelBusyOperation, runEngineDetached, startEngineJob, trackBackground: background.track, cancelRelease, paramsLoss,
     engineWarnings, noteParametersLost: () => undefined,
     // La pone quien ensambla el store: necesita las acciones de todos los slices.
     runUnattended: () => {
