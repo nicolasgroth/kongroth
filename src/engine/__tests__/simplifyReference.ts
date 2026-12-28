@@ -126,3 +126,25 @@ export function referenceDeviation(a: Shape, b: Shape, options: ReferenceOptions
   const random = seededRandom(options.seed ?? 20261227);
   return Math.max(oneWay(a, bvhCopy(b), random, opts), oneWay(b, bvhCopy(a), random, opts));
 }
+
+/**
+ * Lo mismo, pero solo alrededor de los puntos `spots`: en una pieza grande los puntos por área casi nunca caen en un agujero
+ * chico. Mide una cuadrícula de 41 × 41 en el plano XY hasta `radius`, llevada a la superficie de cada malla.
+ */
+export function referenceAround(a: Shape, b: Shape, spots: ReadonlyArray<{ at: [number, number, number]; radius: number }>): number {
+  const aBvh = bvhCopy(a), bBvh = bvhCopy(b);
+  const hit = { point: new Vector3(), distance: 0, faceIndex: 0 };
+  let worst = 0;
+  for (const [from, to] of [[aBvh, bBvh], [bBvh, aBvh]]) {
+    for (const { at, radius } of spots) {
+      for (let i = -20; i <= 20; i++) {
+        for (let j = -20; j <= 20; j++) {
+          const near = new Vector3(at[0] + (i * radius) / 20, at[1] + (j * radius) / 20, at[2]);
+          const on = from.closestPointToPoint(near, hit)!.point.clone();
+          worst = Math.max(worst, to.closestPointToPoint(on, hit)!.distance);
+        }
+      }
+    }
+  }
+  return worst;
+}

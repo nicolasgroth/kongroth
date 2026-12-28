@@ -3,7 +3,8 @@
  * @description Desviación densa entre la original y el resultado de Simplificar, para verificar el candidato elegido:
  * en ambos sentidos, TODOS los vértices y centroides de cada malla más puntos de superficie repartidos por área (cantidad
  * proporcional a los triángulos, entre `surfaceMin` y `surfaceMax` por malla, con una secuencia determinista) y las
- * aristas completas (`SurfaceSweep`): un hilo finísimo no tiene área y su punto más lejano está a mitad de arista. La
+ * aristas completas y el centro de los agujeros tapados (`SurfaceSweep`): un hilo finísimo no tiene área y su punto más
+ * lejano está a mitad de arista. La
  * medición muestreada de la búsqueda (25 mil vértices y centroides) subestimaba: frieren a 0,1 mm daba 0,080 y a
  * 200 mil muestras 0,119. `denseExceeds` decide «¿pasa del límite?» con los mismos puntos y las mismas aristas: es lo
  * que usa la búsqueda «Por tolerancia», que al final comprueba su resultado con `denseDeviation`.
@@ -36,8 +37,8 @@ export interface DenseDeviation {
 
 /**
  * ¿La desviación densa entre `a` y `b` pasa de `limit`? Mismos puntos y aristas que `denseDeviation`, pero termina en el
- * primero que lo pasa. Si una arista roza el límite (`unsure`), decide la medida. Solo `denseDeviation` afina el interior de
- * las caras desde sus puntos más lejanos y puede dar algo más: por eso «Por tolerancia» y la versión segura comprueban con
+ * primero que lo pasa. Si una arista roza el límite (`unsure`), decide la medida. Solo `denseDeviation` busca el punto más
+ * lejano alrededor del centro de cada hueco y puede dar algo más: por eso «Por tolerancia» y la versión segura comprueban con
  * ella lo que van a entregar.
  */
 export function denseExceeds(a: MeshData, aBvh: MeshBVH, b: MeshData, bBvh: MeshBVH, limit: number, negligible = DENSE_NEGLIGIBLE_MM): boolean {
@@ -45,6 +46,7 @@ export function denseExceeds(a: MeshData, aBvh: MeshBVH, b: MeshData, bBvh: Mesh
   if (ba.points(denseSurfaceSamples(b.indices.length / 3))) return true;
   const ab = new SurfaceSweep(a, bBvh, limit, false);
   if (ab.points(denseSurfaceSamples(a.indices.length / 3))) return true;
+  if (ba.voids(ab) || ab.voids(ba)) return true;
   const answer = ba.edges();
   if (answer === 'over') return true;
   const other = ab.edges();
@@ -67,6 +69,8 @@ export function denseDeviation(a: MeshData, aBvh: MeshBVH, b: MeshData, bBvh: Me
   ab.points(denseSurfaceSamples(a.indices.length / 3));
   const ba = new SurfaceSweep(b, aBvh, negligible, true, ab.worst);
   ba.points(denseSurfaceSamples(b.indices.length / 3));
+  ab.voids(ba);
+  ba.voids(ab);
   ab.edges(ba.worst);
   ba.edges(ab.worst);
   return { maxMm: Math.max(ab.worst, ba.worst), samples: ab.samples + ba.samples };

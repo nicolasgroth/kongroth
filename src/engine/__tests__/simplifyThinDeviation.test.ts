@@ -3,7 +3,8 @@
  * @description La desviación que informa Simplificar en piezas con partes finísimas, contra el medidor de referencia
  * (`simplifyReference`): no queda bajo la real más que el margen declarado y «Por tolerancia» no entrega algo que se
  * aparte más de lo pedido. Un hilo eliminado aparta la superficie la mitad de su largo (el punto medio de sus aristas);
- * antes se informaba un tercio. Una membrana que tapaba una ventana se aparta en el interior de una cara. También: decidir
+ * antes se informaba un tercio. Una membrana que tapaba una ventana, o un agujero chico que se tapa, se apartan en el
+ * interior de una cara. También: decidir
  * (`denseExceeds`) y medir (`denseDeviation`) responden lo mismo a los dos lados del límite, y «Sin pérdida» informa con
  * la misma medida.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -17,8 +18,8 @@ import { createPrimitiveMesh } from '../index';
 import { bvhOf, simplifyMeshDetailed, type SimplifyRequest } from '../simplify';
 import { DENSE_NEGLIGIBLE_MM, denseDeviation, denseExceeds } from '../simplify/simplifyDenseDeviation';
 import { makeObject } from './geometryTestUtils';
-import { referenceDeviation, referenceMarginMm } from './simplifyReference';
-import { coveredWindows, needleCube, thinPlate, threadedCubes } from './simplifyThinMeshes';
+import { referenceAround, referenceDeviation, referenceMarginMm } from './simplifyReference';
+import { coveredWindows, drilledTray, needleCube, thinPlate, threadedCubes } from './simplifyThinMeshes';
 
 const WIDTHS = [0.0002, 0.001, 0.01];
 const LENGTHS = [0.2, 0.6, 2];
@@ -64,7 +65,7 @@ describe('Simplificar: desviación informada en partes finísimas', () => {
 
   // Cada semilla es un caso en que falla la prueba si se quita lo que nombra.
   it.each([
-    { seed: 8, toleranceMm: 0.9, covers: 'buscar el máximo en cada zona de cada cara' },
+    { seed: 8, toleranceMm: 0.9, covers: 'medir en el centro de los huecos' },
     { seed: 23, toleranceMm: 0.9, covers: 'comprobar el resultado con la cifra que se informa' },
   ])('placa con ventanas tapadas, semilla $seed a $toleranceMm mm: $covers', async ({ seed, toleranceMm }) => {
     // Las ventanas son chicas frente a la placa: con menos puntos el medidor no llega a su centro.
@@ -75,6 +76,37 @@ describe('Simplificar: desviación informada en partes finísimas', () => {
     const { report } = await simplifyMeshDetailed(makeObject('x', await coveredWindows(79)), { mode: 'target', targetPercent: 20 });
     expect(report.appliedVariant).toBe('safe');
     expect(report.maxDeviationMm).toBeLessThanOrEqual(1);
+  }, 60_000);
+
+  // Al tapar un agujero chico, lo más lejano queda en medio de una cara enorme: ahí no cae casi ningún punto por área.
+  it.each([
+    { seed: 10, size: 300, sides: 8, percent: undefined, covers: 'medir en el centro del hueco' },
+    { seed: 1, size: 200, sides: 3, percent: undefined, covers: 'cruzar el hueco desde el medio de la pared' },
+    { seed: 1, size: 200, sides: 5, count: 3, percent: 50, covers: 'buscar desde ahí el punto más lejano' },
+    { seed: 7, size: 200, sides: 4, count: 2, taper: 0.5, percent: 50, covers: 'partir junto a cada boca' },
+    { seed: 3, size: 200, sides: 4, count: 2, taper: 0.5, percent: 50, covers: 'paredes inclinadas' },
+  ])('bandeja con agujeros de $sides lados, semilla $seed: $covers', async ({ percent, seed, size, sides, count, taper }) => {
+    const { mesh, holes } = await drilledTray({ seed, size, sides, count, taper });
+    const request: SimplifyRequest = percent
+      ? { mode: 'target', targetPercent: percent, onDestructive: 'force' }
+      : { mode: 'tolerance', toleranceMm: 0.25 };
+    const { mesh: out, report } = await simplifyMeshDetailed(makeObject('x', copyOf(mesh)), request);
+    // El triangular no se entrega: taparlo pierde el agujero y aparta 0,228 mm, sobre los 0,2 que se toleran al perder uno. Con la
+    // cifra corta (0,2) sí se aplicaba.
+    if (sides === 3) return expect(report.applied).toBe(false);
+    const mouths = holes.flatMap(({ x, y, radius }) => [-10, -9.8].map((z) => ({ at: [x, y, z] as [number, number, number], radius: 1.5 * radius })));
+    const real = referenceAround(mesh, out!, mouths);
+    expect(report.maxDeviationMm).toBeGreaterThanOrEqual(real - referenceMarginMm(real));
+    if (!percent) expect(real).toBeLessThanOrEqual(0.25 + referenceMarginMm(0.25));
+  }, 60_000);
+
+  it('una pieza chica muy ampliada informa lo mismo que la pieza a tamaño real', async () => {
+    const mesh = await threadedCubes(0.1, 0.01);
+    const small = { positions: mesh.positions.map((x) => x / 1000), indices: mesh.indices.slice() };
+    const scaled = { ...makeObject('x', small), scale: [1000, 1000, 1000] as [number, number, number] };
+    const { report } = await simplifyMeshDetailed(scaled, { mode: 'target', targetPercent: 55, onDestructive: 'force' });
+    expect(report.maxDeviationMm).toBeGreaterThanOrEqual(0.05 - referenceMarginMm(0.05));
+    expect(report.maxDeviationMm).toBeLessThan(0.06);
   }, 60_000);
 
   it.each([

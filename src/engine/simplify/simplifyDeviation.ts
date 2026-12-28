@@ -3,7 +3,7 @@
  * @description Desviación máxima muestreada entre dos mallas (Hausdorff aproximado en ambos sentidos con
  * `three-mesh-bvh`): vértices y centroides de cada malla contra la superficie de la otra, con un tope de muestras
  * por sentido para que la medición no domine el tiempo de Simplificar. Es una cota inferior del máximo real.
- * La usan la verificación de Simplificar y la medición de `simplifyMeasure.perf.test.ts`.
+ * La búsqueda usa `maxDistanceTo` para descartar rápido; lo que se informa sale de `simplifyDenseDeviation`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
