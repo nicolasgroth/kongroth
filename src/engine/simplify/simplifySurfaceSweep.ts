@@ -23,14 +23,15 @@ import type { MeshData } from '../../types/kura';
  * - `stepRel`: avance mínimo por una arista, relativo al límite. Entre dos puntos medidos a esa distancia la superficie no
  *   se aparta más de medio avance sobre el mayor de los dos: la cifra informada queda corta a lo más en 0,05 %.
  * - `cutRel`: una consulta puede terminar en cuanto halla un triángulo a esta fracción del límite.
+ * - `roundRel`: holgura de redondeo al medir, relativa al cuadrado del límite.
  */
-export const SURFACE_SWEEP = { stepRel: 0.001, cutRel: 0.5 } as const;
+export const SURFACE_SWEEP = { stepRel: 0.001, cutRel: 0.5, roundRel: 1e-6 } as const;
 
 /** ¿La superficie recorrida pasa del límite fijo? `unsure`: una arista queda a menos de `stepRel` del límite. */
 export type SweepAnswer = 'within' | 'over' | 'unsure';
 
-/** Un punto de la otra malla ya hallado: distancia y triángulo. */
-interface Near { distance: number; face: number }
+/** Lo que devuelve una consulta cuando el punto se pasa del límite fijo, en vez del triángulo hallado. */
+const OVER = -1;
 
 export class SurfaceSweep {
   /** Mayor distancia medida en esta dirección (exacta con `raise`). */
@@ -40,6 +41,8 @@ export class SurfaceSweep {
   private limit: number;
   /** Triángulo de `to` hallado para cada vértice de `from`. */
   private readonly vertexFace: Int32Array;
+  /** Triángulo de `to` hallado para el centroide de cada cara de `from`. */
+  private readonly centerFace: Int32Array;
   /** 1 en las caras de `from` que un solo triángulo de `to` cubre hasta el límite. */
   private readonly covered: Uint8Array;
   private readonly toPositions: ArrayLike<number>;
@@ -52,6 +55,7 @@ export class SurfaceSweep {
     this.worst = worst;
     this.limit = Math.max(limit, worst);
     this.vertexFace = new Int32Array(from.positions.length / 3);
+    this.centerFace = new Int32Array(from.indices.length / 3);
     this.covered = new Uint8Array(from.indices.length / 3);
     this.toPositions = to.geometry.attributes.position.array;
     this.toIndices = to.geometry.index!.array;
@@ -63,9 +67,9 @@ export class SurfaceSweep {
     const tris = I.length / 3;
     for (let v = 0; v < this.vertexFace.length; v++) {
       this.p.set(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
-      const near = this.measure();
-      if (!near) return true;
-      this.vertexFace[v] = near.face;
+      const face = this.measure();
+      if (face === OVER) return true;
+      this.vertexFace[v] = face;
     }
     const area = new Float64Array(tris);
     let total = 0;
@@ -79,8 +83,11 @@ export class SurfaceSweep {
     }
     // Los centroides de todos los triángulos (los triángulos chicos casi no reciben puntos por área).
     for (let t = 0; t < tris; t++) {
-      if (this.coverFace(t)) { this.samples++; continue; }
-      if (!this.atBarycentric(t, 1 / 3, 1 / 3)) return true;
+      if (this.coveredByVertexFaces(t)) { this.samples++; continue; }
+      const face = this.atBarycentric(t, 1 / 3, 1 / 3);
+      if (face === OVER) return true;
+      this.centerFace[t] = face;
+      if (this.covers(face, t)) this.covered[t] = 1;
     }
     if (!(total > 0)) return false;
     // Reparto por área con arrastre del resto (determinista) y puntos baricéntricos de una secuencia R2.
@@ -93,7 +100,7 @@ export class SurfaceSweep {
       for (let k = 0; k < n; k++, seq++) {
         let r1 = (0.5 + 0.7548776662 * seq) % 1, r2 = (0.5 + 0.5698402910 * seq) % 1;
         if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
-        if (!this.atBarycentric(t, r1, r2)) return true;
+        if (this.atBarycentric(t, r1, r2, true) === OVER) return true;
       }
     }
     return false;
@@ -113,7 +120,7 @@ export class SurfaceSweep {
         const key = u < v ? u * n + v : v * n + u;
         if (seen.has(key)) continue;
         seen.add(key);
-        const edge = this.walkEdge(u, v);
+        const edge = this.walkEdge(u, v, this.centerFace[t]);
         if (edge === 'over') return edge;
         if (edge === 'unsure') answer = edge;
       }
@@ -121,96 +128,137 @@ export class SurfaceSweep {
     return answer;
   }
 
+  /**
+   * Límite al cuadrado con que se da por cubierto. Al medir lleva una holgura de coma flotante: dos superficies paralelas
+   * están enteras en el máximo, y sin ella el redondeo obligaría a recorrerlas a pasos mínimos.
+   */
+  private get maxSq(): number {
+    return this.limit * this.limit * (this.raise ? 1 + SURFACE_SWEEP.roundRel : 1);
+  }
+
   private lift(distance: number): void {
     if (distance > this.worst) this.worst = distance;
     if (distance > this.limit) this.limit = distance;
   }
 
-  /** Distancia de `p` a la otra malla; null si se pasa del límite fijo. Con `exact`, el triángulo más cercano de verdad. */
-  private measure(exact = false): Near | null {
+  /**
+   * Mide `p` y devuelve el triángulo hallado, u `OVER` si se pasa del límite fijo. `cut`: con false da el triángulo más cercano de
+   * verdad. `within`: ya se sabe que `p` está dentro del límite (acota la consulta).
+   */
+  private measure(cut = true, within = false): number {
     this.samples++;
-    const h = this.to.closestPointToPoint(this.p, this.hit, exact ? 0 : this.limit * SURFACE_SWEEP.cutRel)!;
-    if (h.distance > this.limit && !this.raise) return null;
-    // Bajo el límite la consulta puede haberse cortado antes: no es una medida exacta y tampoco cambia el máximo.
+    const enough = cut ? this.limit * SURFACE_SWEEP.cutRel : 0;
+    const h = this.to.closestPointToPoint(this.p, this.hit, enough, within ? this.limit * 1.01 : Infinity)!;
+    if (h.distance > this.limit && !this.raise) return OVER;
+    // Bajo `cutRel` la consulta puede haberse cortado antes: no es una medida exacta y tampoco cambia el máximo.
     if (this.raise && h.distance > this.limit * SURFACE_SWEEP.cutRel) this.lift(h.distance);
-    return { distance: h.distance, face: h.faceIndex };
+    return h.faceIndex;
   }
 
-  private atBarycentric(t: number, r1: number, r2: number): boolean {
+  /**
+   * Mide un punto de la cara `t`. Con `known`, primero prueba los triángulos ya hallados para ella: si uno está dentro del
+   * límite, no hay más que medir.
+   */
+  private atBarycentric(t: number, r1: number, r2: number, known = false): number {
     const P = this.from.positions, I = this.from.indices;
-    const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+    const u = I[t * 3], v = I[t * 3 + 1], x = I[t * 3 + 2];
+    const a = u * 3, b = v * 3, c = x * 3;
     const w = 1 - r1 - r2;
     this.p.set(w * P[a] + r1 * P[b] + r2 * P[c], w * P[a + 1] + r1 * P[b + 1] + r2 * P[c + 1], w * P[a + 2] + r1 * P[b + 2] + r2 * P[c + 2]);
-    return this.measure() !== null;
+    if (known) {
+      for (const face of [this.centerFace[t], this.vertexFace[u], this.vertexFace[v], this.vertexFace[x]]) {
+        if (this.distanceSq(this.p.x, this.p.y, this.p.z, face) > this.maxSq) continue;
+        this.samples++;
+        return face;
+      }
+    }
+    return this.measure();
   }
 
-  /** ¿Algún triángulo hallado para sus vértices cubre la cara `t` completa? */
-  private coverFace(t: number): boolean {
+  /** ¿El triángulo `face` cubre la cara `t` completa? (sus tres vértices a `limit` o menos de él) */
+  private covers(face: number, t: number): boolean {
     const P = this.from.positions, I = this.from.indices;
-    const max = this.limit * this.limit;
+    for (let j = 0; j < 3; j++) {
+      const v = I[t * 3 + j] * 3;
+      if (this.distanceSq(P[v], P[v + 1], P[v + 2], face) > this.maxSq) return false;
+    }
+    return true;
+  }
+
+  private coveredByVertexFaces(t: number): boolean {
+    const I = this.from.indices;
     for (let k = 0; k < 3; k++) {
-      const face = this.vertexFace[I[t * 3 + k]];
-      let all = true;
-      for (let j = 0; j < 3 && all; j++) {
-        const v = I[t * 3 + j] * 3;
-        all = this.distanceSq(P[v], P[v + 1], P[v + 2], face) <= max;
-      }
-      if (all) { this.covered[t] = 1; return true; }
+      if (this.covers(this.vertexFace[I[t * 3 + k]], t)) { this.covered[t] = 1; return true; }
     }
     return false;
   }
 
-  /** Recorre la arista `u`–`v` saltando de triángulo en triángulo. */
-  private walkEdge(u: number, v: number): SweepAnswer {
+  /** Recorre la arista `u`–`v` saltando de triángulo en triángulo; `center`: el hallado para el centroide de su cara. */
+  private walkEdge(u: number, v: number, center: number): SweepAnswer {
     const P = this.from.positions;
     const ax = P[u * 3], ay = P[u * 3 + 1], az = P[u * 3 + 2];
     const dx = P[v * 3] - ax, dy = P[v * 3 + 1] - ay, dz = P[v * 3 + 2] - az;
     const length = Math.hypot(dx, dy, dz);
     if (!(length > 0)) return 'within';
-    const reaches = (s: number, face: number) => this.distanceSq(ax + s * dx, ay + s * dy, az + s * dz, face) <= this.limit * this.limit;
-    const measureAt = (s: number, exact: boolean) => { this.p.set(ax + s * dx, ay + s * dy, az + s * dz); return this.measure(exact); };
-    if (reaches(1, this.vertexFace[u]) || (reaches(0, this.vertexFace[v]) && reaches(1, this.vertexFace[v]))) return 'within';
+    const reaches = (s: number, face: number) => this.distanceSq(ax + s * dx, ay + s * dy, az + s * dz, face) <= this.maxSq;
+    const measureAt = (s: number, cut: boolean, within: boolean) => {
+      this.p.set(ax + s * dx, ay + s * dy, az + s * dz);
+      return this.measure(cut, within);
+    };
+    // Los triángulos ya hallados (los de los extremos y el de la cara; en el cuarto lugar, el último consultado): casi
+    // siempre bastan para toda la arista.
+    const known = [this.vertexFace[u], this.vertexFace[v], center];
     let s = 0;
-    let face = this.vertexFace[u];
-    let exact = false;
+    /** El último avance no alcanzó: se repite con el triángulo más cercano y precisión fina. */
+    let fine = false;
     for (;;) {
-      if (reaches(1, face)) return 'within';
       const step = (SURFACE_SWEEP.stepRel * this.limit) / length;
-      // Hasta dónde llega este triángulo: los puntos a `limit` o menos de él son un tramo de la arista (convexidad).
-      let lo = s, hi = 1;
-      while (hi - lo > step / 4 && hi - lo > 1e-12) {
-        const mid = (lo + hi) / 2;
-        if (reaches(mid, face)) lo = mid; else hi = mid;
-      }
-      if (lo - s >= step) {
-        s = lo;
-        exact = false;
-      } else if (!exact) {
-        exact = true;
+      // La precisión gruesa deja `s` a más de `cutRel` del límite de su triángulo: la consulta siguiente da otro.
+      const precision = fine ? step / 4 : (0.2 * this.limit) / length;
+      let next = s;
+      for (const face of known) next = Math.max(next, this.farthest(next, precision, (x) => reaches(x, face)));
+      if (next >= 1) return 'within';
+      if (next - s >= step) {
+        s = next;
+        fine = false;
+      } else if (!fine) {
+        fine = true;
       } else {
         // Ni el triángulo más cercano avanza: aquí la distancia está en el límite.
         if (!this.raise) return 'unsure';
-        s = this.climb(s, step, measureAt);
+        s = this.climb(s, step, (x, cut) => measureAt(x, cut, false));
         if (s >= 1) return 'within';
       }
-      const near = measureAt(s, exact);
-      if (!near) return this.hit.distance > this.limit * (1 + SURFACE_SWEEP.stepRel) ? 'over' : 'unsure';
-      face = near.face;
+      const face = measureAt(s, !fine, true);
+      if (face === OVER) return this.hit.distance > this.limit * (1 + SURFACE_SWEEP.stepRel) ? 'over' : 'unsure';
+      known[3] = face;
     }
+  }
+
+  /** Hasta dónde se cumple `reaches` desde `s` (en [s, 1]): los puntos a `limit` o menos de un triángulo son un tramo (convexidad). */
+  private farthest(s: number, precision: number, reaches: (s: number) => boolean): number {
+    if (!reaches(s)) return s;
+    if (reaches(1)) return 1;
+    let lo = s, hi = 1;
+    while (hi - lo > precision && hi - lo > 1e-12) {
+      const mid = (lo + hi) / 2;
+      if (reaches(mid)) lo = mid; else hi = mid;
+    }
+    return lo;
   }
 
   /**
    * Al medir, desde un punto `s` que ya está en el máximo: busca más adelante (a la mitad de lo que queda, a un cuarto…)
    * un punto que lo suba y sigue desde `s` con el máximo nuevo; si no hay, avanza un paso.
    */
-  private climb(s: number, step: number, measureAt: (s: number, exact: boolean) => Near | null): number {
+  private climb(s: number, step: number, measureAt: (s: number, cut: boolean) => number): number {
     const before = this.limit;
     for (let ahead = (1 - s) / 2; ahead > step; ahead /= 2) {
-      measureAt(s + ahead, false);
+      measureAt(s + ahead, true);
       if (this.limit > before) return s;
     }
     const next = Math.min(1, s + step);
-    measureAt(next, true);
+    measureAt(next, false);
     return next;
   }
 
