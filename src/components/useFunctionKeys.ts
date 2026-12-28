@@ -24,9 +24,10 @@ export interface FunctionKeyDeps {
 /** Recalcula los paramétricos seleccionados y avisa del resultado. */
 export async function recomputeWithToast(): Promise<void> {
   const s = useKuraStore.getState();
-  const count = await s.recomputeSelected();
+  const done = await s.recomputeSelected();
+  if (!done) return;
   const language = useKuraStore.getState().language;
-  if (count > 0) s.addResultToast(t(language, 'menu.recompute.done', { count }), useKuraStore.getState().past.at(-1) ?? null);
+  if (done.count > 0) s.addResultToast(t(language, 'menu.recompute.done', { count: done.count }), done.step);
   else s.addToast(t(language, 'menu.recompute.none'), 'info');
 }
 

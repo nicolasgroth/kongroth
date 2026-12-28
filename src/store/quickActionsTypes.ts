@@ -8,10 +8,11 @@
  * @license AGPL-3.0-or-later
  */
 
-import type { StepListener } from './historyStepIdentity';
 import type { SimplifyRequest } from '../engine/simplify';
 import type { PieceShape } from '../core/scene/pieceSizing';
 import type { AlignMode, MaterialPresetId, ObjectRole, PlaneCutOptions, SceneObject, Vec3 } from '../types/kura';
+import type { StepListener } from './historyStepIdentity';
+import type { HistoryStep } from './historySteps';
 
 export type PieceMode = 'positive' | 'negative';
 
@@ -61,8 +62,11 @@ export interface QuickActionsSliceState {
   toggleSelectionRole: () => boolean;
   /** Ctrl+Mayús+U: aplica las restas o une los sólidos según la selección; devuelve qué hizo (null: nada). */
   applyHolesOrUnion: () => Promise<'applyHoles' | 'union' | null>;
-  /** Regenera los paramétricos seleccionados (F5). Devuelve cuántos se recalcularon. */
-  recomputeSelected: () => Promise<number>;
+  /**
+   * Regenera los paramétricos seleccionados (F5) en un solo paso de deshacer: todos o ninguno. Devuelve cuántos y su paso,
+   * o `null` si no se hizo (ocupado, cancelado o falló: ya se avisó).
+   */
+  recomputeSelected: () => Promise<{ count: number; step: HistoryStep | null } | null>;
   /** Búsqueda en la escena (F3). */
   sceneFilter: string;
   setSceneFilter: (value: string) => void;

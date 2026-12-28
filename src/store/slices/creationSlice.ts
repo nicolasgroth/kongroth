@@ -9,9 +9,7 @@
 
 import { createModulePrimitive, createPrimitive } from '../../core/operations';
 import { announceFreePlacement, createFreePlacer, type FreePlacer } from '../freePlacement';
-import { placementBedSize } from '../bedSize';
 import { activePlateBed } from '../../core/scene/activePlateBed';
-import { overlapsOthers, placeInFreeSpot } from '../../core/scene/freeSpot';
 import { parametricStateOf } from '../../core/scene/parametric';
 import { resolveModuleTarget } from '../../core/scene/sceneRules';
 import { PRINT_COLOR_PALETTE, type SceneObject, type Vec3 } from '../../types/kura';
@@ -24,11 +22,10 @@ import { negativeAddedText } from '../holeScopeLabel';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
 import { negativeSpotFor, rememberSpawnTarget } from '../negativeSpawn';
+import { regenerateParametrics } from '../regenerateParametrics';
 
 export function createCreationSlice(ctx: StoreContext): Partial<KuraStoreState> {
-  const { set, get, tr, pushHistory, runExclusive, opCtx, assertCurrent, commitChange, rejectWhileLocked, reportOperationError, reportEngineWarnings, refuse } = ctx;
-
-  const activeBed = () => placementBedSize(get());
+  const { set, get, tr, pushHistory, runExclusive, opCtx, rejectWhileLocked, reportOperationError, reportEngineWarnings, refuse } = ctx;
 
   const freePlacer = (rotation?: Vec3, scale?: Vec3) => createFreePlacer(get, rotation, scale);
   const afterFreePlacement = (free: FreePlacer, newId: string) => announceFreePlacement(get(), tr, free.result, newId);
@@ -182,36 +179,12 @@ export function createCreationSlice(ctx: StoreContext): Partial<KuraStoreState> 
         refuse('store.error.locked', { kind: 'error' });
         return null;
       }
-      const state = parametricStateOf(obj);
-      if (state.status !== edit.kind) {
+      if (parametricStateOf(obj).status !== edit.kind) {
         refuse('inspector.params.notParametric', { kind: 'error' });
         return null;
       }
       return runExclusive('update_primitive_params', null, async () => {
-        await get().initEngine();
-        // Texto 3D y roscas pueden tardar: la regeneración corre en el Worker.
-        const change = await ctx.runEngine('regenerateParametric', { obj, edit });
-        assertCurrent([obj]);
-        // Texto 3D: el nombre sigue al texto mientras conserve el texto anterior (no editado a mano).
-        const oldText = state.status === 'primitive' ? (state.params as { text?: unknown }).text : undefined;
-        const newText = edit.kind === 'primitive' ? (edit.params as { text?: unknown }).text : undefined;
-        if (typeof oldText === 'string' && typeof newText === 'string' && oldText.trim() && newText.trim()
-          && oldText !== newText && obj.name.includes(oldText) && change.patches?.[0]) {
-          change.patches[0].patch.name = obj.name.split(oldText).join(newText.trim());
-        }
-        // Un solo paso de deshacer por edición confirmada (commitChange guarda el historial).
-        const others = get().objects.filter((o) => o.id !== id);
-        const overlappedBefore = overlapsOthers(others, [obj]);
-        commitChange(change, { select: [obj.id] });
-        reportEngineWarnings(change.warnings, () => ({ objectIds: [obj.id] }));
-        // Si al crecer pisa a otro objeto (y antes no), va a un hueco libre en el mismo paso de deshacer.
-        const grown = get().objects.find((o) => o.id === id);
-        if (grown && !overlappedBefore && overlapsOthers(others, [grown])) {
-          const spot = placeInFreeSpot(others, grown.mesh, grown.rotation, grown.scale, activeBed());
-          set((st) => ({ objects: st.objects.map((o) => (o.id === id ? { ...o, position: spot.position } : o)) }));
-          get().addToast(tr(spot.fits ? 'uxEscena.grewMoved' : 'toast.placedOutsideBed'), spot.fits ? 'info' : 'warning');
-          get().requestCameraPreset('ensure', [id]);
-        }
+        await regenerateParametrics(ctx, [{ obj, edit }], [id]);
         return get().objects.find((o) => o.id === id) ?? null;
       });
     },
