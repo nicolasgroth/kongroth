@@ -3,7 +3,8 @@
  * @description Nombres y fases del cuadro de operación (lote J): operaciones que antes salían como «Procesando»
  * (Reparar, Suavizar, Orientar, Ajustar, Comprobar encaje, imán, torreta, ojal, paso de cable, importar, exportar,
  * abrir proyecto, primitivas y piezas modulares), las fases del motor en palabras, «paso n de m» y el motivo de
- * Cancelar apagado (escribir un archivo, colocar un resultado, armar la escena), en los 6 idiomas. Cada clave lleva [es, en, de, fr, hi, zh].
+ * Cancelar apagado (escribir un archivo, colocar un resultado, armar la escena), en los 6 idiomas. Cada clave lleva
+ * [es, en, de, fr, hi, zh].
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

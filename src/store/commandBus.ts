@@ -100,7 +100,8 @@ export interface CommandBusDeps {
   /**
    * Corre el comando sin preguntas al usuario (nadie las respondería): le da su propia vista del store y en `lost` los
    * `PARAMETERS_LOST` de ese comando, sin los de lo que haga el usuario mientras tanto (`unattendedView.ts`). `warnings`
-   * son los avisos del motor de sus acciones, sin los de otro comando que corra a la vez. `outcome` registra por qué fallaron o no hicieron nada las acciones de ese comando (`actionOutcome.ts`).
+   * son los avisos del motor de sus acciones, sin los de otro comando que corra a la vez. `outcome` registra por qué
+   * fallaron o no hicieron nada las acciones de ese comando (`actionOutcome.ts`).
    */
   runUnattended?: <T>(run: (own: OwnView) => T) => T;
   /** Escritura de escena de los comandos de módulos (ver `ModuleSceneWrite`). */

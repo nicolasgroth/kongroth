@@ -79,8 +79,8 @@ const OPS: Op[] = [
   { nombre: 'Orientar (aplicar)', familia: 'motor', ejecutar: '(s,id)=>s.applyOrientQuaternion(id,[0,0,0.7071068,0.7071068],true)', avisa: true },
   { nombre: 'Suavizar', familia: 'motor', ejecutar: "async (s,id)=>{ const m = await import('/src/store/smoothParams.ts'); return s.applySmooth(id, m.SMOOTH_UI_DEFAULTS); }", avisa: true },
   { nombre: 'Comprobar encaje', familia: 'análisis', ejecutar: '(s,id)=>s.checkFit({ids:[id]})', fondo: true },
-  { nombre: 'Orientar (análisis)', familia: 'análisis', ejecutar: '(s,id)=>s.analyzeOrient(id)', fondo: true },
-  { nombre: 'Ajustar (análisis)', familia: 'análisis', ejecutar: '(s,id)=>s.analyzeFitToBed([id])', fondo: true },
+  { nombre: 'Orientar (análisis)', familia: 'análisis', ejecutar: '(s,id)=>s.analyzeOrient(id)', fondo: true, modelo: MODELO_PESADO },
+  { nombre: 'Ajustar (análisis)', familia: 'análisis', ejecutar: '(s,id)=>s.analyzeFitToBed([id])', fondo: true, modelo: MODELO_PESADO },
   { nombre: 'Exportar', familia: 'archivo', ejecutar: "(s)=>s.exportModel({format:'stl',scope:'scene'})", fondo: true, avisa: true, modelo: MODELO_PESADO },
   { nombre: 'Guardar', familia: 'archivo', ejecutar: '(s)=>s.saveProject(true)', avisa: true },
 ];
