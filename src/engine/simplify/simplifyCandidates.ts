@@ -297,19 +297,32 @@ export class CandidatePool {
     return this.deviation(c) <= toleranceMm;
   }
 
-  /** Fija los vértices de la original donde `base` se aleja (`collectFar`) y repite el nivel; `base` si no hay qué fijar. */
+  /**
+   * Repite el nivel con vértices de la original fijos donde `base` se aleja (`collectFar`): primero solo los que quedan
+   * lejos ellos mismos y, si el resultado todavía se pasa, también los de las aristas y caras. Fijar de más deja más caras.
+   */
   private lockedRetry(base: Candidate, k: number, toleranceMm: number): Candidate {
     const above = (SIMPLIFY_LOCK_RETRY.farRel * toleranceMm) / this.ctx.maxScale;
-    const far = this.withBuilt(base, (b) => collectFar(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh, above));
-    if (far.size === 0) return base;
-    const lock = new Uint8Array(this.ctx.input.canon.length);
-    const fixed = new Uint8Array(this.ctx.input.canonPositions.length / 3);
-    for (const v of far) fixed[v] = 1;
-    const canon = this.ctx.input.canon;
-    for (let i = 0; i < canon.length; i++) if (fixed[canon[i]]) lock[i] = 1;
-    // Un reintento que la limpieza rechaza, o que por fijar demasiado no quita ninguna cara, no reemplaza lo que ya había.
-    const retried = this.evaluate(0, errorLevelMm(k) / this.ctx.maxScale, true, lock, toleranceMm / this.ctx.maxScale);
-    return retried && retried.triangles < this.ctx.originalMesh.indices.length / 3 ? retried : base;
+    const { far, all } = this.withBuilt(base, (b) => collectFar(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh, above));
+    let kept = base;
+    for (const vertices of all.size > far.size ? [far, all] : [far]) {
+      if (vertices.size === 0) continue;
+      const retried = this.withFixed(vertices, k, toleranceMm);
+      // Un reintento que la limpieza rechaza, o que por fijar demasiado no quita ninguna cara, no reemplaza lo que ya había.
+      if (!retried || retried.triangles >= this.ctx.originalMesh.indices.length / 3) continue;
+      kept = retried;
+      if (!this.exceeds(retried, toleranceMm)) break;
+    }
+    return kept;
+  }
+
+  /** El intento del nivel `k` con `vertices` de la original fijos. */
+  private withFixed(vertices: ReadonlySet<number>, k: number, toleranceMm: number): Candidate | null {
+    const { canon, canonPositions } = this.ctx.input;
+    const fixed = new Uint8Array(canonPositions.length / 3);
+    for (const v of vertices) fixed[v] = 1;
+    const lock = Uint8Array.from(canon, (v) => fixed[v]);
+    return this.evaluate(0, errorLevelMm(k) / this.ctx.maxScale, true, lock, toleranceMm / this.ctx.maxScale);
   }
 
   /** Todos los candidatos válidos ya medidos (por cantidad y por nivel), sin repetir. */
@@ -379,12 +392,12 @@ export class CandidatePool {
 }
 
 /**
- * Vértices de `original` que hay que fijar para que nada quede a más de `aboveLocal`: los que quedan lejos del resultado,
- * los de las aristas y caras que se alejan y, si lo que se aleja es del resultado, los de la cara original más cercana. Se
- * buscan con el recorrido que decide la desviación. Si todos juntos son más de los que conviene fijar, solo los que
- * quedan lejos ellos mismos; vacío si también son demasiados.
+ * Vértices de `original` por fijar para que nada quede a más de `aboveLocal`. `far`: los que quedan lejos del resultado
+ * ellos mismos. `all`: también los de las aristas y caras que se alejan y, si lo que se aleja es del resultado, los de la
+ * cara original más cercana. Se buscan con el recorrido que decide la desviación; un grupo con más vértices de los que
+ * conviene fijar no se ofrece (`far` vacío, o `all` igual a `far`).
  */
-function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, resultBvh: MeshBVH, aboveLocal: number): Set<number> {
+function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, resultBvh: MeshBVH, aboveLocal: number): { far: Set<number>; all: Set<number> } {
   const cap = Math.max(SIMPLIFY_LOCK_RETRY.maxFarMin, Math.ceil((original.positions.length / 3) * SIMPLIFY_LOCK_RETRY.maxFarRel));
   const far = new Set<number>(), all = new Set<number>();
   const add = (vertices: readonly number[]) => {
@@ -393,9 +406,9 @@ function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, 
     return all.size <= cap;
   };
   new SurfaceSweep(original, resultBvh, aboveLocal, false).eachOver(add);
-  if (far.size > cap) return new Set();
-  if (all.size > cap) return far;
+  if (far.size > cap) return { far: new Set(), all: new Set() };
+  if (all.size > cap) return { far, all: far };
   const I = original.indices;
   new SurfaceSweep(result, originalBvh, aboveLocal, false).eachOver((_vertices, face) => add([I[face * 3], I[face * 3 + 1], I[face * 3 + 2]]));
-  return all.size > cap ? far : all;
+  return { far, all: all.size > cap ? far : all };
 }
