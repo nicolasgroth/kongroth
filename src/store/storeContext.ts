@@ -42,7 +42,7 @@ import type { EngineWarningTarget } from './importResultNotices';
 import { engineWarningKind } from './engineWarningKind';
 import { cloneSnapshot } from './projectDocument';
 import { notePushedStep } from './historyLabels';
-import { createBackgroundProgress, type BackgroundProgress } from './backgroundProgress';
+import { createBackgroundProgress, type BackgroundProgress, type BackgroundTrack, type SceneAnalysis } from './backgroundProgress';
 import { coalescePhases } from './progressCoalescer';
 import { progressPatchForPhase } from './progressPhase';
 import { beginPlacing as beginPlacingResult } from './resultPlacing';
@@ -130,6 +130,8 @@ export interface StoreContext extends ActionOutcome {
    * de su dueño, que el cuadro (botón o Esc) llama cuando no hay una operación bloqueante en curso.
    */
   trackBackground: BackgroundProgress['track'];
+  /** Igual, para Comprobar encaje, buscar orientaciones y ajustar a la impresora: empezar uno cancela el anterior y lo dice. */
+  trackAnalysis: (name: SceneAnalysis, cancel: () => void) => BackgroundTrack;
   /**
    * Tras Cancelar, la operación cortada tarda unos microtiempos en soltar el bloqueo: `wait` espera a que lo suelte
    * (true si había una cancelación en curso) para que relanzarla en el mismo turno corra en vez de rechazarse; `end`
@@ -510,6 +512,10 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
   };
 
   const background = createBackgroundProgress(get, set);
+  const trackAnalysis: StoreContext['trackAnalysis'] = (name, cancel) => {
+    if (background.replaceAnalysis(name)) outcome.noticeCancelled();
+    return background.track(name, cancel);
+  };
 
   const cancelBusyOperation = () => {
     const shown = get().busyProgress;
@@ -540,7 +546,7 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
   return {
     set, get, runtime, tr, pushHistory, pushHistoryStep, limitHistory, isHistoryLocked, ...outcome, ownOutcome,
     reportEngineWarnings, recordEngineWarnings, engineWarningReporter, reportCopiesOutside, currentSegmentationFor, projectErrorMessage, opCtx, assertCurrent, commitChange,
-    runEngine, beginPlacing, cancelBusyOperation, runEngineDetached, startEngineJob, trackBackground: background.track, cancelRelease, paramsLoss,
+    runEngine, beginPlacing, cancelBusyOperation, runEngineDetached, startEngineJob, trackBackground: background.track, trackAnalysis, cancelRelease, paramsLoss,
     engineWarnings, noteParametersLost: () => undefined,
     // La pone quien ensambla el store: necesita las acciones de todos los slices.
     runUnattended: () => {
