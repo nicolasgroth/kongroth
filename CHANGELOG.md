@@ -10,6 +10,12 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+## [0.6.6] — 2026-12-28
+
+Solo correcciones: «Separar piezas sueltas» y Dividir entregan todo el material; Cancelar cancela de verdad o dice por qué no puede; cada «Deshacer» deshace su operación y ninguna otra; fallas menores de menús, avisos y teclado; las piezas creadas por comando; y la vista Foco. Los proyectos guardados se abren igual.
+
+**Limitaciones conocidas de esta versión:** un hueco suelto, sin agrupar con su pieza, puede quedar lejos de ella al volver a Imprimir después de moverlos en Armado; si los agrupas antes de moverlos, queda bien. Simplificar puede informar una desviación menor que la real. En Silueta y Cortador, el texto fino puede salir más grueso y un marco con el centro transparente puede dar «No se detectó ninguna figura».
+
 ### Corregido
 
 - **Separar piezas sueltas:** dos cuerpos que se tocan en una arista salen con su volumen completo, vengan como vengan los triángulos en el archivo, también si hay otro cuerpo suelto o un hueco. Antes, en cerca de la mitad de los órdenes, las piezas no sumaban el original y no se avisaba. Si alguna vez no suman, ahora se avisa.
