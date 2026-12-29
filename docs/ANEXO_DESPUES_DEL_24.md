@@ -554,7 +554,7 @@ Ya pasa en `main`, o quedó decidido así:
 
 ### Lote 9, segunda entrega: lo que quedó fuera (29-dic)
 
-En la rama `fix/lote-9-contorno`, código 89 y funcional 88 (ver `EVALUACIONES.md`). Lo trae el cambio:
+Unido a `main` local el 29-dic, código 89 y funcional 88 (ver `EVALUACIONES.md`). Lo trae el cambio:
 
 - **Un relleno tenue con algo opaco encima queda fuera** (un disco al 45 % con letras opacas, un degradado): avisa, pero no hay cómo incluirlo. Salidas posibles: una opción en el panel, o no descartar lo tenue cuando rodea a lo opaco.
 - Una rayita suelta desde 1 × 12 puntos, junto a un disco de 40 de radio, entra y achica la figura sin aviso. Salida posible: avisar cuando una parte suelta chica define el tamaño.

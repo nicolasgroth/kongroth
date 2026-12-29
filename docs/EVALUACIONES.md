@@ -4369,7 +4369,7 @@ Entrega de Codex en `codex/foco-35-fechas` `4846f219`: `RecentModelImports.tsx`,
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) coordinó también esta entrega; sus tokens no se midieron.
 
-## 29-dic-2026 · Lote 9, segunda entrega: Silueta y Cortador siguen el contorno dibujado, carril funcional (código 89, funcional 88; rama lista, sin unir: espera que el autor acepte las excepciones)
+## 29-dic-2026 · Lote 9, segunda entrega: Silueta y Cortador siguen el contorno dibujado, carril funcional (código 89, funcional 88; unido a `main` local con las excepciones aceptadas por el autor)
 
 **Qué cambia.** El diseño aprobado el 29-dic ([SILUETA_Y_CORTADOR.md](diseno/SILUETA_Y_CORTADOR.md)): el contorno pasa entre los puntos, a media cobertura (`src/engine/imageContour.ts`), y ya no se alisa después. Reemplaza al cierre y apertura que pegaban lo que estaba a menos de unos 7 puntos. De la entrega anterior (`fix/lote-9-silueta`, sin unir) se conservan el fondo transparente también en el centro, el aviso de partes tenues, su recorrido y tres archivos de pruebas, revisados contra el dibujo verdadero. No se trajeron `imageOpacity.ts` ni `lostStrokes.ts`.
 
@@ -4407,7 +4407,7 @@ La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) coordinó tambi
 
 No se cambió la semilla de las 400, ni se agregó una regla. En otras 3.200 imágenes, usadas para probar ajustes del refuerzo, la tasa fue 97,1 %; ningún ajuste mejoró de forma estable y quedó el del diseño.
 
-**Las excepciones, una por una.** Están en `excepciones.mjs`, atadas a sus dos contornos exactos y **pendientes de aceptación del autor**. Cualquier otra hace fallar la comparación.
+**Las excepciones, una por una.** Están en `excepciones.mjs`, atadas a sus dos contornos exactos y **aceptadas por el autor el 29-dic** («Acepto, únelo»). Cualquier otra hace fallar la comparación.
 
 Criterio 2, las 15 de 400:
 

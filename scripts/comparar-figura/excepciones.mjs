@@ -1,6 +1,6 @@
 /**
  * @file scripts/comparar-figura/excepciones.mjs
- * @description Las imágenes de la comparación que no cumplen y se aceptan una por una. PENDIENTE DE ACEPTACIÓN DEL AUTOR
+ * @description Las imágenes de la comparación que no cumplen y se aceptan una por una. Aceptadas por el autor el 29-dic-2026
  * (docs/EVALUACIONES.md, lote 9). No son una sexta regla ni cambian los criterios: cada una vale solo para su imagen y esos dos
  * contornos exactos, el de `main` y el nuevo; cualquier otra hace fallar la corrida.
  * @author Nicolás Groth <ngroth@gmail.com>
