@@ -16,7 +16,7 @@ import { PrecisionNumberInput } from '../PrecisionNumberInput';
 import { useInvalidFields } from '../useInvalidFields';
 import { OperationPanel } from '../OperationPanel';
 import { type ImageTo3DOptions } from '../../types/kura';
-import { hasTransparentBackground } from '../../engine/imageInput';
+import { summarizeFigure } from '../../engine/imageContour';
 import { openLocalFile } from '../../utils/platformBridge';
 import { detectImageFormat } from './imageFormat';
 import { reliefDefaultsFor } from './imageTo3DDefaults';
@@ -59,15 +59,17 @@ export const ImageTo3DModal: React.FC<{ open: boolean; onClose: () => void }> = 
     h: number;
   } | null>(null);
 
-  // En Silueta y Cortador con fondo transparente la figura es siempre lo opaco: invertir no cambiaría nada, así que la
-  // casilla se apaga y dice por qué. Lo elegido se conserva para cuando la imagen o el modo sí lo usen.
-  const invertUseless = useMemo(
+  // Qué figura se saca en Silueta y Cortador de la imagen y el umbral que se ven; en los demás modos no hay figura.
+  const figure = useMemo(
     () =>
-      (shapeMode === 'silhouette' || shapeMode === 'cutter') &&
-      rgbaBuffer !== null &&
-      hasTransparentBackground({ rgba: rgbaBuffer.rgba, pixelWidth: rgbaBuffer.w, pixelHeight: rgbaBuffer.h }, threshold),
-    [shapeMode, rgbaBuffer, threshold],
+      (shapeMode === 'silhouette' || shapeMode === 'cutter') && rgbaBuffer !== null
+        ? summarizeFigure({ rgba: rgbaBuffer.rgba, pixelWidth: rgbaBuffer.w, pixelHeight: rgbaBuffer.h, invert: invertWanted }, threshold)
+        : null,
+    [shapeMode, rgbaBuffer, threshold, invertWanted],
   );
+  // Con fondo transparente la figura es siempre lo opaco: invertir no cambiaría nada, así que la casilla se apaga y dice
+  // por qué. Lo elegido se conserva para cuando la imagen o el modo sí lo usen.
+  const invertUseless = figure?.transparentBackground ?? false;
   const invert = invertWanted && !invertUseless;
 
   // Error de carga visible dentro del diálogo (archivo vacío, formato no soportado o imagen dañada).
@@ -236,6 +238,12 @@ export const ImageTo3DModal: React.FC<{ open: boolean; onClose: () => void }> = 
       <OperationFailureAlert message={failure.error || imageError} />
       {!rgbaBuffer && !imageError && (
         <p className="kura-cut-reason" role="status">{t(language, 'genUi.img.needImage')}</p>
+      )}
+      {figure?.faintPartLeftOut && (
+        <p className="kura-cut-reason" role="status">{t(language, 'genUi.img.faintLeftOut')}</p>
+      )}
+      {figure?.loosePartLeftOut && (
+        <p className="kura-cut-reason" role="status">{t(language, 'genUi.img.looseLeftOut')}</p>
       )}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button type="button" className="kura-btn kura-btn-sm" onClick={() => void handleUploadImage()}>
