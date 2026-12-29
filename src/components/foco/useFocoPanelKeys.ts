@@ -1,11 +1,12 @@
 /**
  * @file src/components/foco/useFocoPanelKeys.ts
- * @description Devuelve el foco al cerrar las superficies opcionales de Foco con Esc.
+ * @description Atajos y retorno del foco de la tarjeta, la lista de piezas y el inspector de Foco.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
 import { useEffect, useRef } from 'react';
+import { t } from '../../i18n';
 import { panelEscapeBlocker } from '../shell/usePanelEscape';
 import { useFocoLayout } from '../../store/focoLayout';
 import { useKuraStore } from '../../store/useKuraStore';
@@ -15,6 +16,7 @@ export const SCENE_BUTTON = '[data-foco-scene-button]';
 const COUNTER = '.foco-counter';
 const RENAME = '.foco-dock .foco-name';
 const DETAILS_BUTTON = '[data-foco-details]';
+const OBJECT_PANEL = `#kura-inspector-panel[data-context="object"], ${DETAILS_BUTTON}`;
 const TREE = '#kura-shapes-panel [role="tree"]';
 
 function returnFocus(button: string, dockButton?: string) {
@@ -39,11 +41,54 @@ function takesEscape(e: KeyboardEvent, scope: string): boolean {
   const el = e.target;
   if (!(el instanceof HTMLElement) || !el.closest(scope)) return false;
   const blocker = panelEscapeBlocker(el, 'panel');
-  // Al abrir con clic, el foco sigue en el botón. Cerrar la lista precede a salir del grupo.
-  if (blocker && !(blocker === 'group' && el.closest(`${TREE}, ${SCENE_BUTTON}, ${COUNTER}`))) return false;
+  // Con el foco en un panel de la pieza o en su botón, cerrarlo precede a salir del grupo.
+  if (blocker && !(blocker === 'group' && el.closest(`${TREE}, ${SCENE_BUTTON}, ${COUNTER}, ${OBJECT_PANEL}`))) return false;
   e.preventDefault();
   e.stopPropagation();
   return true;
+}
+
+/** Buscar consume F2 antes de que llegue al atajo global. Solo el campo vacío
+ * abierto desde el contador puede pasarlo a la pieza seleccionada. */
+export function useFocoRenameKey(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    const rename = (e: KeyboardEvent, fromSearch: boolean) => {
+      if (e.key !== 'F2' || e.defaultPrevented || e.isComposing ||
+          e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const el = e.target;
+      if (!(el instanceof HTMLElement) || el.isContentEditable || el.closest(TREE)) return;
+      const s = useKuraStore.getState();
+      if (s.selectedIds.length !== 1 || s.activeDialog || s.commandPaletteOpen ||
+          document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      const piece = s.objects.find(o => o.id === s.selectedIds[0]);
+      if (!piece) return;
+      if (fromSearch) {
+        const layout = useFocoLayout.getState();
+        if (!layout.scene || layout.sceneOrigin !== 'counter' || s.sceneFilter) return;
+      } else if (!piece.locked || el.closest('input, textarea, select')) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.repeat) return;
+      if (piece.locked) s.addToast(t(s.language, 'bus.error.locked', { name: piece.name }), 'info');
+      else if (!s.requestRename()) s.addToast(t(s.language, 'menu.rename.none'), 'info');
+    };
+
+    // Solo Buscar necesita captura. Placa, Proyecto y árbol tienen su propio F2
+    // y deben resolverlo antes del aviso de pieza bloqueada.
+    const fromSearch = (e: KeyboardEvent) => {
+      if (e.key === 'F2' && e.target instanceof HTMLInputElement &&
+          e.target.matches('#kura-shapes-panel .kura-scene-search-input')) rename(e, true);
+    };
+    const ifLocked = (e: KeyboardEvent) => rename(e, false);
+    document.addEventListener('keydown', fromSearch, true);
+    document.addEventListener('keydown', ifLocked);
+    return () => {
+      document.removeEventListener('keydown', fromSearch, true);
+      document.removeEventListener('keydown', ifLocked);
+    };
+  }, [enabled]);
 }
 
 export function useFocoPanelKeys(scene: boolean, inspector: boolean, project: boolean) {
@@ -67,12 +112,12 @@ export function useFocoPanelKeys(scene: boolean, inspector: boolean, project: bo
     // Recibir solo el Esc que el buscador compartido deje pasar tras tratar su filtro.
     document.addEventListener('keydown', protectSelection, true);
     document.addEventListener('keydown', closeScene);
-    // Supr puede desmontar el contador o vaciar el árbol. Antes de perder el foco,
+    // Supr puede desmontar la tarjeta o vaciar el árbol. Antes de perder el foco,
     // conservarlo en el botón de la lista para que Esc y O sigan disponibles.
     const unsubscribe = useKuraStore.subscribe((state, prev) => {
       if (state.objects.length >= prev.objects.length) return;
       const active = document.activeElement;
-      if ((active?.closest(COUNTER) && !state.selectedIds.length) ||
+      if ((active?.closest('.foco-dock') && !state.selectedIds.length) ||
           (active?.closest(TREE) && !state.objects.length)) returnFocus(SCENE_BUTTON);
     });
     return () => {
@@ -96,7 +141,7 @@ export function useFocoPanelKeys(scene: boolean, inspector: boolean, project: bo
       if (e.key !== 'Escape' || !(e.target instanceof HTMLElement)) return;
       if (e.target.isContentEditable || e.target.closest('input, textarea, select')) return;
       // Proyecto, las operaciones y las herramientas resuelven su propio cierre en el código común.
-      const scope = atProject ? '.kura-project-trigger' : `#kura-inspector-panel[data-context="object"], ${DETAILS_BUTTON}`;
+      const scope = atProject ? '.kura-project-trigger' : OBJECT_PANEL;
       if (!takesEscape(e, scope)) return;
       const origin = useFocoLayout.getState().inspectorFromDock;
       useFocoLayout.setState({ inspector: false });

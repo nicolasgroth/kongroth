@@ -11,6 +11,7 @@ import { activateRailTool } from '../../store/toolActivation';
 import { useFocoLayout } from '../../store/focoLayout';
 import { useKuraStore } from '../../store/useKuraStore';
 import { fakeBox } from '../../test/fakeObjects';
+import { useFocoRenameKey } from './useFocoPanelKeys';
 import { toggleFocoInspector, useFocoWorkspace } from './useFocoWorkspace';
 
 const layout = useFocoLayout.getState;
@@ -21,9 +22,9 @@ beforeEach(() => {
     selectedIds: ['a'], objects: [fakeBox('a', 'A'), fakeBox('b', 'B')],
     activeDialog: null, activeAction: null, activeTool: 'select', commandPaletteOpen: false,
     busyProgress: null, projectPanelPin: null, transformFocus: null, groupContextId: null, uiDensity: 'full',
-    leftSidebarMode: 'full', rightCollapsed: false,
+    leftSidebarMode: 'full', rightCollapsed: false, sceneFilter: '', renameRequest: null,
   });
-  useFocoLayout.setState({ enabled: true, scene: true, inspector: true, sceneOrigin: 'toolbar' });
+  useFocoLayout.setState({ enabled: true, scene: true, inspector: true, sceneOrigin: 'toolbar', inspectorFromDock: false });
   render(<>
     <aside id="kura-shapes-panel"><input className="kura-scene-search-input" /></aside>
     <aside id="kura-inspector-panel" data-context="object"><h2 tabIndex={-1}>Inspector</h2></aside>
@@ -35,6 +36,89 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   useFocoLayout.setState({ enabled: false, scene: false, inspector: false });
+});
+
+function renderOrigins() {
+  render(<>
+    <button data-foco-scene-button>Lista</button>
+    <div className="foco-dock">
+      <button className="foco-counter">Contador</button>
+      <button className="foco-name">Nombre</button>
+    </div>
+  </>);
+  for (const nombre of ['Contador', 'Nombre']) {
+    Object.defineProperty(screen.getByText(nombre), 'getClientRects', { value: () => [new DOMRect()] });
+  }
+}
+
+it.each([
+  ['toolbar', 'Lista'], ['counter', 'Contador'], ['rename', 'Nombre'],
+] as const)('al cerrar la lista vuelve al origen %s', (sceneOrigin, nombre) => {
+  renderOrigins();
+  useFocoLayout.setState({ sceneOrigin });
+  renderHook(useFocoWorkspace);
+  fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+  expect(layout().scene).toBe(false);
+  expect(document.activeElement).toBe(screen.getByText(nombre));
+});
+
+it.each(['Contador', 'Nombre'])('al borrar desde %s mantiene Esc en el botón de la lista', origen => {
+  renderOrigins();
+  useFocoLayout.setState({ sceneOrigin: 'counter' });
+  renderHook(useFocoWorkspace);
+  screen.getByText(origen).focus();
+  act(() => useKuraStore.setState({ objects: [], selectedIds: [] }));
+  const lista = screen.getByText('Lista');
+  expect(document.activeElement).toBe(lista);
+  expect(layout().scene).toBe(true);
+  fireEvent.keyDown(lista, { key: 'Escape' });
+  expect(layout().scene).toBe(false);
+});
+
+it('cerrar el inspector de pieza deja el grupo activo y respeta la prioridad de la paleta', () => {
+  useKuraStore.setState({ groupContextId: 'g', commandPaletteOpen: true });
+  renderHook(useFocoWorkspace);
+  const titulo = screen.getByRole('heading');
+  expect(fireEvent.keyDown(titulo, { key: 'Escape' })).toBe(true);
+  expect(layout().inspector).toBe(true);
+  act(() => useKuraStore.setState({ commandPaletteOpen: false }));
+  expect(fireEvent.keyDown(titulo, { key: 'Escape' })).toBe(false);
+  expect(layout().inspector).toBe(false);
+  expect(editor().groupContextId).toBe('g');
+  expect(editor().selectedIds).toEqual(['a']);
+});
+
+it('F2 en Buscar solo renombra desde el contador sin filtro, diálogo ni modificadores', () => {
+  const buscar = screen.getByRole('textbox');
+  const { unmount } = renderHook(() => useFocoRenameKey(true));
+  const f2 = (extra = {}) => fireEvent.keyDown(buscar, { key: 'F2', ...extra });
+  expect(f2()).toBe(true);
+  useFocoLayout.setState({ sceneOrigin: 'counter' });
+  for (const extra of [{ isComposing: true }, { ctrlKey: true }, { shiftKey: true }]) expect(f2(extra)).toBe(true);
+  useKuraStore.setState({ sceneFilter: 'A' });
+  expect(f2()).toBe(true);
+  useKuraStore.setState({ sceneFilter: '', commandPaletteOpen: true });
+  expect(f2()).toBe(true);
+  useKuraStore.setState({ commandPaletteOpen: false });
+  expect(editor().renameRequest).toBeNull();
+  expect(f2()).toBe(false);
+  expect(editor().renameRequest?.id).toBe('a');
+  unmount();
+  expect(f2()).toBe(true);
+});
+
+it('el aviso de bloqueo no intercepta F2 en otros campos ni en el árbol', () => {
+  const objeto = { ...fakeBox('a', 'Base'), locked: true };
+  useKuraStore.setState({ objects: [objeto] });
+  render(<input aria-label="Medida" />);
+  const tree = document.createElement('div');
+  tree.setAttribute('role', 'tree');
+  document.getElementById('kura-shapes-panel')!.append(tree);
+  renderHook(() => useFocoRenameKey(true));
+  for (const el of [screen.getByLabelText('Medida'), screen.getByRole('tree')]) {
+    expect(fireEvent.keyDown(el, { key: 'F2' })).toBe(true);
+  }
+  expect(editor().renameRequest).toBeNull();
 });
 
 it('un diálogo, la paleta y un cálculo cancelable mantienen prioridad sobre los paneles', () => {
