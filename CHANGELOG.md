@@ -10,6 +10,12 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+## [0.6.8] — 2026-12-29
+
+Solo correcciones: Silueta y Cortador desde una imagen siguen el dibujo, con las letras separadas, los huecos abiertos y las rayas finas enteras. Los proyectos guardados se abren igual y las piezas que ya creaste no cambian.
+
+**Limitaciones conocidas de esta versión:** en Silueta y Cortador, un agujero diminuto puede rellenarse, dos rayas casi pegadas pueden juntarse, un relleno tenue con algo opaco encima queda fuera (el panel lo avisa) y una rayita suelta lejos de la figura entra en la pieza y la achica sin aviso. Un hueco suelto, sin agrupar con su pieza, puede quedar lejos de ella al volver a Imprimir después de moverlos en Armado; si los agrupas antes de moverlos, queda bien. Un 3MF con varias placas se abre en una sola en Elegoo Slicer si antes de exportar no cargaste un proyecto de ejemplo de tu laminador.
+
 ### Corregido
 
 - **Silueta y Cortador desde una imagen siguen el dibujo:** las letras y partes separadas salen separadas (antes se pegaban si había menos de unos 7 puntos entre ellas), los huecos chicos quedan abiertos, el texto fino mide lo dibujado y las rayas de 1 punto no desaparecen. Las piezas que ya creaste no cambian.
