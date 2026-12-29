@@ -70,6 +70,8 @@ async function alejar(page: Page) {
   await page.evaluate(() => {
     const st = (window as any).__r3f.getState();
     st.camera.position.set(3000, 2500, 3000);
+    // Los controles avisan al visor, que descansa cuando nada cambia.
+    st.controls.update();
     st.camera.updateMatrixWorld();
   });
 }

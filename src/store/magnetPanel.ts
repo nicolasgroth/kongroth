@@ -9,7 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import { MAGNET_DEFAULTS, MAGNET_RANGES, type MagnetParams } from '../core/addons/magnetPocket';
 import { MAGNET_PRESET_KIND } from '../core/addons/magnetPresets';
 import type { PocketWallReport } from '../core/addons/pocketWall';

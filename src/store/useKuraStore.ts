@@ -9,7 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import { createCommandBus } from './commandBus';
 import { createStoreContext, type StoreContext } from './storeContext';
 import { requestCancelBusyOperation } from './cancelPrompt';

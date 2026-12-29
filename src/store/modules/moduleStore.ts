@@ -11,7 +11,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from '../viewportWake';
 import { disabledFromOverrides, effectiveDisabled, isActionEnabledIn, overridesFromDisabled } from '../../core/modules/moduleQueries';
 import { readStorage, STORAGE_MODULES_KEY, writeStorage } from '../preferencesStorage';
 import { isModuleActionId } from '../../core/modules/registry';

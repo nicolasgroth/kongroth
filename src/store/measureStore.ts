@@ -9,7 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import { getEngineClient, isEngineCancelled, type EngineJob } from '../core/operations/engineClient';
 import type { EngineTaskResult } from '../core/operations/engineTasks';
 import { createKeyedNaming } from '../core/scene/resultNames';

@@ -9,7 +9,7 @@
  */
 
 import { screwFitText } from '../core/scene/screwFitText';
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import type { RecipeIssue } from '../core/recipes/errors';
 import type { AssistantEditPlan } from '../components/assistants/editPlan';
 import { t } from '../i18n';

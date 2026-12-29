@@ -12,12 +12,16 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useOffscreenPieces } from '../../../store/offscreenPieces';
 import { useKuraStore } from '../../../store/useKuraStore';
+import { connectViewport } from '../../../store/viewportWake';
 import { fakeBox } from '../../../test/fakeObjects';
 import { useBooleanPreview } from '../../booleanPreview/useBooleanPreview';
 import { OffscreenPiecesTracker } from '../OffscreenPiecesTracker';
 
 const three = vi.hoisted(() => ({ frame: (_state: unknown) => {}, insets: { top: 0, bottom: 0, left: 0, right: 0 } }));
-vi.mock('@react-three/fiber', () => ({ useFrame: (fn: (state: unknown) => void) => void (three.frame = fn) }));
+vi.mock('@react-three/fiber', () => ({
+  useFrame: (fn: (state: unknown) => void) => void (three.frame = fn),
+  useThree: (pick: (state: unknown) => unknown) => pick({ gl: { domElement: null } }),
+}));
 vi.mock('../viewportInsets', () => ({ measureViewportInsets: () => three.insets }));
 
 const mesh = {
@@ -55,6 +59,32 @@ it('un panel que se abre deja fuera de la vista lo que tapa, sin mover la cámar
   three.insets = { ...three.insets, right: 0 };
   frame(300);
   expect([...useOffscreenPieces.getState().ids]).toEqual([]);
+});
+
+it('con el visor en reposo, un panel que tapa otra parte lo despierta una vez; sin cambios sigue en reposo', () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const wake = vi.fn();
+  const camera = new THREE.OrthographicCamera(-100, 100, 100, -100, 1, 1000);
+  camera.position.set(0, 0, 100);
+  const { unmount } = render(<OffscreenPiecesTracker />);
+  const draw = () => three.frame({ camera, size: { width: 800, height: 800 }, gl: { domElement: null } });
+  act(draw);
+  connectViewport(wake);
+  vi.advanceTimersByTime(2000);
+  expect(wake).not.toHaveBeenCalled();
+  three.insets = { ...three.insets, right: 0.25 };
+  vi.advanceTimersByTime(250);
+  expect(wake).toHaveBeenCalledTimes(1);
+  connectViewport(null);
+  now += 300;
+  act(draw);
+  expect([...useOffscreenPieces.getState().ids]).toEqual(['b']);
+  connectViewport(wake);
+  vi.advanceTimersByTime(2000);
+  expect(wake).toHaveBeenCalledTimes(1);
+  connectViewport(null);
+  unmount();
+  vi.useRealTimers();
 });
 
 it('Restar describe su alcance solo con base y herramienta', () => {

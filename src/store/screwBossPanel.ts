@@ -10,7 +10,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import type { ScrewBossParams } from '../core/addons/screwBoss';
 import type { ScrewBossReport } from '../core/addons/screwBossAnalysis';
 import { SCREW_BOSS_DEFAULTS, SCREW_BOSS_PRESET_KIND } from '../core/addons/screwBossPresets';

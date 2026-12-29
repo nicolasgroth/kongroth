@@ -33,6 +33,7 @@ import { isScrewBossPlacementActive } from '../../store/screwBossPanel';
 import { keyholePanel } from '../../store/keyholePanel';
 import { cablePassPanel } from '../../store/cablePassPanel';
 import { effectiveReferenceOpacity, useReferenceOpacityStore } from '../../store/referenceOpacityStore';
+import { wakeViewport } from '../../store/viewportWake';
 
 /** Margen total del contorno de selección sobre la pieza y tamaño mínimo, en mm de mundo (no de espacio local). */
 const SELECTION_MARGIN_MM = 0.8;
@@ -86,6 +87,7 @@ export const SceneMeshItem: React.FC<{
     // Animación elástica de aparición (0.78 -> 1.0 en ~240ms; cero costo tras finalizar)
     useFrame(() => {
       if (!spawnedAt || popCompletedRef.current || !groupRef.current) return;
+      wakeViewport();
       const elapsed = Date.now() - spawnedAt;
       if (elapsed >= 250) {
         popCompletedRef.current = true;

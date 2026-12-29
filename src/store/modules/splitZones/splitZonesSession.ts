@@ -8,7 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from '../../viewportWake';
 import type { DetectZonesReport } from '../../../core/bus/splitZonesSchema';
 import type { EngineCancelMode } from '../../../core/operations/engineClient';
 import type { EngineTaskResult } from '../../../core/operations/engineTasks';

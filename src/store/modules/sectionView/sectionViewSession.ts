@@ -10,7 +10,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from '../../viewportWake';
 import type { ObjectSection, SectionOrientation, SectionViewSpec } from '../../../engine/section';
 import type { SceneObject } from '../../../types/kura';
 import type { KuraStoreState } from '../../storeTypes';

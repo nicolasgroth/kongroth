@@ -9,6 +9,7 @@
 import React, { useMemo, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { useKuraStore } from '../store/useKuraStore';
+import { useViewportLoopPrefs } from '../store/viewportLoopPrefs';
 import { sceneBedStatus } from './viewport/plateBedStatus';
 import { SceneContent } from './viewport/SceneContent';
 import { useObjectContextMenu } from './viewport/useObjectContextMenu';
@@ -22,6 +23,7 @@ import { FloatingActionBar } from './viewport/FloatingActionBar';
 export const Viewport3D: React.FC = () => {
   const viewportRef = useRef<HTMLElement | null>(null);
   const { contextMenu, setContextMenu, ctxTarget, handleObjectContextMenu, handleBackgroundContextMenu, handlePointerDownCapture, handleContextMenuCapture } = useObjectContextMenu(viewportRef);
+  const alwaysDraw = useViewportLoopPrefs((s) => s.always);
   const activeTool = useKuraStore((s) => s.activeTool);
   const clearSelection = useKuraStore((s) => s.clearSelection);
   const objects = useKuraStore((s) => s.objects);
@@ -47,6 +49,8 @@ export const Viewport3D: React.FC = () => {
         // three r182+: PCFSoftShadowMap (el `shadows` por defecto de r3f) ya no existe en WebGL y PCFShadowMap es suave.
         shadows="percentage"
         dpr={[1, 2]}
+        // En reposo no dibuja: `ViewportWake` pide los dibujos mientras algo cambia.
+        frameloop={alwaysDraw ? 'always' : 'demand'}
         camera={{ position: [115, 95, 130], fov: 42, near: 0.5, far: 4000 }}
         gl={{ preserveDrawingBuffer: true, antialias: true, localClippingEnabled: true }}
         onPointerMissed={(e) => {

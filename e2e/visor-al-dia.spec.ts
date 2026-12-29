@@ -81,7 +81,9 @@ class Recorrido {
     if (process.env.KURA_DETALLE) console.log(`${this.nombre} · ${que} · ${atrasada(d, software) ? 'ATRASADA' : 'al día'} · ${d.sobreMargen}/${d.puntos} · dibujos ${descanso.dibujos} · ${Math.round(descanso.ms)} ms`);
     if (FOTOS) {
       mkdirSync(join(FOTOS, this.nombre), { recursive: true });
-      writeFileSync(join(FOTOS, this.nombre, `${String(this.n).padStart(2, '0')}-${que.replace(/[^\p{L}\p{N}]+/gu, '-')}.png`), await png(page, 'antes'));
+      const archivo = join(FOTOS, this.nombre, `${String(this.n).padStart(2, '0')}-${que.replace(/[^\p{L}\p{N}]+/gu, '-')}`);
+      writeFileSync(`${archivo}.png`, await png(page, 'antes'));
+      if (atrasada(d, software)) writeFileSync(`${archivo}.forzada.png`, await png(page, 'despues'));
     }
   }
 
@@ -242,6 +244,7 @@ for (const foco of [false, true]) {
       await page.keyboard.press('Escape');
       await page.mouse.up();
     });
+    await r.accion('un rato después de cancelar', () => page.waitForTimeout(2500));
     await r.accion('mover con las flechas', () => tecla(page, 'ArrowRight'));
     r.terminar();
   });
@@ -337,6 +340,8 @@ for (const foco of [false, true]) {
         await page.waitForTimeout(700);
         await boton.click();
       });
+      // La animación se detiene donde la pilla el clic: esta deja una imagen que sí se puede comparar entre versiones.
+      await r.accion('fijar la separación tras animar', () => separar.fill('40'));
     } else await r.accion('separar las piezas', () => page.evaluate(() => { const s = (window as any).__s.getState(); s.setSplitExplode(s.objects.find((o: any) => o.metadata?.split).metadata.split.groupId, 0.6); }));
     r.terminar();
   });

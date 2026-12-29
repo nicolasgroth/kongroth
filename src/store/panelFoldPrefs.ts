@@ -7,7 +7,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import { readStorage, writeStorage } from './preferencesStorage';
 
 export const STORAGE_PANEL_FOLDS_KEY = 'kura3d-panel-folds';

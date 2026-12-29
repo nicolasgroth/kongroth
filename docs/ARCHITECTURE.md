@@ -84,6 +84,16 @@ Comportamiento de un módulo apagado:
 
 Para migrar una funcionalidad que ya existe, sigue la receta de la sección 5 del diseño («Comprobar encaje», ya migrado): se le quita su línea a cada lista compartida y sus archivos pasan a ser los enlaces del módulo, sin cambiar textos, lugar en el menú ni nombre de comando. Esa sección lista lo que la receta no decía (icono, tooltip y palabras de la paleta, capa del visor, quien la ofrece y los ayudantes de los recorridos).
 
+## Cuándo dibuja el visor
+
+El visor descansa cuando nada cambia ([diseño](diseno/VISOR_BAJO_DEMANDA.md)). Un cambio lo despierta: dibuja seguido, sigue medio segundo más, con un mínimo de dos dibujos, y vuelve a descansar. La cuenta está en `components/viewport/viewportRest.ts` y la conexión con el lienzo, en `ViewportWake.tsx`.
+
+- **Datos en un almacén:** créalo con `create` de `store/viewportWake.ts`, no con el de `zustand`, y no hay nada más que hacer. Una prueba lo exige.
+- **Escena que cambia sin almacén ni React** (algo que avanza en `useFrame`, un atributo o un plano modificado a mano, un reloj, medidas del DOM que usa el visor): llama a `wakeViewport()` al cambiarlo, y en cada cuadro mientras dure una animación. Suma la acción a `e2e/visor-al-dia.spec.ts`, que compara la pantalla con un dibujo forzado.
+- **Datos que cambian solos y no se ven en la escena:** anótalos en `QUIET_KEYS`, en ese mismo archivo. Hoy son el reloj de tiempo trabajado y los porcentajes de avance.
+
+«Dibujar el visor siempre», en Ajustes › Apariencia, vuelve al dibujo continuo.
+
 ## Dividir para imprimir: uniones, marcas y arreglos
 
 Código en `src/engine/split/`. Reglas que la interfaz y el MCP deben respetar:

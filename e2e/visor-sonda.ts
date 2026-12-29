@@ -55,7 +55,7 @@ export async function instalarSonda(page: Page): Promise<Entorno> {
     const { useOffscreenPieces } = await import('/src/store/offscreenPieces.ts');
     const dormir = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms); });
     if (w.__sonda?.gl !== gl) {
-      const s: any = { gl, dibujos: 0, ultimo: performance.now(), marcas: [] as number[], fotos: new Map<string, any>() };
+      const s: any = { gl, dibujos: 0, ultimo: performance.now(), marcas: [] as number[], fotos: new Map<string, any>(), camara: '', movida: { ms: 0, dibujos: 0 } };
       const original = gl.render;
       gl.render = function (...args: any[]) {
         const alLienzo = args[0] === st().scene && !gl.getRenderTarget();
@@ -64,6 +64,9 @@ export async function instalarSonda(page: Page): Promise<Entorno> {
           s.dibujos += 1;
           s.ultimo = performance.now();
           s.marcas.push(s.ultimo);
+          // Último dibujo en que la cámara se movió: desde ahí se cuenta cuánto tarda en descansar.
+          const ahora = camara();
+          if (ahora !== s.camara) { s.camara = ahora; s.movida = { ms: s.ultimo, dibujos: s.dibujos }; }
           if (s.marcas.length > 5000) s.marcas.splice(0, 2500);
         }
         return r;
@@ -165,6 +168,10 @@ export const comparar = (page: Page, a: string, b: string, software = false): Pr
 
 /** ¿La diferencia pasa el margen (o cambió algo fuera del lienzo)? */
 export const atrasada = (d: Diferencia, software = false): boolean => d.aparte.length > 0 || d.sobreMargen > (software ? 0 : MARGEN.PUNTOS);
+
+/** Desde el último dibujo en que se movió la cámara hasta el último dibujo de todos: tiempo y cuántos hubo. */
+export const trasMoverse = (page: Page): Promise<{ ms: number; dibujos: number }> =>
+  page.evaluate(() => { const s = (window as any).__sonda; return { ms: s.ultimo - s.movida.ms, dibujos: s.dibujos - s.movida.dibujos }; });
 
 export const dibujos = (page: Page): Promise<number> => page.evaluate(() => (window as any).__sonda.dibujos as number);
 

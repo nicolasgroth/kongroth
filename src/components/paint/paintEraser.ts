@@ -8,7 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from '../../store/viewportWake';
 import { usePaintPalette } from '../../store/paintPalette';
 import { useKuraStore } from '../../store/useKuraStore';
 import { contrastingPaintColor } from '../../utils/paintContrast';

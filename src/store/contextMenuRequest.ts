@@ -7,7 +7,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 
 export interface ContextMenuRequest {
   /** Objeto de la fila; `null` cuando la fila es un grupo (ver `groupId`). */

@@ -7,7 +7,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import type { GizmoDragMode, TransformSample } from '../core/scene/dragReadout';
 import { useKuraStore } from './useKuraStore';
 

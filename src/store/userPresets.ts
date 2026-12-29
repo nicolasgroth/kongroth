@@ -11,7 +11,8 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create, type StoreApi, type UseBoundStore } from 'zustand';
+import type { StoreApi, UseBoundStore } from 'zustand';
+import { create } from './viewportWake';
 import { readStorage, writeStorage } from './preferencesStorage';
 
 export const USER_PRESET_PREFIX = 'user-';

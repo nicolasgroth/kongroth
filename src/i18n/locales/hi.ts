@@ -92,6 +92,7 @@ import { REDISENO3B_HI } from './rediseno3b';
 import { UX8_MENU_HI } from './ux8Menu';
 import { IMANES_UNION_HI } from './imanesUnion';
 import { BARRA_FLOTANTE_HI } from './barraFlotante';
+import { VISOR_DIBUJO_HI } from './visorDibujo';
 import { COLGAR_MURO_HI } from './colgarMuro';
 import { PASO_CABLE_HI } from './pasoCable';
 
@@ -1468,6 +1469,7 @@ export const TRANSLATIONS_HI: Record<TranslationKey, string> = {
   ...IMANES_UNION_HI,
   ...ACERCA_HI,
   ...BARRA_FLOTANTE_HI,
+  ...VISOR_DIBUJO_HI,
   ...COLGAR_MURO_HI,
   ...PASO_CABLE_HI,
 };

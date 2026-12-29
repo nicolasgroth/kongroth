@@ -8,6 +8,7 @@
 
 import React, { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
+import { wakeViewport } from '../../store/viewportWake';
 import { registerViewportCapture } from '../../utils/mcpBridgeClient';
 import { registerViewCamera } from './viewCameraRegistry';
 
@@ -18,6 +19,8 @@ export const ViewportCaptureRegistrar: React.FC = () => {
   useEffect(() => {
     registerViewportCapture(() => {
       gl.render(scene, camera);
+      // Esta escena va sin el cubo de vistas: el próximo dibujo lo repone.
+      wakeViewport();
       return gl.domElement.toDataURL('image/png');
     });
     return () => registerViewportCapture(null);

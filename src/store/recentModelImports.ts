@@ -5,7 +5,7 @@
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import { isTauriRuntime } from '../utils/platformBridge';
 import { recentPreference, RECENT_REMEMBER_KEY } from '../utils/recentProjects';
 import { listNativeRecents } from '../project/nativeRecents';

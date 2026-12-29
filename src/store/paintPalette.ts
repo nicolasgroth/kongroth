@@ -9,7 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import { isSolid } from '../core/scene/objectRole';
 import { PRINT_COLOR_PALETTE, type SceneObject } from '../types/kura';
 import { readStorage, writeStorage } from './preferencesStorage';

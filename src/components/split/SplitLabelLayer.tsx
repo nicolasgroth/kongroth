@@ -12,6 +12,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { wakeViewport } from '../../store/viewportWake';
 import type { Vec3 } from '../../types/kura';
 import { layoutLabels, type ProjectedLabel } from './splitLabelLayout';
 import '../../styles/splitLabels.css';
@@ -103,6 +104,8 @@ export const SplitLabelLayer: React.FC<{ items: SplitLabelItem[] }> = ({ items }
       el.style.display = 'none';
       node.w = 0; // se vuelve a medir con el nuevo texto
     }
+    // Quedan ocultos hasta que un dibujo los coloque.
+    wakeViewport();
     // `signature` resume los datos visibles de `itemsRef`.
   }, [signature]);
 

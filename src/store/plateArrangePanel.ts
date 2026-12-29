@@ -13,7 +13,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import { ARRANGE_DEFAULTS, newPlatesUsed, type ArrangeCriterion, type ArrangeOptions, type ArrangeOrient, type ArrangeReport } from '../core/scene/plateArrangeTypes';
 import { projectBed } from '../core/scene/activePlateBed';
 import { releasedParts } from '../core/scene/pieceLinks';

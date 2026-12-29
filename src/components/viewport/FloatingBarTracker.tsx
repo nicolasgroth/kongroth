@@ -16,6 +16,7 @@ import { extentIntersectsViewport, placeFloatingBar, unionExtent, screenExtent, 
 import { FLOATING_BAR_REVEAL_DELAY_MS } from '../../store/floatingBarState';
 import { useGizmoDragStore } from '../../store/gizmoDragStore';
 import { useKuraStore } from '../../store/useKuraStore';
+import { wakeViewport } from '../../store/viewportWake';
 import { meshLocalBox } from '../../core/scene/meshBox';
 import type { SceneObject } from '../../types/kura';
 import { floatingBarBridge } from './floatingBarBridge';
@@ -86,6 +87,7 @@ export const FloatingBarTracker = () => {
       }
       state.timer = setTimeout(() => {
         state.hidden = false;
+        wakeViewport();
       }, FLOATING_BAR_REVEAL_DELAY_MS);
     };
     const down = () => {

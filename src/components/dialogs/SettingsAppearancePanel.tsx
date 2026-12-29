@@ -12,6 +12,7 @@ import { t, type TranslationKey } from '../../i18n';
 import { useKuraStore } from '../../store/useKuraStore';
 import { ReferenceOpacitySetting } from '../settings/ReferenceOpacitySetting';
 import { FloatingBarSetting } from '../settings/FloatingBarSetting';
+import { ViewportLoopSetting } from '../settings/ViewportLoopSetting';
 import { THEME_PRESETS, type ColorSchemePreference } from '../../types/kura';
 import { useResolvedDarkScheme } from './useResolvedDarkScheme';
 
@@ -62,6 +63,7 @@ export const SettingsAppearancePanel: React.FC = () => {
       </div>
       <ReferenceOpacitySetting />
       <FloatingBarSetting />
+      <ViewportLoopSetting />
 
       <div className="kura-themes-header">
         <div>

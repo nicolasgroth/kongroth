@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { t } from '../../i18n';
 import type { PlannedPiece, SplitAxis, SplitPlane } from '../../engine';
 import { useKuraStore } from '../../store/useKuraStore';
+import { wakeViewport } from '../../store/viewportWake';
 import { closestAxisParam } from '../viewport/cutPlaneDrag';
 import { emitSplitPlaneMove, planeKey } from './splitPlaneDrag';
 import { userAxisLabel } from '../../core/scene/displayAxes';
@@ -61,6 +62,7 @@ const PlaneSheet: React.FC<{
   const lineRef = useRef<THREE.LineSegments>(null);
   useEffect(() => {
     lineRef.current?.computeLineDistances();
+    wakeViewport();
   }, [edges, noJoint]);
 
   // Al llegar el plan nuevo se suelta la posición local del arrastre.
