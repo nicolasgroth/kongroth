@@ -30,8 +30,8 @@ import { distanceSqToTriangle, type TriangleMesh } from './triangleDistance';
  * - `trims`: margen (relativo al límite) con que se recorta frente a un triángulo. Con margen no quedan astillas a lo largo
  *   de sus lados; la parte recortada se comprueba igual por sus esquinas.
  * - `slackRel`: lo que sobresale menos que esto (relativo al límite) de un plano del recorte no se corta, salvo en altura sin
- *   margen, que va justo en el límite. Sin eso, un trozo
- *   casi sin ancho sobre ese borde se partía a lo largo una y otra vez, y una sola cara gastaba el máximo de consultas.
+ *   margen, que va justo en el límite. Sin eso, un trozo casi sin ancho sobre ese borde se partía a lo largo una y otra
+ *   vez, y una sola cara gastaba el máximo de consultas.
  * - `minTrimRel`: un recorte que quita menos que esta fracción del trozo no avanza.
  * - `queriesBase`, `queriesPerFace`: máximo de consultas, según las caras por asegurar y las de la otra malla: una sola cara
  *   grande puede necesitar una consulta por cada triángulo que tiene enfrente.
@@ -101,10 +101,7 @@ export class SurfaceCover {
   /** Consultas (de los dos sentidos) con que se deja de partir caras. */
   private maxQueries = 0;
   private readonly p = new Vector3();
-  // Vectores de trabajo de `trianglePlanes`, para no crear objetos en cada recorte.
-  private readonly corners = [new Vector3(), new Vector3(), new Vector3()];
-  private readonly normal = new Vector3();
-  private readonly out = new Vector3();
+  /** Donde escribe `trianglePlanes`, para no crear un arreglo en cada recorte. */
   private readonly planes = new Float64Array(20);
   private readonly hit = { point: new Vector3(), distance: 0, faceIndex: 0 };
 
@@ -194,7 +191,13 @@ export class SurfaceCover {
     const { vertexFace } = this;
     const P = this.from.positions, v = this.from.indices[t * 3 + k];
     if (vertexFace[v] >= 0) return true;
-    const known = [0, 1, 2].map((i) => vertexFace[this.from.indices[t * 3 + i]]).filter((face) => face >= 0);
+    const known: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const face = vertexFace[this.from.indices[t * 3 + i]];
+      if (face >= 0) known.push(face);
+    }
+    // Sin nada cerca, desde lo último que se halló: las caras seguidas suelen ser vecinas.
+    if (known.length === 0) known.push(this.hit.faceIndex);
     vertexFace[v] = this.query([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], known);
     return vertexFace[v] >= 0;
   }
@@ -206,20 +209,22 @@ export class SurfaceCover {
   private query(point: Point, known: number[]): number {
     const { limit, hit } = this;
     limit.queries++;
-    this.p.set(...point);
+    this.p.set(point[0], point[1], point[2]);
     let near = -1, nearSq = Infinity;
     for (const face of known) {
       const d = distanceSqToTriangle(point[0], point[1], point[2], this.target, face);
       if (d < nearSq) { near = face; nearSq = d; }
     }
     const cut = limit.value * SURFACE_COVER.cutRel, cutSq = cut * cut;
-    // Desde el más cercano de ellos, de vecino en vecino mientras se acerque y haga falta.
+    // Desde el más cercano de ellos, de vecino en vecino mientras se acerque y haga falta. Se mira primero en torno a la
+    // esquina más cercana al punto, y se avanza en cuanto uno mejora.
     const { start, faces } = this.around, J = this.target.indices;
     for (let from = -1; near !== from && nearSq > cutSq;) {
       from = near;
-      for (let k = 0; k < 3 && nearSq > cutSq; k++) {
-        const v = J[from * 3 + k];
-        for (let i = start[v]; i < start[v + 1]; i++) {
+      const first = this.nearestCorner(point, from);
+      for (let k = 0; k < 3 && near === from; k++) {
+        const v = J[from * 3 + ((first + k) % 3)];
+        for (let i = start[v]; i < start[v + 1] && nearSq > cutSq; i++) {
           const d = distanceSqToTriangle(point[0], point[1], point[2], this.target, faces[i]);
           if (d < nearSq) { near = faces[i]; nearSq = d; }
         }
@@ -233,6 +238,18 @@ export class SurfaceCover {
       hit.faceIndex = near;
     }
     return limit.reach(hit.distance) ? hit.faceIndex : -1;
+  }
+
+  /** Cuál de las esquinas (0, 1 o 2) del triángulo `face` de la otra malla queda más cerca del punto. */
+  private nearestCorner(point: Point, face: number): number {
+    const { positions: Q, indices: J } = this.target;
+    let best = 0, bestSq = Infinity;
+    for (let k = 0; k < 3; k++) {
+      const v = J[face * 3 + k] * 3;
+      const dx = point[0] - Q[v], dy = point[1] - Q[v + 1], dz = point[2] - Q[v + 2], d = dx * dx + dy * dy + dz * dz;
+      if (d < bestSq) { best = k; bestSq = d; }
+    }
+    return best;
   }
 
   private pieceOf(t: number): Piece {
@@ -254,8 +271,11 @@ export class SurfaceCover {
   }
 
   private coveredByCorners(t: number): boolean {
+    const known = this.cornerFaces(t);
+    // Los tres vértices se midieron a ese mismo triángulo, y lo medido siempre cabe en el límite.
+    if (known.length === 1 && known[0] >= 0) return true;
     const piece = this.pieceOf(t);
-    return this.cornerFaces(t).some((face) => this.coveredBy(piece, face));
+    return known.some((face) => this.coveredBy(piece, face));
   }
 
   /** ¿Un solo triángulo de la otra malla alcanza todas las esquinas del trozo? */
@@ -273,16 +293,21 @@ export class SurfaceCover {
   private coverFace(t: number): number | null {
     const { limit } = this;
     // Primero se quita lo que cubren los triángulos ya hallados para sus vértices: no gasta consultas.
-    let stack: Piece[] = [this.pieceOf(t)], known = this.cornerFaces(t);
-    for (const face of known) stack = stack.flatMap((piece) => this.trim(piece, face) ?? [piece]);
+    const corners = this.cornerFaces(t);
+    let pieces: Piece[] = [this.pieceOf(t)];
+    for (const face of corners) pieces = pieces.flatMap((piece) => this.trim(piece, face) ?? [piece]);
+    // Cada trozo va con los triángulos ya hallados junto a él.
+    const stack = pieces.map((piece) => ({ piece, known: corners }));
     while (stack.length > 0) {
-      const piece = stack.pop()!;
+      const { piece, known } = stack.pop()!;
       const center = centerOf(piece);
       const nearest = this.query(center, known);
       if (nearest < 0) return this.to.closestPointToPoint(this.p, this.hit)!.faceIndex;
       if (this.coveredBy(piece, nearest)) continue;
-      known = [nearest];
-      if (limit.queries < this.maxQueries) stack.push(...(this.trim(piece, nearest) ?? halvePiece(piece, center)));
+      if (limit.queries < this.maxQueries) {
+        const beside = [nearest];
+        for (const rest of this.trim(piece, nearest) ?? halvePiece(piece, center)) stack.push({ piece: rest, known: beside });
+      }
       else if (limit.isFixed) return nearest;
       // Sin consultas para seguir partiendo: el trozo cuenta entero, a lo más lejos que puede estar.
       else limit.assured = Math.max(limit.assured, this.hit.distance + radiusFrom(center, piece));
@@ -321,16 +346,23 @@ export class SurfaceCover {
    * por las dos caras. Los de un triángulo sin área no significan nada: lo que recortan se comprueba igual por sus esquinas.
    */
   private trianglePlanes(face: number): Float64Array {
-    const { positions: Q, indices: J } = this.target;
-    const { corners, normal, out, planes } = this;
-    corners.forEach((corner, k) => corner.fromArray(Q, J[face * 3 + k] * 3));
-    const [a, b, c] = corners;
-    normal.subVectors(b, a).cross(out.subVectors(c, a)).normalize();
-    corners.forEach((corner, k) => {
-      out.subVectors(corners[(k + 1) % 3], corner).cross(normal).normalize();
-      planes.set([out.x, out.y, out.z, out.dot(corner)], k * 4);
-    });
-    planes.set([normal.x, normal.y, normal.z, normal.dot(a), -normal.x, -normal.y, -normal.z, -normal.dot(a)], 12);
+    const { positions: Q, indices: J } = this.target, { planes } = this;
+    const a = J[face * 3] * 3, b = J[face * 3 + 1] * 3, c = J[face * 3 + 2] * 3;
+    const ux = Q[b] - Q[a], uy = Q[b + 1] - Q[a + 1], uz = Q[b + 2] - Q[a + 2];
+    const vx = Q[c] - Q[a], vy = Q[c + 1] - Q[a + 1], vz = Q[c + 2] - Q[a + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const size = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    nx /= size; ny /= size; nz /= size;
+    for (let k = 0; k < 3; k++) {
+      const p = J[face * 3 + k] * 3, q = J[face * 3 + ((k + 1) % 3)] * 3;
+      const ex = Q[q] - Q[p], ey = Q[q + 1] - Q[p + 1], ez = Q[q + 2] - Q[p + 2];
+      const length = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1;
+      const x = (ey * nz - ez * ny) / length, y = (ez * nx - ex * nz) / length, z = (ex * ny - ey * nx) / length;
+      planes[k * 4] = x; planes[k * 4 + 1] = y; planes[k * 4 + 2] = z; planes[k * 4 + 3] = x * Q[p] + y * Q[p + 1] + z * Q[p + 2];
+    }
+    const at = nx * Q[a] + ny * Q[a + 1] + nz * Q[a + 2];
+    planes[12] = nx; planes[13] = ny; planes[14] = nz; planes[15] = at;
+    planes[16] = -nx; planes[17] = -ny; planes[18] = -nz; planes[19] = -at;
     return planes;
   }
 }

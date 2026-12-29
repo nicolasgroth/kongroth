@@ -64,8 +64,9 @@ export function sharedFaces(from: Mesh, to: Mesh): SharedFaces & { back: SharedF
   const toCount = Q.length / 3, fromCount = P.length / 3;
   const vertices = new IndexTable(toCount);
   /** Vértice de `to` que representa a cada uno (los repetidos en el mismo punto cuentan como uno). */
-  const toId = Int32Array.from({ length: toCount }, (_, v) => vertices.find(hashAt(Q, v), same(Q, v), v));
-  const fromId = Int32Array.from({ length: fromCount }, (_, v) => vertices.find(hashAt(P, v), same(P, v)));
+  const toId = new Int32Array(toCount), fromId = new Int32Array(fromCount);
+  for (let v = 0; v < toCount; v++) toId[v] = vertices.find(hashAt(Q, v), same(Q, v), v);
+  for (let v = 0; v < fromCount; v++) fromId[v] = vertices.find(hashAt(P, v), same(P, v));
 
   const toFaces = to.indices.length / 3;
   const corners = new Int32Array(toFaces * 3);
@@ -84,15 +85,15 @@ export function sharedFaces(from: Mesh, to: Mesh): SharedFaces & { back: SharedF
     incident[a] = incident[b] = incident[c] = t;
     faces.find(mix(a, b, c), equals(a, b, c), t);
   }
-  const sameFace = Int32Array.from({ length: from.indices.length / 3 }, (_, t) => {
-    const [a, b, c] = sorted(from.indices, fromId, t);
-    return a < 0 ? -1 : faces.find(mix(a, b, c), equals(a, b, c));
-  });
+  const I = from.indices, sameFace = new Int32Array(I.length / 3).fill(-1);
   const sameBack = new Int32Array(toFaces).fill(-1), incidentBack = new Int32Array(toCount).fill(-1);
-  sameFace.forEach((same, t) => { if (same >= 0) sameBack[same] = t; });
-  for (let i = 0; i < from.indices.length; i++) {
-    const id = fromId[from.indices[i]];
-    if (id >= 0) incidentBack[id] = Math.floor(i / 3);
+  for (let t = 0; t < sameFace.length; t++) {
+    const ids = [fromId[I[t * 3]], fromId[I[t * 3 + 1]], fromId[I[t * 3 + 2]]];
+    for (const id of ids) if (id >= 0) incidentBack[id] = t;
+    if (ids[0] < 0 || ids[1] < 0 || ids[2] < 0) continue;
+    const [a, b, c] = sorted(I, fromId, t);
+    sameFace[t] = faces.find(mix(a, b, c), equals(a, b, c));
+    if (sameFace[t] >= 0) sameBack[sameFace[t]] = t;
   }
   return {
     vertexFace: fromId.map((id) => (id < 0 ? -1 : incident[id])), sameFace,

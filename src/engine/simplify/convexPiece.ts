@@ -35,7 +35,7 @@ export function areaOf(piece: Piece): number {
     const bx = piece[i + 3] - ox, by = piece[i + 4] - oy, bz = piece[i + 5] - oz;
     x += ay * bz - az * by; y += az * bx - ax * bz; z += ax * by - ay * bx;
   }
-  return Math.hypot(x, y, z) / 2;
+  return Math.sqrt(x * x + y * y + z * z) / 2;
 }
 
 /**
