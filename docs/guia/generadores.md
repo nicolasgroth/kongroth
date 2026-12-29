@@ -25,7 +25,13 @@ Kurra Studio crea formas a partir de un texto, un dibujo vectorial, una imagen o
 3. Ajusta el tamaño físico, el espesor de base y la altura del relieve. Cada modo parte con valores que sirven tal cual: 1,2 mm de base y 3,2 mm de relieve en una litofanía; 2 y 12 mm en un cortador.
 4. Pulsa **Generar Malla 3D**.
 
-En *Silueta 3D extruida* y *Cortador / Sello*, la parte transparente de un PNG cuenta como fondo.
+En *Silueta 3D extruida* y *Cortador / Sello* la pieza sigue el contorno del dibujo: lo que está separado sale separado.
+
+- **Con fondo transparente,** la figura es lo opaco y todo lo transparente es fondo, también en el centro. Lo que tiene menos de la mitad de la opacidad de la figura, como una sombra, queda fuera. Si algo opaco suma una décima parte o más del dibujo, decide él: una figura mucho más tenue quedaría fuera.
+- **Sobre fondo opaco,** decide el *Umbral blanco/negro*. Un color claro sobre blanco puede perder partes: súbelo.
+- **Las motas sueltas muy chicas** no entran en la pieza.
+
+Si algo tenue o suelto queda fuera, el panel lo avisa.
 
 ![Diálogo Imagen a 3D](img/generadores-03-imagen.png)
 

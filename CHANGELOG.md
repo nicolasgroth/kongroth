@@ -10,6 +10,16 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+### Corregido
+
+- **Silueta y Cortador desde una imagen siguen el dibujo:** las letras y partes separadas salen separadas (antes se pegaban si había menos de unos 7 puntos entre ellas), los huecos chicos quedan abiertos, el texto fino mide lo dibujado y las rayas de 1 punto no desaparecen. Las piezas que ya creaste no cambian.
+- **Fondo transparente:** si la imagen tiene transparencia, la figura es todo lo opaco. Un marco con el centro transparente ya no da «No se detectó ninguna figura», y las sombras difusas no engordan la pieza.
+- **Cortador:** el contorno redondeado ya no deja caras aplastadas en la malla.
+
+### Cambiado
+
+- En Silueta y Cortador, lo que tiene menos de la mitad de la opacidad de la figura queda fuera, igual que las motas sueltas muy chicas (menos de 6 puntos o del 0,2 % de la parte más grande). El panel lo avisa. Ojo: si algo opaco suma una décima parte o más del dibujo, decide él, y una figura mucho más tenue queda fuera.
+
 ## [0.6.7] — 2026-12-29
 
 Solo correcciones: Simplificar dice cuánto se movió de verdad la superficie y nunca se pasa de la tolerancia que pides, y arreglos de teclado, avisos y Modelos recientes en la vista Foco. Los proyectos guardados se abren igual.
