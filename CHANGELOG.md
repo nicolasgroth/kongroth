@@ -10,6 +10,12 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+## [0.6.7] — 2026-12-29
+
+Solo correcciones: Simplificar dice cuánto se movió de verdad la superficie y nunca se pasa de la tolerancia que pides, y arreglos de teclado, avisos y Modelos recientes en la vista Foco. Los proyectos guardados se abren igual.
+
+**Limitaciones conocidas de esta versión:** un hueco suelto, sin agrupar con su pieza, puede quedar lejos de ella al volver a Imprimir después de moverlos en Armado; si los agrupas antes de moverlos, queda bien. En Silueta y Cortador, el texto fino puede salir más grueso y con las letras pegadas, y un marco con el centro transparente puede dar «No se detectó ninguna figura». Un 3MF con varias placas se abre en una sola en Elegoo Slicer si antes de exportar no cargaste un proyecto de ejemplo de tu laminador.
+
 ### Corregido
 
 - **Simplificar, la desviación informada es la real:** la cifra ya no puede salir menor que lo que de verdad se movió la superficie, y a lo más queda 1 % por encima. Antes, al tapar un agujero chico en una pieza grande o al quitar un hilo muy fino, informaba de menos: una bandeja con un agujero de 0,35 mm de radio decía 0,20 mm y eran 0,35.
