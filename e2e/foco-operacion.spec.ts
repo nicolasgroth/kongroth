@@ -1,6 +1,6 @@
 /**
  * @file e2e/foco-operacion.spec.ts
- * @description Alterna de Foco a Clásico mientras el motor genera texto 3D y deshace solo esa creación.
+ * @description Alterna entre Foco y Clásico mientras el motor genera texto 3D y deshace solo esa creación.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -19,8 +19,14 @@ async function estado(page: Page) {
   });
 }
 
-test('Pasar a Clásico mientras se crea texto conserva la operación y su único paso', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+for (const [inicio, destino, via, width] of [
+  ['Foco', 'Clásico', 'clic', 1440],
+  ['Foco', 'Clásico', 'F8', 1024],
+  ['Foco', 'Clásico', 'F8', 1440],
+  ['Clásico', 'Foco', 'F8', 1024],
+  ['Clásico', 'Foco', 'F8', 1440],
+] as const) test(`De ${inicio} a ${destino} con ${via} a ${width} px durante la creación de texto conserva su único paso`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
   await page.addInitScript(() => {
     const Nativo = window.Worker;
     window.Worker = class extends Nativo {
@@ -49,8 +55,8 @@ test('Pasar a Clásico mientras se crea texto conserva la operación y su único
 
   await abrir(page);
   const alternar = page.getByTestId('layout-switch');
-  if (!await page.locator('.foco-spaces').isVisible()) await alternar.click();
-  await expect(alternar).toHaveText('Clásico');
+  if ((await page.locator('.foco-spaces').isVisible()) !== (inicio === 'Foco')) await alternar.click();
+  await expect(alternar).toHaveText(destino);
   await page.evaluate(async () => {
     await (window as any).__s.getState().createPrimitive('box', undefined, { name: 'Base' });
   });
@@ -63,8 +69,9 @@ test('Pasar a Clásico mientras se crea texto conserva la operación y su único
   await page.waitForFunction(() => !!(window as any).__entregarTexto);
   const pendiente = { ...antes, operacion: 'text' };
   expect(await estado(page)).toEqual(pendiente);
-  await alternar.click();
-  await expect(alternar).toHaveText('Foco');
+  if (via === 'F8') await page.keyboard.press('F8');
+  else await alternar.click();
+  await expect(alternar).toHaveText(inicio);
   expect(await estado(page)).toEqual(pendiente);
 
   await page.evaluate(() => (window as any).__entregarTexto());
