@@ -9,6 +9,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { ACCEPTED_DIFFERENCES, isAccepted } from './simplifyBattery/acceptedDifferences';
 import { meshFrom } from './simplifyBattery/pieces';
 import { referenceBound } from './simplifyBattery/referenceBound';
 import { breaches, classify, type BatteryRow } from './simplifyBattery/rules';
@@ -53,6 +54,34 @@ describe('comparación de Simplificar: reglas', () => {
     expect(breaches(other({ deviationMm: 0.19 }), true)).toEqual([expect.stringContaining('cifra de más')]);
     expect(breaches(other({ deviationMm: 0.1805, ms: 11_000 }), true)).toEqual([expect.stringContaining('toma 11.0 s')]);
     expect(breaches(other({ deviationMm: 0.1805, ms: 11_000 }), false)).toEqual([]);
+  });
+});
+
+describe('comparación de Simplificar: diferencias aceptadas una por una', () => {
+  const rowsOf = ({ key, main: a, other: b }: (typeof ACCEPTED_DIFFERENCES)[number]) => {
+    const [group, piece, request] = key.split(' | ');
+    const row = (d: typeof a) => other({ group, piece, request, after: d.after, mesh: d.mesh, variant: d.variant, real: real(d.realMm) });
+    return [row(a), row(b)];
+  };
+
+  it('son cinco, y ninguna cae en una regla', () => {
+    expect(ACCEPTED_DIFFERENCES).toHaveLength(5);
+    for (const accepted of ACCEPTED_DIFFERENCES) {
+      const [before, after] = rowsOf(accepted);
+      expect(isAccepted(before, after), accepted.key).toBe(true);
+      expect(classify(before, { ...after, toleranceMm: after.toleranceMm + 0.01 }), accepted.key).toBeNull();
+    }
+  });
+
+  it('otra pieza, otro pedido u otra malla sigue sin explicar', () => {
+    for (const accepted of ACCEPTED_DIFFERENCES) {
+      const [before, after] = rowsOf(accepted);
+      expect(isAccepted({ ...before, piece: 'azar 35' }, { ...after, piece: 'azar 35' })).toBe(false);
+      expect(isAccepted({ ...before, request: '{"mode":"tolerance","toleranceMm":0.3}' }, after)).toBe(false);
+      expect(isAccepted(before, { ...after, mesh: 'otra' })).toBe(false);
+      expect(isAccepted(before, { ...after, after: after.after - 1 })).toBe(false);
+      expect(isAccepted(before, { ...after, real: real(after.real!.lower + 0.001) })).toBe(false);
+    }
   });
 });
 

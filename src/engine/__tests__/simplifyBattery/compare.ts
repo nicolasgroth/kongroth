@@ -15,6 +15,7 @@
  */
 
 import { childProcess, fs, nodeProcess, path } from './nodeTools.ts';
+import { isAccepted } from './acceptedDifferences.ts';
 import { breaches, classify, keyOf, type BatteryRow } from './rules.ts';
 
 const { resolve } = path;
@@ -71,8 +72,8 @@ const brief = (r: BatteryRow) => `${r.after} triángulos, informa ${r.deviationM
   + `${r.variant === 'requested' ? '' : ` (${r.variant})`}${r.warnings.length ? ` [${r.warnings.join()}]` : ''}`;
 
 function compare(baseDir: string, otherDir: string): boolean {
-  const count: Record<string, number> = { same: 0, 1: 0, 2: 0, 3: 0, null: 0 };
-  const listed: Record<string, string[]> = { 2: [], 3: [], null: [], missing: [], breach: [], doubt: [] };
+  const count: Record<string, number> = { same: 0, 1: 0, 2: 0, 3: 0, null: 0, accepted: 0 };
+  const listed: Record<string, string[]> = { 2: [], 3: [], null: [], accepted: [], missing: [], breach: [], doubt: [] };
   const edgePieces = new Set<string>(), randomPieces = new Set<string>();
   let baseShort = 0, baseOver = 0, total = 0;
   for (const group of fs.readdirSync(otherDir).filter((f) => f.endsWith('.jsonl') || f.endsWith('.now')).map((f) => f.replace(/\..*$/, '')).filter((g, i, all) => all.indexOf(g) === i)) {
@@ -86,11 +87,12 @@ function compare(baseDir: string, otherDir: string): boolean {
       const faults = breaches(base, false);
       if (faults.some((f) => f.startsWith('cifra corta'))) baseShort++;
       if (faults.some((f) => f.startsWith('se pasa'))) baseOver++;
-      const rule = classify(base, other);
+      const strict = classify(base, other);
+      const rule = strict === null && isAccepted(base, other) ? 'accepted' : strict;
       count[String(rule)]++;
       if (group.startsWith('azar')) randomPieces.add(base.piece);
       if (rule === 3 && group.startsWith('azar')) edgePieces.add(base.piece);
-      if (rule === 2 || rule === 3 || rule === null) listed[String(rule)].push(`${key}\n    main:  ${brief(base)}\n    otra:  ${brief(other)}`);
+      if (rule === 2 || rule === 3 || rule === null || rule === 'accepted') listed[String(rule)].push(`${key}\n    main:  ${brief(base)}\n    otra:  ${brief(other)}`);
       for (const fault of breaches(other, small)) listed[fault.includes('por confirmar') ? 'doubt' : 'breach'].push(`${key}: ${fault}`);
     }
     for (const key of others.keys()) listed.missing.push(`${key} (falta en main)`);
@@ -99,11 +101,12 @@ function compare(baseDir: string, otherDir: string): boolean {
   print('Regla 2: main se pasaba', listed[2]);
   print('Regla 3: en el borde', listed[3]);
   print('Cifra de más sin poder confirmarla (la referencia no cerró)', listed.doubt);
+  print('Fuera de las reglas, aceptadas por el autor una por una', listed.accepted);
   print('SIN EXPLICAR', listed.null);
   print('INCUMPLE UN CRITERIO', listed.breach);
   print('FALTAN', listed.missing);
   const edgePct = randomPieces.size > 0 ? (100 * edgePieces.size) / randomPieces.size : 0;
-  console.log(`\n${total} operaciones: ${count.same} idénticas, ${count[1]} regla 1, ${count[2]} regla 2, ${count[3]} regla 3, ${count.null} sin explicar.`);
+  console.log(`\n${total} operaciones: ${count.same} idénticas, ${count[1]} regla 1, ${count[2]} regla 2, ${count[3]} regla 3, ${count.accepted} aceptadas una por una, ${count.null} sin explicar.`);
   console.log(`Regla 3 en piezas al azar: ${edgePieces.size} de ${randomPieces.size} (${edgePct.toFixed(1)} %, tope ${EDGE_MAX_PCT} %).`);
   console.log(`En main: ${baseShort} con cifra corta y ${baseOver} que se pasan. En la otra copia: ${listed.breach.length} incumplimientos.`);
   const ok = total > 0 && count.null === 0 && listed.breach.length === 0 && listed.missing.length === 0 && edgePct <= EDGE_MAX_PCT;
