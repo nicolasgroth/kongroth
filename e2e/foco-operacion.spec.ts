@@ -74,6 +74,6 @@ test('Pasar a Clásico mientras se crea texto conserva la operación y su único
     piezas: [antes.piezas[0], { nombre: 'Texto AB' }],
   });
   expect((await estado(page)).piezas[1].indices).toBeGreaterThan(0);
-  await page.getByRole('button', { name: 'Deshacer', exact: true }).first().click();
+  await page.locator('.kura-topbar').getByRole('button', { name: 'Deshacer', exact: true }).click();
   await expect.poll(() => estado(page)).toEqual(antes);
 });

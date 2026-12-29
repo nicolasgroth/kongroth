@@ -4270,3 +4270,56 @@ Segunda ronda, con evaluadores nuevos: **código 92 y funcional 93, sin bloqueos
 | `eval-funcional`, 2.ª | Opus | 12 min | 177 mil |
 
 Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo. De 23:11 a 03:42.
+
+## 29-dic-2026 · Foco 34 (Codex), pruebas de «Deshacer» desde el aviso de Espejar: código 88, funcional 94; unido a `main` local, sin subir
+
+Entrega de Codex en `codex/foco-34-deshacer` `eaf19da3`. Solo pruebas y su documento: `e2e/foco-espejar.spec.ts`, `e2e/foco-operacion.spec.ts`, `e2e/foco-reinicio.spec.ts` y `docs/FOCO_34.md`. El código de la app no cambia. Se integró sobre `main` `b6ab346c` en la rama propia `integra/foco-34`, sin choques. Una sola evaluación, sin rondas.
+
+| Evaluador | Nota | Bloqueos |
+|---|---|---|
+| `eval-codigo` | 88 | Ninguno |
+| `eval-funcional` | 94 | Ninguno |
+
+**Las pruebas detectan lo que dicen, comprobado por la sesión.** Se alteró el código de los avisos solo para esa corrida, en una copia temporal, y se corrió `foco-espejar` (3 casos). Sin alterar nada, los 3 pasan.
+
+| Qué se rompió | Qué falló |
+|---|---|
+| El botón «Deshacer» del aviso no hace nada | Los 3 casos: los dos por eje (`:72`) y el de F8 (`:98`) |
+| Revierte el último paso aunque no sea el suyo | El de F8 (`:94`): el aviso de X sigue encendido con Y encima. Los dos por eje pasan, porque ahí el último paso siempre es el suyo |
+| Reconoce su paso solo por el lugar que ocupa en el historial | El de F8 (`:125`): el aviso de Y se reactiva tras espejar en Z |
+
+**Suites y recorridos sobre la unión:** `npx vitest run` 8.206 en verde y 1 omitida. Los tres recorridos, dos veces: 9 de 9 y 9 de 9. `build`, MCP y `cargo` no se corrieron: no cambia nada de eso.
+
+**Hallazgos para Codex, del evaluador de código.** Ninguno bloquea.
+
+1. **El caso de texto no pulsa F8:** `foco-operacion.spec.ts:66` cambia con clic en el botón, solo de Foco a Clásico y a 1440 px. Ya estaba así en `main`.
+2. **«X apagado, Y encendido» se mira solo en Clásico** (`foco-espejar.spec.ts:94-95`), y el espejado nuevo tras deshacer (`:119-128`), solo en Foco.
+3. **Se mira en Mensajes, no en el aviso a la vista:** ese aviso retira el botón por otro camino (`ToastItem.tsx:74` y `:79`).
+4. **`snapshot` no guarda el giro** y del historial solo guarda el largo (`:14-24`).
+5. **El segundo caso encadena cuatro escenarios** sin `test.step` (`:76-129`).
+6. **Ya estaba:** «activar Foco si no lo está» se repite en seis recorridos más, y otros siguen usando el primer «Deshacer» de la página (`qa9-creacion-worker:42`, `dividir-pintura:110`, `import-export:19`).
+
+**Hallazgos del evaluador funcional.** Los dos ya pasan en `main`, porque el código de la app es el mismo. No son de Foco: son del código compartido.
+
+7. **Espejar dos veces en el mismo eje deja el primer paso sin «Deshacer» en Mensajes** (baja a media). Importa una pieza, S, Espejar X, Espejar X otra vez, «Deshacer» en el aviso y abre Mensajes: el primer espejado sigue aplicado y es el último paso, pero su mensaje sale apagado con «Ya se aplicó». Ctrl+Z lo revierte exacto; no se pierde nada. `addToast` reemplaza el mensaje anterior de igual texto y con él se va su acción (`uiSlice.ts:262`). Pasa igual en Foco y en Clásico.
+8. **F8 no responde si el texto se crea con Intro** (baja): el foco sigue en el campo de texto libre, donde F8 se excluye a propósito (`dispatchShortcut.ts`), sin aviso. Con el botón «Crear texto» funciona.
+
+**Motivo de la nota funcional.** Por punto: 97, 90, 96 y 94. La vuelta fue exacta en todos los casos medidos, en Foco y en Clásico, de 1024 a 1440 px, también con una pieza girada y escalada y con una malla de 199.080 triángulos.
+
+**Alcance que se dio a los evaluadores:**
+
+> En Foco (F8) y en Clásico, a 1024 px de ancho o más:
+>
+> 1. Importar una pieza asimétrica, espejarla en cada eje y pulsar «Deshacer» en el aviso: la pieza vuelve exacta (forma, posición, escala y selección) y el historial queda como antes.
+> 2. Espejar en X y luego en Y: solo se puede deshacer desde su mensaje el último paso; al deshacerlo, vuelve a poder deshacerse el anterior.
+> 3. Si después se hace otro espejado, el aviso viejo queda desactivado y el nuevo revierte solo el suyo.
+> 4. Cambiar de disposición con F8 mientras se crea un texto: se crea una sola vez y se puede deshacer.
+
+**Limitaciones conocidas que se dieron:** las mismas de Foco 33 (sección «28-dic-2026 · Foco 33»).
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 2 min | 132 mil |
+| `eval-funcional` | Opus | 13 min | 148 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) integró, probó y coordinó desde las 07:06; sus tokens no se midieron.
