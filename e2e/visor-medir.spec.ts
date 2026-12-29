@@ -127,7 +127,8 @@ for (const foco of [false, true]) {
     test.skip(!QUE.includes('menu'));
     await preparar(page, foco);
     await importarLlaveros(page);
-    await descansar(page, 1500, 90_000);
+    // Sin tarjeta un dibujo dura unos 1,8 s: una espera más corta que eso daría por quieto un visor que está dibujando.
+    await descansar(page, SOFTWARE ? 6000 : 1500, 40_000);
     await page.evaluate(() => {
       const w = window as any;
       document.querySelector('.kura-import-popover')!.addEventListener('beforetoggle', (e: any) => {
