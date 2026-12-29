@@ -17,7 +17,7 @@ import { repairMeshData } from '../../repair';
 import { isMeshClosed } from '../../repair/meshTopology';
 import { seededRandom } from '../simplifyReference';
 import { fs, nodeProcess } from './nodeTools';
-import { coveredWindows, needleCube, thinPlate, threadedCubes } from '../simplifyThinMeshes';
+import { coveredWindows, needleCube, thinPlate, threadedCubes, tray } from '../simplifyThinMeshes';
 
 export interface BatteryPiece {
   name: string;
@@ -104,11 +104,6 @@ async function* membranes(): AsyncGenerator<BatteryPiece> {
     yield* bothWays(name, mesh, [tolerance(0.05), tolerance(0.1), tolerance(0.3), target(50, 'force'), lossless]);
   }
 }
-
-/** Bandeja de 300 mm con fondo de 0,2 mm y un agujero de radio `r` en el fondo. */
-export const tray = (r: number): Build => (w) => w.Manifold.cube([300, 300, 20], true).translate([0, 0, 10])
-  .subtract(w.Manifold.cube([296, 296, 20], true).translate([0, 0, 10.2]))
-  .subtract(w.Manifold.cylinder(5, r, r, 24, true).translate([40, 30, 0]));
 
 async function* trays(): AsyncGenerator<BatteryPiece> {
   for (const r of [0.35, 0.45, 0.55]) {

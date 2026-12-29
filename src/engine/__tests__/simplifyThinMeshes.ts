@@ -2,8 +2,8 @@
  * @file src/engine/__tests__/simplifyThinMeshes.ts
  * @description Mallas con partes finísimas para las pruebas de la desviación de Simplificar: dos cubos unidos por un hilo
  * (al quitarlo, la superficie se aparta la mitad de su largo), una placa de 0,1 mm con un ala, un cubo con una aguja, una
- * placa con ventanas tapadas por membranas (al quitarlas, el punto más lejano queda en el interior de una cara) y un
- * bloque con una ranura cruzada por un hilo.
+ * placa con ventanas tapadas por membranas (al quitarlas, el punto más lejano queda en el interior de una cara), un
+ * bloque con una ranura cruzada por un hilo y una bandeja grande con un agujero chico en el fondo.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -98,4 +98,14 @@ export async function bridgedSlot(): Promise<MeshData> {
   } finally {
     for (const solid of made) solid.delete();
   }
+}
+
+/** Bandeja de 300 × 300 × 20 mm con fondo de 0,2 mm y un agujero de radio `r` en el fondo. */
+export const tray = (r: number) => ({ Manifold }: ManifoldToplevel): Manifold => Manifold.cube([300, 300, 20], true).translate([0, 0, 10])
+  .subtract(Manifold.cube([296, 296, 20], true).translate([0, 0, 10.2]))
+  .subtract(Manifold.cylinder(5, r, r, 24, true).translate([40, 30, 0]));
+
+/** La malla de `tray` (para el recorrido en navegador). */
+export async function pinholeTray(r: number): Promise<MeshData> {
+  return meshOf(tray(r)(await initManifoldEngine()));
 }

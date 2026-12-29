@@ -1,6 +1,6 @@
 /**
  * @file src/engine/simplify/convexPiece.ts
- * @description Trozos planos y convexos de una cara (coordenadas x, y, z seguidas): centro y radio, área y corte por un
+ * @description Trozos planos y convexos de una cara (coordenadas x, y, z seguidas): centro, radio, área y corte por un
  * plano. Son las piezas en que `SurfaceCover` parte una cara para comprobarla entera.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -10,19 +10,21 @@
 /** Esquinas del trozo, en orden: x0, y0, z0, x1, y1, z1… */
 export type Piece = number[];
 
-export interface Ball { x: number; y: number; z: number; radius: number }
+export type Point = [x: number, y: number, z: number];
 
-/** Bola con centro en el promedio de las esquinas: el trozo entero está dentro. */
-export function ballOf(piece: Piece): Ball {
+/** Promedio de las esquinas: está dentro del trozo. */
+export function centerOf(piece: Piece): Point {
   const n = piece.length / 3;
   let x = 0, y = 0, z = 0;
   for (let i = 0; i < piece.length; i += 3) { x += piece[i]; y += piece[i + 1]; z += piece[i + 2]; }
-  x /= n; y /= n; z /= n;
+  return [x / n, y / n, z / n];
+}
+
+/** Distancia de `p` a la esquina más lejana: el trozo entero está a esa distancia o menos. */
+export function radiusFrom(p: Point, piece: Piece): number {
   let far = 0;
-  for (let i = 0; i < piece.length; i += 3) {
-    far = Math.max(far, (piece[i] - x) ** 2 + (piece[i + 1] - y) ** 2 + (piece[i + 2] - z) ** 2);
-  }
-  return { x, y, z, radius: Math.sqrt(far) };
+  for (let i = 0; i < piece.length; i += 3) far = Math.max(far, Math.hypot(piece[i] - p[0], piece[i + 1] - p[1], piece[i + 2] - p[2]));
+  return far;
 }
 
 export function areaOf(piece: Piece): number {
@@ -69,8 +71,8 @@ export function liesBelow(piece: Piece, nx: number, ny: number, nz: number, k: n
   return true;
 }
 
-/** El trozo en dos, por el medio y a través de su diagonal o lado más largo. */
-export function halvePiece(piece: Piece, center: Ball): Piece[] {
+/** El trozo en dos, por su centro y a través de su diagonal o lado más largo. */
+export function halvePiece(piece: Piece, [cx, cy, cz]: Point): Piece[] {
   let far = 0, nx = 0, ny = 0, nz = 0;
   for (let i = 0; i < piece.length; i += 3) {
     for (let j = i + 3; j < piece.length; j += 3) {
@@ -79,6 +81,6 @@ export function halvePiece(piece: Piece, center: Ball): Piece[] {
       if (length > far) { far = length; nx = x; ny = y; nz = z; }
     }
   }
-  const halves = cutPiece(piece, nx, ny, nz, nx * center.x + ny * center.y + nz * center.z);
+  const halves = cutPiece(piece, nx, ny, nz, nx * cx + ny * cy + nz * cz);
   return halves ? [halves.below, halves.above] : [];
 }

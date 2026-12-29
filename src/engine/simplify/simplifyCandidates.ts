@@ -407,7 +407,7 @@ export class CandidatePool {
  * al fijarlo) y, de cada vértice o cara del resultado que se aleja, los de la cara original más cercana; si así son
  * demasiados, solo los lejanos.
  */
-function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, resultBvh: MeshBVH, aboveLocal: number, withFaces: boolean): Set<number> {
+export function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, resultBvh: MeshBVH, aboveLocal: number, withFaces: boolean): Set<number> {
   const cap = Math.max(SIMPLIFY_LOCK_RETRY.maxFarMin, Math.ceil((original.positions.length / 3) * SIMPLIFY_LOCK_RETRY.maxFarRel));
   const limit = () => CoverLimit.fixed(aboveLocal, extentOf(originalBvh));
   const ahead = new SurfaceCover(original, resultBvh, limit());

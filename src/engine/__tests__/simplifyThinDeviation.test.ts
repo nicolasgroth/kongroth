@@ -18,9 +18,9 @@ import { createPrimitiveMesh } from '../index';
 import { bvhOf, simplifyMeshDetailed, type SimplifyRequest } from '../simplify';
 import { DENSE_NEGLIGIBLE_MM, denseDeviation, denseExceeds } from '../simplify/simplifyDenseDeviation';
 import { makeObject } from './geometryTestUtils';
-import { meshFrom, tray, turned } from './simplifyBattery/pieces';
+import { meshFrom, turned } from './simplifyBattery/pieces';
 import { referenceDeviation, referenceMarginMm } from './simplifyReference';
-import { bridgedSlot, coveredWindows, needleCube, thinPlate, threadedCubes } from './simplifyThinMeshes';
+import { bridgedSlot, coveredWindows, needleCube, thinPlate, threadedCubes, tray } from './simplifyThinMeshes';
 
 const WIDTHS = [0.0002, 0.001, 0.01];
 const LENGTHS = [0.2, 0.6, 2];
@@ -108,6 +108,14 @@ describe('Simplificar: desviación informada en partes finísimas', () => {
     expect(report.appliedVariant).toBe('safe');
     expect(report.maxDeviationMm).toBeLessThanOrEqual(1);
   }, 60_000);
+
+  it('con escala, la distancia que no se distingue de cero es la misma en milímetros', async () => {
+    // Una lámina plana que solo pierde vértices: con escala 100, el ruido se informaba como 0,01 mm.
+    const flat = await meshFrom((w) => w.Manifold.cube([1, 1, 1]).refine(6));
+    const { report } = await simplifyMeshDetailed(makeObject('x', flat, { scale: [100, 100, 100] }), { mode: 'target', targetPercent: 20 });
+    expect(report.applied).toBe(true);
+    expect(report.maxDeviationMm).toBeLessThanOrEqual(DENSE_NEGLIGIBLE_MM * 1.0001);
+  });
 
   it('«Sin pérdida» mide igual: un hilo que se corta se informa con la mitad de su largo y no se aplica', async () => {
     const mesh = await threadedCubes(0.6, 0.0002);

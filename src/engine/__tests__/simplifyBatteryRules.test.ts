@@ -9,10 +9,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { meshFrom, tray } from './simplifyBattery/pieces';
+import { meshFrom } from './simplifyBattery/pieces';
 import { referenceBound } from './simplifyBattery/referenceBound';
 import { breaches, classify, type BatteryRow } from './simplifyBattery/rules';
 import { referenceDeviation } from './simplifyReference';
+import { tray } from './simplifyThinMeshes';
 
 const real = (mm: number) => ({ lower: mm, upper: mm * 1.002, closed: true });
 const main: BatteryRow = {

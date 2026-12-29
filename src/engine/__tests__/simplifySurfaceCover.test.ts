@@ -11,16 +11,18 @@
 
 import { Triangle, Vector3 } from 'three';
 import type { ManifoldToplevel } from 'manifold-3d';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MeshData } from '../../types/kura';
 import { bvhOf } from '../simplify';
-import { areaOf, ballOf, cutPiece, halvePiece, type Piece } from '../simplify/convexPiece';
+import { areaOf, centerOf, cutPiece, halvePiece, radiusFrom, type Piece } from '../simplify/convexPiece';
+import { collectFar } from '../simplify/simplifyCandidates';
 import { DENSE_NEGLIGIBLE_MM, denseDeviation, denseExceeds, fitToLimit } from '../simplify/simplifyDenseDeviation';
 import { CoverLimit, SURFACE_COVER, SurfaceCover } from '../simplify/simplifySurfaceCover';
 import { distanceSqToTriangle } from '../simplify/triangleDistance';
 import { meshFrom, turned } from './simplifyBattery/pieces';
 import { referenceBound } from './simplifyBattery/referenceBound';
 import { seededRandom } from './simplifyReference';
+import { threadedCubes } from './simplifyThinMeshes';
 
 type Shape = Pick<MeshData, 'positions' | 'indices'>;
 
@@ -101,13 +103,13 @@ describe('trozos convexos', () => {
     expect(cutPiece([0, 0, 0, 1, 0, 0, 2, 0, 0], 0, 1, 0, 0)).toBeNull();
   });
 
-  it('partir a la mitad achica la bola aunque el trozo no tenga área', () => {
+  it('partir a la mitad achica el trozo aunque no tenga área', () => {
     for (const piece of [square, [0, 0, 0, 1, 0, 0, 2, 0, 0]]) {
-      const ball = ballOf(piece);
-      const halves = halvePiece(piece, ball);
+      const center = centerOf(piece), radius = radiusFrom(center, piece);
+      const halves = halvePiece(piece, center);
       expect(halves).toHaveLength(2);
       expect(halves.reduce((sum, half) => sum + areaOf(half), 0)).toBeCloseTo(areaOf(piece), 12);
-      for (const half of halves) expect(ballOf(half).radius).toBeLessThan(ball.radius * 0.95);
+      for (const half of halves) expect(radiusFrom(centerOf(half), half)).toBeLessThan(radius * 0.95);
     }
   });
 });
@@ -191,6 +193,28 @@ describe('tope garantizado: decidir', () => {
   });
 });
 
+describe('vértices que fija el reintento', () => {
+  const far = (original: MeshData, result: MeshData, above: number, withFaces: boolean) =>
+    collectFar(original, bvhOf(original), result, bvhOf(result), above, withFaces);
+
+  it('un hilo que se quitó: solo con las caras, porque ningún vértice se aleja', async () => {
+    const [joined, apart] = [await threadedCubes(0.6, 0.001), await meshFrom((w) => w.Manifold.cube([10, 10, 10]).add(w.Manifold.cube([10, 10, 10]).translate([10.6, 0, 0])))];
+    expect(far(joined, apart, 0.2, false).size).toBe(0);
+    const locked = far(joined, apart, 0.2, true);
+    // Los 8 vértices del hilo, y nada de los cubos.
+    expect([...locked].map((v) => Math.abs(joined.positions[v * 3 + 1] - 5) < 0.001)).toEqual(Array(8).fill(true));
+    // Al revés, lo que se aleja está solo en el resultado: se fija la cara original que le queda más cerca.
+    expect(far(apart, joined, 0.2, false).size).toBe(0);
+    expect(far(apart, joined, 0.2, true).size).toBeGreaterThan(0);
+  });
+
+  it('demasiados vértices lejanos: ninguno, el nivel es demasiado agresivo', async () => {
+    const [big, small] = [await meshFrom((w) => w.Manifold.sphere(10, 24)), await meshFrom((w) => w.Manifold.sphere(9, 24))];
+    expect(far(big, small, 0.5, false).size).toBe(0);
+    expect(far(big, small, 0.5, true).size).toBe(0);
+  });
+});
+
 describe('tope garantizado: el trabajo', () => {
   it('una cara cubierta por un solo triángulo no gasta más consultas que las de sus vértices', async () => {
     const fine = await cube(8);
@@ -198,6 +222,29 @@ describe('tope garantizado: el trabajo', () => {
     expect(mm).toBeLessThanOrEqual(DENSE_NEGLIGIBLE_MM);
     expect(points).toBeLessThanOrEqual(fine.positions.length / 3);
     expect(pieces).toBe(0);
+  });
+
+  it('los triángulos ya hallados cerca evitan buscar de nuevo en toda la malla', async () => {
+    const fine = await cube(8), bvh = bvhOf(await cube());
+    const search = vi.spyOn(bvh, 'closestPointToPoint');
+    const limit = CoverLimit.measuring(DENSE_NEGLIGIBLE_MM);
+    expect(new SurfaceCover(fine, bvh, limit).points()).toBe(true);
+    // Cada cara del cubo son dos triángulos: hallados esos, los demás vértices no buscan (sin eso, 378).
+    expect(limit.queries).toBeGreaterThan(300);
+    expect(search.mock.calls.length).toBeLessThan(100);
+  });
+
+  it('las caras que están tal cual en las dos mallas no se consultan', async () => {
+    const plain = await cube(12);
+    const bump: MeshData = { positions: plain.positions.slice(), indices: plain.indices.slice() };
+    const top = Array.from({ length: bump.positions.length / 3 }, (_, v) => v)
+      .find((v) => bump.positions[v * 3 + 2] === 10 && Math.hypot(bump.positions[v * 3] - 5, bump.positions[v * 3 + 1] - 5) < 0.1)!;
+    bump.positions[top * 3 + 2] = 10.5;
+    const { mm, points, pieces } = measure(bump, plain);
+    expect(mm).toBeGreaterThanOrEqual(0.5);
+    expect(mm).toBeLessThanOrEqual(0.505);
+    // Solo cambian las 6 caras que tocan ese vértice, de 1728.
+    expect(points + pieces).toBeLessThan(40);
   });
 
   it('una cara grande frente a muchos triángulos chicos se recorta triángulo por triángulo', async () => {
