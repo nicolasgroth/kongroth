@@ -3,7 +3,8 @@
  * @description Tope garantizado de cuánto se aparta una malla de otra (un sentido), por zonas y no por puntos: cada cara se
  * parte en trozos hasta que cada trozo queda comprobado entero. Un trozo convexo está a `límite` o menos de la otra malla si
  * todas sus esquinas están a `límite` o menos de un mismo triángulo: la distancia a un convexo es convexa, y lo que cumplen
- * las esquinas lo cumple todo lo que hay entre ellas. Si no, se le recorta la parte que queda frente al triángulo más cercano, o se parte a la mitad, y se sigue con lo demás.
+ * las esquinas lo cumple todo lo que hay entre ellas. Si no, se le recorta la parte que queda frente al triángulo más
+ * cercano, o se parte a la mitad, y se sigue con lo demás. El triángulo se busca primero entre los vecinos de los ya hallados.
  * Las caras que están tal cual en las dos mallas (casi todas) no se consultan (`sharedFaces`).
  *
  * Con `CoverLimit` se mide (el límite es lo más lejos que se ha medido, más un margen, y sube) o se decide (límite fijo: el
@@ -107,6 +108,7 @@ export class SurfaceCover {
   private readonly planes = new Float64Array(20);
   private readonly hit = { point: new Vector3(), distance: 0, faceIndex: 0 };
 
+  /** Las caras compartidas vistas desde la otra malla, para `reversed`. */
   private readonly back?: SharedFaces;
 
   constructor(private readonly from: TriangleMesh, private readonly to: MeshBVH, private readonly limit: CoverLimit, known?: SharedFaces) {

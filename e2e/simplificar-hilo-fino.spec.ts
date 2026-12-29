@@ -76,6 +76,7 @@ test('bandeja con un agujero de 0,35 mm: por tolerancia a 0,25 mm el agujero sig
   await libre(page);
   const informe = page.getByTestId('simplify-report');
   await expect(informe).toBeVisible();
-  await expect(informe).not.toContainText(/Desviación medida: 0,[2-9]/);
+  await expect(informe).toContainText('Agujeros pasantes: 1 → 1');
+  await expect(informe).toContainText(/Desviación medida: 0,2[0-5]?\d* mm/);
   expect(errs, errs.join('\n')).toEqual([]);
 });

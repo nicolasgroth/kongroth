@@ -12,6 +12,8 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ### Corregido
 
+- **Simplificar, la desviación informada es la real:** la cifra ya no puede salir menor que lo que de verdad se movió la superficie, y a lo más queda 1 % por encima. Antes, al tapar un agujero chico en una pieza grande o al quitar un hilo muy fino, informaba de menos: una bandeja con un agujero de 0,35 mm de radio decía 0,20 mm y eran 0,35.
+- **Simplificar «Por tolerancia»:** nunca entrega un resultado que se aparte más de lo que pediste. Por eso algunas piezas quedan con más triángulos que antes: el resultado anterior no cumplía, o quedaba justo en el límite.
 - **Foco, Esc dentro de un grupo:** con el inspector abierto desde la tarjeta, Esc lo cierra y conservas el grupo y la pieza elegida; otro Esc sale del grupo. Antes salía del grupo y dejaba el inspector abierto.
 - **Foco, borrar la última pieza con la lista abierta:** el foco pasa al botón de la lista también si borraste desde el nombre de la tarjeta, y Esc la cierra.
 - **Foco, F2:** renombra también desde Buscar vacío, si abriste la lista desde el contador. Con una pieza bloqueada avisa que lo está, sin abrir la lista.
