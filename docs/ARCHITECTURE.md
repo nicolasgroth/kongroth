@@ -90,7 +90,7 @@ El visor descansa cuando nada cambia ([diseño](diseno/VISOR_BAJO_DEMANDA.md)). 
 
 - **Datos en un almacén:** créalo con `create` de `store/viewportWake.ts`, no con el de `zustand`, y no hay nada más que hacer. Una prueba lo exige.
 - **Escena que cambia sin almacén ni React** (algo que avanza en `useFrame`, un atributo o un plano modificado a mano, un reloj, medidas del DOM que usa el visor): llama a `wakeViewport()` al cambiarlo, y en cada cuadro mientras dure una animación. Suma la acción a `e2e/visor-al-dia.spec.ts`, que compara la pantalla con un dibujo forzado.
-- **Datos que cambian solos y no se ven en la escena:** anótalos en `QUIET_KEYS`, en ese mismo archivo. Hoy son el reloj de tiempo trabajado y los porcentajes de avance.
+- **Datos que cambian solos y no se ven en la escena:** anótalos en `QUIET_KEYS`, en ese mismo archivo. Hoy son el reloj de tiempo trabajado, los porcentajes de avance y el filtro de la lista de escena.
 
 «Dibujar el visor siempre», en Ajustes › Apariencia, vuelve al dibujo continuo.
 
