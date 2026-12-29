@@ -30,7 +30,8 @@ import { distanceSqToTriangle, type TriangleMesh } from './triangleDistance';
  * - `trims`: margen (relativo al límite) con que se recorta frente a un triángulo. Con margen no quedan astillas a lo largo
  *   de sus lados; la parte recortada se comprueba igual por sus esquinas.
  * - `minTrimRel`: un recorte que quita menos que esta fracción del trozo no avanza.
- * - `queriesBase`, `queriesPerFace`: máximo de consultas.
+ * - `queriesBase`, `queriesPerFace`: máximo de consultas, según las caras por asegurar y las de la otra malla: una sola cara
+ *   grande puede necesitar una consulta por cada triángulo que tiene enfrente.
  */
 export const SURFACE_COVER = {
   gapRel: 0.008, roundRel: 2 ** -23, cutRel: 0.5, trims: [0.7, 0.1, 0], minTrimRel: 1e-3, queriesBase: 100_000, queriesPerFace: 8,
@@ -161,7 +162,7 @@ export class SurfaceCover {
   }
 
   private startBudget(): void {
-    this.maxQueries = this.limit.queries + SURFACE_COVER.queriesBase + SURFACE_COVER.queriesPerFace * this.pending.length;
+    this.maxQueries = this.limit.queries + SURFACE_COVER.queriesBase + SURFACE_COVER.queriesPerFace * (this.pending.length + this.target.indices.length / 3);
   }
 
   /** Mide la esquina `k` de la cara `t`, una vez por vértice. false si se pasa del límite fijo. */
