@@ -50,7 +50,8 @@ const mix = (a: number, b: number, c: number): number => {
   return h ^ (h >>> 13);
 };
 
-export function sharedFaces(from: Mesh, to: Mesh): SharedFaces {
+/** Lo que `from` tiene tal cual en `to` y, en `back`, lo que `to` tiene en `from`: sale de la misma tabla, casi sin costo. */
+export function sharedFaces(from: Mesh, to: Mesh): SharedFaces & { back: SharedFaces } {
   const P = from.positions, Q = to.positions;
   const bits = new Float32Array(3), words = new Int32Array(bits.buffer);
   // `+ 0`: −0 y 0 son la misma coordenada.
@@ -87,5 +88,14 @@ export function sharedFaces(from: Mesh, to: Mesh): SharedFaces {
     const [a, b, c] = sorted(from.indices, fromId, t);
     return a < 0 ? -1 : faces.find(mix(a, b, c), equals(a, b, c));
   });
-  return { vertexFace: fromId.map((id) => (id < 0 ? -1 : incident[id])), sameFace };
+  const sameBack = new Int32Array(toFaces).fill(-1), incidentBack = new Int32Array(toCount).fill(-1);
+  sameFace.forEach((same, t) => { if (same >= 0) sameBack[same] = t; });
+  for (let i = 0; i < from.indices.length; i++) {
+    const id = fromId[from.indices[i]];
+    if (id >= 0) incidentBack[id] = Math.floor(i / 3);
+  }
+  return {
+    vertexFace: fromId.map((id) => (id < 0 ? -1 : incident[id])), sameFace,
+    back: { vertexFace: toId.map((id) => incidentBack[id]), sameFace: sameBack },
+  };
 }

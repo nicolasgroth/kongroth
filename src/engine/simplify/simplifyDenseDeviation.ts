@@ -49,7 +49,7 @@ export function denseExceeds(a: MeshData, aBvh: MeshBVH, b: MeshData, bBvh: Mesh
   const fixed = CoverLimit.fixed(limit, extentOf(aBvh));
   const ba = new SurfaceCover(b, aBvh, fixed);
   if (!ba.points()) return true;
-  const ab = new SurfaceCover(a, bBvh, fixed);
+  const ab = ba.reversed(bBvh);
   return !(ab.points() && ba.pieces() && ab.pieces());
 }
 
@@ -59,7 +59,7 @@ export function denseExceeds(a: MeshData, aBvh: MeshBVH, b: MeshData, bBvh: Mesh
  */
 export function denseDeviation(a: MeshData, aBvh: MeshBVH, b: MeshData, bBvh: MeshBVH, negligible = DENSE_NEGLIGIBLE_MM): DenseDeviation {
   const limit = CoverLimit.measuring(negligible);
-  const covers = [new SurfaceCover(a, bBvh, limit), new SurfaceCover(b, aBvh, limit)];
+  const ab = new SurfaceCover(a, bBvh, limit), covers = [ab, ab.reversed(aBvh)];
   // Primero los puntos de los dos sentidos: con el límite ya alto se parten menos caras.
   for (const cover of covers) cover.points();
   for (const cover of covers) cover.pieces();

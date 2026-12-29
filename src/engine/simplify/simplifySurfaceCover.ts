@@ -16,9 +16,8 @@
 
 import { Vector3 } from 'three';
 import type { MeshBVH } from 'three-mesh-bvh';
-import type { MeshData } from '../../types/kura';
 import { areaOf, centerOf, cutPiece, halvePiece, liesBelow, radiusFrom, type Piece, type Point } from './convexPiece';
-import { sharedFaces } from './sharedFaces';
+import { sharedFaces, type SharedFaces } from './sharedFaces';
 import { distanceSqToTriangle, type TriangleMesh } from './triangleDistance';
 
 /**
@@ -34,7 +33,7 @@ import { distanceSqToTriangle, type TriangleMesh } from './triangleDistance';
  *   grande puede necesitar una consulta por cada triángulo que tiene enfrente.
  */
 export const SURFACE_COVER = {
-  gapRel: 0.008, roundRel: 2 ** -23, cutRel: 0.5, trims: [0.7, 0.1, 0], minTrimRel: 1e-3, queriesBase: 100_000, queriesPerFace: 8,
+  gapRel: 0.008, roundRel: 2 ** -23, cutRel: 0.5, trims: [0.2, 0], minTrimRel: 1e-3, queriesBase: 100_000, queriesPerFace: 8,
 } as const;
 
 /** El límite con que se comprueba, compartido por los dos sentidos de una misma medida. */
@@ -78,10 +77,21 @@ export class CoverLimit {
   }
 }
 
+/** Las caras de cada vértice `v`: `faces` desde `start[v]` hasta antes de `start[v + 1]`. */
+function facesAround({ positions, indices }: TriangleMesh): { start: Uint32Array; faces: Uint32Array } {
+  const start = new Uint32Array(positions.length / 3 + 1), faces = new Uint32Array(indices.length);
+  for (let i = 0; i < indices.length; i++) start[indices[i]]++;
+  for (let v = 1; v < start.length; v++) start[v] += start[v - 1];
+  for (let i = 0; i < indices.length; i++) faces[--start[indices[i]]] = Math.floor(i / 3);
+  return { start, faces };
+}
+
 export class SurfaceCover {
   private readonly target: TriangleMesh;
   /** Triángulo de la otra malla hallado para cada vértice (-1: ninguno todavía). */
   private readonly vertexFace: Int32Array;
+  /** Caras de la otra malla en torno a cada uno de sus vértices. */
+  private readonly around: { start: Uint32Array; faces: Uint32Array };
   /** Caras sin asegurar todavía. */
   private pending: number[] = [];
   /** Consultas (de los dos sentidos) con que se deja de partir caras. */
@@ -94,11 +104,20 @@ export class SurfaceCover {
   private readonly planes = new Float64Array(20);
   private readonly hit = { point: new Vector3(), distance: 0, faceIndex: 0 };
 
-  constructor(private readonly from: MeshData, private readonly to: MeshBVH, private readonly limit: CoverLimit) {
+  private readonly back?: SharedFaces;
+
+  constructor(private readonly from: TriangleMesh, private readonly to: MeshBVH, private readonly limit: CoverLimit, known?: SharedFaces) {
     this.target = { positions: to.geometry.attributes.position.array, indices: to.geometry.index!.array };
-    const shared = sharedFaces(from, this.target);
+    this.around = facesAround(this.target);
+    const shared: SharedFaces & { back?: SharedFaces } = known ?? sharedFaces(from, this.target);
+    this.back = shared.back;
     this.vertexFace = shared.vertexFace;
     shared.sameFace.forEach((same, t) => { if (same < 0) this.pending.push(t); });
+  }
+
+  /** La medida en el otro sentido, con el mismo límite. `fromBvh`: el BVH armado sobre la malla de esta. */
+  reversed(fromBvh: MeshBVH): SurfaceCover {
+    return new SurfaceCover(this.target, fromBvh, this.limit, this.back);
   }
 
   /**
@@ -188,7 +207,20 @@ export class SurfaceCover {
       const d = distanceSqToTriangle(point[0], point[1], point[2], this.target, face);
       if (d < nearSq) { near = face; nearSq = d; }
     }
-    const most = Math.sqrt(nearSq), cut = limit.value * SURFACE_COVER.cutRel;
+    const cut = limit.value * SURFACE_COVER.cutRel, cutSq = cut * cut;
+    // Desde el más cercano de ellos, de vecino en vecino mientras se acerque y haga falta.
+    const { start, faces } = this.around, J = this.target.indices;
+    for (let from = -1; near !== from && nearSq > cutSq;) {
+      from = near;
+      for (let k = 0; k < 3 && nearSq > cutSq; k++) {
+        const v = J[from * 3 + k];
+        for (let i = start[v]; i < start[v + 1]; i++) {
+          const d = distanceSqToTriangle(point[0], point[1], point[2], this.target, faces[i]);
+          if (d < nearSq) { near = faces[i]; nearSq = d; }
+        }
+      }
+    }
+    const most = Math.sqrt(nearSq);
     const found = most > cut && this.to.closestPointToPoint(this.p, hit, cut, limit.isFixed ? Math.min(most, limit.value) : most);
     if (!found || most <= hit.distance) {
       if (near < 0) return -1;

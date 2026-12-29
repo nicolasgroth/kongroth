@@ -288,6 +288,11 @@ export class CandidatePool {
    * (sonda del piso de «Por tolerancia»: el reintento no gasta el cupo, así no cambia lo que la búsqueda entrega).
    */
   byLevel(k: number, toleranceMm: number, retry: LockRetryMode = 'search'): Candidate | null {
+    // El sólido del intento base sirve también al reintento: armarlo otra vez cuesta tanto como el intento.
+    return this.holdSolids(() => this.levelAttempt(k, toleranceMm, retry));
+  }
+
+  private levelAttempt(k: number, toleranceMm: number, retry: LockRetryMode): Candidate | null {
     let base = this.levelBase.get(k);
     if (base === undefined) {
       base = this.evaluate(0, errorLevelMm(k) / this.ctx.maxScale, true, null, toleranceMm / this.ctx.maxScale);
@@ -409,12 +414,11 @@ export class CandidatePool {
  */
 export function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, resultBvh: MeshBVH, aboveLocal: number, withFaces: boolean): Set<number> {
   const cap = Math.max(SIMPLIFY_LOCK_RETRY.maxFarMin, Math.ceil((original.positions.length / 3) * SIMPLIFY_LOCK_RETRY.maxFarRel));
-  const limit = () => CoverLimit.fixed(aboveLocal, extentOf(originalBvh));
-  const ahead = new SurfaceCover(original, resultBvh, limit());
+  const ahead = new SurfaceCover(original, resultBvh, CoverLimit.fixed(aboveLocal, extentOf(originalBvh)));
   const far = ahead.farVertices(cap);
   if (far.size > cap) return new Set();
   if (!withFaces) return far;
-  const back = new SurfaceCover(result, originalBvh, limit());
+  const back = ahead.reversed(originalBvh);
   const farBack = back.farVertices(cap);
   const rest = new Set<number>();
   // `bvhOf` reordena estos mismos índices al armar el BVH de la original: por eso la cara que devuelve se lee aquí.

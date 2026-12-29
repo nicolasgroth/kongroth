@@ -17,24 +17,30 @@ export function distanceSqToTriangle(px: number, py: number, pz: number, mesh: T
   const abx = Q[b] - ax, aby = Q[b + 1] - ay, abz = Q[b + 2] - az;
   const acx = Q[c] - ax, acy = Q[c + 1] - ay, acz = Q[c + 2] - az;
   const apx = px - ax, apy = py - ay, apz = pz - az;
-  /** Hasta el punto a + v·ab + w·ac. */
-  const to = (v: number, w: number) => (apx - v * abx - w * acx) ** 2 + (apy - v * aby - w * acy) ** 2 + (apz - v * abz - w * acz) ** 2;
   const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
-  if (d1 <= 0 && d2 <= 0) return to(0, 0);
   const abab = abx * abx + aby * aby + abz * abz, abac = abx * acx + aby * acy + abz * acz, acac = acx * acx + acy * acy + acz * acz;
-  const d3 = d1 - abab, d4 = d2 - abac;
-  if (d3 >= 0 && d4 <= d3) return to(1, 0);
-  const vc = d1 * d4 - d3 * d2;
-  if (vc <= 0 && d1 >= 0 && d3 <= 0) return to(d1 / (d1 - d3 || 1), 0);
-  const d5 = d1 - abac, d6 = d2 - acac;
-  if (d6 >= 0 && d5 <= d6) return to(0, 1);
-  const vb = d5 * d2 - d1 * d6;
-  if (vb <= 0 && d2 >= 0 && d6 <= 0) return to(0, d2 / (d2 - d6 || 1));
-  const va = d3 * d6 - d5 * d4;
-  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
-    const w = (d4 - d3) / (d4 - d3 + (d5 - d6) || 1);
-    return to(1 - w, w);
+  const d3 = d1 - abab, d4 = d2 - abac, d5 = d1 - abac, d6 = d2 - acac;
+  // El punto más cercano es a + v·ab + w·ac. Va sin funciones internas: es la cuenta que más se repite en la medida.
+  let v = 0, w = 0;
+  if (!(d1 <= 0 && d2 <= 0)) {
+    const vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4, sum = va + vb + vc;
+    if (d3 >= 0 && d4 <= d3) v = 1;
+    else if (vc <= 0 && d1 >= 0 && d3 <= 0) v = d1 / (d1 - d3 || 1);
+    else if (d6 >= 0 && d5 <= d6) w = 1;
+    else if (vb <= 0 && d2 >= 0 && d6 <= 0) w = d2 / (d2 - d6 || 1);
+    else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+      w = (d4 - d3) / (d4 - d3 + (d5 - d6) || 1);
+      v = 1 - w;
+    } else if (sum > 0) {
+      v = vb / sum;
+      w = vc / sum;
+    } else {
+      // Triángulo sin área y cuentas que no deciden: la esquina más cercana.
+      const toA = apx * apx + apy * apy + apz * apz, toB = toA - 2 * d1 + abab, toC = toA - 2 * d2 + acac;
+      if (toB < toA && toB <= toC) v = 1;
+      else if (toC < toA) w = 1;
+    }
   }
-  const sum = va + vb + vc;
-  return sum > 0 ? to(vb / sum, vc / sum) : Math.min(to(0, 0), to(1, 0), to(0, 1));
+  const x = apx - v * abx - w * acx, y = apy - v * aby - w * acy, z = apz - v * abz - w * acz;
+  return x * x + y * y + z * z;
 }
