@@ -1,6 +1,6 @@
 /**
  * @file src/engine/__tests__/simplifyBattery/vitest.config.ts
- * @description Configuración de la comparación de Simplificar entre dos copias del código (`compare.mjs`): corre solo los
+ * @description Configuración de la comparación de Simplificar entre dos copias del código (`compare.ts`): corre solo los
  * archivos `*.battery.ts` y permite importar el motor desde otra carpeta. No forma parte de `npm test`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

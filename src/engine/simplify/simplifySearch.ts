@@ -6,7 +6,7 @@
  *   hasta `targetSlackRel` debajo. Si el más cercano pierde agujeros pasantes, busca el menor que los conserva dentro
  *   de `genusSlackRel` sobre el objetivo.
  * - «Por tolerancia» (`searchByTolerance`): en la escala fija de error (`SIMPLIFY_ERROR_GRID`) busca el nivel más
- *   alto cuya desviación MEDIDA (`denseExceeds`) queda en o bajo la tolerancia (galope desde tolerancia/3 y
+ *   alto cuya desviación MEDIDA (`denseExceeds`) queda en o bajo la tolerancia (galope desde `startRel` y
  *   bisección: la desviación crece con el nivel). El `result_error` de meshoptimizer no se usa para decidir.
  * - Versión segura (`findSafeOnLevels`): el nivel más alto de la misma escala que no es destructivo (bisección,
  *   reutilizando la caché) y luego «Por tolerancia» a la tolerancia que lo reproduce.
@@ -180,7 +180,7 @@ export interface SafeSearchResult {
  * escala (bajo `belowLevel`) en `SIMPLIFY_WARN_LIMITS.safeSearchSteps` intentos; corta tras dos niveles destructivos
  * seguidos si todavía no hay ninguna reducción segura. Si ningún nivel sirve, biseca por cantidad entre
  * `requestedTriangles` y la original. «No destructivo» se decide con los mismos números que se informan: lo barato (`cheapDestructive`)
- * y la desviación DENSA contra `deviationLimit(c)` (`CandidatePool.exceeds`). Después prueba «Por tolerancia» a la
+ * y la desviación DENSA contra `deviationLimit(c)` (`CandidatePool.exceeds`; en «Por tolerancia», nunca más que lo pedido). Después prueba «Por tolerancia» a la
  * tolerancia que lo reproduce (`toleranceOf`) y lo usa si deja igual o menos triángulos y tampoco es destructivo.
  * null si no hay ninguna reducción segura.
  */
@@ -247,7 +247,7 @@ export function findSafeOnLevels(
     }
     const found = best as Candidate | null;
     if (!found) return null;
-    const toleranceMm = toleranceOf(pool.dense(found));
+    const toleranceMm = toleranceOf(pool.denseAgainst(found, deviationLimit(found)));
     // La de cantidad no sale de la escala de error: «Por tolerancia» no la reproduce y buscarla costaría una búsqueda
     // entera (minutos en mallas de millones). Su `toleranceMm` es solo la desviación que tiene.
     const again = pool.overTime() || byCount ? null : searchByTolerance(pool, toleranceMm).best;

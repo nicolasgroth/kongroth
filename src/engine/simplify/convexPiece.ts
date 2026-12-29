@@ -71,7 +71,10 @@ export function liesBelow(piece: Piece, nx: number, ny: number, nz: number, k: n
   return true;
 }
 
-/** El trozo en dos, por su centro y a través de su diagonal o lado más largo. */
+/**
+ * El trozo en dos, por su centro y a través de su diagonal o lado más largo. Nada si el plano no lo cruza: solo pasa cuando
+ * mide menos que el redondeo de sus coordenadas, y su centro ya se midió.
+ */
 export function halvePiece(piece: Piece, [cx, cy, cz]: Point): Piece[] {
   let far = 0, nx = 0, ny = 0, nz = 0;
   for (let i = 0; i < piece.length; i += 3) {

@@ -109,10 +109,30 @@ describe('Simplificar: desviación informada en partes finísimas', () => {
     expect(report.maxDeviationMm).toBeLessThanOrEqual(1);
   }, 60_000);
 
+  it('por tolerancia, la versión segura tampoco se aparta más de lo pedido', async () => {
+    // En las tres lo pedido cabe pero cambia mucho el volumen; la segura que lo reemplazaba se apartaba 3,86, 3,46 y 3,00 mm.
+    const boxed = (hole: number, membrane: number) => meshFrom((w) => w.Manifold.cube([12, 12, 6], true).refine(3)
+      .subtract(w.Manifold.cube([hole, hole, 20], true))
+      .add(w.Manifold.cube([hole + 1, hole + 1, membrane], true).translate([0.1, 0.1, 0.4])).rotate([37, -52, 71]));
+    const corner = await meshFrom((w) => w.Manifold.cube([30, 20, 4]).add(w.Manifold.cube([4, 20, 25])).refine(2));
+    for (const [mesh, toleranceMm] of [[corner, 3.78], [await boxed(6, 0.01), 2.94], [await boxed(3, 0.1), 2.485]] as const) {
+      const { report } = await expectHonest(mesh, { mode: 'tolerance', toleranceMm });
+      expect(report.appliedVariant, `${toleranceMm} mm`).not.toBe('requested');
+      expect(report.maxDeviationMm).toBeLessThanOrEqual(toleranceMm);
+    }
+  }, 60_000);
+
   it('con escala, la distancia que no se distingue de cero es la misma en milímetros', async () => {
     // Una lámina plana que solo pierde vértices: con escala 100, el ruido se informaba como 0,01 mm.
     const flat = await meshFrom((w) => w.Manifold.cube([1, 1, 1]).refine(6));
     const { report } = await simplifyMeshDetailed(makeObject('x', flat, { scale: [100, 100, 100] }), { mode: 'target', targetPercent: 20 });
+    expect(report.applied).toBe(true);
+    expect(report.maxDeviationMm).toBeLessThanOrEqual(DENSE_NEGLIGIBLE_MM * 1.0001);
+  });
+
+  it('«Sin pérdida» con escala: el ruido tampoco se informa agrandado', async () => {
+    const flat = await meshFrom((w) => w.Manifold.cube([1, 1, 1]).refine(6));
+    const { report } = await simplifyMeshDetailed(makeObject('x', flat, { scale: [100, 100, 100] }), { mode: 'lossless' });
     expect(report.applied).toBe(true);
     expect(report.maxDeviationMm).toBeLessThanOrEqual(DENSE_NEGLIGIBLE_MM * 1.0001);
   });

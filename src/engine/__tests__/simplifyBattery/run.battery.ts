@@ -44,10 +44,10 @@ function realOf(mesh: MeshData, out: MeshData): NonNullable<BatteryRow['real']> 
   return real;
 }
 
-/** El menor de los topes que cumple lo entregado: la tolerancia pedida y, salvo que se fuerce, los del resultado destructivo. */
+/** El menor de los topes que cumple lo entregado: la tolerancia pedida, también en la versión segura, y, salvo que se fuerce, los del resultado destructivo. */
 function limitOf(request: SimplifyModule.SimplifyRequest, report: SimplifyModule.SimplifyReport): number | null {
   if (request.mode === 'lossless' || !report.applied) return null;
-  const asked = request.mode === 'tolerance' && report.appliedVariant === 'requested' ? request.toleranceMm : Infinity;
+  const asked = request.mode === 'tolerance' ? request.toleranceMm : Infinity;
   const holes = report.genusAfter < report.genusBefore ? SIMPLIFY_HOLE_LOSS_MIN_DEVIATION_MM : Infinity;
   const guard = report.forced || request.onDestructive === 'force' ? Infinity : Math.min(report.limits?.destructiveDeviationMm ?? Infinity, holes);
   const limit = Math.min(asked, guard);

@@ -44,7 +44,10 @@ export function fitToLimit(mm: number, limit: number, fits: () => boolean): numb
   return mm > limit && mm <= limit * (1 + SURFACE_COVER.gapRel) && fits() ? limit : mm;
 }
 
-/** ¿La desviación densa entre `a` y `b` pasa de `limit`? Lo que no se puede asegurar dentro del límite cuenta como que pasa. */
+/**
+ * ¿La desviación densa entre `a` y `b` pasa de `limit`? Lo que no se puede asegurar dentro del límite cuenta como que pasa.
+ * `aBvh` y `bBvh` son los de `bvhOf(a)` y `bvhOf(b)`, no sobre copias (ver `SurfaceCover.reversed`).
+ */
 export function denseExceeds(a: MeshData, aBvh: MeshBVH, b: MeshData, bBvh: MeshBVH, limit: number): boolean {
   const fixed = CoverLimit.fixed(limit, extentOf(aBvh));
   const ba = new SurfaceCover(b, aBvh, fixed);
@@ -54,7 +57,7 @@ export function denseExceeds(a: MeshData, aBvh: MeshBVH, b: MeshData, bBvh: Mesh
 }
 
 /**
- * Desviación densa en ambos sentidos entre `a` (con su BVH) y `b` (con el suyo). `negligible`: distancia bajo la que no se
+ * Desviación densa en ambos sentidos entre `a` y `b`, con sus BVH (`bvhOf`, no sobre copias). `negligible`: distancia bajo la que no se
  * afina (ruido de coma flotante en caras coplanares).
  */
 export function denseDeviation(a: MeshData, aBvh: MeshBVH, b: MeshData, bBvh: MeshBVH, negligible = DENSE_NEGLIGIBLE_MM): DenseDeviation {

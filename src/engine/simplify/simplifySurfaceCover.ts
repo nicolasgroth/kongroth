@@ -117,7 +117,11 @@ export class SurfaceCover {
     shared.sameFace.forEach((same, t) => { if (same < 0) this.pending.push(t); });
   }
 
-  /** La medida en el otro sentido, con el mismo límite. `fromBvh`: el BVH armado sobre la malla de esta. */
+  /**
+   * La medida en el otro sentido, con el mismo límite. `fromBvh`: el BVH de la malla de esta, hecho sobre sus mismos índices
+   * (`bvhOf`) y antes de crear esta medida. Al armarse los reordena en el lugar: con uno hecho sobre una copia, los números
+   * de cara de `back` serían de otras caras y una zona podría darse por asegurada sin estarlo.
+   */
   reversed(fromBvh: MeshBVH): SurfaceCover {
     return new SurfaceCover(this.target, fromBvh, this.limit, this.back);
   }

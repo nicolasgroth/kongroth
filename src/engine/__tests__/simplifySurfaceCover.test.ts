@@ -278,6 +278,16 @@ describe('tope garantizado: el trabajo', () => {
     expect(acute.pieces).toBeLessThan((fine.indices.length / 3) * 1.5);
   });
 
+  it('lo que se recorta frente a un triángulo muy agudo se comprueba igual: cerca de su punta queda más lejos que el límite', () => {
+    // Con el margen, las bandas de los lados se cruzan lejos de la punta. Un punto de la cara está a 4,06 mm.
+    const face = { positions: new Float32Array([1, 8, 2, 9, 7, 0, 9, 0, 4]), indices: new Uint32Array([0, 1, 2]) };
+    const sharp: MeshData = {
+      positions: new Float32Array([0, 0, 0, 0, 6, 1, 0, 0, 1, 9, 9, 1, 7, 5, 1, 8, 0, 1]), indices: new Uint32Array([0, 1, 2, 3, 4, 5]),
+    };
+    const cover = new SurfaceCover(face, bvhOf(sharp), CoverLimit.fixed(4, 10));
+    expect(cover.points() && cover.pieces()).toBe(false);
+  });
+
   it('un trozo casi sin ancho sobre el borde del margen no se parte a lo largo una y otra vez', () => {
     // Una pared plana en cuadros de 8/13 × 6/13 mm y una cara sobre ella con esquinas en tres de sus vértices. Aparece en
     // unas 5 de cada 100 mil: cada recorte devolvía el mismo trozo hasta gastar el máximo de consultas.

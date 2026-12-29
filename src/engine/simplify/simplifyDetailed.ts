@@ -275,7 +275,9 @@ export async function simplifyMeshDetailed(
         genusBefore, genusAfter: c.genus, volumeChangePct: pctOf(c.volume), maxDeviationMm: 0, triangles: c.triangles,
       }, size).length > 0;
       const below = request.mode === 'tolerance' ? chosenLevel : SIMPLIFY_ERROR_GRID.levels;
-      const found = findSafeOnLevels(pool, below, trianglesBefore, cheapDestructive, deviationLimit, reproducingToleranceMm, trianglesAfter);
+      // «Por tolerancia» promete no pasarse de lo pedido, también cuando entrega la segura.
+      const safeLimit = (c: Candidate) => Math.min(deviationLimit(c), userTol ?? Infinity);
+      const found = findSafeOnLevels(pool, below, trianglesBefore, cheapDestructive, safeLimit, reproducingToleranceMm, trianglesAfter);
       safeCandidate = found && isUsefulSafeReduction(found.candidate.triangles, trianglesBefore) ? found.candidate : null;
       safe = found && safeCandidate ? {
         toleranceMm: found.toleranceMm,
