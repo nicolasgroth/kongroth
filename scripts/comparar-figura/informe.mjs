@@ -1,7 +1,9 @@
 /**
  * @file scripts/comparar-figura/informe.mjs
- * @description Junta los grupos de la comparación, escribe el informe y termina con error si faltan imágenes, si una pieza sale abierta, si no
- * corresponde a su contorno, si se pierde una figura que en `main` salía, si cambia el Relieve o la litofanía, o si una diferencia no cae en ninguna regla.
+ * @description Junta los grupos de la comparación y escribe el informe. Termina con error si faltan imágenes, si una pieza sale
+ * abierta o no corresponde a su contorno, si se pierde una figura que en `main` salía o si cambia el Relieve o la litofanía; y
+ * también si una imagen sale mal contra el dibujo, peor que en `main` o con una diferencia sin regla y no está en
+ * `excepciones.mjs`, que valen una por una.
  * Uso: node scripts/comparar-figura/informe.mjs [carpeta de salida]
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -10,6 +12,7 @@
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { EXCEPCIONES } from './excepciones.mjs';
 
 const carpeta = process.argv[2] ?? process.env.KURA_SALIDA ?? '.eval-tmp/comparar-figura/salida';
 const grupos = readdirSync(carpeta).filter((f) => /^grupo-\d+\.json$/.test(f)).map((f) => JSON.parse(readFileSync(join(carpeta, f), 'utf8')));
@@ -54,8 +57,12 @@ di('## Diferencias por regla');
 for (const [k, [area, cuantas]] of Object.entries(total)) di('- ' + k + ': ' + n(area, 0) + ' puntos², en ' + cuantas + ' imágenes');
 di();
 
-const sinRegla = todos.filter((r) => r.sinRegla.length);
-lista('FALLA: diferencias sin regla', sinRegla, (r) => r.sinRegla.map((z) => z.sentido + ' ' + n(z.superficie, 2) + ' puntos² en ' + n(z.x) + '; ' + n(z.y)).join(' | '));
+const zonas = (r) => r.sinRegla.map((z) => z.sentido + ' ' + n(z.superficie, 2) + ' puntos² en ' + n(z.x) + '; ' + n(z.y)).join(' | ');
+const conFalla = todos.filter((r) => r.sinRegla.length || r.peor.length || (r.nueva.verdad && !r.nueva.bien));
+const esExcepcion = (r) => EXCEPCIONES.some((e) => e.imagen === r.nombre && e.huella === r.huella);
+lista('Excepciones con nombre', conFalla.filter(esExcepcion), (r) => EXCEPCIONES.find((e) => e.imagen === r.nombre).motivo + (r.sinRegla.length ? ' (' + zonas(r) + ')' : ''));
+const sinExplicar = conFalla.filter((r) => !esExcepcion(r));
+lista('FALLA: mal contra el dibujo, peores que main o sin regla, y fuera de las excepciones', sinExplicar, (r) => 'huella ' + r.huella + ' ' + [...r.peor, zonas(r)].filter(Boolean).join('; '));
 const abiertas = todos.filter((r) => r.nueva.abiertas);
 lista('FALLA: piezas abiertas', abiertas, (r) => r.nueva.abiertas + ' aristas');
 const incoherentes = todos.filter((r) => r.nueva.incoherente);
@@ -66,8 +73,8 @@ lista('FALLA: figuras perdidas', perdidas, (r) => r.nueva.error);
 const otros = todos.filter((r) => !r.otrosModosIguales);
 lista('FALLA: Relieve o litofanía distintos', otros, () => 'la malla cambió');
 
-const fallas = otros.length + sinRegla.length + abiertas.length + incoherentes.length + perdidas.length;
-di(fallas ? 'RESULTADO: falla (' + fallas + ')' : 'RESULTADO: todo cae en una regla');
+const fallas = otros.length + sinExplicar.length + abiertas.length + incoherentes.length + perdidas.length;
+di(fallas ? 'RESULTADO: falla (' + fallas + ')' : 'RESULTADO: sin fallas fuera de las excepciones con nombre');
 writeFileSync(join(carpeta, 'informe.md'), lineas.join('\n') + '\n');
 console.log(lineas.join('\n'));
 process.exit(fallas ? 1 : 0);

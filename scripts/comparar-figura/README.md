@@ -2,8 +2,11 @@
 
 Corre las mismas imágenes en la versión de trabajo y en `main`, y compara las piezas entre sí y contra la figura dibujada. Lo que
 cambia respecto de `main` tiene que caer en una de las cinco reglas de [SILUETA_Y_CORTADOR.md](../../docs/diseno/SILUETA_Y_CORTADOR.md);
-lo que no cae en ninguna hace fallar la corrida. También falla si una pieza sale abierta, si se pierde una figura o si cambian el
-Relieve o la litofanía.
+lo que no cae en ninguna hace fallar la corrida, igual que una imagen que sale mal contra el dibujo o peor que en `main`. También
+falla si una pieza sale abierta, si se pierde una figura o si cambian el Relieve o la litofanía.
+
+[excepciones.mjs](excepciones.mjs) nombra, una por una, las imágenes que no cumplen, con su motivo. Cada una vale solo para sus dos
+contornos exactos: si uno cambia, vuelve a fallar.
 
 Desde la raíz, en bash:
 

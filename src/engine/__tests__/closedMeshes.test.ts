@@ -13,9 +13,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ImageTo3DOptions, SurfaceProjectionOptions } from '../../types/kura';
 import { generateSilhouetteOrCutterFromImage } from '../generators';
+import { initManifoldEngine } from '../manifoldKernel';
 import { countUnpairedEdges } from '../meshClosure';
 import { computeMeshStats, createPrimitiveMesh } from '../primitives';
 import { projectGraphicOntoSurface } from '../surfaceProjection';
+import { drawLayers, shapes } from './figureDrawing';
 import { makeObject } from './geometryTestUtils';
 
 function darkRingOnWhite(size: number): Uint8ClampedArray {
@@ -53,6 +55,21 @@ describe('mallas cerradas tras soldar vértices', () => {
   it('cortador desde imagen con invert=true: 0 aristas no pareadas', async () => {
     const mesh = await generateSilhouetteOrCutterFromImage({ ...CUTTER, invert: true });
     expect(countUnpairedEdges(mesh, 1e-7)).toBe(0);
+  });
+
+  // El ensanche redondeado dejaba aristas de largo cero al pasar a precisión simple, y sus caras quedaban aplastadas.
+  it('cortador de una raya fina o de un disco con motas: ninguna cara aplastada', async () => {
+    const S = shapes(await initManifoldEngine());
+    const specks = Array.from({ length: 30 }, (_, i) => ({ cs: S.rect(5 + ((i * 37) % 130), (i * 53) % 24, 2, 1) }));
+    const images = [
+      drawLayers([{ cs: S.stroke(20, 20, 120, 93, 1.01) }], { w: 140, h: 140, hard: true }),
+      drawLayers([{ cs: S.disc(60, 70, 40), alpha: 0.4 }, ...specks], { w: 140, h: 140 }),
+      drawLayers([{ cs: S.star(70, 70, 5, 52, 24) }], { w: 140, h: 140 }),
+    ];
+    for (const [k, rgba] of images.entries()) {
+      const mesh = await generateSilhouetteOrCutterFromImage({ ...CUTTER, rgba, pixelWidth: 140, pixelHeight: 140 });
+      expect(countUnpairedEdges(mesh, 1e-7), `imagen ${k}`).toBe(0);
+    }
   });
 
   it('cortador desde imagen con invert=false: 0 aristas no pareadas', async () => {

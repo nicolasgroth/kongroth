@@ -55,6 +55,9 @@ it('grupo ' + (grupo + 1), async () => {
     const enNueva = await correr(nueva, caso);
     const contra = (s: Salida) => (caso.verdad && !s.error ? contraVerdad(wasm, s.contorno, caso.verdad, caso.w, caso.h) : null);
     const [main, version] = [contra(enMain), contra(enNueva)];
+    // Los dos contornos exactos, a la milésima de punto: una excepción aceptada vale solo para ellos.
+    const redondos = [enMain.contorno, enNueva.contorno].map((c) => c.map((r) => r.map((p) => p.map((v) => Math.round(v * 1000)))));
+    const huellaContornos = createHash('sha256').update(JSON.stringify(redondos)).digest('hex').slice(0, 16);
     const { porRegla, sinRegla } = explicar(wasm, caso, enMain.contorno, enNueva.contorno);
     // Relieve y litofanía no usan la figura: tienen que salir idénticos.
     const opciones = { ...OPCIONES, rgba: caso.rgba, pixelWidth: caso.w, pixelHeight: caso.h };
@@ -64,7 +67,7 @@ it('grupo ' + (grupo + 1), async () => {
     const { contorno: _m, ...datosMain } = enMain;
     const { contorno: _n, ...datosNueva } = enNueva;
     resultados.push({
-      nombre: caso.nombre, grupo: caso.grupo, clase: caso.clase, main: { ...datosMain, ...main }, nueva: { ...datosNueva, ...version },
+      nombre: caso.nombre, huella: huellaContornos, grupo: caso.grupo, clase: caso.clase, main: { ...datosMain, ...main }, nueva: { ...datosNueva, ...version },
       peor: caso.verdad ? peorQueMain(main, version) : enNueva.error && !enMain.error ? ['no sale pieza'] : [], porRegla, sinRegla, otrosModosIguales,
       ...(env.KURA_CONTORNOS || caso.grupo === 'real' ? { contornos: { main: enMain.contorno, nueva: enNueva.contorno }, w: caso.w, h: caso.h } : {}),
     });
