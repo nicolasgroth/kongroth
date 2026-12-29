@@ -103,7 +103,13 @@ async function apagarAvisos(page: Page): Promise<void> {
     const w = window as any;
     const modulo = await import(/* @vite-ignore */ '/src/store/viewportWake.ts').catch(() => null);
     modulo?.connectViewport(null);
-    w.__r3f.getState().setFrameloop('demand');
+    const st = w.__r3f.getState();
+    // `ViewportWake` también alarga medio segundo los dibujos que pide React Three Fiber: aquí se saca su paso por cuadro.
+    const pasos = st.internal.subscribers;
+    const propio = pasos.findIndex((p: any) => String(p.ref.current).includes('settleInertia'));
+    if (modulo && propio < 0) throw new Error('no se encontró el paso por cuadro de ViewportWake');
+    if (modulo) pasos.splice(propio, 1);
+    st.setFrameloop('demand');
   });
   await descansar(page, 800);
 }

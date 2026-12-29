@@ -7,12 +7,16 @@
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { abrir, cmd } from './qa25a-helpers';
 import { descansar, dibujosEn, instalarSonda, navegadorDePrueba, trasMoverse } from './visor-sonda';
 
 test.use({ ...navegadorDePrueba(), viewport: { width: 1024, height: 768 } });
-test.describe.configure({ timeout: 200_000 });
+test.describe.configure({ timeout: 300_000 });
+
+const LLAVEROS = join(process.env.KURA_MODELS_DIR ?? '.eval-tmp/modelos', 'llaveros.3mf');
 
 /** Tres piezas, sin avisos en pantalla y el visor ya en reposo. */
 async function preparar(page: Page, foco: boolean): Promise<{ software: boolean; quieto: number; errores: string[] }> {
@@ -22,7 +26,8 @@ async function preparar(page: Page, foco: boolean): Promise<{ software: boolean;
   const { software } = await instalarSonda(page);
   for (const [i, x] of [-30, 0, 30].entries()) await cmd(page, 'create_primitive', { type: 'box', width: 20, height: 20, depth: 20, name: `P${i}`, position: [x, 0, 0] });
   await page.evaluate(() => (window as any).__s.getState().dismissAllToasts());
-  const descanso = await descansar(page, software ? 2500 : 900, 90_000);
+  // Un par de segundos después de crear piezas llega el diagnóstico de la malla, y eso también es un cambio de datos.
+  const descanso = await descansar(page, 4500, 90_000);
   expect(descanso.descansa, 'el visor llega al reposo').toBe(true);
   return { software, quieto: software ? 5500 : 1200, errores };
 }
@@ -61,9 +66,18 @@ for (const foco of [false, true]) {
 
   test(`descansa enseguida tras mover la cámara (${interfaz})`, async ({ page }) => {
     const { software } = await preparar(page, foco);
+    if (software) {
+      // El tope de tres dibujos vale donde uno tarda más que el medio segundo; con tres cubos caben varios en ese plazo.
+      test.skip(!existsSync(LLAVEROS), 'falta llaveros.3mf en KURA_MODELS_DIR');
+      const selector = page.waitForEvent('filechooser');
+      await page.locator('.kura-import-split > button').first().click();
+      await (await selector).setFiles(LLAVEROS);
+      await page.waitForFunction(() => { const s = (window as any).__s.getState(); return s.objects.length >= 95 && !s.busyOperation; }, undefined, { timeout: 120_000 });
+      await descansar(page, 6000, 90_000);
+    }
     for (const vista of ['1', '3', '7', '2']) {
       await page.keyboard.press(vista);
-      const descanso = await descansar(page, software ? 3000 : 1200, 90_000);
+      const descanso = await descansar(page, software ? 6000 : 1200, 90_000);
       expect(descanso.dibujos, `vista ${vista}: se dibujó`).toBeGreaterThan(1);
       const tras = await trasMoverse(page);
       if (software) expect(tras.dibujos, `vista ${vista}: dibujos después de llegar`).toBeLessThanOrEqual(3);

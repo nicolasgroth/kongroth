@@ -10,6 +10,15 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **El visor 3D descansa cuando nada cambia.** Antes se dibujaba sin parar aunque no tocaras nada. En un equipo sin tarjeta gráfica, abrir un menú con un proyecto grande pasa de varios segundos a casi inmediato, y en los demás baja el trabajo de la tarjeta y del procesador. Girar un modelo muy pesado sin tarjeta gráfica sigue igual de lento.
+- **Dibujar el visor siempre** (Ajustes › Apariencia, apagado de fábrica): vuelve al dibujo continuo sin reiniciar, por si algo se viera atrasado en tu equipo.
+
+### Corregido
+
+- Al cancelar con Escape el arrastre de un grupo, las flechas para mover vuelven de inmediato a su sitio. Antes quedaban corridas hasta un par de segundos.
+
 ## [0.6.8] — 2026-12-29
 
 Solo correcciones: Silueta y Cortador desde una imagen siguen el dibujo, con las letras separadas, los huecos abiertos y las rayas finas enteras. Los proyectos guardados se abren igual y las piezas que ya creaste no cambian.
