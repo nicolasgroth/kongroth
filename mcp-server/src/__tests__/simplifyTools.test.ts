@@ -3,7 +3,8 @@
  * @description `kura_simplify_mesh` sin interfaz con los modos nuevos y el motor real: «Sin pérdida» con informe,
  * «Por cantidad» por porcentaje, sin reducción (`applied: false`, escena intacta), rangos del esquema y la misma
  * forma de informe que el Command Bus de la app (`simplifyReportToUser`); el piso de «Por tolerancia»
- * (`tolerance_floor` y `toleranceFloorMm`) y que pedir ese piso aplica.
+ * (`tolerance_floor` y `toleranceFloorMm`) y que pedir ese piso aplica; la desviación de un hilo finísimo eliminado (la
+ * mitad de su largo) y que «Por tolerancia» no lo quita si se pasa de lo pedido.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -15,6 +16,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as engine from '../../../src/engine/index';
 import { makeObject } from '../../../src/engine/__tests__/geometryTestUtils';
 import { foldedBox } from '../../../src/engine/__tests__/simplifyFloorMeshes';
+import { threadedCubes } from '../../../src/engine/__tests__/simplifyThinMeshes';
 import { createKuraMcpServer } from '../index.js';
 
 const open: Array<() => Promise<void>> = [];
@@ -128,6 +130,17 @@ describe('MCP: kura_simplify_mesh con modos', () => {
     expect(again.applied).toBe(true);
     expect(again.maxDeviationMm).toBeLessThanOrEqual(res.toleranceFloorMm);
     expect(again.toleranceFloorMm).toBeUndefined();
+  }, 30_000);
+
+  it('un hilo finísimo de 0,6 mm: quitarlo se informa como 0,3 mm y con 0,21 mm no se quita', async () => {
+    const { call, headless } = await connect();
+    const mesh = await threadedCubes(0.6, 0.001);
+    headless.addObject({ ...makeObject('hilo', mesh), name: 'Thread' });
+    const removed = await call('kura_simplify_mesh', { objectId: 'hilo', targetPercent: 55, onDestructive: 'force', dryRun: true });
+    expect(removed.maxDeviationMm).toBeCloseTo(0.3, 3);
+    const kept = await call('kura_simplify_mesh', { objectId: 'hilo', mode: 'tolerance', toleranceMm: 0.21 });
+    expect(kept.applied).toBe(true);
+    expect(kept.maxDeviationMm).toBeLessThan(0.01);
   }, 30_000);
 
   it('sin reducción: applied false y la malla no cambia', async () => {

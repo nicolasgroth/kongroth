@@ -51,6 +51,8 @@ Antes de cambiar el motor se escribe una herramienta que corre las mismas piezas
 2. **Más triángulos porque `main` se pasaba** de la tolerancia pedida.
 3. **Más triángulos en el borde:** `main` cumplía, pero la búsqueda ahora elige otro resultado. Se listan una por una y no pueden pasar de 5 de cada 100 piezas al azar.
 
+Aparte de las tres reglas, el autor aceptó el 29-dic-2026 cinco diferencias, una por una y sin ampliar ninguna regla: en ellas `main` se pasaba de lo pedido y ahora cumple sin más triángulos. Están en [DECISIONES.md](../DECISIONES.md).
+
 Las piezas: primitivas, hilos, membranas, bandejas con agujeros chicos, piezas comunes con agujeros, 200 al azar con semilla fija y tres modelos reales. Todas las chicas van **también giradas**. La referencia es doble: puntos muestreados, con muestreo propio dentro de cada agujero tapado, y el tope garantizado calculado aparte con otro margen.
 
 ## Criterios de aceptación (fijos)

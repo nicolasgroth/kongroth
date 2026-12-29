@@ -1,7 +1,7 @@
 /**
  * @file src/engine/__tests__/simplifyModes.test.ts
  * @description Simplificar con verificación, con el motor real: informe antes → después (triángulos, volumen,
- * género, desviación muestreada), modo «Sin pérdida» que solo acepta si nada cambia, objetivo por cantidad
+ * género, desviación), modo «Sin pérdida» que solo acepta si nada cambia, objetivo por cantidad
  * (meshoptimizer con la cantidad pedida), guardia de malla mínima, avisos tipados y cancelación.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -59,8 +59,6 @@ describe('simplifyMeshDetailed — informe de verificación', () => {
     expect(r.maxDeviationMm).toBeGreaterThan(0);
     expect(r.maxDeviationMm).toBeLessThan(1);
     expect(r.deviationSamples).toBeGreaterThan(0);
-    // Medición densa: todos los vértices de ambas mallas y puntos por área (al menos 50 mil por malla).
-    expect(r.deviationSamples).toBeGreaterThanOrEqual(2 * 50_000);
     expect(Math.abs(r.volumeChangePct)).toBeLessThan(5);
     expectWatertight(res.mesh!);
     const dims = computeMeshStats(res.mesh!).dimensionsMm;

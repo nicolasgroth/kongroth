@@ -1,7 +1,7 @@
 /**
  * @file src/engine/simplify/index.ts
  * @description Punto de entrada de Simplificar con verificación (modos, informe, avisos, escala de error de
- * meshoptimizer y desviación muestreada).
+ * meshoptimizer y desviación densa).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

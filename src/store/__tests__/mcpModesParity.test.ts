@@ -3,7 +3,8 @@
  * @description Paridad Command Bus de la app ↔ MCP sin interfaz por modos, con el motor real y los mismos
  * parámetros: `smooth_mesh` con aristas vivas protegidas, `orient_for_print` con cama y en una pieza sin base estable
  * (mismo `baseStatus` y aviso), `simplify_mesh` en «Sin pérdida», «Por tolerancia» y «Por cantidad» (mismo informe y
- * mismos avisos visibles, incluido `SIMPLIFY_GENUS_CHANGED`, y sobre el tope de volumen: segura y rechazo) y la torreta por cara sobre una esfera (misma normal de
+ * mismos avisos visibles, incluido `SIMPLIFY_GENUS_CHANGED`, sobre el tope de volumen: segura y rechazo, y con un hilo
+ * finísimo eliminado: la misma desviación, la mitad de su largo) y la torreta por cara sobre una esfera (misma normal de
  * superficie).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -15,11 +16,14 @@ import { useKuraStore } from '../useKuraStore';
 import type { KuraCommandRequest, SceneObject } from '../../types/kura';
 import type { CommandBusResponse } from '../commandBus';
 import { resetMagnetStore, store } from './magnetTestKit';
+import { makeObject } from '../../engine/__tests__/geometryTestUtils';
+import { threadedCubes } from '../../engine/__tests__/simplifyThinMeshes';
 
 type Params = Record<string, unknown>;
 interface HeadlessLike {
   createPrimitive(input: Params): Promise<{ id: string }>;
   getObject(id: string): SceneObject;
+  addObject(object: SceneObject): unknown;
   smoothMesh(p: Params): any;
   orientForPrint(p: Params): any;
   simplifyMeshParams(p: Params): Promise<any>;
@@ -112,6 +116,20 @@ describe('paridad app ↔ sin interfaz por modos', () => {
       expect(codes(a.warnings)).toContain('SIMPLIFY_GENUS_CHANGED');
       expect(r.genusAfter).toBeGreaterThanOrEqual(0);
     }
+  }, 60_000);
+
+  it('simplify_mesh que elimina un hilo finísimo: la misma desviación (la mitad de su largo) en los dos caminos', async () => {
+    const h = await newHeadless();
+    const mesh = await threadedCubes(0.6, 0.001);
+    const copy = () => makeObject('hilo', { positions: mesh.positions.slice(), indices: mesh.indices.slice() });
+    useKuraStore.setState({ objects: [copy()] });
+    h.addObject(copy());
+    const params = { mode: 'target', targetPercent: 55, onDestructive: 'force' };
+    const a = await busRaw('simplify_mesh', { id: 'hilo', ...params });
+    const b = await h.simplifyMeshParams({ objectId: 'hilo', ...params });
+    expect(strip(a.result as Params, 'id')).toEqual(strip(b, 'id', 'object', 'warnings'));
+    expect(codes(a.warnings)).toEqual(headCodes(h, b.warnings));
+    expect((a.result as { maxDeviationMm: number }).maxDeviationMm).toBeCloseTo(0.3, 3);
   }, 60_000);
 
   // Esfera r25 al 15 %: lo pedido cambia el volumen −16 %, sobre el tope destructivo. Los dos caminos dan la misma

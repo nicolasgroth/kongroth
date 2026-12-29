@@ -4,7 +4,7 @@
  * «Por cantidad» y «Por tolerancia» decimam con meshoptimizer (`simplifySearch`) y TODA salida pasa por la limpieza
  * y verificación de Manifold (estado NoError, sólido cerrado con volumen): si un intento no pasa, no se entrega.
  * «Sin pérdida» sigue con `Manifold.simplify` a 0,001 mm (forma idéntica: solo quita lo coplanar). El resultado se
- * mide contra el original: triángulos, volumen, género, cuerpos y desviación muestreada; el informe trae avisos
+ * mide contra el original: triángulos, volumen, género, cuerpos y desviación densa (`simplifyDenseDeviation`); el informe trae avisos
  * tipados, la regla destructiva y la versión segura. La tolerancia es en mm de mundo (dividida por la mayor escala en
  * la malla local).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -19,7 +19,8 @@ import { EngineError, requireOperationRange } from '../engineErrors';
 import { OPERATION_RANGES } from '../operationLimits';
 import { dropFlatBodies, ensureMeshopt, meshoptInputOf, runMeshopt, type MeshoptInput } from './meshoptDecimate';
 import { CandidatePool, SIMPLIFY_ERROR_GRID, throttleProgress, throwIfAborted, type Candidate } from './simplifyCandidates';
-import { bvhOf, manifoldMesh, sampledDeviation } from './simplifyDeviation';
+import { DENSE_NEGLIGIBLE_MM, denseDeviation, denseExceeds, fitToLimit } from './simplifyDenseDeviation';
+import { bvhOf, manifoldMesh } from './simplifyDeviation';
 import { genusAndBodies } from './simplifyGenus';
 import { findSafeOnLevels, searchByCount, searchByTolerance } from './simplifySearch';
 import { destructiveDeviationMm, destructiveReasons, isUsefulSafeReduction, noticeReasons, partLimits, worldPartSize, type PartSize } from './simplifySafety';
@@ -165,6 +166,10 @@ export async function simplifyMeshDetailed(
     let originalBvhCache: ReturnType<typeof bvhOf> | undefined;
     const originalMesh = () => (originalMeshCache ??= manifoldMesh(original!));
     const originalBvh = () => (originalBvhCache ??= bvhOf(originalMesh()));
+    /** Desviación sobre la que un candidato de los modos con pérdida es destructivo. */
+    const deviationLimit = (c: Candidate) => Math.min(
+      destructiveDeviationMm(size), c.genus < genusBefore ? SIMPLIFY_HOLE_LOSS_MIN_DEVIATION_MM : Infinity,
+    );
 
     let toleranceMm: number;
     let target: SimplifyTargetInfo | undefined;
@@ -192,8 +197,11 @@ export async function simplifyMeshDetailed(
       opts.onProgress?.('simplify:verify');
       throwIfAborted(opts.signal);
       if (trianglesAfter < trianglesBefore) {
-        const dev = sampledDeviation(originalMesh(), manifoldMesh(simplified), SIMPLIFY_WARN_LIMITS.maxDeviationSamples, originalBvh());
-        deviation = { maxMm: dev.maxMm * maxScale, samples: dev.samples };
+        const result = manifoldMesh(simplified), resultBvh = bvhOf(result);
+        const dev = denseDeviation(originalMesh(), originalBvh(), result, resultBvh, DENSE_NEGLIGIBLE_MM / maxScale);
+        const limitMm = (opts.losslessLimits ?? LOSSLESS_LIMITS).maxDeviationMm;
+        const fits = () => !denseExceeds(originalMesh(), originalBvh(), result, resultBvh, limitMm / maxScale);
+        deviation = { maxMm: fitToLimit(dev.maxMm * maxScale, limitMm, fits), samples: dev.samples };
       }
     } else {
       input = meshoptInputOf(original, registry !== null);
@@ -221,10 +229,10 @@ export async function simplifyMeshDetailed(
       opts.onProgress?.('simplify:verify');
       throwIfAborted(opts.signal);
       if (chosen) {
-        // Lo informado es la desviación densa (todos los vértices y puntos por área, en ambos sentidos).
-        pool.dense(chosen);
+        // Lo informado es la desviación densa: un tope garantizado, en ambos sentidos (`simplifyDenseDeviation`).
+        const maxMm = pool.denseAgainst(chosen, deviationLimit(chosen));
         throwIfAborted(opts.signal);
-        deviation = { maxMm: chosen.denseMm!, samples: chosen.denseSamples ?? 0 };
+        deviation = { maxMm, samples: chosen.denseSamples ?? 0 };
       }
       trianglesAfter = chosen?.triangles ?? trianglesBefore;
       volumeAfterLocal = chosen?.volume ?? volumeBefore;
@@ -262,16 +270,14 @@ export async function simplifyMeshDetailed(
     if (destructive.length > 0 && !force && pool) {
       // La segura sale de la escala fija (bajo el nivel pedido en «Por tolerancia») y se reproduce con «Por tolerancia»
       // a su `toleranceMm`.
-      // Lo barato (género, volumen, triángulos) con desviación 0, y el tope de desviación densa sobre el que el
-      // candidato pasa a ser destructivo: los mismos números (densos) que se informan.
+      // Lo barato (género, volumen, triángulos) con desviación 0; la desviación se decide contra `deviationLimit`.
       const cheapDestructive = (c: Candidate) => destructiveReasons({
         genusBefore, genusAfter: c.genus, volumeChangePct: pctOf(c.volume), maxDeviationMm: 0, triangles: c.triangles,
       }, size).length > 0;
-      const deviationLimit = (c: Candidate) => Math.min(
-        destructiveDeviationMm(size), c.genus < genusBefore ? SIMPLIFY_HOLE_LOSS_MIN_DEVIATION_MM : Infinity,
-      );
       const below = request.mode === 'tolerance' ? chosenLevel : SIMPLIFY_ERROR_GRID.levels;
-      const found = findSafeOnLevels(pool, below, trianglesBefore, cheapDestructive, deviationLimit, reproducingToleranceMm, trianglesAfter);
+      // «Por tolerancia» promete no pasarse de lo pedido, también cuando entrega la segura.
+      const safeLimit = (c: Candidate) => Math.min(deviationLimit(c), userTol ?? Infinity);
+      const found = findSafeOnLevels(pool, below, trianglesBefore, cheapDestructive, safeLimit, reproducingToleranceMm, trianglesAfter);
       safeCandidate = found && isUsefulSafeReduction(found.candidate.triangles, trianglesBefore) ? found.candidate : null;
       safe = found && safeCandidate ? {
         toleranceMm: found.toleranceMm,

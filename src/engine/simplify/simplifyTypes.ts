@@ -177,7 +177,7 @@ export function simplifyMinTriangles(genus: number): number {
  * Avisos del informe (la interfaz los traduce con `simplify.warn.<código>`):
  * - `genus_changed`: se abrió o cerró un agujero (cambió la forma);
  * - `volume_changed`: el volumen cambió más que `SIMPLIFY_NOTICE_LIMITS.volumePct` (en «Sin pérdida», su límite);
- * - `deviation_high`: la superficie se movió más que el tope de aviso de la pieza (muestreado);
+ * - `deviation_high`: la superficie se movió más que el tope de aviso de la pieza;
  * - `target_not_reached`: «Por cantidad» no llegó al objetivo (se entrega lo logrado);
  * - `no_reduction`: no hubo triángulos que quitar (no se aplica);
  * - `tolerance_stalled`: «Por tolerancia» casi no redujo (menos de `SIMPLIFY_STALL_REDUCTION_REL`) porque la
@@ -268,8 +268,8 @@ export interface SimplifyReport {
   bodiesBefore?: number;
   bodiesAfter?: number;
   /**
-   * Desviación máxima en mm de mundo. En «Por tolerancia» y «Por cantidad», la densa (todos los vértices y puntos por
-   * área en ambos sentidos, `simplifyDenseDeviation`); en «Sin pérdida», la muestreada (cota inferior).
+   * Desviación máxima en mm de mundo. La densa en los tres modos: un tope garantizado en ambos sentidos, a lo más
+   * 1 % sobre la real (`simplifyDenseDeviation`).
    */
   maxDeviationMm: number;
   /** Puntos medidos para la desviación. */
@@ -304,7 +304,7 @@ export interface SimplifyReport {
 
 /**
  * «Sin pérdida»: simplifica a 0,001 mm y acepta solo si el género no cambia, |ΔV| < `maxVolumePct` y la
- * desviación muestreada < `maxDeviationMm`.
+ * desviación < `maxDeviationMm`.
  * - 0,001 mm: a esta tolerancia la medición dejó la cota de lo plano en ≤ 0,13 % (las caras coplanares quedan
  *   limpias) sin perder forma visible; es la menor que se midió.
  * - 0,01 %: el recomendado por la medición; a 0,001 mm los cambios medidos están en ese orden o por debajo.

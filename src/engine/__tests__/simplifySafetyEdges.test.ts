@@ -28,6 +28,7 @@ function fakePool() {
     within: (c: Candidate, t: number) => c.deviationMm! <= t,
     exceeds: (c: Candidate, t: number) => (c.denseMm ?? c.deviationMm!) > t,
     dense: (c: Candidate) => c.denseMm ?? c.deviationMm!,
+    denseAgainst: (c: Candidate) => c.denseMm ?? c.deviationMm!,
     cached: (): Candidate[] => [],
     withoutBudget: <T,>(run: () => T) => run(),
     overTime: () => false,

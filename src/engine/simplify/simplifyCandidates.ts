@@ -15,11 +15,11 @@ import type { Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { MeshBVH } from 'three-mesh-bvh';
 import type { MeshData } from '../../types/kura';
 import { runMeshopt, solidFromMeshopt, type MeshoptInput } from './meshoptDecimate';
-import { Vector3 } from 'three';
 import { maxDistanceTo } from './simplifyDeviation';
 import { BuiltSolid, BuiltSolidHold } from './simplifyBuiltSolid';
 import { genusAndBodies } from './simplifyGenus';
-import { denseDeviation, denseExceeds } from './simplifyDenseDeviation';
+import { CoverLimit, SurfaceCover } from './simplifySurfaceCover';
+import { DENSE_NEGLIGIBLE_MM, denseDeviation, denseExceeds, extentOf, fitToLimit } from './simplifyDenseDeviation';
 import { SIMPLIFY_WARN_LIMITS, type SimplifyRunOptions } from './simplifyTypes';
 
 /** Lanza `AbortError` si la señal ya se abortó. */
@@ -73,8 +73,10 @@ export function nearestErrorLevel(mm: number): number {
  * Reintento con vértices fijos de «Por tolerancia». Medido el 28-nov-2026: en la ocarina real, meshoptimizer quita
  * desde el error 0 un vértice que mueve la superficie 0,054 mm (piso de desviación: ninguna tolerancia de 0,05 mm
  * reducía nada); fijar los 5 vértices de la original que quedan lejos y repetir baja a 0,046 mm con 8 triángulos
- * más. Solo se reintenta si los lejanos son pocos (`maxFarMin` o `maxFarRel` de los vértices): si son muchos, el
- * nivel es demasiado agresivo y fijar no sirve. Lejos = más de `farRel` de la tolerancia.
+ * más. Solo se reintenta si los lejanos son pocos (`maxFarMin` o `maxFarRel` de los vértices): si son muchos, el nivel es
+ * demasiado agresivo y fijar no sirve. Lejos = más de `farRel` de la tolerancia. Dentro de `lockingFaces` se fijan además
+ * los vértices de las caras que se alejan: en Fénix y Frieren a 0,05 mm lo que se pasa está a mitad de una cara, y sin eso
+ * no se reducía nada.
  */
 export const SIMPLIFY_LOCK_RETRY = { retries: 1, maxFarMin: 32, maxFarRel: 0.0005, farRel: 0.9, closeMissRel: 2, maxPerSearch: 4 } as const;
 
@@ -158,6 +160,8 @@ export class CandidatePool {
   /** El último `evaluate` se saltó por presupuesto (no se guarda en la caché). */
   private skipped = false;
   private lockRetries = 0;
+  /** El reintento fija también los vértices de las caras que se alejan (`lockingFaces`). */
+  private withFaces = false;
   /** Reintentos que hizo la sonda del piso y que todavía no gastaron el cupo de la búsqueda. */
   private readonly probeRetries = new Set<string>();
   /** Sólidos (con malla y BVH) que se mantienen vivos durante `holdSolids`. */
@@ -202,6 +206,17 @@ export class CandidatePool {
     return this.held.hold(run);
   }
 
+  /** Corre `run` con el reintento que fija también las caras que se alejan, con su propio cupo de reintentos. */
+  lockingFaces<T>(run: () => T): T {
+    this.withFaces = true;
+    this.lockRetries = 0;
+    try {
+      return run();
+    } finally {
+      this.withFaces = false;
+    }
+  }
+
   /** Usa el sólido de `c` (retenido o reconstruido) y lo libera al terminar, salvo que haya un tramo `holdSolids`. */
   private withBuilt<T>(c: Candidate, use: (b: BuiltSolid) => T): T {
     const kept = this.held.get(c);
@@ -233,13 +248,26 @@ export class CandidatePool {
     }
   }
 
-  /** Desviación densa (`denseDeviation`) del candidato en mm de mundo: la que se informa y la que decide. */
+  /**
+   * Desviación densa (`denseDeviation`) del candidato en mm de mundo: la que se informa. Si ya se aseguró que no pasa de un
+   * límite, ese límite también es un tope: sin eso, un resultado aceptado a 0,25 mm podía informar 0,251.
+   */
   dense(c: Candidate): number {
     if (c.denseMm === undefined) {
-      const d = this.withBuilt(c, (b) => denseDeviation(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh));
-      c.denseMm = d.maxMm * this.ctx.maxScale;
+      const d = this.withBuilt(c, (b) => denseDeviation(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh, DENSE_NEGLIGIBLE_MM / this.ctx.maxScale));
+      c.denseMm = Math.min(d.maxMm * this.ctx.maxScale, c.densePassMm ?? Infinity);
       c.denseSamples = d.samples;
     }
+    return c.denseMm;
+  }
+
+  /** Como `dense`, contra un tope: una cifra que pasa de `limitMm` solo por lo que puede sobrar baja al tope (`fitToLimit`). */
+  denseAgainst(c: Candidate, limitMm: number): number {
+    const mm = this.dense(c);
+    c.denseMm = fitToLimit(mm, limitMm, () => {
+      this.withBuilt(c, (b) => this.checkDense(c, b, limitMm));
+      return c.densePassMm === limitMm;
+    });
     return c.denseMm;
   }
 
@@ -260,6 +288,11 @@ export class CandidatePool {
    * (sonda del piso de «Por tolerancia»: el reintento no gasta el cupo, así no cambia lo que la búsqueda entrega).
    */
   byLevel(k: number, toleranceMm: number, retry: LockRetryMode = 'search'): Candidate | null {
+    // El sólido del intento base sirve también al reintento: armarlo otra vez cuesta tanto como el intento.
+    return this.holdSolids(() => this.levelAttempt(k, toleranceMm, retry));
+  }
+
+  private levelAttempt(k: number, toleranceMm: number, retry: LockRetryMode): Candidate | null {
     let base = this.levelBase.get(k);
     if (base === undefined) {
       base = this.evaluate(0, errorLevelMm(k) / this.ctx.maxScale, true, null, toleranceMm / this.ctx.maxScale);
@@ -270,7 +303,7 @@ export class CandidatePool {
     // Fijar vértices solo sirve si se pasó por poco (piso local); a lo más `maxPerSearch` reintentos por búsqueda.
     if (!(base.deviationMm! <= SIMPLIFY_LOCK_RETRY.closeMissRel * toleranceMm)) return base;
     if (retry === 'search' && this.lockRetries >= SIMPLIFY_LOCK_RETRY.maxPerSearch) return base;
-    const key = `${k}|${toleranceMm}`;
+    const key = `${k}|${toleranceMm}|${this.withFaces}`;
     const cached = this.levelLocked.get(key);
     // Un reintento que hizo la sonda del piso (sin cupo) cuenta igual cuando la búsqueda lo usa: el cupo queda como si
     // la búsqueda lo hubiera hecho, y así lo que entrega no cambia.
@@ -297,16 +330,12 @@ export class CandidatePool {
     return this.deviation(c) <= toleranceMm;
   }
 
-  /** Fija los vértices de la original que quedan lejos de `base` y repite el nivel; `base` si no hay qué fijar. */
+  /** Repite el nivel con los vértices de la original donde `base` se aleja fijos (`collectFar`); `base` si no hay qué fijar. */
   private lockedRetry(base: Candidate, k: number, toleranceMm: number): Candidate {
-    const far: number[] = [];
-    this.withBuilt(base, (b) => collectFar(this.ctx.originalMesh, b.bvh, (SIMPLIFY_LOCK_RETRY.farRel * toleranceMm) / this.ctx.maxScale, far));
-    if (far.length === 0) return base;
-    const lock = new Uint8Array(this.ctx.input.canon.length);
-    const fixed = new Uint8Array(this.ctx.input.canonPositions.length / 3);
-    for (const v of far) fixed[v] = 1;
-    const canon = this.ctx.input.canon;
-    for (let i = 0; i < canon.length; i++) if (fixed[canon[i]]) lock[i] = 1;
+    const above = (SIMPLIFY_LOCK_RETRY.farRel * toleranceMm) / this.ctx.maxScale;
+    const far = this.withBuilt(base, (b) => collectFar(this.ctx.originalMesh, this.ctx.originalBvh(), b.mesh, b.bvh, above, this.withFaces));
+    if (far.size === 0) return base;
+    const lock = Uint8Array.from(this.ctx.input.canon, (v) => (far.has(v) ? 1 : 0));
     // Un reintento que la limpieza rechaza no empeora lo que ya había.
     return this.evaluate(0, errorLevelMm(k) / this.ctx.maxScale, true, lock, toleranceMm / this.ctx.maxScale) ?? base;
   }
@@ -377,28 +406,29 @@ export class CandidatePool {
   }
 }
 
-/** Vértices de `original` a más de `aboveLocal` del resultado (en `out`); vacío si son más de los que conviene fijar. */
-function collectFar(original: MeshData, resultBvh: MeshBVH, aboveLocal: number, out: number[]): void {
-  const P = original.positions;
-  const n = P.length / 3;
-  const cap = Math.max(SIMPLIFY_LOCK_RETRY.maxFarMin, Math.ceil(n * SIMPLIFY_LOCK_RETRY.maxFarRel));
-  const p = new Vector3();
-  const hit = { point: new Vector3(), distance: 0, faceIndex: 0 };
-  // Recorre con paso coprimo con n para cubrir toda la pieza pronto y cortar si hay demasiados lejanos.
-  let stride = Math.max(1, Math.floor(n * 0.618034)) | 1;
-  while (gcd(stride, n) !== 1) stride += 2;
-  for (let i = 0, v = 0; i < n; i++, v = (v + stride) % n) {
-    p.set(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
-    // `minThreshold`: corta en cuanto halla un punto más cerca que el umbral (no hace falta el más cercano).
-    const h = resultBvh.closestPointToPoint(p, hit, aboveLocal);
-    if (h && h.distance > aboveLocal) {
-      out.push(v);
-      if (out.length > cap) { out.length = 0; return; }
-    }
-  }
-}
-
-function gcd(a: number, b: number): number {
-  while (b) [a, b] = [b, a % b];
-  return a;
+/**
+ * Vértices de `original` a más de `aboveLocal` del resultado; vacío si son más de los que conviene fijar. Con `withFaces`,
+ * también los de cada cara original que se aleja sin que ninguno de los suyos esté lejos (la que toca uno lejano se corrige
+ * al fijarlo) y, de cada vértice o cara del resultado que se aleja, los de la cara original más cercana; si así son
+ * demasiados, solo los lejanos.
+ */
+export function collectFar(original: MeshData, originalBvh: MeshBVH, result: MeshData, resultBvh: MeshBVH, aboveLocal: number, withFaces: boolean): Set<number> {
+  const cap = Math.max(SIMPLIFY_LOCK_RETRY.maxFarMin, Math.ceil((original.positions.length / 3) * SIMPLIFY_LOCK_RETRY.maxFarRel));
+  const ahead = new SurfaceCover(original, resultBvh, CoverLimit.fixed(aboveLocal, extentOf(originalBvh)));
+  const far = ahead.farVertices(cap);
+  if (far.size > cap) return new Set();
+  if (!withFaces) return far;
+  const back = ahead.reversed(originalBvh);
+  const farBack = back.farVertices(cap);
+  const rest = new Set<number>();
+  // `bvhOf` reordena estos mismos índices al armar el BVH de la original: por eso la cara que devuelve se lee aquí.
+  const I = original.indices;
+  const add = (face: number): boolean => {
+    const corners = [I[face * 3], I[face * 3 + 1], I[face * 3 + 2]];
+    if (!corners.some((v) => far.has(v))) for (const v of corners) rest.add(v);
+    return far.size + rest.size <= cap;
+  };
+  const fits = farBack.size <= cap && ahead.eachFarFace(far, add) && [...farBack].every((v) => add(back.nearestTo(v)))
+    && back.eachFarFace(farBack, (_, nearest) => add(nearest));
+  return fits ? new Set([...far, ...rest]) : far;
 }

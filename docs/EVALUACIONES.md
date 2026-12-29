@@ -4190,3 +4190,83 @@ Entrega de Codex en `codex/foco-33-teclado` `df392308` (código `ea0ee8ec`): cor
 | `eval-funcional` | Opus | 20 min | 174 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) integró, probó y coordinó desde las 21:44; sus tokens no se midieron.
+
+
+## 29-dic-2026 · Lote 8, segunda entrega: la desviación que informa Simplificar es un tope garantizado, carril funcional (código 92, funcional 93; unido a `main` local, sin subir)
+
+**Qué cambia.** El diseño aprobado el 28-dic ([SIMPLIFICAR_DESVIACION.md](diseno/SIMPLIFICAR_DESVIACION.md)): la medida ya no muestrea puntos, comprueba zonas. Cada cara se parte en trozos hasta que todas las esquinas de cada trozo quedan a la distancia permitida de un mismo triángulo de la otra malla; así ningún punto intermedio puede quedar más lejos (`simplifySurfaceCover.ts`, `convexPiece.ts`, `triangleDistance.ts`). Reemplaza a `simplifySurfaceSweep.ts`, de la entrega anterior.
+
+**Comparación contra `main`** (`src/engine/__tests__/simplifyBattery/`): 1.538 operaciones en piezas chicas y 20 en modelos grandes, con una medida de referencia que no usa el código corregido.
+
+| | `main` | Rama |
+|---|---|---|
+| Cifra informada menor que la real | 690 | 0 |
+| Resultado que se pasa de la tolerancia pedida | 129 | 0 |
+| Cifra más de 1 % sobre la real | no se contó | 0 |
+
+Diferencias en piezas chicas: 75 operaciones idénticas, 1.329 donde solo sube la cifra (regla 1), 126 con más triángulos porque `main` se pasaba (regla 2), 4 en el borde (regla 3) y 4 que no calzan en ninguna. En los grandes, Fénix a 0,05 mm es regla 2 y Frieren a 0,05 mm no calza.
+
+**Regla 3, las cuatro** (`main` cumplía y la rama entrega otro resultado; 2 de 400 piezas al azar, 0,5 %, con tope de 5 %):
+
+| Pieza | Tolerancia | Triángulos | Real en `main` | Real en la rama |
+|---|---|---|---|---|
+| azar 3, girada | 0,1 mm | 2.006 → 2.294 | 0,0995 | 0,0750 |
+| azar 148, girada | 0,2 mm | 692 → 1.572 | 0,1999 | 0,1335 |
+| caja con rejilla, aplicada igual | 1 mm | 76 → 208 | 1,0000 | 1,0000 |
+| caja con rejilla girada, aplicada igual | 1 mm | 74 → 212 | 1,0000 | 1,0000 |
+
+**Las cinco que no calzan en ninguna regla, aceptadas por el autor una por una** (29-dic, [DECISIONES.md](DECISIONES.md)). Lo pedido se pasaba en `main` y ahora cumple, pero sin más triángulos, que es lo que dice la regla 2. No se cambió ninguna regla: están en una lista cerrada, atadas a sus mallas exactas (`acceptedDifferences.ts`), y cualquier otra sigue haciendo fallar la comparación.
+
+| Pieza | Tolerancia | Triángulos | Real en `main` | Real en la rama |
+|---|---|---|---|---|
+| azar 34 | 0,2 mm | 60 → 60 | 0,2034 | 0,1950 |
+| azar 107, girada | 0,05 mm | 1.490 → 1.490 | 0,0612 | 0,0161 |
+| azar 9 | 0,5 mm | 24 → 24 | 0,5096 | 0,2622 |
+| azar 169 | 1 mm | 166 → 166, la misma malla | 0,9986, como versión segura: la pedida llegaba a 1,0232 | 0,9986, la pedida |
+| Frieren | 0,05 mm | 368.720 → 357.058 | 0,0716 | 0,0492; la referencia asegura que no pasa de 0,0502 |
+
+**Donde más suben los triángulos** (regla 2): azar 85 a 1 mm, 86 → 1.408 girada y 128 → 1.072 derecha, y azar 125 a 1 mm, 328 → 3.222 y 388 → 3.714. `main` se pasaba (1,32 y 1,03 mm) y el nivel siguiente de la búsqueda quita mucho menos. En las demás, a lo más el doble.
+
+**Tiempos**, `main` y rama corriendo a la vez, una vuelta. «Sin pérdida» del cubo y del toro: mediana de siete vueltas alternadas por lado.
+
+| Modelo | `main` | Rama |
+|---|---|---|
+| Tinker, 0,5 mm con versión segura | 345,0 s | 75,0 s |
+| Tinker, 0,1 mm | 139,4 s | 40,9 s |
+| Frieren, 0,05 mm | 120,3 s | 93,9 s |
+| Frieren, al 50 % | 17,2 s | 10,0 s |
+| Fénix, 0,05 mm | 109,1 s | 54,7 s |
+| Fénix, al 50 % | 12,2 s | 5,7 s |
+| Ocarina, 0,05 mm | 16,4 s | 7,4 s |
+| Toro de 262 mil, 0,05 mm | 34,1 s | 22,6 s |
+| Toro de 262 mil, al 50 % | 8,7 s | 5,5 s |
+| Toro de 262 mil, «Sin pérdida» | 2,17 s | 2,38 s (+10 %) |
+| Cubo de 203 mil, 0,05 mm | 43,3 s | 26,9 s |
+| Cubo de 203 mil, al 50 % | 6,0 s | 2,9 s |
+| Cubo de 203 mil, «Sin pérdida» | 1,17 s | 1,47 s (+25 %, el mayor aumento) |
+| Esfera 256, 0,05 mm | 7,9 s | 4,7 s |
+
+**El cubo «Sin pérdida» no cumplía y se corrigió antes de evaluar:** con siete vueltas, `main` pasaba del segundo (1,18 s) y la rama subía 53 %. Ahora cada consulta parte de los triángulos ya hallados junto al trozo, y el recorte no crea objetos; las mallas de toda la batería salen idénticas a las de antes de ese ajuste.
+
+**Dos defectos propios que aparecieron al leer la comparación, corregidos antes de evaluar:** el máximo de consultas no contaba los triángulos de la otra malla, y un recorte podía devolver el mismo trozo una y otra vez hasta gastarlo. Por ellos el cubo de 203 mil a 0,05 mm quedaba en 85.146 triángulos (`main`: 12) y Frieren en 389.284. Hay una prueba para cada uno.
+
+**Cada pieza del cálculo tiene una prueba que falla al quitarla**, comprobado una por una (39 cambios, más un control).
+
+**Evaluación.** Primera ronda: código 90 y funcional 84, sin bloqueos. El evaluador funcional halló que «Por tolerancia» podía pasarse de lo pedido al entregar la versión segura (pide 2,485 mm, entrega 2,999), porque la segura se comparaba solo con el tope destructivo. `main` hace lo mismo. La batería de la sesión no lo vio porque eximía a la segura; al exigírselo apareció una pieza propia (azar 84 girada a 0,5 mm: 0,944 mm reales). El de código halló que la comprobación del trozo recortado no tenía una prueba para el caso en que se omite. Se corrigieron los dos, con pruebas.
+
+Segunda ronda, con evaluadores nuevos: **código 92 y funcional 93, sin bloqueos.**
+- **Código 92.** 5.881 pares de mallas al azar y 2 millones de triángulos sin una cifra corta; seis mutantes, todos detectados. Falta: comprobar en código que la malla y su BVH comparten índices (hoy es un comentario), sacar `sampledDeviation` del motor y darle un comando a la batería.
+- **Funcional 93.** Unas 790 operaciones con medidor propio y 679 mallas entregadas: ninguna cifra corta, ningún resultado pasado de lo pedido, ninguna malla abierta. En 179 su cota superior no cerró; repitió 11 y todas quedaron bajo 1 %. Falta: que el motivo de la versión segura explique la desviación al cerrar agujeros, y bajar la espera con 250 a 325 mil triángulos (cerca de 1 minuto).
+
+**Comprobaciones:** 8.206 pruebas unitarias. La corrida completa dejó 5 fallas: 4 del doble de prueba de la búsqueda segura, ya corregido (las 143 de Simplificar pasan), y una de Corte (`PlaneCutConnectorCheck`) que sola pasa dos de dos. MCP, `build` y enlaces en verde. 42 recorridos de Simplificar con ventana: 41 pasan y `qa-simplificar-usabilidad:203`, intermitente conocido también en `main`, falló y sola pasa dos de dos. No se corrieron los pesados (`qa25d-simplificar-grande`, `qa-simplificar-meshopt-tiempos`) ni `simplifyMeshopt.perf` completa.
+
+**Agentes** (los dos de la primera ronda se cortaron por el límite de uso y se reanudaron):
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, 1.ª | Opus | 3 min tras reanudar (el tramo anterior no quedó medido) | 188 mil |
+| `eval-funcional`, 1.ª | Opus | 6 min tras reanudar (ídem) | 177 mil |
+| `eval-codigo`, 2.ª | Opus | 11 min | 168 mil |
+| `eval-funcional`, 2.ª | Opus | 12 min | 177 mil |
+
+Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo. De 23:11 a 03:42.
