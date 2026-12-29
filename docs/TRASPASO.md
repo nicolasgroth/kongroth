@@ -1,10 +1,16 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 29 de diciembre de 2026, 07:15 (lotes 3, 3b, 3c, 3d, 4, 4b, 5, 6, 7, 8, 10, 11 y 12 y Foco 30 y 33 de Codex unidos, lotes 7b y 9 sin unir, 0.6.6 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 29 de diciembre de 2026, 08:00 (lotes 3, 3b, 3c, 3d, 4, 4b, 5, 6, 7, 8, 10, 11 y 12 y Foco 30 y 33 de Codex unidos, lotes 7b y 9 sin unir, 0.6.6 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
-- **29-dic, 07:15, diseños aprobados y Foco 34 y 35 en curso (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+- **29-dic, 08:00, 0.6.7 etiquetada y lote 9 en curso (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+  - **Sin freno por cuota hasta el miércoles 30-dic**, dicho por el autor.
+  - **Foco 34 y 35 unidos.** **0.6.7:** etiqueta `v0.6.7` en `bcd79d44`, instaladores en `instaladores/`, notas en `.eval-tmp/notas-0.6.7.md`. Si no figura en GitHub, falta el último paso: con `release.yml` terminado, dejar solo los dos instaladores de Windows y publicarla como preliminar.
+  - **Lote 9 (Silueta y Cortador):** en `local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`, encargo `.eval-tmp/encargos/lote-9-contorno.md`, tope 12:30. Al unirse, el orquestador mira y borra la rama vieja `fix/lote-9-silueta` y su copia.
+  - **Después el visor:** encargo `.eval-tmp/encargos/visor.md`.
+  - **Por aprobar:** `diseno/PLACAS_3MF.md` (el autor tiene que abrir antes `.eval-tmp/placas-3mf-diseno/1-dos-placas-con-perfil-de-tu-impresora.3mf`) y el diseño del 7b, en preparación en `.eval-tmp/lote-7b-diseno/`.
+- **29-dic, 07:15, diseños aprobados y Foco 34 y 35 (ya unidos, ver arriba).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
   - **El autor respondió A a las consultas 69, 70 y 71**, y los colores del 3MF llegaron bien (fila del 29-dic en `DECISIONES.md`). Aprobó subir `main` con el lote 8 a GitHub.
   - **Orden:** (1) Foco 34 y 35, encargo `.eval-tmp/encargos/foco-34-35.md`, sesión `local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`; (2) la 0.6.7, con Simplificar, Foco 33, 34 y 35, preliminar y solo Windows; (3) lote 9, encargo `.eval-tmp/encargos/lote-9-contorno.md`, rama nueva desde `main`; (4) el visor, sin encargo todavía, en su propia versión.
   - **Codex:** `CLAUDE-031` le avisa la aprobación del visor y le pide el ajuste de Foco 32.
