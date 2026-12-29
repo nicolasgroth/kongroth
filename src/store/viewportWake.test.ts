@@ -42,6 +42,13 @@ it('el reloj de tiempo trabajado se calla, y no tapa otro cambio que venga con �
   useKuraStore.setState({ projectWorkSeconds, snapGridMm });
 });
 
+it('escribir en «Buscar objeto…» no despierta: filtra la lista, no la escena', () => {
+  expect(useKuraStore.getState().sceneFilter, 'el nombre del dato sigue siendo el de la excepción').toBe('');
+  useKuraStore.getState().setSceneFilter('llav');
+  expect(wake).not.toHaveBeenCalled();
+  useKuraStore.getState().setSceneFilter('');
+});
+
 it.each(['busyProgress', 'backgroundProgress'] as const)('%s: empezar y terminar despiertan; el porcentaje, no', (key) => {
   const paso = (value: object | null) => useKuraStore.setState({ [key]: value } as never);
   expect(useKuraStore.getState()[key], 'el nombre del dato sigue siendo el de la excepción').toBeNull();

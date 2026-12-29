@@ -16,8 +16,9 @@ import { connectViewport, wakeViewport, watchStore } from '../../store/viewportW
 import { ViewportRest } from './viewportRest';
 
 /**
- * La inercia de la cámara sigue avanzando micras después de que los controles dejan de avisar. Antes de descansar se aplica
- * de una vez lo que queda, para que la imagen quieta sea la misma que con dibujo continuo y no se corra en el próximo cambio.
+ * La inercia de la cámara sigue avanzando después de que los controles dejan de avisar. Antes de descansar se aplica de una vez
+ * lo que queda, para que la imagen quieta sea la misma que con dibujo continuo y no se corra en el próximo cambio. Con dibujos
+ * rápidos son micras; donde cada uno tarda más que el plazo, puede ser un tramo a la vista.
  */
 function settleInertia(controls: unknown): void {
   const orbit = controls as { enableDamping?: boolean; update?: () => void } | null;
@@ -39,7 +40,7 @@ export const ViewportWake = () => {
       get().invalidate();
     });
     wakeViewport();
-    // `focoLayout` no usa el `create` que avisa solo.
+    // `focoLayout` se crea con el `create` de zustand y es del diseño Foco, que va por su propio carril: se vigila desde aquí.
     const unwatch = watchStore(useFocoLayout);
     // El cubo de vistas avanza según el tiempo desde el último dibujo: el primero tras un rato quieto parte de cero. Se pone
     // justo antes de dibujar para que los pasos que siguen sean cuadros enteros y el giro termine donde con dibujo continuo.
@@ -66,11 +67,14 @@ export const ViewportWake = () => {
       pressed = true;
       wakeViewport();
     };
-    const drag = () => {
-      if (pressed) wakeViewport();
+    const drag = (e: PointerEvent) => {
+      if (!pressed) return;
+      // Sin botones apretados el gesto terminó, aunque el «soltar» se haya perdido al cambiar de ventana.
+      pressed = e.buttons !== 0;
+      wakeViewport();
     };
-    const release = () => {
-      drag();
+    const release = (e: PointerEvent) => {
+      drag(e);
       pressed = false;
     };
     const visible = () => {

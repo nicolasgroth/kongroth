@@ -30,6 +30,8 @@ const onlyProgress = (before: unknown, after: unknown): boolean => before != nul
 const QUIET_KEYS: Readonly<Record<string, (before: unknown, after: unknown) => boolean>> = {
   // Reloj de tiempo trabajado: escribe cada 15 s.
   projectWorkSeconds: () => true,
+  // Lo escrito en «Buscar objeto…»: solo filtra la lista de escena.
+  sceneFilter: () => true,
   busyProgress: onlyProgress,
   backgroundProgress: onlyProgress,
 };

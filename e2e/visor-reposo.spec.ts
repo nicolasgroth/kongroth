@@ -51,6 +51,15 @@ for (const foco of [false, true]) {
     await expect(page.locator('.kura-import-popover')).toBeVisible();
     await page.keyboard.press('Escape');
     expect(await importar, 'abrir y cerrar un menú').toBe(0);
+
+    // Un «soltar» perdido, como al cambiar de ventana con el botón apretado: moverse sin botones despierta una vez, no siempre.
+    // Va con un botón que los controles de cámara no atienden: con el izquierdo seguirían girando.
+    await page.locator('.kura-viewport-canvas canvas').evaluate((c) => c.parentElement!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 4, buttons: 16 })));
+    await page.mouse.move(lienzo.x + 20, lienzo.y + lienzo.height * 0.45, { steps: 3 });
+    await descansar(page, 900, 60_000);
+    const suelto = dibujosEn(page, quieto);
+    await page.mouse.move(lienzo.x + 60, lienzo.y + lienzo.height * 0.5, { steps: 10 });
+    expect(await suelto, 'mover el ratón tras un soltar perdido').toBe(0);
     expect(errores).toEqual([]);
   });
 
