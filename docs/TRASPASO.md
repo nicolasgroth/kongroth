@@ -1,10 +1,15 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 29 de diciembre de 2026, 04:10 (lotes 3, 3b, 3c, 3d, 4, 4b, 5, 6, 7, 8, 10, 11 y 12 y Foco 30 y 33 de Codex unidos, lotes 7b y 9 sin unir, 0.6.6 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 29 de diciembre de 2026, 07:15 (lotes 3, 3b, 3c, 3d, 4, 4b, 5, 6, 7, 8, 10, 11 y 12 y Foco 30 y 33 de Codex unidos, lotes 7b y 9 sin unir, 0.6.6 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
-- **29-dic, 04:10, lote 8 unido en local y noche cerrada (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+- **29-dic, 07:15, diseños aprobados y Foco 34 y 35 en curso (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+  - **El autor respondió A a las consultas 69, 70 y 71**, y los colores del 3MF llegaron bien (fila del 29-dic en `DECISIONES.md`). Aprobó subir `main` con el lote 8 a GitHub.
+  - **Orden:** (1) Foco 34 y 35, encargo `.eval-tmp/encargos/foco-34-35.md`, sesión `local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`; (2) la 0.6.7, con Simplificar, Foco 33, 34 y 35, preliminar y solo Windows; (3) lote 9, encargo `.eval-tmp/encargos/lote-9-contorno.md`, rama nueva desde `main`; (4) el visor, sin encargo todavía, en su propia versión.
+  - **Codex:** `CLAUDE-031` le avisa la aprobación del visor y le pide el ajuste de Foco 32.
+  - **Después:** lote 13, diseño del 7b, placas del 3MF, PR 33 de Dependabot, mover al histórico lo de `CLAUDE-016`.
+- **29-dic, 04:10, lote 8 unido en local y noche cerrada (ver arriba).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
   - **`origin/main` = `ca771780`** (Foco 33 y documentos; el autor aprobó esa subida, CI y CodeQL en verde). **`main` local va delante** con el lote 8 (`916b90c4`) y este registro: subirlo lo decide el autor (consulta 71).
   - **Lote 8 (Simplificar): unido**, código 92 y funcional 93. Rama y copia borradas. Repetido por el orquestador sobre `main`: 8.207 pruebas y `build` en verde; MCP 757 en verde dos de dos (la primera corrida agotó el tiempo en dos pruebas con el equipo cargado).
   - **La cadena se detuvo por el tope de la noche:** la semana pasó de 7 a 21 %. Foco 34 y 35 no partieron; encargo listo en `.eval-tmp/encargos/foco-34-35.md`, para la sesión `local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`, con un mensaje que empiece con «Parte Foco 34 y 35».

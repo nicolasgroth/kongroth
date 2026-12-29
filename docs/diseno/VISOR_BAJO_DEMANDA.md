@@ -7,7 +7,7 @@
 -->
 # El visor dibuja solo cuando algo cambia
 
-Estado: **propuesta, espera la aprobación del autor.** Consulta 66 (opción A). Carril funcional. Basta con responder «apruebo, 1A, 2A y 3A» (decisiones al final).
+Estado: **aprobado por el autor el 29-dic-2026, con la opción A en las tres decisiones** (consulta 70). Viene de la consulta 66 (opción A). Carril funcional.
 
 ## El problema
 

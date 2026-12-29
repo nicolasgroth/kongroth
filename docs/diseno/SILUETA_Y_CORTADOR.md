@@ -7,7 +7,7 @@
 -->
 # Silueta y Cortador: la figura que se dibujó
 
-Estado: **propuesta, espera la aprobación del autor.** Lote 9 de [PLAN_CORRECCIONES.md](../PLAN_CORRECCIONES.md), retomado por la consulta 68 (opción A). Carril funcional.
+Estado: **aprobado por el autor el 29-dic-2026, con la opción A en las tres decisiones** (consulta 69). Lote 9 de [PLAN_CORRECCIONES.md](../PLAN_CORRECCIONES.md), retomado por la consulta 68 (opción A). Carril funcional.
 
 ## El problema
 
