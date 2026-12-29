@@ -15,6 +15,7 @@ import { cyclePiece } from '../../store/focoSelection';
 import { activateRailTool } from '../../store/toolActivation';
 import { t } from '../../i18n';
 import { FocoTransform } from './FocoTransform';
+import { useFocoRenameKey } from './useFocoPanelKeys';
 import { revealFocoScene, toggleFocoInspector, toggleScenePanel } from './useFocoWorkspace';
 
 const planes: FocoPlane[] = ['auto', 'XY', 'XZ', 'YZ'];
@@ -51,14 +52,14 @@ function DockContent({ desktop, hidden, onPending }: {
   const primary = objects.find(o => o.id === selectedId);
   const scene = useFocoLayout(s => s.scene);
   const left = useKuraStore(s => s.leftSidebarMode === 'full');
+  useFocoRenameKey(desktop && Boolean(primary?.locked || (scene && left)));
   if (!primary && !transform) return null;
   const visible = objects.filter(o => o.visible);
   const index = visible.findIndex(o => o.id === primary?.id);
   const counter = index >= 0 ? t(language, 'foco.piece', { n: index + 1, count: visible.length }) : t(language, 'foco.hidden');
   const previous = t(language, 'foco.previous');
   const next = t(language, 'foco.next');
-  const nameButtonLabel = primary?.locked ? t(language, 'bus.error.locked', { name: primary.name })
-    : (primary?.name ?? '') + ' · ' + t(language, 'foco.rename');
+  const nameButtonLabel = (primary?.name ?? '') + ' · ' + t(language, primary?.locked ? 'foco.locked' : 'foco.rename');
   const focus = t(language, 'foco.frame');
   const whole = t(language, 'foco.frameAll');
   const tools = transformModes.map(({ action, icon, key, label }) => ({

@@ -47,7 +47,8 @@
 /* El tirador y su zona táctil empiezan después del riel flotante. */
 @media (min-width: 901px) {
   .kura-app[data-foco]:not([data-density='zen']) .kura-panel-edge-btn.is-left {
-    right: calc(-24px - var(--kura-rail-w) - var(--foco-rail-start) - var(--foco-rail-end));
+    right: calc(0px - var(--kura-rail-w) - var(--foco-rail-start) - var(--foco-rail-end));
+    translate: 100% 0; /* Desplazar el ancho real del tirador, incluido su borde. */
   }
   .kura-app[data-foco] .kura-panel-edge-btn.is-left::after {
     left: 0;
@@ -264,7 +265,8 @@
   }
   /* También durante una transición un clic en el aviso debe terminar allí,
      nunca en la acción de la barra situada detrás. */
-  .kura-app[data-foco] .kura-viewport-wrap:has(.kura-floating-bar) > .kura-toast-stack:not(.kura-toast-stack-modal) .kura-toast {
+  .kura-app[data-foco] .kura-viewport-wrap:has(.kura-floating-bar[data-placed="true"]:not([data-busy="true"], [data-offscreen="true"]))
+    > .kura-toast-stack:not(.kura-toast-stack-modal) .kura-toast {
     pointer-events: auto;
   }
   .kura-app[data-foco] .kura-viewport-wrap:has(.kura-protip-text.is-expanded) > .kura-toast-stack:not(.kura-toast-stack-modal) {

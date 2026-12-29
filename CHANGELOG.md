@@ -10,6 +10,14 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+### Corregido
+
+- **Foco, Esc dentro de un grupo:** con el inspector abierto desde la tarjeta, Esc lo cierra y conservas el grupo y la pieza elegida; otro Esc sale del grupo. Antes salía del grupo y dejaba el inspector abierto.
+- **Foco, borrar la última pieza con la lista abierta:** el foco pasa al botón de la lista también si borraste desde el nombre de la tarjeta, y Esc la cierra.
+- **Foco, F2:** renombra también desde Buscar vacío, si abriste la lista desde el contador. Con una pieza bloqueada avisa que lo está, sin abrir la lista.
+- **Foco, avisos:** si la barra de la pieza no está a la vista, el clic en el texto de un aviso pasa al visor.
+- **Foco, tarjeta y Recientes:** la tarjeta anuncia el nombre de la pieza y si está bloqueada, en los seis idiomas; los rótulos de Recientes en francés concuerdan con su título.
+
 ## [0.6.6] — 2026-12-28
 
 Solo correcciones: «Separar piezas sueltas» y Dividir entregan todo el material; Cancelar cancela de verdad o dice por qué no puede; cada «Deshacer» deshace su operación y ninguna otra; fallas menores de menús, avisos y teclado; las piezas creadas por comando; y la vista Foco. Los proyectos guardados se abren igual.

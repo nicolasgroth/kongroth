@@ -19,12 +19,12 @@ const labels = {
   'foco.import.recent': ['Modelos recientes', 'Recent models', 'Zuletzt verwendete Modelle', 'Modèles récents', 'हाल के मॉडल', '最近的模型'],
   'foco.import.latest': [
     'Más reciente · {position} de {count}', 'Most recent · {position} of {count}',
-    'Neueste · {position} von {count}', 'La plus récente · {position} sur {count}',
+    'Neueste · {position} von {count}', 'Le plus récent · {position} sur {count}',
     'सबसे हाल का · {count} में से {position}', '最新 · 第 {position} 个，共 {count} 个',
   ],
   'foco.import.older': [
     'Anterior · {position} de {count}', 'Older · {position} of {count}',
-    'Ältere · {position} von {count}', 'Plus ancienne · {position} sur {count}',
+    'Ältere · {position} von {count}', 'Plus ancien · {position} sur {count}',
     'पुराना · {count} में से {position}', '较早 · 第 {position} 个，共 {count} 个',
   ],
   'foco.import.saved': ['Guardado localmente', 'Saved locally', 'Lokal gespeichert', 'Enregistré localement', 'डिवाइस पर सहेजा गया', '已保存在本地'],
@@ -157,6 +157,7 @@ const labels = {
   'foco.autoPlaneShort': ['Auto', 'Auto', 'Auto', 'Auto', 'स्वतः', '自动'],
   'foco.autoPlane': ['Elegir según la cámara', 'Choose based on camera', 'Nach Kamerawinkel wählen', 'Choisir selon la caméra', 'कैमरे के अनुसार चुनें', '根据相机角度选择'],
   'foco.piece': ['Pieza {n} / {count}', 'Part {n} / {count}', 'Teil {n} / {count}', 'Pièce {n} / {count}', 'भाग {n} / {count}', '零件 {n} / {count}'],
+  'foco.locked': ['Bloqueada', 'Locked', 'Gesperrt', 'Verrouillée', 'लॉक है', '已锁定'],
   'foco.hidden': ['Oculta', 'Hidden', 'Ausgeblendet', 'Masquée', 'छिपा हुआ', '已隐藏'],
   'foco.previous': ['Anterior · Mayús + N', 'Previous · Shift + N', 'Zurück · Umschalt + N', 'Précédente · Maj + N', 'पिछला · Shift + N', '上一个 · Shift + N'],
   'foco.next': ['Siguiente · N', 'Next · N', 'Weiter · N', 'Suivante · N', 'अगला · N', '下一个 · N'],

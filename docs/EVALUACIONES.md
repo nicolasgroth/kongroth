@@ -4121,3 +4121,72 @@ Las tres que se confirman son de `main` y están en el anexo. De las 17 omitidas
 | `eval-funcional` | Opus | 24 min | 238 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó; sus tokens no se midieron.
+
+## 28-dic-2026 · Foco 33 (Codex), los pendientes de teclado de Foco 30: código 89, funcional 90; unido
+
+Entrega de Codex en `codex/foco-33-teclado` `df392308` (código `ea0ee8ec`): corrige los hallazgos 1 a 6 de la evaluación de Foco 30. Se unió sobre `main` `0af4bcf9` en la rama propia `integra/foco-33` (`1241e8bb`), sin choques: ocho archivos, ninguno fuera de Foco. Una sola evaluación, sin rondas, con evaluadores nuevos que no vieron `FOCO_33.md`.
+
+| Evaluador | Nota | Bloqueos |
+|---|---|---|
+| `eval-codigo` | 89 | Ninguno |
+| `eval-funcional` | 90 | Ninguno |
+
+**El cruce con el lote 12, comprobado por la sesión antes de evaluar**
+
+- **F2 y F8 en Buscar, en Foco:** con Buscar vacío abierto desde el contador, F2 abre el editor del nombre y F8 cambia de disposición. Con texto, F2 no hace nada, el texto queda y F8 cambia igual.
+- **Clásico no cambia:** F2 en Buscar, en el árbol, en la barra flotante y en el visor, con la pieza libre y bloqueada, con y sin texto en Buscar (16 casos), más F8 en cada uno y el clic en un aviso. Las 35 lecturas (foco, editor, avisos, historial y selección) son idénticas en `main` y en la unión.
+- **Aviso con la barra a la vista, en Foco:** el clic en el texto no llega a la pieza ni cambia selección o historial; el botón de acción y el de cerrar responden.
+
+**Suites sobre la unión:** `npx vitest run` 8.134 en verde y 1 omitida (una falla, de la regla de cabeceras, era por un archivo temporal de la sesión, ya retirado; repetida, pasa); `mcp:test` 756; `build` y `docs:enlaces` correctos. **Recorridos con ventana:** todos los `foco-*`, `menores-interfaz`, `qa-foco-clasico`, `qa28-teclado-*`, `qa29-foco-dialogos`, `qa25g-repartir-atajos`, `avisos-visor` y `qa29-avisos-textos`: 366 casos, 365 en verde y 1 omitido por su propia condición («sin buscador en esta disposición»). `foco-recientes` con `llaveros.3mf` corrió. La suite completa no se corrió.
+
+**Hallazgos para Codex, del evaluador de código.** Ninguno bloquea.
+
+1. **El punto 6 no tiene pruebas que fallen sin el arreglo:** `foco-accesibilidad.spec.ts:53` acepta también el nombre anterior; ninguna mira los rótulos en francés ni la posición nueva del tirador.
+2. **El arreglo del tirador parece no mover nada** (`foco.css:50-51`): el ancho de 24 px ya incluye el borde. Por lectura, sin medir.
+3. **Sin prueba unitaria:** el aviso de pieza bloqueada, la tecla mantenida y Alt (tres mutaciones sobreviven en `useFocoPanelKeys.ts:73-86`).
+4. **Tercera copia de la guarda «sin diálogo, paleta ni modal»** (`useFocoPanelKeys.ts:62-63`, `useFunctionKeys.ts`, `useFocoWorkspace.ts`).
+5. **`useFocoRenameKey` mezcla dos modos** y tiene una rama inalcanzable (`:75`); su cabecera solo cuenta el de Buscar.
+6. **`requestRename()` va sin el id de la pieza:** si es la única de su grupo, F2 renombraría el grupo. Por lectura; el F2 general ya lo hacía.
+7. **Comentarios atrasados:** `foco.css:266-267` y `escapeChain.ts:18-30`.
+8. **Ya pasa en `main`:** Mayús+F2 con una pieza bloqueada abre la lista y muestra el aviso genérico.
+
+**Hallazgos para Codex, del evaluador funcional.** Ninguno bloquea.
+
+9. **Con el ratón quieto sobre «Inspector completo», salir del grupo pide un Esc de más.** Agrupa dos piezas, pulsa N, clic en «Inspector completo» sin mover el ratón, Esc, espera medio segundo y Esc: sigue dentro; el tercero sale. Al cerrar el inspector, la tarjeta reaparece bajo el puntero, a los 350 ms sale su ayuda y ese Esc la cierra (`HelpTooltipLayer.tsx`, compartido). Con el ratón en otro lado bastan dos. Reproducido por la sesión en la unión. En `main` la secuencia es otra: el primer Esc ya saca del grupo y deja el inspector abierto, que es la falla que Foco 33 corrige. El recorrido de Codex pulsa muy rápido para verlo: falta uno con espera de 500 ms o más.
+10. **Esc no hace nada en un campo del inspector,** dentro de un grupo: ni suelta el campo ni cierra el inspector. Según el código, ya pasaba.
+11. **F2 en Buscar vacío depende de cómo se abrió la lista:** desde el contador renombra; con O no hace nada, sin aviso. Queda fuera de lo prometido.
+12. **F2 con dos piezas elegidas y una bloqueada** abre la lista y da el aviso genérico, sin decir cuál. Según el código, ya pasaba.
+
+**Motivo de las notas.** Funcional: siete de los ocho puntos completos (de 93 a 97); el punto 1 quedó en 78 por el hallazgo 9. Midió el tirador libre en 56 de 56 puntos, a 1024 y 1280 px. Código: el punto 6 quedó en 76 por los hallazgos 1 y 2.
+
+**Alcance que se dio a los evaluadores:**
+
+> Todo en la disposición Foco (F8 la activa), en escritorio de 1024 px de ancho o más, salvo el punto 8.
+>
+> 1. Agrupar dos piezas, pulsar N, abrir «Inspector completo» desde la tarjeta y pulsar Esc: se cierra el inspector, el foco vuelve a la tarjeta y se conservan el grupo y la pieza seleccionada. Otro Esc sale del grupo.
+> 2. Con una sola pieza, abrir la lista desde el contador, enfocar el nombre de la tarjeta y pulsar Supr: el botón de lista recibe el foco y Esc cierra la lista vacía.
+> 3. Pulsar Enter en el contador y F2 desde Buscar vacío, cambiar el nombre y confirmar: el árbol recibe el foco y se crea un solo paso de historial. Esc vuelve al contador. Con texto en Buscar, en un diálogo o con Ctrl, Alt o Mayús, F2 no se intercepta.
+> 4. Seleccionar una pieza bloqueada y pulsar F2: un aviso identifica el bloqueo, sin abrir la lista ni alterar el historial. Desde el nombre de una placa y desde Proyecto, F2 sigue abriendo sus propios editores.
+> 5. Con dos cubos de 30 mm, dos avisos de error largos y el Consejo expandido a 1280 × 640, pulsar F8 dos veces: siguen los dos avisos y, al volver, la barra queda debajo de la pieza sin tocar los avisos, sin cambios en selección ni historial.
+> 6. La tarjeta anuncia el nombre y el estado de bloqueo de la pieza, en los seis idiomas. Los rótulos de Recientes en francés concuerdan con su título. El tirador izquierdo no queda tapado por el riel de herramientas.
+> 7. El texto de un aviso recibe el clic solo cuando la barra flotante está colocada y visible; si la barra no está colocada, se arrastra o queda fuera de encuadre, el clic pasa al visor.
+> 8. Clásico es la disposición inicial en un perfil limpio y se comporta igual que antes.
+
+**Limitaciones conocidas que se dieron:**
+
+- La pila de avisos vuelve al inicio al girar la rueda en ventanas bajas con dos avisos largos (`src/components/useToastBarRoom.ts`, compartido; lo arregla el orquestador en otro lote).
+- La cabecera de `useToastBarRoom.ts` solo cuenta el algoritmo de Clásico.
+- Lo escrito a medias para un grupo en Clásico no se ve en Foco, aunque se conserva.
+- Con la lista abierta, la pestaña «Ocultar la escena» puede tapar el borde derecho de Escalar; a 1024 px con lista e inspector, el nombre de la impresora sale cortado en la tarjeta.
+- Dos Esc instantáneos durante el cambio de foco; avisos en posiciones de cámara distintas de las descritas; ventanas más bajas que 640 px.
+- La tecla O no actúa con el foco en «Aplicar automáticamente».
+- Recientes solo guarda lo importado estando en Foco.
+- El dibujo continuo del visor y la demora de unos 20 s con `llaveros.3mf` en Chromium.
+- Sin comprobar: Windows nativo y WebView2, lector de pantalla, contraste en todos los temas, un `.kura` antiguo.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 8 min | 157 mil |
+| `eval-funcional` | Opus | 20 min | 174 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) integró, probó y coordinó desde las 21:44; sus tokens no se midieron.
