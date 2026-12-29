@@ -123,6 +123,7 @@ describe('Simplificar: informe, deshacer y foco', () => {
     act(() => useKuraStore.setState({
       simplifySelectedMesh: async (_id, _request, options) => {
         useKuraStore.setState({ past: [cloneSnapshot([obj], [obj.id])] });
+        options?.onStep?.(useKuraStore.getState().past[0]);
         options?.onReport?.(REPORT);
         useKuraStore.getState().addToast('Se aplicó…', 'success', {
           label: 'Deshacer', run: () => {}, closeOnUndo: true, applicable: () => useKuraStore.getState().past.length === 1,

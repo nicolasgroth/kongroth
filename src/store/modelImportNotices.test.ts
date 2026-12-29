@@ -78,11 +78,11 @@ describe('exportModel avisa al superar el tamaño que otros programas rechazan',
       tr,
       refuse: () => {},
       noteCancelled: () => {},
-      pushHistory: () => {},
+      pushHistory: () => ({}) as never,
       buildObject: () => obj,
-      exportFiles: async () => ({ files: [{ suffix: '.stl', data: big }] }) as never,
     });
-    expect(await io.exportModel({ format: 'stl', scope: 'scene', fileName: 'grande' })).toBe(true);
+    const run = { exportFiles: async () => ({ files: [{ suffix: '.stl', data: big }] }) as never };
+    expect(await io.exportModel({ format: 'stl', scope: 'scene', fileName: 'grande' }, run)).toBe(true);
     expect(vi.mocked(saveFileSet)).toHaveBeenCalled();
     expect(toasts.some(([text, kind]) => kind === 'info' && text.includes('160 MB'))).toBe(true);
   });

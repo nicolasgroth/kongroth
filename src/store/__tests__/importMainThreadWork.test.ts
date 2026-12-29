@@ -58,7 +58,7 @@ describe('importación: trabajo del hilo principal', () => {
       tr: tr as never,
       refuse: () => {},
       noteCancelled: () => {},
-      pushHistory: (before) => void history.push(before),
+      pushHistory: (before) => (history.push(before), {} as never),
       buildObject: (p) => {
         if (p.stats) statsProvided++;
         return buildSceneObject({ ...p, source: 'imported' });

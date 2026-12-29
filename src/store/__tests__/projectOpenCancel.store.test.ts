@@ -10,7 +10,9 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { t } from '../../i18n';
+import { decodeProject, encodeProject } from '../../project/projectCodec';
 import { decodeProjectAsync, ProjectCodecCancelled } from '../../project/projectCodecClient';
+import { captureProject } from '../projectDocument';
 import { OPEN_OPERATION } from '../projectOpenProgress';
 import { addBox, resetStore, store } from './storeTestUtils';
 import { useKuraStore } from '../useKuraStore';
@@ -71,5 +73,41 @@ describe('cancelar al abrir un proyecto', () => {
     expect(store().toasts.map((x) => x.text)).not.toContain(t('es', 'fileProject.busy'));
     stop();
     expect(steps).toContainEqual(['open:decode', { index: 1, count: 2 }, true]);
+  });
+
+  it('al armar la escena Cancelar queda apagado con su motivo; pedirlo no queda guardado ni para esta ni para la siguiente', async () => {
+    const saved = decodeProject(encodeProject(captureProject(store())));
+    const seen: unknown[] = [];
+    const stop = useKuraStore.subscribe((s, prev) => {
+      if (s.busyProgress === prev.busyProgress || s.busyProgress?.phase !== 'open:scene') return;
+      seen.push([s.busyProgress.cancellable, s.busyProgress.cancelBlocked, s.cancelBusyOperation(), s.requestCancelBusyOperation()]);
+    });
+    vi.mocked(decodeProjectAsync).mockResolvedValueOnce(saved);
+    expect(await store().openProject(async () => FILE)).toBe(true);
+    stop();
+    expect(seen).toEqual([[false, 'progress.blocked.scene', false, false]]);
+    expect(store().projectName).toBe(FILE.name);
+    const texts = store().toasts.map((x) => x.text);
+    expect(texts).not.toContain(t('es', 'progress.cancelAsk.tooLate'));
+    expect(texts).not.toContain(t('es', 'store.operationCancelled'));
+    // La operación siguiente corre completa.
+    expect(await store().repairObjectMesh(store().objects[0].id)).toBeTruthy();
+    expect(store().toasts.map((x) => x.text)).not.toContain(t('es', 'store.operationCancelled'));
+  });
+
+  it('cancelar con el archivo ya leído y Cancelar todavía encendido deja el proyecto anterior intacto', async () => {
+    const before = { objects: store().objects, selectedIds: store().selectedIds, past: store().past, projectName: store().projectName };
+    const saved = decodeProject(encodeProject({ ...captureProject(store()), objects: [], selectedIds: [] }));
+    let deliver: (doc: typeof saved) => void = () => undefined;
+    vi.mocked(decodeProjectAsync).mockImplementationOnce(() => new Promise((resolve) => { deliver = resolve; }));
+    const run = store().openProject(async () => FILE);
+    await vi.waitFor(() => expect(store().busyProgress?.phase).toBe('open:decode'));
+    deliver(saved);
+    await Promise.resolve();
+    expect(store().busyProgress?.cancellable).toBe(true);
+    expect(store().cancelBusyOperation()).toBe(true);
+    expect(await run).toBe(false);
+    expect({ objects: store().objects, selectedIds: store().selectedIds, past: store().past, projectName: store().projectName }).toEqual(before);
+    expect(store().toasts.map((x) => x.text)).toEqual([t('es', 'store.operationCancelled')]);
   });
 });

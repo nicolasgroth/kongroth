@@ -2,7 +2,7 @@
  * @file src/store/toastCenter.ts
  * @description Lógica del centro de mensajes: a qué tipo (error, advertencia, información) pertenece cada aviso,
  * cuáles de los guardados quedan resueltos (su pieza se borró o su malla se reparó) y la suscripción que los quita
- * del histórico y devuelve los que ofrecían arreglar la malla si el problema vuelve al deshacer. El histórico es solo de la sesión: no se
+ * del histórico y devuelve los que ofrecían algo sobre la malla si esa malla vuelve al deshacer. El histórico es solo de la sesión: no se
  * guarda en el proyecto ni en el almacenamiento local.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -11,7 +11,7 @@
 
 import type { StoreApi, UseBoundStore } from 'zustand';
 import type { KuraStoreState, ToastHistoryEntry, ToastMessage } from './storeTypes';
-import { indexObjects } from './toastActionState';
+import { indexObjects, watchedValue } from './toastActionState';
 
 export type ToastBucket = 'error' | 'warning' | 'info';
 
@@ -45,7 +45,7 @@ export function isToastResolved(entry: Pick<ToastHistoryEntry, 'objectIds' | 'ac
   if (ids.length === 0) return false;
   const alive = ids.filter((id) => objects.has(id));
   if (alive.length === 0) return true;
-  return (entry.actions ?? []).some((a) => a.watch === 'mesh' && a.watched && alive.every((id) => objects.get(id)!.mesh !== a.watched!.get(id)));
+  return (entry.actions ?? []).some((a) => a.watch === 'mesh' && a.watched && alive.every((id) => watchedValue(objects.get(id)!, 'mesh') !== a.watched!.get(id)));
 }
 
 /** Quita del histórico los mensajes resueltos; devuelve la misma lista si no hay ninguno. */
@@ -54,11 +54,10 @@ export function pruneResolvedHistory(history: readonly ToastHistoryEntry[], obje
   return kept.length === history.length ? history : kept;
 }
 
-/** Problema que ofrece arreglar la malla (p. ej. la advertencia de malla abierta al importar): vuelve si se deshace el arreglo. */
-const offersMeshFix = (entry: ToastHistoryEntry): boolean =>
-  toastBucket(entry.kind) !== 'info' && (entry.actions ?? []).some((a) => a.watch === 'mesh' && a.watched);
+/** Ofrece algo sobre una malla concreta (reparar la abierta, separar sus cuerpos, simplificar la pesada): vuelve con ella. */
+const isAboutMesh = (entry: ToastHistoryEntry): boolean => (entry.actions ?? []).some((a) => a.watch === 'mesh' && a.watched);
 
-/** Aviso resuelto que puede volver. Sus mallas van con referencia débil: solo las mantiene vivas el historial de deshacer. */
+/** Aviso resuelto que puede volver. Lo vigilado de sus mallas va con referencia débil: solo las mantiene vivas el historial de deshacer. */
 interface ResolvedNotice {
   entry: ToastHistoryEntry;
   meshes: ReadonlyArray<ReadonlyMap<string, WeakRef<object>> | null>;
@@ -68,7 +67,7 @@ function rememberNotice(entry: ToastHistoryEntry): ResolvedNotice {
   const actions = entry.actions ?? [];
   return {
     entry: { ...entry, actions: actions.map((a) => (a.watch === 'mesh' ? { ...a, watched: undefined } : a)) },
-    meshes: actions.map((a) => (a.watch === 'mesh' && a.watched ? new Map([...a.watched].map(([id, mesh]) => [id, new WeakRef(mesh as object)])) : null)),
+    meshes: actions.map((a) => (a.watch === 'mesh' && a.watched ? new Map([...a.watched].map(([id, value]) => [id, new WeakRef(value as object)])) : null)),
   };
 }
 
@@ -78,16 +77,22 @@ function recallNotice({ entry, meshes }: ResolvedNotice): ToastHistoryEntry {
   return { ...entry, actions: entry.actions?.map((a, i) => (meshes[i] ? { ...a, watched: watched(meshes[i]) } : a)) };
 }
 
-/** De los avisos que vuelven por la misma pieza, un error (p. ej. el corte que falló) sobra si hay una advertencia o uno más nuevo. */
-function withoutRepeatedErrors(entries: readonly ToastHistoryEntry[]): ToastHistoryEntry[] {
-  const pieces = entries.map((e) => entryObjectIds(e).join());
-  return entries.filter((e, i) => e.kind !== 'error' || !entries.some((o, j) => pieces[j] === pieces[i] && (o.kind !== 'error' || j > i)));
+/**
+ * Todos los avisos que vuelven quedan en Mensajes, pero solo a la vista los que hacen falta: uno informativo no, y un error
+ * (p. ej. el corte que falló) tampoco si por la misma pieza vuelve una advertencia o un error más nuevo.
+ */
+function returnsOnlyToHistory(entry: ToastHistoryEntry, entries: readonly ToastHistoryEntry[]): boolean {
+  if (toastBucket(entry.kind) === 'info') return true;
+  if (entry.kind !== 'error') return false;
+  const piece = entryObjectIds(entry).join();
+  const at = entries.indexOf(entry);
+  return entries.some((o, i) => entryObjectIds(o).join() === piece && (o.kind === 'warning' || (o.kind === 'error' && i > at)));
 }
 
 /**
  * Suscripción: al cambiar las piezas de la escena, los mensajes ligados a piezas resueltas salen del histórico. Los
- * problemas que ofrecían arreglar la malla se recuerdan mientras haya historial de deshacer, y se avisan de nuevo si la malla
- * con la que salieron vuelve a la escena.
+ * que ofrecían algo sobre la malla se recuerdan mientras haya historial de deshacer, y vuelven si la malla con la que
+ * salieron vuelve a la escena.
  */
 export function pruneResolvedToastsOnSceneChange(store: UseBoundStore<StoreApi<KuraStoreState>>): void {
   let resolved: ResolvedNotice[] = [];
@@ -105,15 +110,16 @@ export function pruneResolvedToastsOnSceneChange(store: UseBoundStore<StoreApi<K
       back.push(entry);
       return false;
     });
-    resolved = canReturn ? [...waiting, ...removed.filter(offersMeshFix).map(rememberNotice)].slice(-TOAST_HISTORY_MAX) : [];
+    resolved = canReturn ? [...waiting, ...removed.filter(isAboutMesh).map(rememberNotice)].slice(-TOAST_HISTORY_MAX) : [];
     if (removed.length > 0) {
       store.setState({
         toastHistory: next as ToastHistoryEntry[],
         toasts: state.toasts.filter((x) => alive.has(x.id) || !state.toastHistory.some((e) => e.id === x.id)),
       });
     }
-    for (const { text, kind, actions = [], objectIds } of withoutRepeatedErrors(back)) {
-      store.getState().addToast(text, kind, actions[0], { secondaryAction: actions[1], objectIds });
+    for (const entry of back) {
+      const { text, kind, actions = [], objectIds } = entry;
+      store.getState().addToast(text, kind, actions[0], { secondaryAction: actions[1], objectIds, historyOnly: returnsOnlyToHistory(entry, back) });
     }
   });
 }

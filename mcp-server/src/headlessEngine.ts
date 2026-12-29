@@ -23,6 +23,7 @@ import * as ops from '../../src/core/operations/index';
 import { runHeadlessPattern, type HeadlessPatternCommand } from './headlessPattern.js';
 import type { OperationContext, SceneChange } from '../../src/core/operations/index';
 import { negativeOnTopFace } from '../../src/core/scene/attachPiece';
+import { placedOutsideWarnings } from '../../src/core/scene/copiesOutside';
 import { MOLD_GAP_MM, placePartsInFreeSpot } from '../../src/core/scene/freeSpot';
 import { hasPaintedFaces, parametricStateOf } from '../../src/core/scene/parametric';
 import { HEADLESS_BUILD_POLICY } from '../../src/core/scene/sceneObjects';
@@ -44,7 +45,7 @@ import { assertParametricParams } from '../../src/store/parametricCommandSchemas
 import { projectMetaOf } from '../../src/project/projectMeta3mf';
 import { DEFAULT_OBJ_UP_AXIS, type ObjUpAxis } from '../../src/engine/io/objUpAxis';
 import { write3mfFile, writeObjFile, writeStlFile, type ExportFileResult } from './headlessExport.js';
-import { freePlacer, type HeadlessPlacement } from './headlessPlacement.js';
+import { freePlacer, type HeadlessPlacement, type HeadlessPlacer } from './headlessPlacement.js';
 import { headlessPrintabilityReport, type PrintabilityInput } from './headlessPrintability.js';
 import { SerialQueue } from './headlessQueue.js';
 import { headlessFitToBed, type HeadlessFitInput } from './headlessFit.js';
@@ -189,8 +190,9 @@ export class KuraHeadlessEngine {
     assertPrimitiveParams(input.primitiveType, params);
     const rotation = ua.rotationFromUser(input.rotation);
     const scale = ua.scaleFromUser(input.scale);
+    const placer = this.placer(input.placement, rotation, scale);
     const obj = await ops.createPrimitive(this.ctx, {
-      place: this.placer(input.placement, rotation, scale),
+      place: placer.place,
       type: input.primitiveType,
       params,
       name: input.name ?? this.ctx.naming.primitive(input.primitiveType, this.counter),
@@ -201,7 +203,7 @@ export class KuraHeadlessEngine {
       materialPreset: input.materialPreset,
       role: readRoleInput(input),
     });
-    this.objects.set(obj.id, obj);
+    this.addPlaced(obj, placer);
     // Bordes: tamaño aplicado, tope y si se acotó (como el bus de la app).
     return { ...userSummary(obj), ...edgeReport(obj.primitiveType, obj.primitiveParams) };
   }
@@ -483,14 +485,15 @@ export class KuraHeadlessEngine {
     placement?: HeadlessPlacement;
   }): Promise<SceneObjectSummary> {
     const name = input.name ?? DEFAULT_SVG_NAME;
+    const placer = this.placer(input.placement);
     const obj = await ops.importSvg(this.ctx, {
       svgContent: input.svgContent,
       name,
       depth: input.depth ?? 4,
       targetWidth: input.targetWidth ?? 50,
       curveSegments: input.curveSegments ?? 16,
-    }, { name, color: '#f97316', place: this.placer(input.placement) });
-    this.objects.set(obj.id, obj);
+    }, { name, color: '#f97316', place: placer.place });
+    this.addPlaced(obj, placer);
     return userSummary(obj);
   }
 
@@ -564,9 +567,10 @@ export class KuraHeadlessEngine {
   /** Genera una rosca métrica ISO helicoidal real con `createMetricThread` del motor. */
   async createThread(options: ThreadOptions, placement?: HeadlessPlacement, targetId?: string): Promise<SceneObjectSummary> {
     const target = resolveThreadTarget({ objects: [...this.objects.values()], selectedIds: [] }, { targetId }, options.kind);
-    const place = target ? (mesh: HeadlessSceneObject['mesh']) => negativeOnTopFace(target, mesh) : this.placer(placement);
-    const { object, warnings } = await ops.createThread(this.ctx, options, { name: options.name, place });
-    this.objects.set(object.id, object);
+    const placer = this.placer(placement);
+    if (target) placer.place = (mesh) => negativeOnTopFace(target, mesh);
+    const { object, warnings } = await ops.createThread(this.ctx, options, { name: options.name, place: placer.place });
+    this.addPlaced(object, placer);
     this.pendingWarnings.push(...warnings);
     return userSummary(object);
   }
@@ -826,6 +830,12 @@ export class KuraHeadlessEngine {
   /** Colocador de piezas nuevas (hueco libre por defecto) frente a la escena actual. */
   private placer(placement?: HeadlessPlacement, rotation?: Vec3, scale?: Vec3) {
     return freePlacer([...this.objects.values()], this.bed(), placement, rotation, scale);
+  }
+
+  /** Agrega una pieza nueva y, si no cupo en la cama, deja el mismo aviso que la app (en Armado la cama no se evalúa). */
+  private addPlaced(obj: HeadlessSceneObject, placer: HeadlessPlacer): void {
+    this.objects.set(obj.id, obj);
+    if (!placer.fits && this.plates.layout === 'print') this.pendingWarnings.push(...placedOutsideWarnings(obj));
   }
 
   /**

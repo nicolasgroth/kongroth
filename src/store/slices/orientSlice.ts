@@ -20,6 +20,7 @@ import { sharedSliceState } from '../sharedSliceState';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
 import { activeFitBed } from './fitToBedSlice';
+import { catchStep, type StepListener } from '../historyStepIdentity';
 
 /** Clave del dueño de la vista previa en `operationPreview`. */
 export const ORIENT_PREVIEW_KEY = 'orient';
@@ -69,7 +70,7 @@ export interface OrientSliceState {
    * torretas siguen solos. false si la pieza no se puede orientar o el motor está ocupado.
    */
   /** `alignFootprint` (por defecto true): tras apoyar, gira alrededor de la vertical para la huella de menor caja. */
-  applyOrientQuaternion: (objectId: string, quaternion: [number, number, number, number], keepXY: boolean, alignFootprint?: boolean) => Promise<boolean>;
+  applyOrientQuaternion: (objectId: string, quaternion: [number, number, number, number], keepXY: boolean, alignFootprint?: boolean, listener?: StepListener) => Promise<boolean>;
 }
 
 const sameVec = (a: Vec3, b: Vec3) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
@@ -89,7 +90,7 @@ interface OrientLive {
 }
 
 export function createOrientSlice(ctx: StoreContext): Partial<KuraStoreState> {
-  const { set, get, runExclusive, runEngine, runEngineDetached, startEngineJob, trackBackground, commitChange, assertCurrent, reportOperationError, noteCancelled, tr } = ctx;
+  const { set, get, runExclusive, runEngine, runEngineDetached, startEngineJob, trackAnalysis, commitChange, assertCurrent, reportOperationError, noteCancelled, tr } = ctx;
   const live = sharedSliceState(ctx.runtime, 'orient', (): OrientLive => ({ job: null, previewGeneration: 0, overhangJob: null }));
   const cancelOverhang = () => {
     live.overhangJob?.cancel('soft');
@@ -119,7 +120,7 @@ export function createOrientSlice(ctx: StoreContext): Partial<KuraStoreState> {
       const source: Pose = { mesh: obj.mesh, position: obj.position, rotation: obj.rotation, scale: obj.scale };
       const bed = activeFitBed(get(), [obj]);
       set({ orientRunning: true });
-      const shown = trackBackground('orient_analyze', () => get().cancelOrient());
+      const shown = trackAnalysis('orient_analyze', () => get().cancelOrient());
       // Fase propia desde el inicio: el Worker solo informa `init` y `compute`.
       shown.phase('orient:candidates');
       const current = startEngineJob('orientForPrint', { obj, options: { overhangAngleDeg: angleDeg, bed } });
@@ -204,12 +205,13 @@ export function createOrientSlice(ctx: StoreContext): Partial<KuraStoreState> {
       const candidate = orient?.analysis.candidates.find((c) => c.id === candidateId);
       const obj = orient ? get().objects.find((o) => o.id === orient.objectId) : undefined;
       if (!orient || !candidate || !obj || !orientSourceIsCurrent(orient.source, obj)) return false;
-      const applied = await get().applyOrientQuaternion(obj.id, candidate.quaternion, orientKeepXY);
+      const made = catchStep();
+      const applied = await get().applyOrientQuaternion(obj.id, candidate.quaternion, orientKeepXY, undefined, made);
       if (!applied) return false;
       dropPreview();
       // «Apoyada» solo si hay base real: con solo aristas en la cama se avisa en vez de felicitar.
       const noBase = candidate.reasons.some((r) => r.key === 'noBase');
-      get().addResultToast(tr(noBase ? 'orient.ui.appliedNoBase' : 'orient.ui.applied', { name: obj.name }), noBase ? 'info' : 'success');
+      get().addResultToast(tr(noBase ? 'orient.ui.appliedNoBase' : 'orient.ui.applied', { name: obj.name }), made.step, noBase ? 'info' : 'success');
       // La pieza ya está en la orientación elegida: la lista se recalcula y la aplicada pasa a ser «Actual».
       await get().analyzeOrient(obj.id, orient.analysis.overhangAngleDeg);
       return true;
@@ -221,7 +223,7 @@ export function createOrientSlice(ctx: StoreContext): Partial<KuraStoreState> {
       return runEngineDetached('orientForPrint', { obj, options });
     },
 
-    applyOrientQuaternion: async (objectId, quaternion, keepXY, alignFootprint = true) => {
+    applyOrientQuaternion: async (objectId, quaternion, keepXY, alignFootprint = true, listener) => {
       const obj = get().objects.find((o) => o.id === objectId);
       if (!orientableObject(obj)) return false;
       return runExclusive('orient', false, async () => {
@@ -230,7 +232,8 @@ export function createOrientSlice(ctx: StoreContext): Partial<KuraStoreState> {
         // Los negativos pendientes del mismo grupo acompañan a la pieza (los imanes y torretas ya la siguen solos):
         // si quedaran donde estaban, la resta cortaría otra zona sin aviso.
         change.patches.push(...orientFollowPatches(get().objects, obj, change));
-        commitChange(change);
+        const step = commitChange(change);
+        listener?.onStep?.(step);
         return true;
       });
     },

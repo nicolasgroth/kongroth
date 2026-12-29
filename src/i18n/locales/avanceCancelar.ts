@@ -3,7 +3,8 @@
  * @description Nombres y fases del cuadro de operación (lote J): operaciones que antes salían como «Procesando»
  * (Reparar, Suavizar, Orientar, Ajustar, Comprobar encaje, imán, torreta, ojal, paso de cable, importar, exportar,
  * abrir proyecto, primitivas y piezas modulares), las fases del motor en palabras, «paso n de m» y el motivo de
- * Cancelar apagado al escribir un archivo, en los 6 idiomas. Cada clave lleva [es, en, de, fr, hi, zh].
+ * Cancelar apagado (escribir un archivo, colocar un resultado, armar la escena), en los 6 idiomas. Cada clave lleva
+ * [es, en, de, fr, hi, zh].
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -69,6 +70,8 @@ const PROGRESS_TABLE = {
   'settings.confirmCancel.label': ['Confirmar antes de cancelar una operación', 'Confirm before cancelling an operation', 'Vor dem Abbrechen einer Operation nachfragen', 'Confirmer avant d’annuler une opération', 'किसी ऑपरेशन को रद्द करने से पहले पुष्टि करें', '取消操作前先确认'],
   'settings.confirmCancel.help': ['Al pulsar Cancelar o Esc en una operación larga, se pregunta antes de cortarla. Apagado, se corta de inmediato. Se guarda en este equipo.', 'Pressing Cancel or Esc on a long operation asks first. When off, it stops right away. Saved on this device.', 'Bei Abbrechen oder Esc während einer langen Operation wird zuerst nachgefragt. Ausgeschaltet wird sofort abgebrochen. Wird auf diesem Gerät gespeichert.', 'Annuler ou Échap pendant une longue opération demande d’abord confirmation. Désactivé, l’opération s’arrête aussitôt. Enregistré sur cet appareil.', 'लंबे ऑपरेशन में रद्द करें या Esc दबाने पर पहले पूछा जाता है। बंद होने पर तुरंत रुक जाता है। इस डिवाइस पर सहेजा जाता है।', '在长时间操作中按“取消”或 Esc 时会先询问；关闭后立即停止。保存在此设备上。'],
   'progress.blocked.write': ['No se puede cancelar mientras se escribe el archivo: quedaría a medias.', 'Can’t cancel while the file is being written: it would be left half-written.', 'Abbrechen ist nicht möglich, während die Datei geschrieben wird: Sie bliebe unvollständig.', 'Impossible d’annuler pendant l’écriture du fichier : il resterait incomplet.', 'फ़ाइल लिखते समय रद्द नहीं किया जा सकता: वह अधूरी रह जाएगी।', '正在写入文件，无法取消：否则文件会不完整。'],
+  'progress.blocked.apply': ['No se puede cancelar mientras el resultado se coloca en la escena: quedaría a medias.', 'Can’t cancel while the result is being placed in the scene: it would be left half-done.', 'Abbrechen ist nicht möglich, während das Ergebnis in die Szene eingefügt wird: Es bliebe unvollständig.', 'Impossible d’annuler pendant la mise en place du résultat dans la scène : il resterait incomplet.', 'परिणाम को दृश्य में रखते समय रद्द नहीं किया जा सकता: वह अधूरा रह जाएगा।', '正在将结果放入场景，无法取消：否则结果会不完整。'],
+  'progress.blocked.scene': ['No se puede cancelar mientras se arma la escena: el proyecto quedaría a medias.', 'Can’t cancel while the scene is being built: the project would be left half-open.', 'Abbrechen ist nicht möglich, während die Szene aufgebaut wird: Das Projekt bliebe unvollständig.', 'Impossible d’annuler pendant la construction de la scène : le projet resterait incomplet.', 'दृश्य बनाते समय रद्द नहीं किया जा सकता: प्रोजेक्ट अधूरा रह जाएगा।', '正在构建场景，无法取消：否则项目会不完整。'],
 } as const satisfies Record<string, Row>;
 
 type ProgressKey = keyof typeof PROGRESS_TABLE;

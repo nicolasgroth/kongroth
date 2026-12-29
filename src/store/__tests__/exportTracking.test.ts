@@ -29,9 +29,9 @@ function setup(native: boolean) {
 describe('exportar justo antes de guardar', () => {
   it('web: fase de escritura y Cancelar apagado con su motivo', async () => {
     const { tracking, shown } = setup(false);
-    await tracking.run(async () => {
-      await tracking.exportFiles({} as never);
-      tracking.beforeSave();
+    await tracking.run(async (own) => {
+      await own.exportFiles({} as never);
+      own.beforeSave();
     });
     expect(shown.phase).toHaveBeenCalledWith('export:write');
     expect(shown.block).toHaveBeenLastCalledWith(WRITE_BLOCKED_REASON);
@@ -39,9 +39,9 @@ describe('exportar justo antes de guardar', () => {
 
   it('escritorio: con el selector nativo abierto el avance se retira, sin «escribiendo»', async () => {
     const { tracking, shown } = setup(true);
-    await tracking.run(async () => {
-      await tracking.exportFiles({} as never);
-      tracking.beforeSave();
+    await tracking.run(async (own) => {
+      await own.exportFiles({} as never);
+      own.beforeSave();
       expect(shown.end).toHaveBeenCalled();
     });
     expect(shown.phase).not.toHaveBeenCalledWith('export:write');
@@ -51,11 +51,11 @@ describe('exportar justo antes de guardar', () => {
   it('cancelado justo antes de guardar: corta sin escribir', async () => {
     const { tracking, cancel } = setup(true);
     let error: unknown = null;
-    await tracking.run(async () => {
-      await tracking.exportFiles({} as never);
+    await tracking.run(async (own) => {
+      await own.exportFiles({} as never);
       cancel();
       try {
-        tracking.beforeSave();
+        own.beforeSave();
       } catch (e) {
         error = e;
       }

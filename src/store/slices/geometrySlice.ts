@@ -103,8 +103,8 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
           refuseWithWarnings(change.warnings);
           return null;
         }
-        commitChange(change, { select: [result.id] });
-        get().addResultToast(tr(`toast.booleanDone.${op}`));
+        const step = commitChange(change, { select: [result.id] });
+        get().addResultToast(tr(`toast.booleanDone.${op}`), step);
         return result;
       });
     },
@@ -140,12 +140,12 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
           refuse('toast.booleanNoContact');
           return false;
         }
-        commitChange(change, { select: updated.map((s) => s.id) });
+        const step = commitChange(change, { select: updated.map((s) => s.id) });
         // El grupo que creó una torreta para sus piezas deja de tener sentido si solo queda la pieza.
         const scene = { objects: get().objects, groups: get().groups };
         const tidy = dissolveLoneAddonGroups(scene);
         if (tidy !== scene) set({ objects: tidy.objects, groups: tidy.groups });
-        get().addResultToast(tr('toast.booleanDone.subtract'));
+        get().addResultToast(tr('toast.booleanDone.subtract'), step);
         return true;
       });
     },
@@ -158,13 +158,13 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
       return runExclusive('hollow', false, async () => {
         const change = await runEngine('hollow', { obj, options, printRotation: printPosedObject(get(), obj).rotation });
         assertCurrent([obj]);
-        commitChange(change);
+        const step = commitChange(change);
         noteHollowDrain(get().objects.find((o) => o.id === id)?.mesh, change.warnings ?? []);
         // Muestra la pared con un corte de sección temporal (el aviso explica cómo volver).
         get().showInteriorSection(id);
-        get().addResultToast(tr('toast.hollowDone', { thickness: options.wallThickness }));
+        get().addResultToast(tr('toast.hollowDone', { thickness: options.wallThickness }), step);
         // Es el aviso que queda a la vista: también trae «Deshacer» (el resultado ya quedó en el histórico).
-        if (!options.drainHole) get().addToast(tr('toast.hollowSealed'), 'info', undefined, { undoable: true });
+        if (!options.drainHole) get().addResultToast(tr('toast.hollowSealed'), step, 'info');
         reportEngineWarnings(change.warnings);
         return true;
       });
@@ -205,7 +205,8 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
           }
           return false;
         }
-        commitChange(change);
+        const step = commitChange(change);
+        options.onStep?.(step);
         // Los avisos de volumen y agujeros del motor repiten (y a veces contradicen) lo que dice el informe: se dicen una vez, abajo.
         // Siguen en la respuesta del bus (MCP): solo se omite su aviso en pantalla.
         const repeated = (w: { code: string }) => w.code === 'SIMPLIFY_VOLUME_CHANGED' || w.code === 'SIMPLIFY_GENUS_CHANGED';
@@ -214,7 +215,7 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
         const tris = change.patches[0].patch.stats?.triangles ?? report.trianglesAfter;
         const outcome = classifySimplifyResult(before, tris);
         const counts = { before: formatNumber(lang, before), tris: formatNumber(lang, tris) };
-        const undo = undoToastAction(tr('toast.undo'), () => get().past, () => get().undo(), true, true);
+        const undo = undoToastAction(tr('toast.undo'), step, get, { persistent: true, closeOnUndo: true });
         // Con el panel abierto: un solo aviso corto con «Deshacer»; el detalle está en el informe del panel.
         if (inPanel) {
           // Un solo mensaje por resultado: si se aplicó la versión segura, lo dice (el informe del panel trae el detalle).
@@ -262,9 +263,9 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
         await get().initEngine();
         const change = await runEngine('refine', { obj, edgeMm: targetEdgeLengthMm, smooth });
         assertCurrent([obj]);
-        commitChange(change);
+        const step = commitChange(change);
         const tris = change.patches[0].patch.stats!.triangles;
-        get().addResultToast(tr('toast.refineDone', { tris: formatNumber(get().language, tris) }));
+        get().addResultToast(tr('toast.refineDone', { tris: formatNumber(get().language, tris) }), step);
         reportEngineWarnings(change.warnings);
         return true;
       });
@@ -282,8 +283,8 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
         await get().initEngine();
         const { result, change } = await runEngine('convexHull', { targets: targetObjs, name });
         assertCurrent(targetObjs);
-        commitChange(change, { select: [result.id], spawned: [result] });
-        get().addResultToast(tr('toast.hullDone'));
+        const step = commitChange(change, { select: [result.id], spawned: [result] });
+        get().addResultToast(tr('toast.hullDone'), step);
         return result;
       });
     },
@@ -299,10 +300,10 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
       }
       try {
         const change = ops.mirrorObject(opCtx(), obj, axis);
-        commitChange(change, {
+        const step = commitChange(change, {
           extra: { activeSegmentation: get().activeSegmentation?.objectId === id ? null : get().activeSegmentation },
         });
-        get().addResultToast(tr('toast.mirrored', { axis: userAxisLabel(axis) }));
+        get().addResultToast(tr('toast.mirrored', { axis: userAxisLabel(axis) }), step);
         return true;
       } catch (err) {
         reportOperationError(err);
@@ -320,10 +321,10 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
         return false;
       }
       try {
-        commitChange(ops.textureObject(opCtx(), obj, options));
+        const step = commitChange(ops.textureObject(opCtx(), obj, options));
         get().addResultToast(options.pattern === 'none'
           ? tr('toast.textureRemoved')
-          : tr('toast.textureDone', { pattern: tr(`inspector.texture.${options.pattern}`) }));
+          : tr('toast.textureDone', { pattern: tr(`inspector.texture.${options.pattern}`) }), step);
         return true;
       } catch (err) {
         reportOperationError(err);
@@ -339,8 +340,8 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
       return runExclusive('erase', undefined, async () => {
         const change = await runEngine('erase', { obj, center: worldCenter, radiusMm: radiusMm ?? get().eraseRadiusMm });
         assertCurrent([obj]);
-        commitChange(change);
-        get().addResultToast(tr('toast.erased'));
+        const step = commitChange(change);
+        get().addResultToast(tr('toast.erased'), step);
       });
     },
 
@@ -353,8 +354,8 @@ export function createGeometrySlice(ctx: StoreContext): Partial<KuraStoreState> 
         await get().initEngine();
         const change = await runEngine('projectSurface', { obj, options });
         assertCurrent([obj]);
-        commitChange(change, { select: [id] });
-        get().addResultToast(tr('toast.projectDone', { name: obj.name }));
+        const step = commitChange(change, { select: [id] });
+        get().addResultToast(tr('toast.projectDone', { name: obj.name }), step);
         get().requestCameraPreset('ensure', [id]);
         return get().objects.find((o) => o.id === id) ?? null;
       });

@@ -36,13 +36,13 @@ export function createScrewFitSlice(ctx: StoreContext): Partial<KuraStoreState> 
         const created = await runEngine('threadPair', args);
         const placed = placeRecipeOutputs(get().objects, created.objects, placementBedSize(get()));
         const objects = [...placed.parts];
-        commitChange(change({ added: objects }), { select: objects.map((o) => o.id), spawned: objects });
+        const step = commitChange(change({ added: objects }), { select: objects.map((o) => o.id), spawned: objects });
         const name = objects.map((o) => o.name).join(', ');
         // El aviso de la hembra viaja en la respuesta del comando; a la vista sale uno solo, con su «Deshacer».
         recordEngineWarnings(created.warnings);
         const loose = created.fit.status === 'loose' ? created.warnings[0] : undefined;
-        if (loose) get().addToast(loosePairText(name, loose, get().language), 'warning', undefined, { undoable: true, objectIds: objects.map((o) => o.id) });
-        else get().addResultToast(tr('toast.created', { name }));
+        if (loose) get().addToast(loosePairText(name, loose, get().language), 'warning', undefined, { step, objectIds: objects.map((o) => o.id) });
+        else get().addResultToast(tr('toast.created', { name }), step);
         return { objects, fit: created.fit };
       }),
 

@@ -126,8 +126,6 @@ Modelos con cientos de colores, esculpido, STEP, restricciones paramétricas, co
 ## Deuda técnica
 
 - **Avance y cancelar (lote J, 21-dic), lo que quedó fuera:**
-  - Las exportaciones por comando o MCP (`exportSceneStl`, `exportScene3mf`, `exportSceneObj`) no salen en el cuadro de avance y comparten el rastreo de `src/store/exportTracking.ts` con la de la interfaz: una exportación del bus durante una de la interfaz puede pisar su estado. Rastreo por exportación y, si corresponde, su propio cuadro.
-  - `backgroundProgress` guarda un solo análisis: uno nuevo (Comprobar encaje, buscar orientaciones, analizar el ajuste) tapa al anterior, que sigue corriendo sin cuadro ni Cancelar. Una lista de análisis, o cancelar el anterior al empezar otro.
   - La regla de «el avance no retrocede» y la lectura de fases están repetidas entre el store (`progressPatchForPhase` en `src/store/progressPhase.ts`) y el componente (`OperationProgressBar.tsx`, `progressPhaseLabels.ts`). Una sola función.
 
 - `src/store/__tests__/moveToPlateLlaveros.store.test.ts` lee el modelo con una ruta absoluta del equipo del autor; `importLlaverosPlates.store.test.ts` ya usa `KURA_MODELS_DIR` o la ruta relativa, y sirve de ejemplo. Con `node_modules` enlazado desde un worktree, Vite de desarrollo no sirve `manifold.wasm` (queda fuera de `server.fs.allow`); los agentes usan una configuración temporal.
@@ -154,17 +152,16 @@ Modelos con cientos de colores, esculpido, STEP, restricciones paramétricas, co
 
 ### Lote M, lo que pidieron los evaluadores (unido por excepción el 22-dic)
 
-Código 80 y funcional 72 (ver `EVALUACIONES.md`). Lo que falta para llegar a 85, según los evaluadores: atar cada «Deshacer» al paso que registró su operación sin depender del turno; `selectionByUser` en `jumpToHistory` y un invariante de selección que el código haga cumplir; Recalcular como un solo paso; la paleta reconoce acciones por id y no por rótulo; Suavizar detecta el deshacer por identidad del paso; motivos de apagado accesibles (no solo `title`) en Unidad y Ajustar a la impresora; resumen de avisos que corte en «。» y «।». Sin probar en navegador tras la ronda 2: la pila de dos avisos, el despeje con el panel de Vista de corte, asistentes y División con la barra de booleanas, Pintar a 1024 px, Suavizar, paletas Pastel y Vivos. Guías de `docs/guia/` con nombres viejos (lote 8): las que nombran «Importar 3D», «Aplicar ahuecado», «Validar imprimibilidad», «Proyectar sobre Modelo», «Generar Molde 3D», «Módulos (sumar o restar)» u «Ojo de cerradura».
+Código 80 y funcional 72 (ver `EVALUACIONES.md`). Lo que falta para llegar a 85, según los evaluadores (el «Deshacer» atado a su paso, la selección al saltar en el historial, Recalcular y Suavizar los corrigió el lote 11 el 28-dic): la paleta reconoce acciones por id y no por rótulo; motivos de apagado accesibles (no solo `title`) en Unidad y Ajustar a la impresora; resumen de avisos que corte en «。» y «।». Sin probar en navegador tras la ronda 2: la pila de dos avisos, el despeje con el panel de Vista de corte, asistentes y División con la barra de booleanas, Pintar a 1024 px, Suavizar, paletas Pastel y Vivos. Guías de `docs/guia/` con nombres viejos (lote 8): las que nombran «Importar 3D», «Aplicar ahuecado», «Validar imprimibilidad», «Proyectar sobre Modelo», «Generar Molde 3D», «Módulos (sumar o restar)» u «Ojo de cerradura».
 
 ### Lote J, lo que pidieron los evaluadores (unido por excepción el 22-dic)
 
-Código 82 y funcional 74 (ver `EVALUACIONES.md`). Se suma a lo que ya está en «Deuda técnica» (exportaciones del bus, un solo análisis en `backgroundProgress` y la regla de «no retrocede» repetida):
+Código 82 y funcional 74 (ver `EVALUACIONES.md`). Se suma a la regla de «no retrocede» repetida, que está en «Deuda técnica». Lo del Corte, las exportaciones del bus, los análisis y «armar la escena» lo corrigió el lote 10 (28-dic).
 
-- **Corte por plano con modelos pesados:** el corte del Phoenix (unos 2,3 s) traba la página al final y «Sí, cancelar» no responde a tiempo. (Que «Ejecutar Corte» no se habilitara con el busto lo resolvió el lote N, 23-dic.)
-- **Reloj atrasado más de 1 s:** 1 063 ms en el Corte y 1 530 ms al abrir un proyecto de 5,6 millones de triángulos (el «Paso 2 de 2» de Abrir no llega a verse).
+- **Reloj atrasado más de 1 s:** 1 530 ms al abrir un proyecto de 5,6 millones de triángulos (el «Paso 2 de 2» de Abrir no llega a verse).
 - **Comprobar encaje** no muestra porcentaje aunque cuenta pasos, y al cerrar el foco vuelve a «Volver».
-- **Exportar:** el Esc de captura de `ExportDialog.tsx` queda activo toda la exportación y se salta la cadena de Esc; el diálogo se cierra antes de exportar y, si falla, se pierden los valores; estado de módulo en `ExportDialog`, `cancelPrompt` y `exportTracking`.
-- **Abrir:** «armar la escena» sin `cancelBlocked` (el botón desaparece) y `defer` que deja la cancelación pendiente aunque la operación nunca fue cancelable; `captureProjectAsync` sin `signal`; `previous` obsoleto en `runEngine`.
+- **Exportar:** el Esc de captura de `ExportDialog.tsx` queda activo toda la exportación y se salta la cadena de Esc; el diálogo se cierra antes de exportar y, si falla, se pierden los valores; estado de módulo en `ExportDialog` y `cancelPrompt`.
+- **Abrir:** `captureProjectAsync` sin `signal`; `previous` obsoleto en `runEngine`.
 - **Pruebas:** `test.skip` por tiempo y `waitForTimeout` en `e2e/qa29-avance-cancelar.spec.ts`. El tramo de escritura con Cancelar apagado no se pudo ver en la web, y lo nativo (cerrar con cambios, descartar borrador) falta probarlo en el ejecutable de Windows.
 
 ### Unión de los lotes J y M, lo que quedó anotado (22-dic)
@@ -172,7 +169,6 @@ Código 82 y funcional 74 (ver `EVALUACIONES.md`). Se suma a lo que ya está en 
 - **Foco a 1280×720:** con dos avisos a la vista, la pila roza unos 12 px el primer botón de la barra flotante. El arreglo de Clásico (`useToastBarRoom`) no se aplica en Foco, que tiene su propio pie; lo ve quien lleva Foco.
 - **Avisos de varias líneas:** cuando no caben entre la barra flotante y el Consejo, la pila sube sobre la barra y tapa parte del objeto hasta que se cierran.
 - **Detalle tras un clic:** los pasos de Deshacer que se conservan al guardar un proyecto grande y los nombres de los archivos que no se pudieron importar ya no se leen en el aviso, sino en «Ver detalle» o en Mensajes.
-- **Submenús del menú contextual:** si el puntero queda sobre un submenú y se aprieta Escape antes de 180 ms, el submenú se vuelve a abrir solo (`close()` de `MenuKit.tsx` no cancela el temporizador). Hace intermitente a `qa22-ajustes:692`: el 22-dic falló 2 de 3 veces en la unión y 1 de 3 en `main`.
 - **Recorridos que ya fallaban, vistos al verificar la unión de J y M (22-dic):** (1) `dividir-zonas:27` y `detallar:26` buscan el botón de tema en la barra superior y a 1024 px está dentro de «Más» desde el 18-dic; cambiando el tema por otro camino las dos pasan completas, así que basta abrir «Más» en la prueba; (2) `qa23-arrastrar-asistentes:74`, vistas frontal y casi rasante, fija la cámara mientras sigue la transición de 380 ms al crear el cubo (falla 2 o 3 de 5): esperar el fin de la transición y comprobar que la cámara quedó donde se pidió; (3) `qa23-arrastrar-asistentes:417`: arrastrar el modelo pesado `Spiral+Phoenix` cuesta 7,2 a 7,7 s contra 1,2 a 1,4 s de orbitar, sobre el límite de la prueba, igual antes y después de la unión: es un tema de rendimiento del arrastre por revisar; (4) `import-export` se omite sola: faltan sus archivos de prueba y `.eval-tmp/qa-interfaz/gen.mjs`; (5) `qa25d-suavizar-orientar:171` (la pestaña se cayó una vez con la ocarina real) y `dividir-zonas:185` son intermitentes.
 - **Dos botones con el mismo nombre accesible:** en el inspector, el icono de Operaciones y el botón del panel se llaman «Revisar si se puede imprimir» (`ObjectOperations.tsx` y `PrintCheckPanel.tsx`); un lector de pantalla no los distingue. Viene del nombre único del lote M.
 
@@ -206,7 +202,7 @@ Código 87 y funcional 92 (ver `EVALUACIONES.md`).
 - **Resta:** `useHoleScopeLines` y `applyHolesLabel` se calculan varias veces por render (falta un selector con memoria); `applyHoles` repite una resta completa para saber si un negativo habría cortado; en modelos de más de 50 000 triángulos la frase es siempre condicional.
 - **Aviso de parámetros:** `markConsumed()` corre antes de la pregunta (`PlaneCutModal.tsx`, `SplitForBedPanel.tsx`); una acción síncrona que pregunta devuelve `false` o `null` sin distinguirse de un fallo; `groupsSlice.ts` no captura un error de Combinar tras aceptar; `repeatParamsLoss` repite reglas de `replay`; la regla de reemplazos de `parametersLost.ts` es gruesa.
 - **Pruebas:** una que falle si una acción con `paramsLoss.confirm` no está en `createGuardedSlices` (`unattendedView.ts`); `reinforceSplitGroup` y `repairObjectMeshes`; `qa15-generadores` (`:45` y `:65`) busca rótulos que ya no existen en `main`.
-- **Colocación:** `create_primitive` por comando sin posición cae en el origen; una pieza importada más grande que la cama queda centrada si es la primera y al lado si es la segunda; un molde que solo cabría con 5 mm queda fuera de la cama con aviso; encuadrar el molde junto con su original.
+- **Colocación:** una pieza importada más grande que la cama queda centrada y sin aviso si es la primera, y al lado con aviso si es la segunda (el autor decidió el 28-dic que la primera quede centrada y además avise: lote 13 del plan); un molde que solo cabría con 5 mm queda fuera de la cama con aviso; encuadrar el molde junto con su original.
 - **Código:** listas de nombres duplicadas (`holeScopeLabel.ts` y `parametricLossGuard.ts`); lectura del DOM por cuadro al orbitar (`OffscreenPiecesTracker.tsx`); los comandos de lectura arman la vista completa; `storeContext.ts` y `quickActionsSlice.ts` pasan de 500 líneas.
 - **Visto de paso:** el cortador de un ícono redondeado sobre blanco opaco quedó con 4 aristas abiertas.
 - **Lo que pidió `eval-funcional` en la nota 92:** en Silueta y Cortador, cortar el alfa cerca del 50 % (hoy 12 %: un texto fino sale 20 % más grueso que sobre blanco), tratar como fondo la transparencia interior aunque no toque el borde (un marco a sangre con centro transparente da «No se detectó ninguna figura») y dejar fuera las sombras difusas; ver la lista completa cuando la frase de la resta dice «y 2 más»; con una malla abierta, decir antes de restar que hay que repararla; ofrecer «Repartir en placas» al duplicar un grupo que no cabe.
@@ -225,7 +221,7 @@ Código 88 y funcional 90 (ver `EVALUACIONES.md`).
 
 Código 86 y funcional 88 (ver `EVALUACIONES.md`).
 
-- **Para Codex:** la tecla X con el foco en el panel de Vista de corte (necesita el despachador de atajos) y dos menciones a «Ver detalles» en `src/components/foco/` (un comentario y el título de una prueba): el rótulo ahora es «Ver detalle».
+- **Para Codex:** dos menciones a «Ver detalles» en `src/components/foco/` (un comentario y el título de una prueba): el rótulo ahora es «Ver detalle».
 - **`qa29-corte-pesado`, malla abierta:** exige el motivo a la vista en 3 000 ms y el busto tarda de 2,8 a 3,3 s. Medido seis veces con el código de `main` y seis con el del lote: 3 038 y 3 034 ms de media, con 4 y 3 sobre el límite. Es un umbral sin holgura; decidir si se sube o se acelera la primera conversión.
 
 ### Lote P, lo que quedó fuera (unido el 23-dic)
@@ -271,8 +267,6 @@ Código 89 y funcional 87 (ver `EVALUACIONES.md`).
 
 Código 85 y funcional 91 (ver `EVALUACIONES.md`). Lo primero es lo que más se nota.
 
-- **Mensajes vaciados antes de reparar:** al deshacer no vuelve ningún aviso; queda el botón del inspector.
-- **Nombres:** al cambiar de idioma se mezclan las marcas de copia («X (copia)» y «X (copy)»).
 - **Código:** el botón «Reparar malla» sigue escrito tres veces (Corte, Simplificar, Detallar).
 
 ### Foco 19 a 22, lo que quedó fuera (unido el 23-dic)
@@ -282,7 +276,7 @@ Código 86 y funcional 90 en la segunda ronda (ver `EVALUACIONES.md`). Todo es d
 - **Esc dentro de un grupo con la lista abierta con clic** (los dos evaluadores): sale del grupo antes de cerrar la lista; desde el contador, el segundo Esc ya no la cierra. `takesEscape` en `useFocoPanelKeys.ts` solo exceptúa el árbol.
 - **Foco que se pierde:** al cerrar la lista con O estando en el árbol, y al abrir la ficha con el ratón desde la tarjeta (`useFocoWorkspace.ts`); el lápiz de renombrar devuelve el foco a la barra y no a la tarjeta (`FocoDock.tsx:83`).
 - **Proyecto caducado, lectores que faltan:** `ContextPanel.tsx:135` y `FloatingActionBar.tsx:126` leen `projectPanelPin` sin `isProjectPinned`; en la vista de impresión, abrir Proyecto con una pieza en Clásico, deseleccionar y pulsar F8 muestra Proyecto en vez de Placas. Deducido del código.
-- **F8 no responde en todos los campos numéricos:** quedan fuera los del grupo en Clásico (`GroupTransformCard.tsx`), `FitCheckPanel.tsx` y `OrientPanel.tsx`; el aviso de valor inválido usa otro criterio que el que admite la tecla.
+- **F8 en campos numéricos:** el aviso de valor inválido usa otro criterio que el que admite la tecla (`isLayoutShortcutField` en `dispatchShortcut.ts`).
 - **Recientes:** «1/2» se puede leer como número de versión y dos homónimos del mismo peso solo se distinguen por la hora; `preferenceFailed` es un booleano aparte del estado, y un fallo de consulta puede pisar un guardado o borrado en curso; sin prueba de componente para el foco al quitar filas. La demora de 23,6 s al abrir Recientes con `llaveros.3mf` (medida por Codex) sigue sin aislar.
 - **Rótulos:** con la lista abierta, la pestaña «Ocultar la escena» tapa el borde derecho de **Escalar**; a 1024 px con lista e inspector abiertos la tarjeta de la cama pierde el nombre de la impresora (también en Clásico); el ajuste de la barra depende de siete cortes de ancho fijos en `foco.css`, y entre 1024 y 1110 px el texto baja a 11 px.
 - **Cambio de disposición:** la explicación de la primera vez se posterga si hay otro aviso a la vista; el anuncio visible solo aparece con el foco o el puntero en el selector.
@@ -293,7 +287,6 @@ Código 86 y funcional 90 en la segunda ronda (ver `EVALUACIONES.md`). Todo es d
 
 El lote 8 no cambia el comportamiento de la app. El lote O (23-dic) corrigió la vista de corte tras Ahuecar, los avisos al restar y el resumen de Patrón; queda esto:
 
-- **Tecla X con el foco en el panel de Vista de corte (visto por `qa` el 23-dic):** con el foco en una opción de orientación o en el deslizador, **X** no apaga ni enciende la vista; sí lo hace el botón **Vista de corte**, y **X** vuelve a responder con el foco fuera de un control. La guía ya lo dice. Evidencia: `.eval-tmp/qa-lote-8/r2/vc-ahuecar-xx.png`.
 - **Modelos recientes:** solo guarda lo importado estando en Foco (`ioSlice.ts`); lo importado en Clásico no aparece al cambiar. La guía lo dice; el autor decide si es lo que quiere.
 - **Tecla O:** no hace nada con el foco en la casilla «Aplicar automáticamente» de Foco.
 - **Exportar:** el diálogo dice que Bambu Studio abre cada placa por separado; no se comprobó con el programa.
@@ -313,7 +306,7 @@ Sobre `main` `1ba617e9`. Ningún bloqueo duro; corrieron los 237 archivos de rec
 - **Primera letra al renombrar: resuelto, no es del producto** (lote V, 25-dic). «ola» en vez de «hola» solo pasa en el servidor de desarrollo: ahí el campo se selecciona dos veces, con 1 a 10 ms de diferencia, y la segunda puede borrar la primera letra. En el build de producción se selecciona una sola vez y 10 de 10 dieron «hola». Calza con `React.StrictMode`, que repite los efectos solo en desarrollo. La prueba (`qa22-ajustes:212`) ahora espera 10 cuadros.
 - **Arrastre de un modelo pesado:** sigue lento, 6,0 y 7,8 s con `Spiral+Phoenix` (`qa23-arrastrar-asistentes:417`), igual que lo ya anotado.
 - **Rendimiento:** `meshRepairOpenModel`, `splitShellUnion` y `surfaceNormalDense` superan su tope de tiempo en `npm run test:perf` y no a solas, porque la suite corre varios archivos a la vez: conviene correrla de a un archivo. `splitShellUnion` y `simplifyMeshopt`, diagnosticadas en el lote V (más abajo).
-- **Pruebas:** `rediseno-panel-contexto:151` pide rótulos en la barra de vista a 1280 px (decidir si deben verse); `qa23:74` y `qa24-iman` apuntan mientras la cámara todavía se mueve; `npm run test:e2e` corre también las capturas de `e2e/docs/`, porque el `testIgnore` del proyecto `chromium` reemplaza al general en `playwright.config.ts`.
+- **Pruebas:** `qa23:74` y `qa24-iman` apuntan mientras la cámara todavía se mueve; `npm run test:e2e` corre también las capturas de `e2e/docs/`, porque el `testIgnore` del proyecto `chromium` reemplaza al general en `playwright.config.ts`.
 
 ### Lote 3b, lo que quedó fuera (26-dic)
 
@@ -342,7 +335,6 @@ Código 90 y funcional 87, unido en la tercera ronda (ver `EVALUACIONES.md`). Na
 Código 90 y funcional 90 (ver `EVALUACIONES.md`). Nada de esto es bloqueo. Salvo donde se dice, ya pasaba antes del lote.
 
 - **Comprobar encaje entre dos curvas depende de los segmentos:** dos cilindros o dos esferas iguales que se tocan salen «Bien» con 32 segmentos y «Justo» con 64. La guía lo dice; mejor que el motor dé lo mismo con cualquier cantidad. En los contactos curvos aconseja «agranda el hueco» aunque no haya hueco.
-- **Botón «Enderezar» del aviso a la vista** sigue activo cuando ya se giró todo a mano; al pulsarlo dice que no queda nada. En Mensajes sale apagado, con «la escena cambió» como motivo.
 - **Reparar, una aleta pegada por una sola arista** se informa como «suelta o pegada a su reverso» (texto del lote).
 - **Código, menores (del lote):** `mergeHoleWarnings` reconoce los avisos por sus campos y no por su código; `sameRotation` y `sameWatched` comparan lo mismo; y no hay una prueba fija de que la malla reparada sea idéntica a la de antes (se comprobó con mallas al azar).
 
@@ -435,7 +427,6 @@ Las respuestas equivocadas por MCP, los códigos que faltaban, el 3MF dañado y 
 
 Lo que encontraron los evaluadores tras la segunda y última ronda. Todo es de gravedad media o baja.
 
-- **«Enderezar» visible fuera de Imprimir:** si se importa en Imprimir y se pasa a Armado con el aviso abierto, el botón sigue; al pulsarlo dice «Disponible en la vista Imprimir», el aviso se cierra y la acción queda disponible en Mensajes.
 - **Girar a mano varias piezas en X:** el aviso manual lo pide, pero con más de una pieza elegida el panel de Rotar solo ofrece Z; en X hay que usar el manipulador. La guía lo explica; el aviso no.
 - **Reemplazar una geometría ya girada:** la pieza conserva su giro, así que «−90° en X» no siempre la deja parada. Razonado por el evaluador, sin probar.
 - **Foco a la vista:** si la disposición cambia con el botón del ratón apretado, el panel todavía se desplaza (visto en jsdom; en navegador no se comprobó que se pierda el clic). Sin medir en Dividir para la cama, Texto 3D y Patrones.
@@ -501,6 +492,7 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 - **Código:** el dato de la escena se arma a mano en `exportCommands.ts`, `modelIoActions.ts` y `headlessEngine.ts`; sin la app, el escritor no recibe `trays` (hoy no hay grupos ahí). `exactWorldBounds` recuerda un solo giro por malla: con 4 copias giradas de 1 millón de vértices, el informe toma unos 150 ms por exportación. Faltan pruebas del aviso en «Disposición de impresión» y de la vista previa del diálogo con bandejas corridas.
 - **Caída suelta del proceso de pruebas (3221225477)**, esta vez en `splitConnectorMatrix.test.ts`: pasa sola las dos veces. Ya se había visto en `splitAutoSize.test.ts`.
 - **Otra intermitente, del servidor MCP (27-dic):** `mcp-server/src/__tests__/mcpScrewFit.test.ts`, «la tapa armada sobre el cuerpo enrosca; corrida 1 mm, interfiere», falló una vez en la corrida completa de `npm run mcp:test` sobre `f5e0c50a` y pasó sola 8 de 8 (el archivo tarda unos 16 s). Parece de tiempo; sin investigar.
+- **Otra intermitente, de la app (28-dic):** `src/components/__tests__/PlaneCutConnectorCheck.test.tsx`, «la cantidad admite hasta 8, el tope del motor y del máximo que se anuncia», falló una vez en `npm test` completo sobre la 0.6.6 y pasó sola dos veces, 32 de 32. El equipo estaba cargado por otro proyecto; no se guardó el mensaje de error.
 
 ### Lote 6, lo que quedó fuera (27-dic)
 
@@ -558,3 +550,78 @@ Ya pasa en `main`, o quedó decidido así:
 - Con placas, aplicar huecos o restar en Armado deja la pieza sin placa, y exportar la escena dice «No hay objetos visibles».
 - Al salir una pieza de su grupo, el grupo puede arrastrar a su hueco si las copias que quedan comparten desplazamiento.
 - Cancelar una importación por tandas (`importInsertion.ts`) no usa `restoreScene`.
+
+### Lote 9, sin unir: lo que quedó fuera (28-dic)
+
+- **El cortador con 4 aristas abiertas no se pudo reproducir** en `main`: 11.376 siluetas y cortadores de íconos al azar y la batería de 200 figuras en los dos modos, ninguno abierto (677 de 4.560 con caras degeneradas, pero cerrados). Falta la imagen original.
+- **Al alisar se rellenan los huecos y las separaciones de hasta unos 7 px** (en la imagen ya reducida a 140 px): letras muy juntas salen unidas y el hueco de la «a» se tapa. Es el cierre de `smoothStaircase` (`CLOSE_K`); achicarlo cambia el contorno de todas las piezas.
+- **Bloqueo 1:** una rayita opaca suelta de 1 × 4 px o más larga entra en la pieza y achica la figura (70 % de opacidad o más, también sobre blanco). Salida posible: que `lostStrokes.ts` devuelva un trazo solo si toca la figura o tiene un largo que se note; hay que decidir ese largo.
+- **Bloqueo 2:** una mota opaca en la punta de un trazo tenue o dentro de una parte de 4 × 4 px borra píxeles de la figura. Salida posible: que `blendDust` no borre los píxeles del borde que tienen la opacidad de la figura.
+- Seis cambios que ninguna prueba detecta: `DUST_PX` de 6 a 5; `dust` entero en vez de `dust.slice(0, largest.dustCount)`; no reiniciar la fila al cambiar de línea (dos lugares de `imageOpacity.ts`); quitar `!dust?.[i]` de `isFaint`; y `MIN_TRANSPARENT_FRACTION` de 1 a 3 % (`imageInput.ts`).
+- Una mancha o raya suelta de menos de unos 4 px desaparece, y un saliente de 1 px pierde hasta 3 px.
+- Un ícono a sangre sobre blanco opaco, con el borde de la imagen casi todo oscuro, da las esquinas como figura.
+- **Mejora posible:** una opción para incluir las partes tenues, que hoy quedan fuera con aviso (regla del autor, consulta 67).
+- Un círculo de 8 px de diámetro, centrado en medio píxel, sale de 9 × 7 px sobre transparente: Chrome no reparte igual el borde a lo ancho y a lo alto, y el corte está justo en la mitad. En `main` sale de 9 × 9.
+- El motor llamado directo con imágenes de 2.048 px o más y miles de motas opacas tarda de 0,7 a 2,7 s más (`imageOpacity.ts`). El panel no llega ahí: reduce a 140 px.
+- Un logo sobre blanco opaco con 1 % o más de transparencia adentro da la tarjeta completa, también sin aviso.
+- `signedArea` y `locate` viven en `drainSpot.ts` y los usa también `lostStrokes.ts`: su lugar es un módulo común de polígonos.
+- La base y el relieve por defecto se resuelven en tres lugares del motor, y el diálogo abre con ancho y radio distintos (70 y 42 mm contra 60 y 30); no hay comando ni herramienta MCP de imagen a 3D.
+- Una figura al 15 % de opacidad pierde algo de borde (manda el mínimo de 32 de 255); una de color sobre blanco sale hasta 1 mm más grande que sobre transparente (umbral fijo de claridad). Las dos cosas pasan en `main`.
+- El cortador de una rejilla de 256 px con trazos de 1 px, llamando al motor directo, toma cerca de 40 % más que en `main` (6,5 contra 9,7 s y 9,3 contra 13,3 s, según el evaluador).
+
+### Lote 10, Cancelar y avance: lo que quedó fuera (28-dic)
+
+Lo introdujo el lote:
+
+- **Mecanismos sin una prueba que falle al quitarlos** (evaluador de código): `warmShading` y la segunda espera de `resultPlacing.ts`; el tope de 250 ms de `nextFrame` con la ventana oculta; que los avisos de la exportación de la interfaz no lleguen al comando; `reportEngineWarnings` propio de `unattendedView.ts`; y `holdRelease` en `takePendingCancel`. Ningún recorrido mide el tiempo sin responder del Corte.
+- `cancelSequences` no exige valor nulo cuando la cancelación se aceptó y admite el aviso dos veces.
+- **Claridad:** `exportModel(request, run = {})` sin `run` exporta en el hilo principal, sin avisos ni cancelación y sin error de tipos; `nextFrame` vive en `saveProgress.ts` y lo usan también Corte y Abrir; `storeContext.ts` tiene 556 líneas.
+
+Ya pasa en `main`:
+
+- **Las demás operaciones del motor** (Reparar, Ahuecar, Suavizar y otras) tienen el mismo tramo que tenía el Corte: Cancelar sigue encendido mientras se coloca el resultado. Sirve `beginPlacing` (`resultPlacing.ts`). Importar apaga Cancelar al colocar, sin decir por qué (`ioSlice.ts`).
+- **Un comando de exportar puede responder con un aviso ajeno:** si mientras corre el usuario duplica una pieza y la copia no cabe en la cama, el aviso de esa copia llega en la respuesta. `reportCopiesOutside` (reproducido) y `refuseWithWarnings` (leído en el código) escriben en la lista común `busWarnings`.
+- **Colocar las mitades del Fénix** sigue tomando unos 300 ms seguidos (hasta 494, y una vez 550, con el equipo ocupado): es el dibujo de React y Three.
+- `analyzeFitToBed` no vuelve a mirar si se canceló después de la tarea; con clics reales es muy improbable.
+- **Comprobar encaje justo después de importar un modelo de 1,2 millones de triángulos** espera unos 16 s sin decir la fase: el Worker sigue con el cálculo que dejó la importación. Medido en la rama; ese código es el de `main`.
+
+### Lote 11, Deshacer: lo que quedó fuera (28-dic)
+
+Código 87 y funcional 93 (ver `EVALUACIONES.md`).
+
+Lo dejó el lote:
+
+- **El paso se entrega por un argumento opcional:** si un envoltorio no lo reenvía, el aviso pierde «Deshacer» sin error de tipos (pasó con mover a placa y lo encontró una prueba). Más seguro: que cada operación devuelva su paso, como Recalcular.
+- **Ramas sin una prueba que falle al quitarlas** (evaluador de código): el paso al actualizar un asistente (`updateRecipeRun`), Repetir sobre varias piezas (`past.at(-2) === before`) y «Aplicar de todos modos» en Simplificar (`!applying`).
+- **Sin probar en navegador:** el botón de reforzar uniones con una unión débil, y Dividir con otra operación entre su paso y su aviso.
+- `quickActionsSlice.ts` tiene 520 líneas; imports de `historyStepIdentity` al final del bloque en varios archivos.
+
+Ya pasa en `main`:
+
+- **Alinear por comando no devuelve la selección al deshacer:** con una pieza elegida, `align_objects` con tres piezas y deshacer deja elegidas las tres. Las posiciones vuelven bien. El comando elige antes de registrar el paso (`commandBus.ts`).
+- **Una advertencia ligada a una pieza, pero sin botón de malla, no vuelve** al borrar la pieza y deshacer (`toastCenter.ts`).
+
+### Lote 12, menores de interfaz: lo que quedó fuera (28-dic)
+
+Código 89 y funcional 91 (ver `EVALUACIONES.md`).
+
+**Decidido por el autor el 28-dic:** la primera pieza importada más grande que la cama queda centrada, como hoy, y además avisa («déjala centrada, pero sí advierte el mensaje»). Lote 13 del plan.
+
+Lo dejó el lote:
+
+- **Dos piezas sin una prueba que falle al quitarlas** (evaluador de código): el foco tras «Calcular de nuevo» (`FitToBedDialog.tsx`; la prueba usa `.click()`, que no cuenta como interacción) y F4 con aplicar huecos y agregar pieza (`ANNOUNCE_THEMSELVES` en `useFunctionKeys.ts`, una lista a mano).
+- **`withFreePlacement` quedó redundante** (`aiClient.ts`): además, un negativo pedido en el chat no va sobre el sólido elegido, y el mismo comando directo sí.
+- **Texto duplicado en los 6 idiomas:** `engineWarning.EXPORT_OUTSIDE_BED.placed` y `toast.placedOutsideBed`; solo se compara el inglés.
+- `headlessQueue.ts` se describe como la cola sin app y ahora también ordena el puente; `draft` en `GroupTransformCard` podría ser obligatorio.
+- **Motivo de «Enderezar» al girar la pieza en Armado:** dice «Ya no aplica: la escena cambió», pero al volver a Imprimir sirve. Correspondía «Disponible en la vista Imprimir».
+
+Ya pasa en `main`:
+
+- **Piezas fuera de la cama sin aviso en la respuesta:** con la cama ocupada, `create_thread_pair`, `create_screw_container` y `create_pipe_coupling` dejan sus dos piezas fuera sin `EXPORT_OUTSIDE_BED`; la pareja de roscas tampoco lo muestra en pantalla (`screwFitSlice.ts`, `recipesSlice.ts`). `generate_mold`, igual en la respuesta (`partsSlice.ts`, `headlessEngine.ts`).
+- **F4 sobre varias piezas** registra un paso por pieza; el aviso que queda deshace solo la última.
+- **X desde un botón del panel de corte** («Invertir lado») apaga la vista, pero el foco cae en un título.
+- **Escape con el submenú abierto por el ratón** y el foco en la entrada cierra el menú completo.
+- **Foco no muestra lo escrito a medias para un grupo en Clásico** (`FocoGroupControls.tsx` tiene su borrador propio); al volver a Clásico sigue ahí.
+- **Recorridos que fallan en `main` con el equipo quieto:** `qa14-hueco-y-reparar:50` pedía el volumen anterior de una malla abierta: prueba actualizada el 28-dic, pasa. `qa23-arrastrar-asistentes:411` (fluidez con un modelo pesado) y `qa29-corte-pesado:88` (motivo en menos de 3 s; tarda hasta 3,5) superan su tope.
+- **Recorridos con ruta relativa a `.eval-tmp/modelos`** (`foco-recientes`, `qa26-formas`, `qa26-laminador-3mf`, `qa26-proyecto`): en una copia de trabajo se omiten sin avisar.
+- **El submenú «Más» se cerró tras un clic** una vez, con el equipo cargado (`paso-cable:116`); no se repitió.

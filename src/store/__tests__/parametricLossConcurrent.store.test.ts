@@ -173,7 +173,7 @@ it('el comando usa la acción vigente del store aunque se haya reemplazado', asy
 
 it('la vista solo vale mientras corre: lo que se guarde de ella usa después las acciones normales', async () => {
   const state = { mirrorObject: () => 'normal', objects: [] } as unknown as ReturnType<typeof store>;
-  const shared = { get: () => state, runtime: {}, ownOutcome: () => ({}), trackBackground: () => undefined, paramsLoss: { confirm: () => null } } as unknown as StoreContext;
+  const shared = { get: () => state, runtime: {}, ownOutcome: () => ({}), trackBackground: () => undefined, engineWarningReporter: () => () => undefined, paramsLoss: { confirm: () => null } } as unknown as StoreContext;
   const run = createUnattendedRunner(shared, {}, { mirrorObject: state.mirrorObject });
   let kept!: () => ReturnType<typeof store>;
   let release!: () => void;

@@ -184,6 +184,35 @@ for (const [alto, lado] of [[640, 20], [720, 20], [640, 30], [720, 30]] as const
       await texto.click({ timeout: 3000 });
       expect(await pasos(page)).toBe(antes);
       expect(await page.evaluate(() => (window as any).__s.getState().selectedIds)).toEqual([id]);
+      if (alto === 640 && lado === 30 && expandido) {
+        const estado = page.getByTestId('layout-announcement');
+        await page.keyboard.press('F8');
+        await expect(estado).toHaveText('Modo Clásico activo.');
+        await expect(pila.locator('.kura-toast')).toHaveCount(2);
+        await page.keyboard.press('F8');
+        await expect(estado).toHaveText('Modo Foco activo.');
+        await expect(barra).toBeVisible();
+        await expect.poll(medir, { message: 'Al volver a Foco con F8', timeout: 3000 })
+          .toEqual({ posicion: 'below', visible: true, areaTapada: 0, cabe: true });
+        await expect(pila.locator('.kura-toast')).toHaveCount(2);
+        // Aislar el CSS de los tres estados ocultos sin cambiar la cámara ni arrastrar la pieza.
+        const puntero = await barra.evaluate(el => {
+          const aviso = document.querySelector<HTMLElement>('.kura-toast-stack .kura-toast')!;
+          const leer = () => getComputedStyle(aviso).pointerEvents;
+          const durante = (atributo: string, valor: string) => {
+            const previo = el.getAttribute(atributo);
+            el.setAttribute(atributo, valor);
+            try { return leer(); } finally {
+              if (previo === null) el.removeAttribute(atributo);
+              else el.setAttribute(atributo, previo);
+            }
+          };
+          return [leer(), durante('data-placed', 'false'), durante('data-busy', 'true'), durante('data-offscreen', 'true')];
+        });
+        expect(puntero).toEqual(['auto', 'none', 'none', 'none']);
+        expect(await pasos(page)).toBe(antes);
+        expect(await page.evaluate(() => (window as any).__s.getState().selectedIds)).toEqual([id]);
+      }
     }
   });
 }

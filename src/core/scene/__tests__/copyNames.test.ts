@@ -8,10 +8,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { copyNamer, freeName, type CopyMarks } from '../copyNames';
+import { copyMarks } from '../../../i18n/copyMarks';
+import { copyNamer, freeName } from '../copyNames';
 
-const ES: CopyMarks = { first: '(copia)', numbered: (n) => `(copia ${n})` };
-const ZH: CopyMarks = { first: '（副本）', numbered: (n) => `（副本 ${n}）` };
+const ES = copyMarks('es', 'copy');
+const ZH = copyMarks('zh', 'copy');
 
 describe('copyNamer', () => {
   it('la primera copia lleva la marca y las siguientes, un número', () => {
@@ -32,6 +33,25 @@ describe('copyNamer', () => {
   it('un nombre que solo contiene la marca, o la lleva en medio, es un nombre como cualquiera', () => {
     expect(copyNamer(['(copia)'], ES)('(copia)')).toBe('(copia) (copia)');
     expect(copyNamer([], ES)('Tapa (copia) roja')).toBe('Tapa (copia) roja (copia)');
+  });
+});
+
+describe('copyNamer con marcas de otro idioma', () => {
+  it('la marca de otro idioma se cambia por una sola del activo, y la cuenta sigue', () => {
+    expect(copyNamer(['X', 'X (copy)'], ES)('X (copy)')).toBe('X (copia)');
+    expect(copyNamer(['X (copy 4)', 'X (copia)'], ES)('X (copy 4)')).toBe('X (copia 2)');
+    expect(copyNamer(['X （副本）'], ES)('X （副本）')).toBe('X (copia)');
+  });
+
+  it('dos marcas ya encimadas quedan en una', () => {
+    expect(copyNamer(['X (copia) (copy)'], ES)('X (copia) (copy)')).toBe('X (copia)');
+    expect(copyNamer(['X (copia 2) （副本 3） (Kopie)'], ZH)('X (copia 2) （副本 3） (Kopie)')).toBe('X （副本）');
+  });
+
+  it('un paréntesis que no es de copia es parte del nombre, y un reflejo no es una copia', () => {
+    expect(copyNamer([], ES)('Tapa (grande)')).toBe('Tapa (grande) (copia)');
+    expect(copyNamer([], ES)('Tapa (espejo)')).toBe('Tapa (espejo) (copia)');
+    expect(copyNamer(['Tapa (mirror)'], copyMarks('es', 'mirror'))('Tapa (mirror)')).toBe('Tapa (espejo)');
   });
 });
 

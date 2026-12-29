@@ -69,7 +69,7 @@ describe('centro de mensajes: store', () => {
     useKuraStore.setState({ objects: [box] } as never);
     store().addToast('malla abierta', 'warning', { label: 'Reparar malla', run: () => undefined, targetIds: ['p1'], watch: 'mesh' });
     expect(store().toastHistory).toHaveLength(1);
-    useKuraStore.setState({ objects: [{ ...box, mesh: { ...box.mesh } }] } as never);
+    useKuraStore.setState({ objects: [{ ...box, mesh: { ...box.mesh, positions: box.mesh.positions.slice() } }] } as never);
     expect(store().toastHistory).toHaveLength(0);
   });
 

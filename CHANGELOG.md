@@ -12,10 +12,42 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ### Corregido
 
+- **Foco, Esc dentro de un grupo:** con el inspector abierto desde la tarjeta, Esc lo cierra y conservas el grupo y la pieza elegida; otro Esc sale del grupo. Antes salía del grupo y dejaba el inspector abierto.
+- **Foco, borrar la última pieza con la lista abierta:** el foco pasa al botón de la lista también si borraste desde el nombre de la tarjeta, y Esc la cierra.
+- **Foco, F2:** renombra también desde Buscar vacío, si abriste la lista desde el contador. Con una pieza bloqueada avisa que lo está, sin abrir la lista.
+- **Foco, avisos:** si la barra de la pieza no está a la vista, el clic en el texto de un aviso pasa al visor.
+- **Foco, tarjeta y Recientes:** la tarjeta anuncia el nombre de la pieza y si está bloqueada, en los seis idiomas; los rótulos de Recientes en francés concuerdan con su título.
+
+## [0.6.6] — 2026-12-28
+
+Solo correcciones: «Separar piezas sueltas» y Dividir entregan todo el material; Cancelar cancela de verdad o dice por qué no puede; cada «Deshacer» deshace su operación y ninguna otra; fallas menores de menús, avisos y teclado; las piezas creadas por comando; y la vista Foco. Los proyectos guardados se abren igual.
+
+**Limitaciones conocidas de esta versión:** un hueco suelto, sin agrupar con su pieza, puede quedar lejos de ella al volver a Imprimir después de moverlos en Armado; si los agrupas antes de moverlos, queda bien. Simplificar puede informar una desviación menor que la real. En Silueta y Cortador, el texto fino puede salir más grueso y un marco con el centro transparente puede dar «No se detectó ninguna figura».
+
+### Corregido
+
 - **Separar piezas sueltas:** dos cuerpos que se tocan en una arista salen con su volumen completo, vengan como vengan los triángulos en el archivo, también si hay otro cuerpo suelto o un hueco. Antes, en cerca de la mitad de los órdenes, las piezas no sumaban el original y no se avisaba. Si alguna vez no suman, ahora se avisa.
 - **«Separar piezas sueltas» ya no aparece deshabilitada** cuando los cuerpos comparten vértices («El objeto es una sola pieza»).
 - **Volumen de modelos grandes en la app:** dos cuerpos que se cruzan y comparten un solo punto muestran el volumen real también sobre 100.000 triángulos; antes salía la suma, sin nota.
 - **Dividir:** una pieza que se toca a sí misma en una arista sale completa. En algunos cuerpos con dos tiras y cortes a mano perdía hasta un tercio del material, sin aviso, y su unión quedaba para pegar aunque admitía espiga. Si a una malla le faltara material, la app, los comandos y MCP dicen cuánto (`SPLIT_PART_LESS_MATERIAL`).
+- **Corte por plano con modelos pesados:** «Sí, cancelar» cancela mientras el cuadro lo ofrece. Al colocar las mitades en la escena, Cancelar ya está apagado y dice por qué; antes se podía pulsar y el corte se completaba igual. La página queda además menos rato sin responder.
+- **Exportar desde un comando o MCP mientras exportas en la app:** cada exportación sigue por su lado. Antes la del comando podía cambiar el cuadro de la tuya, cancelarse con ella o mezclar sus avisos.
+- **Comprobar encaje, Buscar orientaciones y Ajustar a la impresora corren de a uno:** empezar otro cancela el anterior y lo dice. Antes el anterior seguía corriendo sin que se viera ni se pudiera detener. Con la app abierta vale también para `kura_check_fit` y `kura_fit_to_bed`: si empiezas uno en la app, el del agente responde `cancelled`.
+- **Abrir un proyecto:** mientras arma la escena, Cancelar queda a la vista, apagado y con su motivo. Un Esc en ese momento ya no queda guardado para la operación siguiente.
+- **«Deshacer» en un aviso deshace esa operación y ninguna otra,** aunque entre medio haya entrado un comando o el motor haya tardado. Un aviso viejo lo muestra apagado y vuelve a servir si su paso es otra vez el último. También lo ofrecen el cambio de cama de una placa y Repetir.
+- **Recalcular varias piezas es un solo paso:** un Deshacer las devuelve todas, y si una falla o cancelas no cambia ninguna. Quedan todas elegidas; antes, solo la última.
+- **Mensajes de una malla:** al deshacer una reparación vuelven a Mensajes los avisos que esa reparación quitó, con su botón. Pintar una pieza abierta ya no los borra.
+- **Simplificar, Suavizar y reforzar uniones en Dividir:** el panel ya no da por aplicado algo que deshiciste, ni olvida lo aplicado al deshacer otra cosa. Si lo rehaces, el informe vuelve.
+- **Saltar en el menú de historial** deja la misma selección que deshacer paso a paso.
+- **Submenús:** al cerrar uno con Escape o con la flecha izquierda ya no se vuelve a abrir solo porque el puntero quedó encima.
+- **Duplicar después de cambiar de idioma:** la copia lleva una sola marca, la del idioma actual. Antes podía quedar «X (copia) (copy)». Los nombres que ya pusiste no cambian.
+- **«Enderezar» fuera de Imprimir:** en Armado queda apagado y dice por qué, en el aviso y en Mensajes, y vuelve a servir en Imprimir. Antes se podía pulsar, no hacía nada y el aviso se cerraba. Cualquier acción de un aviso que ya no corresponde también se apaga con su motivo.
+- **Piezas creadas por comando con la app abierta:** sin posición quedan en el primer lugar libre, igual que desde el panel; antes caían en el centro, encima de lo que hubiera. Si no caben en la cama, la respuesta lo avisa, con la app y sin ella (`EXPORT_OUTSIDE_BED`, motivo `placed`).
+- **Tecla X con el foco en el panel de Vista de corte:** apaga la vista también desde la orientación y el deslizador.
+- **Tecla F8 desde un campo de número:** cambia entre Clásico y Foco también al mover, girar o escalar un grupo, en la holgura de Comprobar encaje y en el ángulo de Orientar. Lo que escribiste para el grupo sigue ahí al volver a Clásico.
+- **Ajustar a la impresora:** si otro cálculo corta el suyo, el diálogo dice «Cálculo cancelado» y ofrece calcular de nuevo; antes quedaba vacío.
+- **Servidor MCP con la app abierta:** `kura_check_fit` y `kura_fit_to_bed` pedidos a la vez responden los dos; se mandan de a uno.
+- **Repetir con F4** Ahuecar, Cortar, Simplificar, restar huecos o agregar una pieza deja a la vista el aviso de la operación, con su «Deshacer».
 - **Foco, avisos:** dos avisos largos ya no tapan la barra flotante de la pieza, y un clic sobre un aviso se queda en el aviso. Antes podía llegar al botón de atrás y eliminar la pieza.
 - **Foco, lista de piezas:** Esc limpia primero el filtro, después cierra la lista y vuelve al control desde el que la abriste, también dentro de un grupo, al renombrar, al buscar o al borrar la última pieza.
 - **Foco, modelos recientes:** las copias con el mismo nombre dicen cuál es la más nueva, su tamaño y su hora. Al quitar una con el teclado, el foco pasa a la siguiente.

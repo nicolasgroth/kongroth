@@ -24,6 +24,7 @@ import {
   type ResolvedBridgeConfig,
 } from './config.js';
 import { uiCommandResponseSchema, uiControlMessageSchema } from './schemas.js';
+import { SerialQueue } from './headlessQueue.js';
 import { MODULES_ENV, ModuleStateChannel } from './modules/moduleState.js';
 import { READ_COMMANDS, isReadCommand } from '../../src/core/commands/commandPolicy';
 import type { KuraCommandName, KuraCommandRequest, KuraCommandResponse } from './types.js';
@@ -112,6 +113,9 @@ export class KuraBridgeServer {
   private authFailureTimestamps: number[] = [];
   private listening = false;
   private startupError: string | null = null;
+
+  /** Turno de los análisis que la app calcula de a uno (ver `dispatchWithFallback`). */
+  readonly analyses = new SerialQueue();
 
   /** Módulos apagados: los que envía la app conectada o, sin ella, los del entorno. */
   readonly modules: ModuleStateChannel;

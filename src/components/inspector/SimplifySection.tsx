@@ -19,7 +19,8 @@ import { OPERATION_RANGES } from '../../engine/operationLimits';
 import { SIMPLIFY_MODES, type SimplifyMode, type SimplifyReport, type SimplifyRequest } from '../../engine/simplify';
 import { t } from '../../i18n';
 import { formatLocaleNumber } from '../../i18n/numberLocale';
-import { undoToastAction } from '../../store/toastActionState';
+import { catchStep } from '../../store/historyStepIdentity';
+import { undoToastAction, type UndoAction } from '../../store/toastActionState';
 import { useKuraStore } from '../../store/useKuraStore';
 import type { SceneObject } from '../../types/kura';
 import { PrecisionNumberInput } from '../PrecisionNumberInput';
@@ -63,10 +64,8 @@ export const SimplifySection: React.FC<Props> = ({ primary, toleranceMm, setTole
   const [targetCount, setTargetCount] = useState<number | null>(null);
   const [last, setLast] = useState<{ id: string; report: SimplifyReport } | null>(null);
   // «Deshacer» del informe: vale mientras el paso que creó este resultado siga siendo el último del historial.
-  const [undoStep, setUndoStep] = useState<ReturnType<typeof undoToastAction> | null>(null);
-  // Largo del historial justo después de aplicar: si baja de ahí, el paso se deshizo (informe, aviso o Ctrl+Z).
-  const [appliedDepth, setAppliedDepth] = useState<number | null>(null);
-  const past = useKuraStore((s) => s.past);
+  const [undoStep, setUndoStep] = useState<UndoAction | null>(null);
+  useKuraStore((s) => s.past); // vuelve a dibujar: deshacer o rehacer cambia si lo aplicado sigue en la pieza
   const uid = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const openRequest = useKuraStore((s) => s.simplifyRequest);
@@ -113,7 +112,6 @@ export const SimplifySection: React.FC<Props> = ({ primary, toleranceMm, setTole
   const retire = () => {
     setLast(null);
     setUndoStep(null);
-    setAppliedDepth(null);
     setCancelNote(false);
   };
   useEffect(() => {
@@ -176,20 +174,15 @@ export const SimplifySection: React.FC<Props> = ({ primary, toleranceMm, setTole
       restoreFocusAfter(rootRef.current?.querySelector<HTMLElement>('[data-testid="simplify-preview"]') ?? null);
     });
   };
-  const undone = Boolean(last?.report.applied && appliedDepth !== null && past.length < appliedDepth);
+  // Mientras se aplica no cuenta: «Aplicar de todos modos» deshace la versión segura para reemplazarla.
+  const undone = Boolean(last?.report.applied && undoStep?.undoes.undone) && !applying;
   // Tras deshacer, el botón pulsado (o la tecla) ya no existe: el foco va a «Vista previa», no a `document.body`.
   const wasUndone = useRef(false);
   useEffect(() => {
-    if (!undone) {
-      // Rehacer (Ctrl+Shift+Z) devuelve el paso: «Se deshizo…» no puede quedar pegado.
-      if (wasUndone.current) {
-        wasUndone.current = false;
-        retire();
-      }
-      return;
-    }
-    if (wasUndone.current) return;
-    wasUndone.current = true;
+    // Rehacer (Ctrl+Shift+Z) devuelve el paso, y con él el informe de lo aplicado.
+    if (undone === wasUndone.current) return;
+    wasUndone.current = undone;
+    if (!undone) return;
     const active = document.activeElement;
     if (active && active !== document.body && active.isConnected && !(active instanceof HTMLButtonElement && active.disabled)) return;
     rootRef.current?.querySelector<HTMLElement>('[data-testid="simplify-preview"]')?.focus({ preventScroll: true });
@@ -210,7 +203,6 @@ export const SimplifySection: React.FC<Props> = ({ primary, toleranceMm, setTole
     setCancelNote(false);
     launcher.current = 'run';
     setUndoStep(null);
-    setAppliedDepth(null);
     setRejected(null);
     setApplying(true);
     const onFailure = (err: unknown) => {
@@ -218,20 +210,17 @@ export const SimplifySection: React.FC<Props> = ({ primary, toleranceMm, setTole
       setRejected({ mesh: primary.mesh, detail: err.params.cause === undefined ? undefined : String(err.params.cause) });
       return true;
     };
-    void simplifySelectedMesh(id, request(), { onReport: (report) => setLast({ id, report }), inPanel: true, onFailure }).then((ok) => {
+    const made = catchStep();
+    void simplifySelectedMesh(id, request(), { onReport: (report) => setLast({ id, report }), inPanel: true, onFailure, onStep: made.onStep }).then((ok) => {
       setApplying(false);
-      if (!ok) return;
-      const st = useKuraStore.getState();
-      setAppliedDepth(st.past.length);
-      setUndoStep(undoToastAction(t(st.language, 'toast.undo'), () => useKuraStore.getState().past, () => useKuraStore.getState().undo()));
+      if (ok && made.step) setUndoStep(undoToastAction(t(useKuraStore.getState().language, 'toast.undo'), made.step, useKuraStore.getState));
     });
   };
 
   // Lo aplicado desde la elección del informe («Aplicar de todos modos», versión segura) pasa a ser el último resultado.
-  const adopt = (report: SimplifyReport, step: ReturnType<typeof undoToastAction> | null) => {
+  const adopt = (report: SimplifyReport, step: UndoAction | null) => {
     setLast({ id: primary.id, report });
     setUndoStep(step);
-    setAppliedDepth(step ? useKuraStore.getState().past.length : null);
   };
 
   // Enter en cualquier campo del modo lanza la VISTA PREVIA (como «Vista previa»; no modifica la pieza): aplicar exige el
@@ -391,7 +380,7 @@ export const SimplifySection: React.FC<Props> = ({ primary, toleranceMm, setTole
         ? <SimplifyReportView report={previewReady} language={language} preview ghost={ghostShown(previewSession, previewReady)} />
         : last && last.id === primary.id && undone
           ? <p className="kura-cut-hint" role="status" data-testid="simplify-undone">{t(language, 'simplify.report.undone')}</p>
-          : last && last.id === primary.id && <SimplifyReportView report={last.report} language={language} onUndo={undoStep?.applicable?.() ? undoStep.run : undefined} onApplied={adopt} onReplacing={() => setAppliedDepth(null)} onWorking={setApplying} />}
+          : last && last.id === primary.id && <SimplifyReportView report={last.report} language={language} onUndo={undoStep?.applicable() ? undoStep.run : undefined} onApplied={adopt} onWorking={setApplying} />}
     </div>
   );
 };

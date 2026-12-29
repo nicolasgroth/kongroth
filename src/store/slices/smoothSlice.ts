@@ -25,6 +25,7 @@ import { smoothSignature, smoothTaskOptions, type SmoothParams } from '../smooth
 import type { KuraStoreState } from '../storeTypes';
 import { localizeEngineErrorForUser } from '../userEngineMessages';
 import { ghostsFromChange, EMPTY_PREVIEW } from './previewSlice';
+import { stepIdentity, type StepIdentity } from '../historyStepIdentity';
 
 export const SMOOTH_PREVIEW_KEY = 'smooth';
 
@@ -48,9 +49,13 @@ export interface SmoothSession {
   comparing: boolean;
   /** No se aplicó porque el volumen cambiaba más que `SMOOTH_BLOCK_VOLUME_PCT` (se puede aplicar de todos modos). */
   volumeBlocked?: boolean;
-  /** Largo del historial justo después de aplicar: si baja de ahí (Ctrl+Z), el resultado «aplicado» ya no es cierto. */
-  appliedDepth?: number;
+  /** El paso que lo aplicó. Mientras esté deshecho, el resultado no se muestra (`shownSmoothSession`). */
+  appliedStep?: StepIdentity;
 }
+
+/** La sesión que el panel muestra: un suavizado deshecho no está «aplicado», y vuelve a estarlo si se rehace. */
+export const shownSmoothSession = ({ smoothSession }: Pick<SmoothSliceState, 'smoothSession'>): SmoothSession | null =>
+  smoothSession?.appliedStep?.undone ? null : smoothSession;
 
 export interface SmoothSliceState {
   smoothSession: SmoothSession | null;
@@ -262,11 +267,11 @@ export function createSmoothSlice(ctx: StoreContext): SmoothSliceState {
           reportEngineWarnings(change.warnings);
           return false;
         }
-        commitChange(change);
+        const step = commitChange(change);
         set({
-          smoothSession: { objectId: id, status: 'applied', phase: null, signature, params, report, warnings: change.warnings, error: null, errorCode: null, comparing: false, appliedDepth: get().past.length },
+          smoothSession: { objectId: id, status: 'applied', phase: null, signature, params, report, warnings: change.warnings, error: null, errorCode: null, comparing: false, appliedStep: stepIdentity(step) },
         });
-        get().addResultToast(tr('smooth.toast.done', { pct: formatLocaleNumber(get().language, Math.abs(report.volumeChangePct), { maxFrac: 1 }) }));
+        get().addResultToast(tr('smooth.toast.done', { pct: formatLocaleNumber(get().language, Math.abs(report.volumeChangePct), { maxFrac: 1 }) }), step);
         reportEngineWarnings(change.warnings);
         return true;
       };
@@ -289,8 +294,5 @@ export function clearSmoothOnSelectionChange(store: {
 }): () => void {
   return store.subscribe((state, prev) => {
     if (state.selectedIds !== prev.selectedIds && state.smoothSession && state.smoothSession.status !== 'applied') state.clearSmoothPreview();
-    // Tras Ctrl+Z del suavizado, el panel no sigue diciendo «Suavizado aplicado».
-    const applied = state.smoothSession;
-    if (state.past !== prev.past && applied?.status === 'applied' && applied.appliedDepth !== undefined && state.past.length < applied.appliedDepth) state.clearSmoothPreview();
   });
 }

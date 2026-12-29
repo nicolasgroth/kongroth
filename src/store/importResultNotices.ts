@@ -24,7 +24,8 @@ import { registerSecondaryAction } from './toastEnhancers';
 import { TOAST_SUMMARY_MAX } from './toastSummary';
 import { useUnitChoiceStore } from './unitChoiceStore';
 import type { ImportedPose } from './straightenImport';
-import type { ToastAction } from './storeTypes';
+import type { HistoryStep } from './historySteps';
+import type { AddToastOptions, ToastAction } from './storeTypes';
 
 /** Objeto creado y la pieza leída de la que viene. */
 export interface ImportedEntry {
@@ -39,7 +40,7 @@ type ReadModel = Pick<ImportedModel, 'fileName' | 'assumedUpAxis' | 'parts'>;
 export interface ImportNoticeDeps {
   tr: Translate;
   language: LanguageCode;
-  addToast: (text: string, kind?: 'info' | 'success' | 'warning' | 'error', action?: ToastAction, options?: { objectIds?: readonly string[]; undoable?: boolean }) => void;
+  addToast: (text: string, kind?: 'info' | 'success' | 'warning' | 'error', action?: ToastAction, options?: AddToastOptions) => void;
   openSimplify?: (id: string) => void;
   /** Repara un objeto; si devuelve una promesa, las reparaciones en lote van una tras otra. */
   repairMesh?: (id: string) => void | Promise<unknown>;
@@ -141,12 +142,12 @@ export interface OpenMeshNotice extends WarningTarget {
 /**
  * Avisos de la importación. Con `deferOpenMesh`, el de malla abierta no se muestra: se devuelve para que quien llama
  * lo junte con otro (la oferta de placas) en un solo emergente. Con `deferSummary`, quien llama muestra el resumen después
- * (`reportImportSummary`).
+ * (`reportImportSummary`). `step` es el paso de la importación: el resumen lleva su «Deshacer».
  */
 export function reportImportNotices(
-  entries: readonly ImportedEntry[], models: readonly ReadModel[], deps: ImportNoticeDeps, options: { deferOpenMesh?: boolean; deferSummary?: boolean } = {},
+  entries: readonly ImportedEntry[], models: readonly ReadModel[], deps: ImportNoticeDeps, options: { deferOpenMesh?: boolean; deferSummary?: boolean; step?: HistoryStep } = {},
 ): OpenMeshNotice | null {
-  if (!options.deferSummary) reportImportSummary(entries, models, deps);
+  if (!options.deferSummary) reportImportSummary(entries, models, deps, options.step ?? null);
   const notice = importNoticesBeforeOpenMesh(entries, deps);
   if (!notice || options.deferOpenMesh) return notice;
   deps.addToast(notice.text, 'warning', notice.action, { objectIds: notice.objectIds });
@@ -185,12 +186,12 @@ function assumedAxisNotice(
   });
   return {
     summary: models.length > 1 ? tr('import.objAxisAssumedMany', { count: assumed.length }) : tr('import.objAxisAssumed'),
-    action: { label: tr('import.straighten'), run: () => straighten(files), targetIds: files.flat().map((p) => p.id), watch: 'rotation' },
+    action: { label: tr('import.straighten'), run: () => straighten(files), targetIds: files.flat().map((p) => p.id), watch: 'rotation', printOnly: true },
   };
 }
 
 /** Resumen de la importación, con «Deshacer» y, si algún OBJ no dice su eje, «Enderezar» o cómo girarlo a mano. */
-export function reportImportSummary(entries: readonly ImportedEntry[], models: readonly ReadModel[], deps: ImportNoticeDeps): void {
+export function reportImportSummary(entries: readonly ImportedEntry[], models: readonly ReadModel[], deps: ImportNoticeDeps, step: HistoryStep | null): void {
   const { tr, addToast } = deps;
   const fmt = (n: number) => new Intl.NumberFormat(deps.language).format(n);
   const pieces = entries.length;
@@ -205,9 +206,9 @@ export function reportImportSummary(entries: readonly ImportedEntry[], models: r
       : tr('import.importedFiles', { count: models.length, parts: pieces });
     return `${head} · ${trisText}${axis.summary ? `. ${axis.summary}` : ''}`;
   };
-  // El resumen es el resultado del paso «Importar»: trae su «Deshacer» (si ese paso sigue siendo el último).
+  // El resumen es el resultado del paso «Importar»: trae su «Deshacer».
   const [{ fileName }] = models;
-  addToast(axis.summary ? fitName(summary, fileName) : summary(fileName), 'success', axis.action, { undoable: true });
+  addToast(axis.summary ? fitName(summary, fileName) : summary(fileName), 'success', axis.action, { step });
   if (axis.manual) addToast(axis.manual, 'info');
 }
 

@@ -21,7 +21,7 @@ La parte cortada se ve rellena, y el panel lista cada pieza con sus contornos, s
 
 ![La misma escena con un corte vertical de frente](img/vista-de-corte-02-vertical.png)
 
-Para salir, pulsa **Vista de corte** otra vez. La tecla **X** también sirve, pero no responde mientras el foco está en un control del panel (una opción de orientación o el deslizador): en ese caso usa el botón.
+Para salir, pulsa **Vista de corte** otra vez. La tecla **X** también sirve, salvo mientras escribes en el campo de la posición.
 
 ## Problemas frecuentes
 

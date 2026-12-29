@@ -3829,3 +3829,364 @@ Los evaluadores no recibieron aviso de estas tres mallas: tampoco estaban en su 
 | `eval-funcional`, ronda 2 | Opus | 23 min | 174 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 20:13 del 27-dic hasta las 04:20 del 28; sus tokens no se midieron.
+
+## 28-dic-2026 · Lote 9: Silueta y Cortador con la forma y el tamaño de la figura, carril funcional (SIN UNIR; la última ronda dio código 80 y funcional 77, con dos bloqueos)
+
+**Qué se corrigió.**
+
+1. **Ancho de trazos y texto.** Un píxel es de la figura desde la mitad de la opacidad del píxel más opaco (antes, desde el 12 %). Un trazo de 3, 5 o 9 px mide 3,02, 5,02 y 9,02 px sobre transparente y sobre blanco; en `main`, sobre transparente, 4,02, 6,02 y 10,02. Una figura pareja al 40 % sale completa.
+2. **Marco a sangre con centro transparente.** Sale con su agujero y cerrado; en `main`, «No se detectó ninguna figura».
+3. **Sombra difusa sobre transparente.** Con sombras de 10, 20 y 30 px la pieza mide 55,98 mm contra 55,97 sin sombra (en `main`, 57,70, 59,04 y 60,12). Sobre blanco ya quedaba fuera en `main` (crece 0,008 mm): nada que corregir.
+4. **Fuera del encargo:** alisar ya no borra ni corta trazos de 1 a 1,5 px, tampoco sobre blanco (`lostStrokes.ts`). Hizo falta porque el corte del punto 1 rompía trazos que en `main` salían enteros.
+
+**Qué se sacó.** El cortador con 4 aristas abiertas no se reproduce en `main` (11.376 casos al azar y la batería, ninguno abierto). Va al anexo.
+
+**Lo que empeora, y por qué no se unió.** Una parte a menos de la mitad de la opacidad del resto queda fuera, sin aviso; en `main` entraba. Un disco con contorno opaco y relleno al 45 % sale como anillo, y una figura al 40 % con un píxel suelto opaco sale como ese píxel. Los dos evaluadores pusieron «Bloqueos: ninguno» con una salvedad. Código: «No lo cuento como bloqueo, porque el punto 1 del alcance dice que lo que esté bajo la mitad queda fuera. Pero `reglas.md` llama bloqueo a “correcta en `main` y otra forma aquí”, así que decide tú cuál manda». Funcional: «calza con la definición de bloqueo de las reglas (en `main` correcta, aquí con otra forma), así que decide tú si se acepta». Los tres casos, medidos de nuevo por la sesión en Silueta (imagen de 140 px, transparente, 70 mm; el Cortador cambia igual):
+
+| Imagen | `main` | Rama |
+|---|---|---|
+| Disco de 100 px, contorno opaco de 5 px, relleno al 45 % | Disco completo, 54.366 mm³ | Anillo, 11.069 mm³ |
+| Rectángulo de 100 × 60 px, 40 % hasta x = 90 y opaco desde ahí | Completo, 70 × 42 mm | Solo el lado opaco, 35 × 70 mm |
+| Cuadrado de 60 × 60 px al 40 % y un píxel opaco suelto | El cuadrado | Solo el píxel, agrandado a 70 × 70 mm |
+
+Evidencia: `.eval-tmp/lote-9/tenues.sonda.ts` y `tenues.txt` (de la sesión), y en `.eval-tmp/imagen-figura/`, `sondas-eval-funcional-imagen/c.txt` y `sondas-eval-codigo-imagen/c.test.ts`.
+
+El encargo se contradice ahí: pide un solo corte al 50 % que deje fuera una sombra que parte en 40 %, y llama bloqueo a que una pieza salga con otra forma. El orquestador no lo contó como bloqueo duro y dejó la elección al autor, sin segunda ronda por ahora. Lo del píxel suelto es un defecto claro y se arregla en la ronda que siga a esa respuesta.
+
+También cambia un dibujo negro sobre blanco opaco con el centro transparente: antes daba solo el dibujo, ahora la placa con su agujero.
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Primera (`bab0772d`) | 83 | 80 | Uno: un trazo de 1,15 px salía cortado y en `main` entero |
+| Ronda 1 (`0f2459c6`) | 90 | 92 | Ninguno, con la salvedad de las partes tenues |
+
+**Ronda 1.** Los trazos se deciden uno por uno y no para toda la imagen: vuelve lo borrado que es grande o que unía dos partes. Se probó primero revisar cada trozo por separado contra la figura, pero una rejilla de 1 px subía a 7 s; con una sola operación para todos toma 0,7 s.
+
+**Batería contra `main`:**
+
+| Grupo | `main` | Rama |
+|---|---|---|
+| 200 figuras × 2 modos (semillas 0 a 199): piezas cerradas | 400 de 400 | 400 de 400 |
+| De ellas, sobre blanco (200) y de borde duro sobre transparente (44) | | idénticas a `main` |
+| Tiempo máximo por pieza | 523 ms | 432 ms |
+| 600 dibujos de trazos de 1 a 2 px (semillas 5000 a 5599), 1.200 siluetas: cortadas | 364 | 0 |
+| Los mismos: siluetas que pierden 5 px o más de un trazo | 226 | 0 |
+| Los mismos, 600 cortadores: abiertos | 0 | 0 |
+| Rejilla de 256 px con trazos de 1 px: silueta / cortador | 0,2 s, 784 trozos / 5,6 s | 0,7 s, 1 cuerpo / 8,4 s |
+
+En la batería, 8 semillas cambian de número de cuerpos o agujeros: en 3 (76, 90 y 146, el ojo) la rama conserva un agujero que `main` tapaba, y en 5 es una cuenta distinta de caras de área cero con la misma forma. Los tiempos de la rejilla se midieron en momentos distintos; el evaluador de código midió 6,5 contra 9,7 s en el cortador, y el funcional 9,3 contra 13,3 s. Relieve y litofanía: idénticos.
+
+**Pruebas revisadas y actualizadas:** nuevas `imageFigureSize.test.ts`, `lostStrokes.test.ts` y `e2e/imagen-figura.spec.ts`; dos casos más en `engineWorkerCreation.test.ts`; en `imageTransparentBackground.test.ts`, la prueba que pedía que una transparencia interior no fuera fondo cambió de contrato por el punto 2.
+
+**Limitaciones conocidas que se dieron a los evaluadores:** la vista previa del cortador; los tres puntos de la resta y «Repartir en placas»; valores iniciales del diálogo distintos a los del motor y falta de comando y MCP; y, en la ronda 1, los huecos de hasta 7 px que se rellenan, las manchas de menos de 4 px que desaparecen y el ícono a sangre sobre blanco opaco. Todo eso pasa en `main`.
+
+**Suites** (`0f2459c6`): `npx vitest run` 8.036 en verde y 4 omitidas; `mcp:test` 753; `build` y `docs:enlaces` correctos. `cargo check` y la tabla de MCP se corrieron antes de la ronda, que no tocó lo que miran. **Recorridos con ventana:** `imagen-figura` y `gen-ui-imagen-svg`, 7 de 7; los otros de imagen, cortador e invertir (5) pasaron antes de la ronda y no se repitieron.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 11 min | 132 mil |
+| `eval-funcional` | Opus | 12 min | 199 mil |
+| `eval-codigo`, ronda 1 | Opus | 11 min | 148 mil |
+| `eval-funcional`, ronda 1 | Opus | 11 min | 190 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 04:29 hasta las 07:10; sus tokens no se midieron.
+
+### Ronda corta del 28-dic, tras la respuesta del autor (consulta 67, opción A)
+
+**Qué se hizo.** Una mancha opaca suelta ya no fija la opacidad de la figura (`imageOpacity.ts`): un cuadrado de 60 × 60 px al 40 % con un punto de 1 px, 2 × 2 o 1 × 4 px opaco sale como el cuadrado solo, en los dos modos. El diálogo avisa cuando una parte tenue que se nota queda fuera (6 idiomas). Se agregaron las pruebas que faltaban.
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Ronda corta (`37129c28`) | 88 | 78 | Uno: una raya de 1 px a media cobertura desaparece sobre transparente |
+
+**El bloqueo, reproducido por la sesión contra `main`.** Una raya de 1 px en coordenada entera cubre media fila a cada lado; Chrome la guarda con alfa 127 y el corte es 127,5. Dos placas unidas por esa raya salen en 2 cuerpos (en `main`, 1), y una «L» de 3 px, con 2.659 mm³ (en `main`, 5.244). Ya pasaba en `0f2459c6` y esa evaluación no lo encontró.
+
+**Segundo caso, de `eval-codigo`, también reproducido:** con unos 200 px visibles o menos, una mancha opaca de 4 px todavía reemplaza a la figura. Una línea de 90 × 2 px al 40 % con una raya opaca de 1 × 4 px sale como la raya sola; en `main` sale la línea.
+
+**Batería contra `0f2459c6`:** 400 de 400 piezas de figuras y 1.800 de 1.800 de trazos cerradas, 0 distintas. Relieve y litofanía idénticos. No cubría el bloqueo: su generador redondea la media cobertura a 128 y Chrome la guarda como 127.
+
+**Suites** (`37129c28`): 8.148 en verde y 4 omitidas; `mcp:test` 753; `build` y `docs:enlaces` correctos; `cargo check` no se corrió (Rust sin cambios). **Recorridos con ventana:** `imagen-figura` y `gen-ui-imagen-svg`, 9 de 9; los otros de imagen, cortador e invertir, 10 de 10.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, ronda corta | Opus | 10 min | 151 mil |
+| `eval-funcional`, ronda corta | Opus | 13 min | 190 mil |
+
+### Una ronda más, la última (28-dic; código 80, funcional 77, con un bloqueo cada uno; SIN UNIR)
+
+La autorizó el orquestador para dos arreglos y sus pruebas, con esta condición: se une con 85 o más en las dos notas y sin bloqueos; si no, queda sin unir y sigue el lote 12.
+
+**Qué se hizo.** (1) El corte se redondea hacia abajo: una raya de 1 px a media cobertura ya no desaparece sobre transparente. (2) Unas manchas opacas ya no reemplazan a una figura tenue chica ni le suben el corte: mínimo de 144 px, y las motas de menos de 6 px no suman. (3) Con miles de motas, `figureOpacity` baja de 2,5 a 0,7 s en imágenes de 2.048 px (llamada directa al motor).
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Última ronda (`e34be31a`) | 80 | 77 | Dos, uno en cada informe |
+
+**Los dos bloqueos, reproducidos por la sesión contra `main` en Silueta y en Cortador:**
+
+1. **Una rayita opaca suelta de 1 × 4 px o más larga entra en la pieza y la achica** (`eval-funcional`). Un disco de 80 px con esa rayita da 9.967 mm³ en vez de 15.547 (−36 %); en `main` la rayita se borra. Pasa con la figura al 70 % de opacidad o más, también opaca y sobre blanco. Ya estaba en `0f2459c6`: es efecto de no borrar trazos finos al alisar (`lostStrokes.ts`).
+2. **Una mota opaca en la punta de un trazo tenue, o dentro de una parte de 4 × 4 px, borra píxeles de la figura** (`eval-codigo`). Una «L» de 3 px al 40 % pierde 5 px de un brazo y mide 56,0 mm de ancho en vez de 52,5; en `main` mide 52,5. Es del arreglo de las motas de esta ronda corta (`blendDust`, en `imageOpacity.ts`); en `0f2459c6` esas imágenes salían peor.
+
+**Comparación previa contra `main`:** 1.200 imágenes dibujadas en Chrome, en los dos modos, ninguna abierta. **No evitó los bloqueos, por dos fallas de la sesión.** Las figuras con manchas iban de 30 a 60 % de opacidad, así que el primero no podía aparecer. El segundo sí aparecía (imagen 1047) y la sesión no lo revisó antes de evaluar.
+
+**Lo demás que anotó `eval-codigo`:** 6 de 22 cambios a propósito en el código no los detecta ninguna prueba (entre ellos, el tamaño de mota de 6 a 5 px y el mínimo de 1 % de transparencia), y `figureOpacity` cuesta de seguir.
+
+**Batería contra `0f2459c6`:** 400 de 400 y 1.800 de 1.800 piezas cerradas. Cambian 54 y 729, todas por el redondeo: contra `0f2459c6` con solo ese cambio, 0 distintas. Relieve y litofanía idénticos. Tiempo por pieza contra `main`: de −7 a +15 % en 512 y 2.048 px.
+
+**Suites** (`e34be31a`): 8.163 en verde y 4 omitidas; `build` y `docs:enlaces` correctos. `mcp:test` 753 en verde; en dos corridas anteriores, con las evaluaciones en marcha, cayeron 1 y 3 por el tope de 5 s. `cargo check` no se corrió (Rust sin cambios). **Recorridos con ventana:** 11 de 11 y 10 de 10.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, última ronda | Opus | 14 min | 160 mil |
+| `eval-funcional`, última ronda | Opus | 12 min | 177 mil |
+
+## 28-dic-2026 · Lote 10: Cancelar y el cuadro de avance dicen la verdad, carril funcional (unido; código 86, funcional 93)
+
+**Qué se corrigió.**
+
+1. **Corte por plano.** En `main`, con «Sí, cancelar» a la vista, un clic mientras se colocaban las mitades no hacía nada y el corte se completaba (3 de 3). Ahora cancela mientras se ofrece; al colocar está apagado con su motivo, y la pregunta se cierra sola antes.
+2. **Exportar por comando y desde la interfaz a la vez.** Cada exportación lleva sus pasos, su cancelación y sus avisos. 9 de las 12 pruebas nuevas fallaban en `main`.
+3. **Los tres análisis corren de a uno.** Empezar uno cancela de verdad el anterior. Más allá del encargo: si otro cálculo (Exportar, Abrir, conectores del Corte) tapa el cuadro, al terminar vuelve lo que siga corriendo.
+4. **Abrir.** Al armar la escena, Cancelar queda a la vista, apagado y con su motivo; un Esc ahí ya no queda guardado para la operación siguiente.
+
+**Lo medido (Fénix, 253 mil triángulos, corte horizontal sin conector; tres cortes seguidos):**
+
+| | `main` | Rama |
+|---|---|---|
+| Tarea más larga | 519, 463 y 443 ms | 317, 300 y 280 ms |
+| Mayor atraso del reloj | 548, 519 y 466 ms | 348, 327 y 306 ms |
+
+El evaluador funcional midió pausas de 380 a 494 ms en 17 cortes, y una de 550 ms, con otra evaluación corriendo en el equipo. El sombreado de cada mitad se prepara en su propio turno; lo que queda es el dibujo de React y Three.
+
+**Lo que cambia respecto de `main`, y no para mejor:**
+
+- Dos análisis pedidos por comando a la vez: en `main` respondían los dos (salvo `check_fit` dos veces); ahora el primero responde `cancelled`.
+- **El criterio 3.3 del encargo no se cumple en un caso.** Pedía que quien pidió el primer análisis vuelva a «sin resultado» con el texto de cancelado. Con el diálogo «Ajustar a la impresora» calculando, si un comando pide otro análisis, el diálogo queda sin medidas, sin decir por qué y sin cómo recalcular; hay que abrirlo de nuevo o cambiar de cama. Lo vieron los dos evaluadores, lo descontaron de la nota y ninguno lo contó como bloqueo.
+- **Dato equivocado de la sesión:** antes de evaluar le dijo al orquestador que en la interfaz no se rompía ningún flujo. Lo corrigió al recibir los informes y esperó su decisión. El orquestador decidió unir lo evaluado y pasar el arreglo al lote 12.
+
+**Resultados iguales a `main`.** Cortes de una esfera girada y del Fénix, por panel y por comando, sin conector y con clavija: mismos triángulos, caja, volumen y malla. STL, 3MF y OBJ de los dos modelos, por comando y por la interfaz: mismos bytes. `llaveros.kura` (95 piezas, 2,5 millones de triángulos) abre con la misma huella.
+
+**Secuencias de operar, cancelar, deshacer y rehacer** (300, semillas 1000 a 1299, sobre Corte, Exportar, los tres análisis y Abrir): con falla, 179 en `main` y 0 en la rama. En la suite quedan 50; `KURA_SECUENCIAS=300` corre todas.
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Primera (`67cfaa19`) | 86 | 93 | Ninguno |
+
+**Motivo de las notas.** Código: el aislamiento de avisos quedó a medias (un comando de exportar puede traer un aviso de copias fuera de la cama que provocó el usuario; pasa igual en `main`), el diálogo Ajustar vacío y mecanismos nuevos sin una prueba que falle al quitarlos. Funcional: el diálogo Ajustar y el poco margen bajo los 500 ms. Lo que falta está en el [anexo](ANEXO_DESPUES_DEL_24.md).
+
+**Pruebas revisadas y actualizadas:** nuevas `cutApplyCancel`, `exportParallel`, `analysisReplace`, `cancelSequences` y `heldEngine.ts` (motor controlable), y `e2e/qa40-cancelar-verdad.spec.ts` (4 casos; los 4 fallan en `main`). Actualizadas `projectOpenCancel`, `exportTracking`, `modelImportNotices`, `parametricLossConcurrent`, `progressPhaseLabels` y `e2e/qa29-avance-cancelar.spec.ts` (Orientar y Ajustar con un modelo más pesado: con el liviano terminaban antes de poder contestar la pregunta).
+
+**Limitaciones conocidas que se dieron a los evaluadores:** la regla de «no retrocede» repetida; el porcentaje y el foco de Comprobar encaje; el Esc y los valores perdidos de `ExportDialog`; `captureProjectAsync` sin `signal`, `previous` en `runEngine` y la importación por tandas; el «Paso 2 de 2» y el reloj de Abrir con 5,6 millones de triángulos; la medida escrita en Corte; el foco si la operación termina con la pregunta abierta; lo nativo de Tauri; y los casos de `qa29-avance-cancelar` que dependen de la velocidad. Se les dijo además que el punto 1 es solo del Corte y cuál es el cambio a propósito con dos análisis por comando.
+
+**Suites** (`67cfaa19`): `npx vitest run` 8.001 en verde y 4 omitidas; `mcp:test` 753; `build`, `docs:enlaces` y `cargo check` correctos; tabla de MCP al día. **Recorridos con ventana** (los `qa29-*`, `simplificar-reloj-cancelar`, `qa25e-exportar-placas`, `qa26-importar-exportar` y `qa40`): 224 en verde, 9 saltados y 1 en rojo («Ajustar», por el modelo liviano), que pasa 4 de 4 en sus dos variantes tras el cambio de modelo.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 17 min | 218 mil |
+| `eval-funcional` | Opus | 22 min | 197 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 07:12 hasta las 09:50; sus tokens no se midieron.
+
+## 28-dic-2026 · Lote 11: «Deshacer» deshace lo que dice, carril funcional (unido; código 87, funcional 93)
+
+**Qué se corrigió.** Los cinco puntos del encargo se reprodujeron en `main`; ninguno se sacó.
+
+1. **El «Deshacer» de un aviso es el de su operación.** Cada operación entrega su paso al aviso y se quitó `freshHistoryStep`, que lo adivinaba por el turno. En `main`, si una operación registraba su paso y otra entraba antes de que saliera el aviso, el aviso de la primera ofrecía deshacer la segunda.
+2. **Recalcular es un solo paso**, con todas las piezas o ninguna. En `main` dejaba un paso por pieza y, si fallaba o se cancelaba a mitad, quedaban unas recalculadas y otras no.
+3. **Los mensajes que quitó una reparación vuelven al deshacerla**, iguales y una vez. En `main` se perdían los informativos y los ya cerrados.
+4. **Simplificar, Suavizar y reforzar uniones siguen a su paso.** En `main` contaban pasos: con otra operación en el lugar de la deshecha, seguían dando por aplicado lo que ya no estaba, y reforzar deshacía esa otra. Es todo lo que usaba ese patrón: no hay otros paneles que comparen el largo del historial.
+5. **Saltar en el historial** deja la misma selección que deshacer uno por uno, y nunca una pieza que no existe.
+6. **Por cada camino:** botón, atajo, menú de historial y aviso dan lo mismo. No existe comando ni herramienta MCP de deshacer, rehacer o recalcular, con app ni sin ella; se probó reparar por comando y deshacer por cada camino.
+
+**Inventario de avisos de resultado (criterio 1.1).** «Registra paso» es lo que hace la operación cuando cambió algo; si no cambió nada, no registra ni ofrece.
+
+| Operación con aviso | Registra paso | «Deshacer» en `main` | En la rama |
+|---|---|---|---|
+| Crear primitiva, rosca, pieza que suma o resta, texto SVG o relieve; reemplazar modelo; tornillo y tuerca | Sí | Sí | Sí |
+| Importar (con aviso de resumen), Enderezar, Escalar unidades | Sí | Sí | Sí |
+| Sumar, Restar, Intersecar, aplicar huecos, Ahuecar, Refinar, Envolvente, Espejo, textura, borrar relieve, proyectar | Sí | Sí | Sí |
+| Simplificar | Sí | Sí | Sí (aviso e informe del panel, por el mismo paso) |
+| Suavizar, Orientar, Ajustar a la impresora (aplicar) | Sí | Sí | Sí |
+| Cortar, Dividir para la cama, Separar piezas, Molde, Detallar, colorear y extraer estructuras | Sí | Sí | Sí |
+| Reparar una o todas | Sí, si corrigió algo | Sí | Sí; sin correcciones, no |
+| Agujero pasacable, ojo de cerradura, imán, torreta | Sí | Sí | Sí |
+| Agrupar, desagrupar, combinar, Disponer grupo | Sí | Sí | Sí |
+| Duplicar, borrar, vaciar escena, Alinear y Distribuir | Sí | Sí | Sí |
+| Alinear o Distribuir con «no cupo» (error) | Solo si movió algo | No | Sí, si movió algo |
+| Patrón, Espejo con copia, unir copias | Sí | Sí | Sí |
+| Centrar en la cama, quitar giro, quitar escala | Sí, si cambió | Sí | Sí; si ya estaba, no |
+| Crear placa, convertir en placas, Repartir, Una placa por objeto, mover a placa (menú o arrastre), quitar placa | Sí | Sí | Sí |
+| Cambiar la cama de una placa | Sí | No | Sí |
+| Asistentes: crear y actualizar | Sí | Sí | Sí |
+| Recalcular | Sí (en `main`, uno por pieza) | Sí, del último de ellos | Sí, del único |
+| Repetir (F4) | Sí | No | Sí, si repitió en un solo paso y sin esperar al motor |
+| Guardar, abrir, exportar, analizar imprimibilidad, medir, ajustes, guardar un preajuste | No | No | No |
+
+**Lo que cambia respecto de `main` y se nota:**
+
+- Recalcular conserva elegidas todas las piezas; en `main` quedaba solo la última.
+- Un aviso viejo muestra «Deshacer» apagado, y vuelve a servir si su paso es otra vez el último.
+- Tres avisos que registraban un paso y no lo ofrecían, ahora lo ofrecen (ver el inventario).
+- Rehacer un simplificado o un suavizado devuelve su informe al panel; en `main` se retiraba.
+- Pintar una pieza abierta, o deshacer el trazo, ya no quita sus mensajes de malla abierta. No estaba en el encargo: salió de las secuencias (semillas 5006, 5009 y 5064).
+
+**Secuencias de operar, deshacer, rehacer y saltar** (500, semillas 5000 a 5499, de 8 a 20 operaciones; miden piezas, grupos, placas, vista, selección, mensajes y lo que se exportaría): con falla, 340 en `main` y 0 en la rama. En `main`: 223 por la selección al saltar, 159 por Recalcular en varios pasos y el resto por mensajes que faltan; ninguna con una pieza, un grupo o una caja exportada distinta. En la suite quedan 40; `KURA_SECUENCIAS=500` corre todas, cerca de un minuto.
+
+**Archivos `.kura`:** uno guardado en `main` abre en la rama con sus pasos y cada escena es igual al recorrerlos, y al revés.
+
+**Qué prueba cubre cada punto** (todas fallan en `main`, salvo donde se dice):
+
+| Punto | Prueba |
+|---|---|
+| 1 | `undoExactStep`, «el «Deshacer» de un aviso…»: fallan el cruce de dos operaciones en el mismo turno y Repetir; los otros tres casos ya pasaban en `main` y quedan como resguardo |
+| 2 | `undoExactStep`, «Recalcular es un solo paso»: 1, 2 y 5 piezas, cancelar, fallar y dos que crecen a la vez |
+| 3 | `undoExactStep`, «los mensajes de una malla vuelven con ella» |
+| 4 | `undoExactStep`, «un resultado aplicado sigue a su paso», y `SimplifySection`, «lo aplicado sigue a su paso» |
+| 5 | `undoExactStep`, «saltar en el historial…» |
+| 6 | `undoExactStep`, «la misma escena y los mismos mensajes por cada camino» |
+| En navegador | `e2e/deshacer-paso-exacto.spec.ts`, cuatro casos |
+
+**La prueba de `restoreScene` que pedía el encargo no se pudo hacer:** esa función no existe en `main`; es de la rama del lote 7b, sin unir. Cubren lo mismo las secuencias y los casos fijos de saltar.
+
+**Encontrado por la suite antes de evaluar:** al entregar el paso, el comando `apply_orientation` había dejado de aplicar y mover a una placa por menú no avisaba. Los dos se corrigieron; los cubren `mcpNewToolsParity` y `plateMoveNotice`, que ya existían.
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Primera (`e3405036`) | 87 | 93 | Ninguno |
+
+**Un caso en que el criterio 1.2 no se cumple entero:** repetir (F4) una operación de motor (Ahuecar, Cortar, Simplificar) registra un paso, pero el aviso «Repetido: …» queda sin «Deshacer», y tapa al de la operación, que sí lo trae. Con las demás acciones sí lo ofrece. En `main` «Repetido» no lo ofrecía nunca. Ctrl+Z deshace bien. Se unió así, según la regla de no retocar lo evaluado, y está en el [anexo](ANEXO_DESPUES_DEL_24.md).
+
+**Motivo de las notas.** Código: ese caso de F4; el paso se entrega por un argumento opcional que un envoltorio puede perder sin error de tipos; y tres ramas nuevas sin una prueba que falle al quitarlas. Funcional: 44 operaciones con Deshacer, Rehacer y saltos, 14 de motor con otra operación metida entre su paso y su aviso, 300 secuencias y `.kura` cruzados con `main`, sin una falla del lote; lo descontado es lo que no alcanzó a probar en navegador (el botón de reforzar uniones, Dividir con otra operación entre medio).
+
+**Pruebas revisadas y actualizadas:** nuevas `undoExactStep`, `historySequences` y `e2e/deshacer-paso-exacto.spec.ts`. Actualizadas `avisosPasoPropio`, `avisosResultado`, `toastReturnOnUndo` (el error que ya se había visto vuelve solo a Mensajes), `toastCenter`, `toastUndoStale`, `plateMoveNotice`, `importMainThreadWork`, `modelImportNotices`, `SimplifySection`, `SimplifyUsabilidad`, `tiraVistas` y `PlateArrangePanel`. Ninguna espera ya «el turno siguiente». `src/components/foco/` no usa lo que cambió.
+
+**Limitaciones conocidas que se dieron a los evaluadores:** la paleta por id; los motivos de apagado de Unidad y Ajustar; el resumen de avisos con «。» y «।»; lo que el lote M dejó sin probar en navegador; las guías con nombres viejos; Rehacer Ahuecar encuadra la pieza; lo que tarda deshacer «Convertir en placas» con un 3MF grande; cancelar una importación por tandas; el informe de imprimibilidad que se ocultó una vez; el paso vacío de `kura_transform_object`; el hueco suelto movido en Armado; y las dos del lote 10 (el diálogo Ajustar y dos análisis a la vez por comando). Ninguna la introdujo el lote. También se les dijo qué cambia a propósito.
+
+**Suites** (`e3405036`; el código es el de `git diff 4c8c1033`): `npx vitest run` 8.030 en verde y 4 omitidas; `mcp:test` 753 (una venció por tiempo con el equipo cargado y pasa repetida); `build`, `docs:enlaces` y `cargo check` correctos; tabla de MCP al día. **Recorridos con ventana:** 21 archivos de Mensajes, avisos, historial, Simplificar, Suavizar, Orientar y placas, 218 casos: 217 en verde y 1 en rojo que pasa al repetirlo (el foco tras «Reparar malla» en Simplificar, `qa-simplificar-usabilidad`, con el equipo cargado). No se corrió la suite completa de recorridos.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 20 min | 250 mil |
+| `eval-funcional` | Opus | 20 min | 184 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó desde las 09:59 hasta las 12:25; sus tokens no se midieron.
+
+## 28-dic-2026 · Lote 12: menores de interfaz que son fallas, carril funcional (unido; código 89, funcional 91)
+
+**Qué se corrigió.** Los nueve puntos del encargo; ninguno se sacó.
+
+1. **Submenús:** cerrar con Escape o con la flecha izquierda cancela la apertura pendiente. En `main` el submenú se volvía a abrir solo si el puntero seguía encima.
+2. **Marcas de copia:** una sola, la del idioma actual, con una sola fuente para la app y el servidor MCP (`src/i18n/copyMarks.ts`). Ningún nombre existente cambia.
+3. **«Enderezar»** queda apagado, con su motivo, fuera de Imprimir, en el aviso y en Mensajes, y vuelve a servir al regresar.
+4. **Colocación por comando:** sin posición, primer lugar libre, como desde el panel. Si no cabe en la cama, `EXPORT_OUTSIDE_BED` con motivo `placed`, con la app y sin ella.
+5. **Prueba `rediseno-panel-contexto`:** pedía rótulos que la barra ya no muestra a 1280 px.
+6. **X** apaga la Vista de corte con el foco en la orientación, el deslizador o la casilla de su panel.
+7. **F8** desde los campos numéricos de grupo, Comprobar encaje y Orientar. El predicado es `isLayoutShortcutField` (`src/components/shell/dispatchShortcut.ts`).
+8. **Análisis cortado por otro:** «Ajustar a la impresora» lo dice y deja recalcular; y el servidor MCP manda `check_fit` y `fit_to_bed` de a uno.
+9. **Repetir (F4)** una operación de motor deja a la vista el aviso de la operación, con su «Deshacer».
+
+**Lo que cambia respecto de `main` y se nota:**
+
+- El aviso a la vista apaga con su motivo cualquier acción que ya no aplique, no solo «Enderezar» (más allá del encargo; es lo que ya hacía Mensajes).
+- `create_thread` e `import_svg` siguen la misma regla de colocación y aviso que `create_primitive`.
+- El motivo `placed` es nuevo en las respuestas.
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Primera (`9f535da8`) | 89 | 91 | Ninguno |
+
+**Motivo de las notas.** Los dos bajan el punto 4 a 83 por lo mismo: el par de roscas, el recipiente con rosca, el acople de tubería y el molde creados por comando pueden quedar fuera de la cama sin el aviso en la respuesta. En `main` ya pasaba. Código descuenta además dos piezas sin una prueba que falle al quitarlas (de 12 mutaciones detectó 10) y un texto duplicado. Con 85 o más en las dos no se retocó: lo que quedó está en el [anexo](ANEXO_DESPUES_DEL_24.md).
+
+**Pruebas revisadas y actualizadas:** nuevas `fitToBedCancelled`, `shortcutFields` y `e2e/menores-interfaz.spec.ts` (7 casos a 1280 × 800 y 1024 × 768). Actualizadas `qa22PaletaSubmenu`, `undoExactStep`, `createPlacement`, `liveBridgeResponse`, `checkFitTool` (su puente simulado no tenía la cola; lo encontró la suite), `e2e/deshacer-paso-exacto` y `e2e/rediseno-panel-contexto`, entre otras del diff. `src/components/foco/` no se tocó.
+
+**Limitaciones conocidas que se dieron a los evaluadores:** la lista de `ALCANCE.md` del lote, tomada del anexo, con la primera pieza importada más grande que la cama (centrada y sin aviso, decisión pendiente del autor) y que Foco no muestra lo escrito a medias para un grupo en Clásico.
+
+**Suites** (`9f535da8`, el código que se une): `npx vitest run` 8.123 en verde y 4 omitidas; `mcp:test` 756; `build`, `docs:enlaces` y `cargo check` correctos; tabla de MCP al día.
+
+**Suite completa de recorridos, con ventana, sobre la rama** (249 archivos, 1.578 casos, todos en la rama, tras la evaluación y sin cambiar código después): 1.556 en verde, 17 omitidas y 5 en rojo.
+
+| En rojo | Repetido solo, dos veces | En `main` |
+|---|---|---|
+| `paso-cable:116`: el submenú «Más» se cierra tras el clic | Pasa | Pasa |
+| `qa26-formas:197`, cilindro | Pasa | No se repitió |
+| `qa14-hueco-y-reparar:50`: espera 6.666,7 mm³ en una malla abierta; la app dice 8.000 (aproximado) | Falla | Falla igual (2 de 2) |
+| `qa23-arrastrar-asistentes:411`: fluidez, en milisegundos | Falla | Falla igual (2 de 2) |
+| `qa29-corte-pesado:88`: motivo a la vista antes de 3 s; tarda de 3,3 a 3,5 | Falla | Falla 1 de 2 (3,5) |
+
+Las tres que se confirman son de `main` y están en el anexo. De las 17 omitidas, cinco lo fueron porque la copia no tiene `.eval-tmp/modelos`: corridas aparte, pasan. Las otras 12 se omiten solas por su propia condición. **Atajos y Foco** (350 casos), antes y después: en `main` fallaban 3 (una, la del punto 5; las otras dos, intermitentes); en la rama, ninguna. `qa22-ajustes`, «flechas, Enter, Escape y Tab», 10 de 10. Otro proyecto ocupó casi todo el procesador entre las 16:13 y las 20:43.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 10 min | 231 mil |
+| `eval-funcional` | Opus | 24 min | 238 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) hizo el desarrollo y coordinó; sus tokens no se midieron.
+
+## 28-dic-2026 · Foco 33 (Codex), los pendientes de teclado de Foco 30: código 89, funcional 90; unido
+
+Entrega de Codex en `codex/foco-33-teclado` `df392308` (código `ea0ee8ec`): corrige los hallazgos 1 a 6 de la evaluación de Foco 30. Se unió sobre `main` `0af4bcf9` en la rama propia `integra/foco-33` (`1241e8bb`), sin choques: ocho archivos, ninguno fuera de Foco. Una sola evaluación, sin rondas, con evaluadores nuevos que no vieron `FOCO_33.md`.
+
+| Evaluador | Nota | Bloqueos |
+|---|---|---|
+| `eval-codigo` | 89 | Ninguno |
+| `eval-funcional` | 90 | Ninguno |
+
+**El cruce con el lote 12, comprobado por la sesión antes de evaluar**
+
+- **F2 y F8 en Buscar, en Foco:** con Buscar vacío abierto desde el contador, F2 abre el editor del nombre y F8 cambia de disposición. Con texto, F2 no hace nada, el texto queda y F8 cambia igual.
+- **Clásico no cambia:** F2 en Buscar, en el árbol, en la barra flotante y en el visor, con la pieza libre y bloqueada, con y sin texto en Buscar (16 casos), más F8 en cada uno y el clic en un aviso. Las 35 lecturas (foco, editor, avisos, historial y selección) son idénticas en `main` y en la unión.
+- **Aviso con la barra a la vista, en Foco:** el clic en el texto no llega a la pieza ni cambia selección o historial; el botón de acción y el de cerrar responden.
+
+**Suites sobre la unión:** `npx vitest run` 8.134 en verde y 1 omitida (una falla, de la regla de cabeceras, era por un archivo temporal de la sesión, ya retirado; repetida, pasa); `mcp:test` 756; `build` y `docs:enlaces` correctos. **Recorridos con ventana:** todos los `foco-*`, `menores-interfaz`, `qa-foco-clasico`, `qa28-teclado-*`, `qa29-foco-dialogos`, `qa25g-repartir-atajos`, `avisos-visor` y `qa29-avisos-textos`: 366 casos, 365 en verde y 1 omitido por su propia condición («sin buscador en esta disposición»). `foco-recientes` con `llaveros.3mf` corrió. La suite completa no se corrió.
+
+**Hallazgos para Codex, del evaluador de código.** Ninguno bloquea.
+
+1. **El punto 6 no tiene pruebas que fallen sin el arreglo:** `foco-accesibilidad.spec.ts:53` acepta también el nombre anterior; ninguna mira los rótulos en francés ni la posición nueva del tirador.
+2. **El arreglo del tirador parece no mover nada** (`foco.css:50-51`): el ancho de 24 px ya incluye el borde. Por lectura, sin medir.
+3. **Sin prueba unitaria:** el aviso de pieza bloqueada, la tecla mantenida y Alt (tres mutaciones sobreviven en `useFocoPanelKeys.ts:73-86`).
+4. **Tercera copia de la guarda «sin diálogo, paleta ni modal»** (`useFocoPanelKeys.ts:62-63`, `useFunctionKeys.ts`, `useFocoWorkspace.ts`).
+5. **`useFocoRenameKey` mezcla dos modos** y tiene una rama inalcanzable (`:75`); su cabecera solo cuenta el de Buscar.
+6. **`requestRename()` va sin el id de la pieza:** si es la única de su grupo, F2 renombraría el grupo. Por lectura; el F2 general ya lo hacía.
+7. **Comentarios atrasados:** `foco.css:266-267` y `escapeChain.ts:18-30`.
+8. **Ya pasa en `main`:** Mayús+F2 con una pieza bloqueada abre la lista y muestra el aviso genérico.
+
+**Hallazgos para Codex, del evaluador funcional.** Ninguno bloquea.
+
+9. **Con el ratón quieto sobre «Inspector completo», salir del grupo pide un Esc de más.** Agrupa dos piezas, pulsa N, clic en «Inspector completo» sin mover el ratón, Esc, espera medio segundo y Esc: sigue dentro; el tercero sale. Al cerrar el inspector, la tarjeta reaparece bajo el puntero, a los 350 ms sale su ayuda y ese Esc la cierra (`HelpTooltipLayer.tsx`, compartido). Con el ratón en otro lado bastan dos. Reproducido por la sesión en la unión. En `main` la secuencia es otra: el primer Esc ya saca del grupo y deja el inspector abierto, que es la falla que Foco 33 corrige. El recorrido de Codex pulsa muy rápido para verlo: falta uno con espera de 500 ms o más.
+10. **Esc no hace nada en un campo del inspector,** dentro de un grupo: ni suelta el campo ni cierra el inspector. Según el código, ya pasaba.
+11. **F2 en Buscar vacío depende de cómo se abrió la lista:** desde el contador renombra; con O no hace nada, sin aviso. Queda fuera de lo prometido.
+12. **F2 con dos piezas elegidas y una bloqueada** abre la lista y da el aviso genérico, sin decir cuál. Según el código, ya pasaba.
+
+**Motivo de las notas.** Funcional: siete de los ocho puntos completos (de 93 a 97); el punto 1 quedó en 78 por el hallazgo 9. Midió el tirador libre en 56 de 56 puntos, a 1024 y 1280 px. Código: el punto 6 quedó en 76 por los hallazgos 1 y 2.
+
+**Alcance que se dio a los evaluadores:**
+
+> Todo en la disposición Foco (F8 la activa), en escritorio de 1024 px de ancho o más, salvo el punto 8.
+>
+> 1. Agrupar dos piezas, pulsar N, abrir «Inspector completo» desde la tarjeta y pulsar Esc: se cierra el inspector, el foco vuelve a la tarjeta y se conservan el grupo y la pieza seleccionada. Otro Esc sale del grupo.
+> 2. Con una sola pieza, abrir la lista desde el contador, enfocar el nombre de la tarjeta y pulsar Supr: el botón de lista recibe el foco y Esc cierra la lista vacía.
+> 3. Pulsar Enter en el contador y F2 desde Buscar vacío, cambiar el nombre y confirmar: el árbol recibe el foco y se crea un solo paso de historial. Esc vuelve al contador. Con texto en Buscar, en un diálogo o con Ctrl, Alt o Mayús, F2 no se intercepta.
+> 4. Seleccionar una pieza bloqueada y pulsar F2: un aviso identifica el bloqueo, sin abrir la lista ni alterar el historial. Desde el nombre de una placa y desde Proyecto, F2 sigue abriendo sus propios editores.
+> 5. Con dos cubos de 30 mm, dos avisos de error largos y el Consejo expandido a 1280 × 640, pulsar F8 dos veces: siguen los dos avisos y, al volver, la barra queda debajo de la pieza sin tocar los avisos, sin cambios en selección ni historial.
+> 6. La tarjeta anuncia el nombre y el estado de bloqueo de la pieza, en los seis idiomas. Los rótulos de Recientes en francés concuerdan con su título. El tirador izquierdo no queda tapado por el riel de herramientas.
+> 7. El texto de un aviso recibe el clic solo cuando la barra flotante está colocada y visible; si la barra no está colocada, se arrastra o queda fuera de encuadre, el clic pasa al visor.
+> 8. Clásico es la disposición inicial en un perfil limpio y se comporta igual que antes.
+
+**Limitaciones conocidas que se dieron:**
+
+- La pila de avisos vuelve al inicio al girar la rueda en ventanas bajas con dos avisos largos (`src/components/useToastBarRoom.ts`, compartido; lo arregla el orquestador en otro lote).
+- La cabecera de `useToastBarRoom.ts` solo cuenta el algoritmo de Clásico.
+- Lo escrito a medias para un grupo en Clásico no se ve en Foco, aunque se conserva.
+- Con la lista abierta, la pestaña «Ocultar la escena» puede tapar el borde derecho de Escalar; a 1024 px con lista e inspector, el nombre de la impresora sale cortado en la tarjeta.
+- Dos Esc instantáneos durante el cambio de foco; avisos en posiciones de cámara distintas de las descritas; ventanas más bajas que 640 px.
+- La tecla O no actúa con el foco en «Aplicar automáticamente».
+- Recientes solo guarda lo importado estando en Foco.
+- El dibujo continuo del visor y la demora de unos 20 s con `llaveros.3mf` en Chromium.
+- Sin comprobar: Windows nativo y WebView2, lector de pantalla, contraste en todos los temas, un `.kura` antiguo.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 8 min | 157 mil |
+| `eval-funcional` | Opus | 20 min | 174 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) integró, probó y coordinó desde las 21:44; sus tokens no se midieron.

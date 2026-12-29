@@ -20,6 +20,7 @@ import type { RecoveryDraftInfo } from '../project/projectRecoveryStorage';
 import type { HistoryLimits } from '../project/historyBudget';
 import type { ProjectDocument, ProjectSceneSnapshot } from '../project/projectSchema';
 import type { ProjectInfo } from '../project/projectInfo';
+import type { StepIdentity, StepListener } from './historyStepIdentity';
 import type { HistoryStep } from './historySteps';
 import type { BrushView } from '../engine/paint/brushSelect';
 import type { ParamsLossDetail, ParamsLossSliceState } from './parametricLossGuard';
@@ -124,14 +125,9 @@ export interface AddToastOptions {
   secondaryAction?: ToastAction;
   objectIds?: readonly string[];
   /**
-   * El aviso es el resultado de un cambio registrado en el historial: lleva «Deshacer» atado a su paso (como acción
-   * principal o, si ya trae una, como secundaria). Un aviso sin esta marca nunca lo lleva solo.
-   */
-  undoable?: boolean;
-  /**
-   * Paso propio del resultado (`pushHistory`/`commitChange` lo devuelven). `null`: la operación no registró paso (no
-   * lleva «Deshacer»). Sin dar: el paso registrado en este mismo turno, sin `await` de por medio (`freshHistoryStep`).
-   * En todos los casos solo vale si ese paso sigue siendo el último del historial.
+   * El aviso es el resultado de este paso del historial (`pushHistory`/`commitChange` lo devuelven): lleva su «Deshacer»,
+   * como acción principal o, si ya trae una, como secundaria, y vale mientras ese paso sea el último. `null` o sin dar:
+   * la operación no registró paso y el aviso no lo lleva.
    */
   step?: HistoryStep | null;
   /**
@@ -185,8 +181,12 @@ export interface ToastAction {
   watched?: ReadonlyMap<string, unknown>;
   /** «Reparar malla» de sus `targetIds`: deja de ofrecerse si ya se probó con esas mallas y no las cerró (`repairLeftOpen.ts`). */
   repairs?: boolean;
+  /** Es el «Deshacer» de este paso (`undoToastAction`). */
+  undoes?: StepIdentity;
   /** Validez propia además de `targetIds` (p. ej. Deshacer: nada cambió desde el aviso). */
   applicable?: () => boolean;
+  /** Actúa sobre la cama: fuera de la vista Imprimir queda apagada con su motivo, y vuelve al regresar. */
+  printOnly?: boolean;
   /** Acción de conveniencia (Deshacer): el aviso caduca solo como uno informativo. */
   transient?: boolean;
   /**
@@ -200,6 +200,7 @@ export interface ToastAction {
 
 export type SceneSnapshot = ProjectSceneSnapshot;
 export type { HistoryStep } from './historySteps';
+export type { StepListener };
 
 /**
  * Avance de la operación en curso que dibuja el cuadro común (`OperationProgressBar`). Contrato:
@@ -430,10 +431,10 @@ export interface KuraStoreState {
   /** Muestra un aviso y devuelve su id; null si no quedó a la vista (solo historial o descartado para siempre). */
   addToast: (text: string, kind?: ToastMessage['kind'], action?: ToastAction, options?: AddToastOptions) => string | null;
   /**
-   * Aviso de resultado de una operación: lleva «Deshacer» atado a su propio paso (`step`, o el registrado en este mismo
-   * turno) y solo si ese paso existe y es el último; `step: null` = la operación no cambió nada (sin «Deshacer»).
+   * Aviso de resultado: lleva «Deshacer» atado a `step`, el paso que registró la operación. `null` = no cambió nada (sin
+   * «Deshacer»). Es obligatorio decirlo: el aviso no adivina el paso.
    */
-  addResultToast: (text: string, kind?: 'success' | 'info', action?: ToastAction, step?: HistoryStep | null) => string | null;
+  addResultToast: (text: string, step: HistoryStep | null, kind?: 'success' | 'info', action?: ToastAction) => string | null;
   /** Vacía el histórico (o solo el de un tipo). */
   clearToastHistory: (bucket?: 'error' | 'warning' | 'info') => void;
   /** Quita un mensaje del histórico (y del emergente si está a la vista). */
@@ -637,7 +638,7 @@ export interface KuraStoreState {
   simplifySelectedMesh: (
     id: string,
     request: number | engine.SimplifyRequest,
-    options?: { onReport?: (report: engine.SimplifyReport) => void; inPanel?: boolean; onFailure?: (err: unknown) => boolean },
+    options?: StepListener & { onReport?: (report: engine.SimplifyReport) => void; inPanel?: boolean; onFailure?: (err: unknown) => boolean },
   ) => Promise<boolean>;
   refineSelectedMesh: (
     id: string,

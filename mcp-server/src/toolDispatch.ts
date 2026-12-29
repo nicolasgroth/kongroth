@@ -61,6 +61,9 @@ export function enforceSecurityPolicy(ctx: KuraToolContext, command: KuraCommand
   ctx.bridge.consumeRateLimit();
 }
 
+/** Análisis que en la app comparten un solo lugar: pedir otro corta el que corre. Se mandan de a uno para que respondan todos. */
+const ONE_AT_A_TIME: ReadonlySet<KuraCommandName> = new Set<KuraCommandName>(['check_fit', 'fit_to_bed']);
+
 /**
  * Ejecuta un comando priorizando el puente WebSocket vivo de Kurra Studio y cayendo
  * automáticamente al motor Headless cuando la interfaz gráfica no está conectada.
@@ -77,9 +80,9 @@ export async function dispatchWithFallback(
     enforceSecurityPolicy(ctx, command);
 
     if (ctx.bridge.isConnected()) {
-      const response = await ctx.bridge.sendCommand(command, params, undefined, {
-        skipRateLimit: true,
-      });
+      const send = () => ctx.bridge.sendCommand(command, params, undefined, { skipRateLimit: true });
+      // El tope de tiempo de cada comando corre desde que se envía: quien espera su turno espera, a lo más, los de antes.
+      const response = await (ONE_AT_A_TIME.has(command) ? ctx.bridge.analyses.run(send) : send());
       if (!response.ok) {
         return failResponse(response, `The command '${command}' failed in the Kurra Studio UI.`);
       }

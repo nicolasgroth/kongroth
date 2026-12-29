@@ -20,14 +20,13 @@ import { t } from '../../i18n';
 import { formatLocaleNumber } from '../../i18n/numberLocale';
 import { simplifyMm, simplifyVolumeText } from '../../i18n/simplifyNumbers';
 import { simplifyHasShapeNotice, simplifyWarningSentence } from '../../i18n/simplifyWarnings';
-import { undoToastAction } from '../../store/toastActionState';
+import { catchStep } from '../../store/historyStepIdentity';
+import { undoToastAction, type UndoAction } from '../../store/toastActionState';
 import { useKuraStore } from '../../store/useKuraStore';
 import type { LanguageCode } from '../../types/kura';
 import { restoreFocusAfter } from '../toastFocus';
 import { SimplifyBlockedChoice } from './SimplifyBlockedChoice';
 import { SimplifyDeviationNote } from './SimplifyDeviationNote';
-
-type UndoStep = ReturnType<typeof undoToastAction>;
 
 interface Props {
   report: SimplifyReport;
@@ -41,9 +40,7 @@ interface Props {
    * Lo aplicado desde la elección (versión segura o «de todos modos»): lo recibe quien guarda el informe (el panel), para
    * que el informe y su «Deshacer» sobrevivan a que este componente se desmonte mientras se deshace la segura.
    */
-  onApplied?: (report: SimplifyReport, undo: UndoStep | null) => void;
-  /** Antes de deshacer la versión segura para reemplazarla: el panel no debe tomarlo por un «deshacer» del usuario. */
-  onReplacing?: () => void;
+  onApplied?: (report: SimplifyReport, undo: UndoAction | null) => void;
   /** Avisa al panel cuando empieza y cuando termina lo que se aplica desde aquí (el panel mantiene el foco y el avance). */
   onWorking?: (working: boolean) => void;
 }
@@ -52,7 +49,7 @@ interface Props {
 const summaryKey = (preview: boolean, safe: boolean) =>
   preview ? (safe ? 'simplify.preview.summarySafe' : 'simplify.preview.summary') : (safe ? 'simplify.report.summarySafe' : 'simplify.report.summary');
 
-export const SimplifyReportView: React.FC<Props> = ({ report: given, language, onUndo, preview = false, ghost = null, onApplied, onReplacing, onWorking }) => {
+export const SimplifyReportView: React.FC<Props> = ({ report: given, language, onUndo, preview = false, ghost = null, onApplied, onWorking }) => {
   const titleId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   // Un informe nuevo se desplaza hasta quedar a la vista dentro del panel (sin animar con «reducir movimiento»).
@@ -63,10 +60,10 @@ export const SimplifyReportView: React.FC<Props> = ({ report: given, language, o
   const busy = Boolean(useKuraStore((s) => s.busyOperation));
   useKuraStore((s) => s.past); // re-render: «Deshacer» del paso aplicado desde aquí se oculta al dejar de ser el último
   // Lo aplicado desde la elección (versión segura o de todos modos) reemplaza al informe recibido mientras éste no cambie.
-  const [chosen, setChosen] = useState<{ base: SimplifyReport; report: SimplifyReport; undo: UndoStep | null } | null>(null);
+  const [chosen, setChosen] = useState<{ base: SimplifyReport; report: SimplifyReport; undo: UndoAction | null } | null>(null);
   const own = chosen && chosen.base === given ? chosen : null;
   const report = own ? own.report : given;
-  const undo = own ? (own.undo?.applicable?.() ? own.undo.run : undefined) : onUndo;
+  const undo = own ? (own.undo?.applicable() ? own.undo.run : undefined) : onUndo;
   const apply = (request: SimplifyRequest) => {
     const id = given.objectId;
     if (!id) return;
@@ -75,15 +72,13 @@ export const SimplifyReportView: React.FC<Props> = ({ report: given, language, o
     if (replacing && !undo) return;
     // Desde aquí el panel mantiene el foco (en «Cancelar») y muestra el avance hasta que termine.
     onWorking?.(true);
-    if (replacing && undo) {
-      onReplacing?.();
-      undo();
-    }
+    if (replacing) undo?.();
     let next: SimplifyReport | null = null;
-    void useKuraStore.getState().simplifySelectedMesh(id, request, { onReport: (r) => { next = r; }, inPanel: true }).then((ok) => {
+    const made = catchStep();
+    void useKuraStore.getState().simplifySelectedMesh(id, request, { onReport: (r) => { next = r; }, inPanel: true, onStep: made.onStep }).then((ok) => {
       if (next) {
         const st = useKuraStore.getState();
-        const step = ok ? undoToastAction(t(st.language, 'toast.undo'), () => useKuraStore.getState().past, () => useKuraStore.getState().undo()) : null;
+        const step = ok && made.step ? undoToastAction(t(st.language, 'toast.undo'), made.step, useKuraStore.getState) : null;
         if (onApplied) onApplied(next, step);
         else setChosen({ base: given, report: next, undo: step });
       }

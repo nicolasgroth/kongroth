@@ -14,8 +14,9 @@ import type { FitAlternative, FitAlternativeKind, FitBed, FitTransform } from '.
 import { fitBedOf, type FitAnalysisResult } from '../../core/operations/fitOperations';
 import { formatLocaleNumber } from '../../i18n/numberLocale';
 import type { SceneObject } from '../../types/kura';
-import { isEngineCancelled, type EngineJob } from '../../core/operations/engineClient';
+import { isEngineCancelled, type EngineCancelMode, type EngineJob } from '../../core/operations/engineClient';
 import type { EngineTaskResult } from '../../core/operations/engineTasks';
+import { sharedSliceState } from '../sharedSliceState';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
 
@@ -27,8 +28,8 @@ export interface FitToBedSliceState {
   openFitToBed: (ids?: string[]) => boolean;
   closeFitToBed: () => void;
   setFitPreview: (preview: Record<string, FitTransform> | null) => void;
-  /** Analiza sin cambiar la escena; null si no hay objetos válidos (el error ya se avisó). */
-  analyzeFitToBed: (ids: string[], bed?: FitBed) => Promise<FitAnalysisResult | null>;
+  /** Analiza sin cambiar la escena; null si no hay objetos válidos, falló (ya se avisó) o se canceló (`onCancelled`). */
+  analyzeFitToBed: (ids: string[], bed?: FitBed, onCancelled?: () => void) => Promise<FitAnalysisResult | null>;
   /** Aplica una alternativa (no `split`) en un paso de deshacer. */
   applyFitToBed: (ids: string[], kind: FitAlternativeKind, bed?: FitBed) => Promise<{ analysis: FitAnalysisResult; applied: FitAlternative } | null>;
 }
@@ -44,7 +45,9 @@ export function fitTargets(objects: readonly SceneObject[], ids: readonly string
 }
 
 export function createFitToBedSlice(ctx: StoreContext): Partial<KuraStoreState> {
-  const { set, get, tr, runExclusive, runEngine, startEngineJob, trackBackground, assertCurrent, commitChange, reportOperationError, refuse, noteCancelled } = ctx;
+  const { set, get, tr, runExclusive, runEngine, startEngineJob, trackAnalysis, assertCurrent, commitChange, reportOperationError, refuse, noteCancelled } = ctx;
+  /** Análisis en curso (uno a la vez, también entre las vistas del store). */
+  const live = sharedSliceState<{ cancel: ((mode: EngineCancelMode) => void) | null }>(ctx.runtime, 'fitToBedAnalysis', () => ({ cancel: null }));
   return {
     fitToBedIds: null,
     fitPreview: null,
@@ -59,32 +62,40 @@ export function createFitToBedSlice(ctx: StoreContext): Partial<KuraStoreState> 
     },
     closeFitToBed: () => set({ fitToBedIds: null, fitPreview: null }),
     setFitPreview: (fitPreview) => set({ fitPreview }),
-    analyzeFitToBed: async (ids, bed) => {
+    analyzeFitToBed: async (ids, bed, onCancelled) => {
       const targets = fitTargets(get().objects, ids);
       if (targets.length === 0) return null;
       // El análisis no bloquea la escena, pero se ve en el cuadro común y se puede cancelar (devuelve null, sin error).
       let job: EngineJob<EngineTaskResult<'fitToBed'>> | null = null;
       let cancelled = false;
-      const shown = trackBackground('fit_to_bed_analyze', () => {
+      const cancel = (mode: EngineCancelMode) => {
         cancelled = true;
-        job?.cancel('hard');
-      });
+        job?.cancel(mode);
+      };
+      // Pedirlo otra vez reemplaza al anterior: suave, como en Orientar y Comprobar encaje, para no recargar el Worker.
+      live.cancel?.('soft');
+      live.cancel = cancel;
+      const shown = trackAnalysis('fit_to_bed_analyze', () => cancel('hard'));
       // Fase propia desde el inicio: las del Worker (`init`, `compute`) llegan tarde o no llegan en un cálculo corto.
       shown.phase('fit:measure');
       try {
         await get().initEngine();
         if (cancelled) {
           noteCancelled();
+          onCancelled?.();
           return null;
         }
         job = startEngineJob('fitToBed', { objects: targets, bed: bed ?? activeFitBed(get(), targets) });
         const { analysis } = await job.promise;
         return analysis;
       } catch (err) {
-        if (isEngineCancelled(err)) noteCancelled();
-        else reportOperationError(err);
+        if (isEngineCancelled(err)) {
+          noteCancelled();
+          onCancelled?.();
+        } else reportOperationError(err);
         return null;
       } finally {
+        if (live.cancel === cancel) live.cancel = null;
         shown.end();
       }
     },
@@ -101,10 +112,10 @@ export function createFitToBedSlice(ctx: StoreContext): Partial<KuraStoreState> 
         if (!change || !applied) return null;
         // Con placas, el bloque queda centrado en la placa de las piezas (sin placas: el origen, como siempre).
         const placed = shiftChangeXZ(change, plateFrameFor(get(), targets).origin);
-        commitChange(placed, { select: targets.map((o) => o.id), extra: { fitPreview: null } });
+        const step = commitChange(placed, { select: targets.map((o) => o.id), extra: { fitPreview: null } });
         const pct = formatLocaleNumber(get().language, applied.factor * 100, { maxFrac: 1 });
         const summary = kind === 'rotate' ? tr('fit.alt.rotate') : tr(kind === 'scale' ? 'fit.alt.scale' : 'fit.alt.rotateScale', { pct });
-        get().addResultToast(tr('fit.applied', { summary }));
+        get().addResultToast(tr('fit.applied', { summary }), step);
         get().requestCameraPreset('ensure', targets.map((o) => o.id));
         return { analysis, applied };
       });

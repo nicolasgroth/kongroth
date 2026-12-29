@@ -30,11 +30,13 @@ import { tCount } from '../../utils/plural';
 import type { StructuralSegmentationResult, Vec3 } from '../../types/kura';
 import { placementBedSize } from '../bedSize';
 import { computeAskApply } from '../computeAskApply';
+import { warmShading } from '../resultPlacing';
 import { localizeWarnings } from '../operationErrors';
 import type { SplitForBedOutcome } from '../splitCommandSchemas';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
 import { colorName } from '../../utils/colorNames';
+import { stepIdentity } from '../historyStepIdentity';
 
 /** Un corte dejó zonas sin conector. */
 const FLAT_ZONE_WARNINGS = ['CUT_CONNECTOR_ISLAND_UNFILLED', 'CUT_CONNECTOR_ISLAND_SKIPPED'] as const;
@@ -44,7 +46,7 @@ const limitsOf = new WeakMap<StructuralSegmentationResult, string>();
 const NO_LIMITS = JSON.stringify([undefined, undefined]);
 
 export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
-  const { set, get, tr, runExclusive, opCtx, assertCurrent, commitChange, currentSegmentationFor, runEngine } = ctx;
+  const { set, get, tr, runExclusive, opCtx, assertCurrent, commitChange, currentSegmentationFor, runEngine, beginPlacing } = ctx;
   const { reportOperationError, reportEngineWarnings, recordEngineWarnings, paramsLoss, refuse, refuseWithWarnings } = ctx;
 
   /**
@@ -99,6 +101,10 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
       if (asked && !(await asked)) return [];
       return runExclusive('plane_cut', [], async () => {
         const { parts, change } = await runEngine('planeCut', { obj, options });
+        if (parts.length > 0) {
+          await beginPlacing();
+          await warmShading(parts);
+        }
         // Primero se confirma que la pieza sigue vigente: un corte descartado no muestra avisos.
         assertCurrent([obj]);
         if (parts.length === 0) {
@@ -109,7 +115,7 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         const others = get().objects.filter((o) => o.id !== obj.id);
         const { parts: placed, kept, fits } = placeCutParts(others, parts, options, placementBedSize(get()));
         const cleared = { ...change, added: placed };
-        commitChange(cleared, { select: cleared.added.map((c) => c.id) });
+        const step = commitChange(cleared, { select: cleared.added.map((c) => c.id) });
         // Las mitades (o la conservada) se encuadran siempre, aunque ya estuvieran a la vista.
         get().requestCameraPreset('focus', cleared.added.map((c) => c.id));
         // El corte terminó: se vuelve a Seleccionar y se apaga la vista previa del plano.
@@ -126,7 +132,7 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
           const half = tr(isB ? 'cut.half.b' : 'cut.half.a', { axis });
           get().addResultToast(
             tr(kept.applied === 'freeSpot' ? 'toast.cutKeptFreeSpot' : 'toast.cutKeptDropped', { half }),
-            'success',
+            step,
           );
           if (kept.overlaps.length > 0) {
             get().addToast(tr('toast.cutKeptOverlaps', { half, names: kept.overlaps.join(', ') }), 'info');
@@ -136,7 +142,7 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         }
         get().addResultToast(
           tr('toast.cutDone', { a: tr('cut.half.a', { axis }), b: tr('cut.half.b', { axis }) }),
-          'success',
+          step,
         );
         if (!fits) get().addToast(tr('toast.placedOutsideBed'), 'warning');
         return cleared.added;
@@ -157,10 +163,10 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         assertCurrent([obj]);
         // Lo que dijo el motor viaja con el grupo (se guarda en el .kura) y se muestra junto a cada unión.
         const notes = buildGroupNotes(change.warnings, result.assembly);
-        commitChange({ ...change, added: attachNotesToParts(change.added ?? [], notes) }, { select: result.parts.map((p) => p.id) });
+        const step = commitChange({ ...change, added: attachNotesToParts(change.added ?? [], notes) }, { select: result.parts.map((p) => p.id) });
         // El grupo dividido se encuadra siempre (aunque haya otros objetos en escena).
         get().requestCameraPreset('focus', result.parts.map((p) => p.id));
-        get().addResultToast(tr('toast.splitForBedDone', { count: result.parts.length, joints: result.joints.length }));
+        get().addResultToast(tr('toast.splitForBedDone', { count: result.parts.length, joints: result.joints.length }), step);
         // Las uniones que pasan a "para pegar" se resumen en un solo aviso con "Ver uniones".
         const glue = collapseGlueWarnings(change.warnings, result.joints.length);
         // Las partes sueltas que quedaron como pieza propia, igual: un aviso con la cuenta en vez de uno por parte.
@@ -178,7 +184,7 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
           });
         }
         get().setSplitNotes(obj.id, notes);
-        get().setSplitRequest(obj.id, { objectId: obj.id, request, historyDepth: get().past.length });
+        get().setSplitRequest(obj.id, { objectId: obj.id, request, step: stepIdentity(step) });
         return { plan, parts: result.parts, joints: result.joints, looseDowels: result.looseDowels, plateCount: result.plateCount, assembly: result.assembly };
       };
       // El plan solo no cambia la pieza, y si ya cabe tampoco: en ninguno de los dos casos se pregunta.
@@ -218,8 +224,8 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         }
         assertCurrent([obj]);
         const cleared = clearOfOthers(change);
-        commitChange(cleared, { select: parts.map((c) => c.id) });
-        get().addResultToast(tr('toast.splitPartsDone', { count: parts.length }));
+        const step = commitChange(cleared, { select: parts.map((c) => c.id) });
+        get().addResultToast(tr('toast.splitPartsDone', { count: parts.length }), step);
         // Partes que se cruzan o que no se pudieron repartir (`partsOverlapWarning`): en un aviso y en la respuesta del comando.
         reportEngineWarnings(change.warnings);
         return byIds(cleared, parts.map((c) => c.id));
@@ -244,12 +250,12 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         }
         assertCurrent([obj]);
         const cleared = clearOfOthers(change);
-        commitChange(cleared, { select: parts.map((c) => c.id) });
+        const step = commitChange(cleared, { select: parts.map((c) => c.id) });
         // El aviso nombra los colores resultantes («Separado en 2 piezas: Blanco mate, Naranja»).
         const colors = [...new Set(parts.map((c) => colorName(get().language, c.color)))].join(', ');
         get().addResultToast(
           `${tCount(get().language, { one: 'genUi.splitColorsDone.one', other: 'genUi.splitColorsDone.other' }, parts.length)}: ${colors}`,
-          'success',
+          step,
         );
         reportEngineWarnings(change.warnings);
         return byIds(cleared, parts.map((c) => c.id));
@@ -270,9 +276,9 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         // Si una pieza del molde queda sobre otra (p. ej. el positivo dentro de la caja), va sola a otro hueco.
         const spot = placement === 'origin' ? { parts, fits: true } : placePartsInFreeSpot(get().objects, parts, placementBedSize(get()), MOLD_GAP_MM);
         const placed = spot.parts;
-        commitChange({ ...change, added: placed }, { select: placed.map((c) => c.id), spawned: placed });
+        const step = commitChange({ ...change, added: placed }, { select: placed.map((c) => c.id), spawned: placed });
         const names = placed.map((c) => c.name).join(', ');
-        get().addResultToast(tCount(get().language, { one: 'toast.moldDone.one', other: 'toast.moldDone.other' }, placed.length, { names }));
+        get().addResultToast(tCount(get().language, { one: 'toast.moldDone.one', other: 'toast.moldDone.other' }, placed.length, { names }), step);
         if (!spot.fits) get().addToast(tr('toast.placedOutsideBed'), 'warning');
         // El molde queda en un hueco libre que puede estar fuera de la vista: se encuadra siempre.
         get().requestCameraPreset('focus', placed.map((c) => c.id));
@@ -321,8 +327,8 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
       const segmentation = current ?? (await get().detectObjectStructures(obj.id, creaseAngleDeg));
       if (!segmentation || segmentation.regions.length === 0) return false;
       try {
-        commitChange(ops.colorizeStructures(opCtx(), obj, segmentation));
-        get().addResultToast(tr('toast.structuresColorized', { count: segmentation.regions.length }));
+        const step = commitChange(ops.colorizeStructures(opCtx(), obj, segmentation));
+        get().addResultToast(tr('toast.structuresColorized', { count: segmentation.regions.length }), step);
         return true;
       } catch (err) {
         reportOperationError(err);
@@ -352,12 +358,12 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         // La pieza extraída no queda dentro del objeto de origen: va a un hueco libre.
         const cleared = clearOfOthers(change);
         const placed = byIds(cleared, [extracted.id])[0] ?? extracted;
-        commitChange(cleared, {
+        const step = commitChange(cleared, {
           select: [placed.id],
           spawned: [placed],
           extra: removeFromSource ? { activeSegmentation: null } : {},
         });
-        get().addResultToast(tr('toast.structureExtracted', { name: placed.name }));
+        get().addResultToast(tr('toast.structureExtracted', { name: placed.name }), step);
         return placed;
       });
     },
@@ -378,8 +384,8 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         assertCurrent([obj]);
         const cleared = clearOfOthers(change);
         const placed = byIds(cleared, parts.map((c) => c.id));
-        commitChange(cleared, { select: placed.map((c) => c.id), spawned: placed, extra: { activeSegmentation: null } });
-        get().addResultToast(tr('toast.structuresSplitAll', { count: parts.length }));
+        const step = commitChange(cleared, { select: placed.map((c) => c.id), spawned: placed, extra: { activeSegmentation: null } });
+        get().addResultToast(tr('toast.structuresSplitAll', { count: parts.length }), step);
         return placed;
       });
     },

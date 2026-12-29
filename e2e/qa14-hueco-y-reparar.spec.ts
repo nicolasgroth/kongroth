@@ -53,12 +53,14 @@ test('reparar un STL con un agujero lo deja cerrado con volumen 8000 mm³', asyn
   await page.getByRole('button', { name: 'Importar', exact: true }).first().click();
   await (await chooser).setFiles({ name: 'cubo_agujero.stl', mimeType: 'model/stl', buffer: Buffer.from(stlCuboAbierto(20)) });
   const insp = await abrirInspectorCompleto(page);
-  await expect(insp.getByText(/6\.666,7/)).toBeVisible({ timeout: 15000 });
+  // Una malla abierta mide su volumen desde el borde del agujero y lo marca «(aproximado)».
+  await expect(insp.getByText(/8\.000.*\(aproximado\)/)).toBeVisible({ timeout: 15000 });
   await abrirListaPiezas(page);
   await page.locator('[role=treeitem]', { hasText: 'cubo_agujero' }).click({ button: 'right', position: { x: 60, y: 20 } });
   // Menú del objeto: «Reparar malla» está en el submenú «Malla» (los mismos grupos que el menú «Acciones»).
   await page.getByRole('menuitem', { name: 'Malla', exact: true }).click();
   await page.getByRole('menuitem', { name: /Reparar malla/ }).click();
+  await expect(insp.getByText(/\(aproximado\)/)).toHaveCount(0, { timeout: 15000 });
   await expect(insp.getByText(/8\.000/)).toBeVisible({ timeout: 15000 });
   const estado = insp.getByTestId('mesh-status');
   await expect(estado).toContainText('Malla');

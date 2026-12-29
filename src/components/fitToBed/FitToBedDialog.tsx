@@ -4,7 +4,7 @@
  * tamaño actual, alternativas como tarjetas de opción (radiogroup nativo: flechas para elegir) con su
  * resultado, avisos, chequeo de medidas funcionales con «Mantener aparte» cuando es posible, vista
  * previa (fantasma) en el visor al elegir y Aplicar/Cancelar. Nada se aplica solo; Aplicar es un paso
- * de deshacer. En móvil se muestra como hoja inferior (`fitToBed.css`).
+ * de deshacer. Si otro cálculo o el usuario corta el análisis, lo dice y ofrece calcular de nuevo. En móvil se muestra como hoja inferior (`fitToBed.css`).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -12,7 +12,7 @@
 
 import { plateFrameFor } from '../../core/scene/plateFrame';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Minimize2 } from 'lucide-react';
+import { Minimize2, RotateCw } from 'lucide-react';
 import { t, type TranslationKey } from '../../i18n';
 import { useKuraStore } from '../../store/useKuraStore';
 import { fitTargets } from '../../store/slices/fitToBedSlice';
@@ -24,7 +24,11 @@ import { FitAlternativeCard } from './FitAlternativeCard';
 import { useFitFormat } from './fitFormat';
 import { offerFitCheckAfterFit } from '../fitCheck/offerFitCheck';
 import { blockedByModule } from '../shell/actionRunners';
+import { focusWithRing } from '../shell/focusRing';
 import '../../styles/fitToBed.css';
+
+/** Dónde empieza el foco: la opción elegida o, sin opciones, la impresora. */
+const FIRST_FOCUS = '.kura-fit-options input[type="radio"]:checked, .kura-fit-body[data-no-options] select';
 
 export const FitToBedDialog: React.FC = () => {
   const language = useKuraStore((s) => s.language);
@@ -36,6 +40,11 @@ export const FitToBedDialog: React.FC = () => {
   const [excluded, setExcluded] = useState<string[]>([]);
   const [analysis, setAnalysis] = useState<FitAnalysisResult | null>(null);
   const [busy, setBusy] = useState(false);
+  /** El último análisis se cortó: lo reemplazó otro cálculo (p. ej. un comando) o se canceló. */
+  const [cancelled, setCancelled] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retryRef = useRef<HTMLButtonElement | null>(null);
+  const focusOptions = useRef(false);
   const applyingRef = useRef(false);
   const [choice, setChoice] = useState<FitAlternativeKind | null>(null);
   const groupName = useId();
@@ -49,13 +58,18 @@ export const FitToBedDialog: React.FC = () => {
   useEffect(() => {
     if (!open || noBed || activeIds.length === 0) {
       setAnalysis(null);
+      setCancelled(false);
       return;
     }
     let alive = true;
+    let cut = false;
     setBusy(true);
-    void useKuraStore.getState().analyzeFitToBed(activeIds).then((result) => {
+    void useKuraStore.getState().analyzeFitToBed(activeIds, undefined, () => { cut = true; }).then((result) => {
       if (!alive) return;
+      // «Calcular de nuevo» se va al llegar el resultado: si tenía el foco, pasa a la opción elegida.
+      focusOptions.current = !cut && retryRef.current !== null && document.activeElement === retryRef.current;
       setBusy(false);
+      setCancelled(cut);
       setAnalysis(result);
       const pick = result?.alternatives.find((a) => a.available && a.recommended) ?? result?.alternatives.find((a) => a.available);
       setChoice(pick?.kind ?? null);
@@ -64,7 +78,13 @@ export const FitToBedDialog: React.FC = () => {
       alive = false;
     };
     // Los objetos cuentan: si cambian (deshacer, otra edición) se recalcula.
-  }, [open, noBed, activeIds, printerProfile, customBed, objects]);
+  }, [open, noBed, activeIds, printerProfile, customBed, objects, attempt]);
+
+  useEffect(() => {
+    if (!focusOptions.current) return;
+    focusOptions.current = false;
+    focusWithRing(document.querySelector<HTMLElement>(FIRST_FOCUS));
+  }, [analysis, cancelled]);
 
   const selected: FitAlternative | undefined = analysis?.alternatives.find((a) => a.kind === choice && a.available);
 
@@ -120,13 +140,13 @@ export const FitToBedDialog: React.FC = () => {
       onClose={close}
       title={t(language, 'fit.title')}
       className="kura-fit-dialog"
-      initialFocus='.kura-fit-options input[type="radio"]:checked, .kura-fit-body[data-no-options] select'
+      initialFocus={FIRST_FOCUS}
       footer={
         <>
           <button type="button" className="kura-btn" onClick={close}>
             {t(language, 'fit.cancel')}
           </button>
-          <button type="button" className="kura-btn kura-btn-primary" disabled={!selected || busy} title={!selected ? t(language, 'rediseno.reason.disabled', { reason: t(language, 'disabledReason.fitApply') }) : undefined} onClick={() => void apply()} data-testid="fit-apply">
+          <button type="button" className="kura-btn kura-btn-primary" disabled={!selected || busy} title={!selected ? t(language, 'rediseno.reason.disabled', { reason: t(language, cancelled ? 'orient.ui.cancelled' : 'disabledReason.fitApply') }) : undefined} onClick={() => void apply()} data-testid="fit-apply">
             <Minimize2 size={14} aria-hidden="true" />
             <span>{selected?.kind === 'split' ? t(language, 'fit.alt.split') : t(language, 'fit.apply')}</span>
           </button>
@@ -148,8 +168,14 @@ export const FitToBedDialog: React.FC = () => {
             <p className="kura-fit-note">{t(language, 'fit.keptApart', { names: excluded.map(nameOf).join(', ') })}</p>
           )}
           <p className="kura-fit-status" role="status" aria-live="polite">
-            {busy ? t(language, 'fit.analyzing') : analysis?.fitsAsIs ? t(language, 'fit.fitsAsIs') : ''}
+            {busy ? t(language, 'fit.analyzing') : cancelled ? t(language, 'orient.ui.cancelled') : analysis?.fitsAsIs ? t(language, 'fit.fitsAsIs') : ''}
           </p>
+          {cancelled && (
+            <button ref={retryRef} type="button" className="kura-btn kura-btn-sm" aria-disabled={busy || undefined} onClick={() => { if (!busy) setAttempt((n) => n + 1); }} data-testid="fit-recalc">
+              <RotateCw size={13} aria-hidden="true" />
+              <span>{t(language, 'orient.ui.recalc')}</span>
+            </button>
+          )}
           {available.length > 0 && (
             <fieldset className="kura-fit-options">
               <legend className="kura-section-label">{t(language, 'fit.choose')}</legend>

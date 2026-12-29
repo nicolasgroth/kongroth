@@ -21,6 +21,7 @@ import { planReplacement, stampRecipeRun } from '../recipeRuns';
 import { makeId } from '../../core/scene/sceneObjects';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
+import type { StepListener } from '../historyStepIdentity';
 
 export interface RecipeRunRequest {
   readonly recipe: unknown;
@@ -36,12 +37,12 @@ export interface RecipesSliceState {
    * `null` si otra operación ocupaba el motor o el Worker falló (el error ya se avisó). Con `precomputed` (el
    * resultado de la vista previa de las mismas respuestas) no recalcula: solo coloca e inserta.
    */
-  runRecipe: (request: RecipeRunRequest, precomputed?: RecipeRunSuccess) => Promise<RecipeRunResult | null>;
+  runRecipe: (request: RecipeRunRequest, precomputed?: RecipeRunSuccess, listener?: StepListener) => Promise<RecipeRunResult | null>;
   /**
    * Reabrir un juego: ejecuta la receta y reemplaza las piezas `targetIds` por las nuevas en UN paso de deshacer
    * (conserva posición, nombre cambiado, color y grupo). Mismo contrato de retorno que `runRecipe`.
    */
-  updateRecipeRun: (request: RecipeRunRequest, targetIds: readonly string[], precomputed?: RecipeRunSuccess) => Promise<RecipeRunResult | null>;
+  updateRecipeRun: (request: RecipeRunRequest, targetIds: readonly string[], precomputed?: RecipeRunSuccess, listener?: StepListener) => Promise<RecipeRunResult | null>;
   /**
    * Tarea de solo calcular (vista previa): no toma el bloqueo, no toca la escena ni el historial; cancelable.
    * `onProgress` recibe las fases del motor (`compute` cuando empieza a calcular, tras la cola y la carga del motor).
@@ -138,21 +139,22 @@ export function createRecipesSlice(ctx: StoreContext): Partial<KuraStoreState> {
     return { change: { ...change, added: stampRecipeRun(change.added, makeId('run')) }, fits };
   };
 
-  const run = (name: string, request: RecipeRunRequest, precomputed: RecipeRunSuccess | undefined, targetIds?: readonly string[]) =>
+  const run = (name: string, request: RecipeRunRequest, precomputed: RecipeRunSuccess | undefined, targetIds?: readonly string[], listener?: StepListener) =>
     runExclusive(name, null, async () => {
       await get().initEngine();
       const result: RecipeRunResult = precomputed ?? (await runEngine('runRecipe', taskArgs(request)));
       if (!result.ok || result.change.added.length === 0) return result;
       const placed = place(result, request, targetIds);
       if (!placed.fits) get().addToast(t(get().language, 'toast.placedOutsideBed'), 'warning');
-      commitChange(placed.change, { select: placed.change.added.map((o) => o.id), spawned: placed.change.added });
+      const step = commitChange(placed.change, { select: placed.change.added.map((o) => o.id), spawned: placed.change.added });
+      listener?.onStep?.(step);
       reportEngineWarnings(placed.change.warnings, () => ({ objectIds: placed.change.added.map((o) => o.id) }));
       return { ...result, change: placed.change };
     });
 
   return {
-    runRecipe: (request, precomputed) => run('run_recipe', request, precomputed),
-    updateRecipeRun: (request, targetIds, precomputed) => run('run_recipe', request, precomputed, targetIds),
+    runRecipe: (request, precomputed, listener) => run('run_recipe', request, precomputed, undefined, listener),
+    updateRecipeRun: (request, targetIds, precomputed, listener) => run('run_recipe', request, precomputed, targetIds, listener),
     startRecipePreview: (request, onProgress) => startEngineJob('runRecipe', taskArgs(request), onProgress) as EngineJob<RecipeRunResult>,
     placeRecipeResult: place,
   };

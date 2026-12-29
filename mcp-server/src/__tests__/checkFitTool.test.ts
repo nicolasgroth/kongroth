@@ -12,6 +12,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createKuraMcpServer } from '../index.js';
+import { SerialQueue } from '../headlessQueue.js';
 import { registerFitCheckTools } from '../fitCheckTools.js';
 import type { KuraToolContext } from '../toolDispatch.js';
 
@@ -90,7 +91,7 @@ describe('MCP: kura_check_fit con el puente', () => {
     const server = { registerTool: (name: string, _def: unknown, handler: (args: Record<string, unknown>) => Promise<never>) => { tools[name] = handler; } };
     const sendCommand = vi.fn(async () => ({ ok: true, result: { dryRun: true, pairs: [], summary: { evaluatedPairs: 0 } } }));
     const ctx = {
-      bridge: { isConnected: () => true, isReadOnly: () => true, consumeRateLimit: () => undefined, sendCommand },
+      bridge: { isConnected: () => true, isReadOnly: () => true, consumeRateLimit: () => undefined, sendCommand, analyses: new SerialQueue() },
       headless: {},
     } as unknown as KuraToolContext;
     registerFitCheckTools(server as never, ctx);
