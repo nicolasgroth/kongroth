@@ -8,6 +8,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
+import { LOCALE_BY_LANG } from '../src/i18n/numberLocale';
 import { importarStl, stlCubes } from './ux-escena-helpers';
 import { abrir, pasos, volumen } from './qa25a-helpers';
 
@@ -146,6 +147,54 @@ test('Foco añade una pieza por selección del mismo STL y conserva una sola fil
   await menu(page).click();
   await expect(filas(page)).toHaveCount(1);
   await expect(filas(page)).toContainText('repetido.stl');
+});
+
+test('Recientes mantiene la fecha y la hora juntas en seis idiomas a 1024 px', async ({ page }, info) => {
+  // Mismo minuto, segundos distintos. Así detectamos fechas intercambiadas entre homónimos.
+  const base = Date.parse('2026-12-28T20:40:12Z');
+  const muestras = [
+    { archivo: 'solo.stl', lado: 12, instante: base },
+    { archivo: 'version.stl', lado: 24, instante: base + 1000 },
+    { archivo: 'version.stl', lado: 36, instante: base + 2000 },
+  ];
+  await page.clock.setFixedTime(base);
+  await iniciarFoco(page);
+  for (const [indice, muestra] of muestras.entries()) {
+    await page.clock.setFixedTime(muestra.instante);
+    await importarCubo(page, muestra.archivo, muestra.lado);
+    await expect(page.locator('.foco-recent-load[data-saved="true"]')).toHaveCount(indice + 1);
+  }
+  const recientes = [...muestras].reverse();
+  await menu(page).click();
+  const lista = page.locator('.kura-import-popover:visible');
+  for (const lang of ['es', 'en', 'de', 'fr', 'hi', 'zh'] as const) {
+    await page.evaluate(l => (window as any).__s.getState().setLanguage(l), lang);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    await expect(lista).toBeVisible();
+    const orden = filas(page).filter({ hasText: 'version.stl' }).locator('strong');
+    await expect(orden).toHaveCount(2);
+    await expect(orden).toHaveText([/1.*2|2.*1/, /2.*2/]);
+    await expect(filas(page).filter({ hasText: 'solo.stl' }).locator('strong')).toHaveCount(0);
+    const marcas = filas(page).locator('small:last-child');
+    await expect(marcas).toHaveCount(3);
+    const partidas = await marcas.evaluateAll((elementos, { locale, recientes }) => elementos.flatMap((el, i) => {
+      const { archivo, instante } = recientes[i];
+      if (el.parentElement!.querySelector('bdi')?.textContent !== archivo) return [archivo];
+      const estilo = archivo === 'version.stl' ? 'medium' : 'short';
+      const fecha = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: estilo }).format(instante);
+      // Medir el texto pintado, incluso si es parte de una línea de metadatos.
+      const nodo = el.lastChild?.nodeType === Node.TEXT_NODE ? el.lastChild : el.lastChild?.lastChild;
+      if (!nodo?.textContent?.endsWith(fecha) || el.scrollWidth > el.clientWidth + 1) return [el.textContent];
+      const rango = document.createRange();
+      rango.setStart(nodo, nodo.textContent.length - fecha.length);
+      rango.setEnd(nodo, nodo.textContent.length);
+      const lineas = new Set(Array.from(rango.getClientRects(), r => Math.round(r.top)));
+      return lineas.size === 1 ? [] : [fecha];
+    }), { locale: LOCALE_BY_LANG[lang], recientes });
+    if (lang === 'es' || lang === 'hi') await lista.screenshot({ path: info.outputPath('fechas-' + lang + '.png') });
+    expect.soft(partidas, lang).toEqual([]);
+    expect.soft(await lista.evaluate(el => el.scrollWidth - el.clientWidth), lang).toBeLessThanOrEqual(1);
+  }
 });
 
 test('Foco recupera ambos STL homónimos por su geometría tras recargar', async ({ page }) => {
