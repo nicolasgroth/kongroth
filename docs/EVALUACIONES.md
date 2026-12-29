@@ -4323,3 +4323,48 @@ Entrega de Codex en `codex/foco-34-deshacer` `eaf19da3`. Solo pruebas y su docum
 | `eval-funcional` | Opus | 13 min | 148 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) integró, probó y coordinó desde las 07:06; sus tokens no se midieron.
+
+## 29-dic-2026 · Foco 35 (Codex), fecha y hora juntas en Modelos recientes: código 92, funcional 95; unido a `main` local, sin subir
+
+Entrega de Codex en `codex/foco-35-fechas` `4846f219`: `RecentModelImports.tsx`, `focoRecentModels.css`, `e2e/foco-recientes.spec.ts` y `docs/FOCO_35.md`. Se integró sobre `main` `902f14bb` (con Foco 34) en la rama propia `integra/foco-35`, sin choques. Una sola evaluación, sin rondas.
+
+| Evaluador | Nota | Bloqueos |
+|---|---|---|
+| `eval-codigo` | 92 | Ninguno |
+| `eval-funcional` | 95 | Ninguno |
+
+**Suites y recorridos sobre la unión:** `npx vitest run` 8.206 en verde y 1 omitida; `npm run build` correcto. Recorridos (`foco-recientes`, `qa25j-recientes`, `foco-rotulos`, `foco-accesibilidad`): 20 de 20, incluido `llaveros.3mf`.
+
+**Hallazgos para Codex, del evaluador de código.** Ninguno bloquea.
+
+1. **Nada prueba que estado y fecha compartan línea cuando caben:** con la fecha siempre abajo, el recorrido nuevo seguiría en verde (`foco-recientes.spec.ts:152-198`).
+2. **El nombre accesible exacto no tiene prueba:** la unitaria solo exige que las etiquetas sean distintas y contengan 123 (`RecentModelImports.test.tsx:54-56`). La debilidad ya estaba, pero este cambio reescribió cómo se arma.
+3. **Separador disparejo:** cuando comparten línea, entre estado y fecha hay solo 8 px; entre estado y tamaño, « · » (`RecentModelImports.tsx:120-121`).
+4. **Menores:** el `{' '}` de la línea 120 parece sobrante sin comentario, y la prueba busca la fecha según la estructura del DOM anterior y la nueva (`:186`).
+
+**Hallazgos del evaluador funcional,** todos estéticos y de severidad baja.
+
+5. **Mismo separador perdido del hallazgo 3,** visto en pantalla: «Saved locally  Dec 28, 2026, 9:05 AM». En `main` decía «estado · fecha».
+6. **Alturas dispares en una misma lista:** en hindi, cinco filas comparten línea y la de octubre baja. Es consecuencia de la regla pedida.
+7. **Tamaños grandes sin abreviar** («268.435.456B»). Ya pasa en `main`: el formato no cambió.
+
+**Motivo de la nota funcional.** Por punto: 98, 93, 96, 98 y 96. Midió 72 filas importadas de verdad y 432 puestas en el store, en los seis idiomas y a 1024, 1280 y 1440 px: la fecha ocupó siempre una línea y no hubo desplazamiento horizontal. El menú mide 320 px en los tres anchos, así que con el tamaño a la vista casi siempre baja la fecha.
+
+**Alcance que se dio a los evaluadores:**
+
+> En Foco, Importar → Modelos recientes, a 1024, 1280 y 1440 px, en los seis idiomas:
+>
+> 1. La fecha y la hora de cada copia quedan juntas en una línea, sin cortar «p. m.».
+> 2. Si estado, tamaño y fecha caben, comparten línea; si no, la fecha y la hora bajan juntas.
+> 3. Dos archivos con el mismo nombre se distinguen por su orden, tamaño, fecha y hora con segundos.
+> 4. El menú no tiene desplazamiento horizontal.
+> 5. Importar desde Recientes, quitar una fila y el nombre que lee un lector de pantalla siguen igual.
+
+**Limitaciones conocidas que se dieron:** las de Foco 33 (sección «28-dic-2026 · Foco 33»), y que dos copias iguales en todo salvo la hora solo se distinguen por ella.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 2 min | 108 mil |
+| `eval-funcional` | Opus | 8 min | 133 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) coordinó también esta entrega; sus tokens no se midieron.

@@ -19,6 +19,7 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - **Foco, F2:** renombra también desde Buscar vacío, si abriste la lista desde el contador. Con una pieza bloqueada avisa que lo está, sin abrir la lista.
 - **Foco, avisos:** si la barra de la pieza no está a la vista, el clic en el texto de un aviso pasa al visor.
 - **Foco, tarjeta y Recientes:** la tarjeta anuncia el nombre de la pieza y si está bloqueada, en los seis idiomas; los rótulos de Recientes en francés concuerdan con su título.
+- **Foco, Modelos recientes:** la fecha y la hora de cada copia van siempre juntas en una línea. Antes la hora podía bajar sola o «p. m.» quedar cortado.
 
 ## [0.6.6] — 2026-12-28
 
