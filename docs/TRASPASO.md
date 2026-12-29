@@ -1,11 +1,17 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 28 de diciembre de 2026, 23:15 (lotes 3, 3b, 3c, 3d, 4, 4b, 5, 6, 7, 10, 11 y 12 y Foco 30 de Codex unidos, lotes 7b, 8 y 9 sin unir, 0.6.6 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 29 de diciembre de 2026, 04:10 (lotes 3, 3b, 3c, 3d, 4, 4b, 5, 6, 7, 8, 10, 11 y 12 y Foco 30 y 33 de Codex unidos, lotes 7b y 9 sin unir, 0.6.6 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
-- **28-dic, 23:15, Foco 33 unido sin subir y parte el lote 8 (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
-  - **`main` local va delante de `origin/main` (`0af4bcf9`).** El control de permisos negó `git push origin main`; no se intenta por otro camino. La subida la decide el autor el 29-dic.
+- **29-dic, 04:10, lote 8 unido en local y noche cerrada (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+  - **`origin/main` = `ca771780`** (Foco 33 y documentos; el autor aprobó esa subida, CI y CodeQL en verde). **`main` local va delante** con el lote 8 (`916b90c4`) y este registro: subirlo lo decide el autor (consulta 71).
+  - **Lote 8 (Simplificar): unido**, código 92 y funcional 93. Rama y copia borradas. Repetido por el orquestador sobre `main`: 8.207 pruebas y `build` en verde; MCP 757 en verde dos de dos (la primera corrida agotó el tiempo en dos pruebas con el equipo cargado).
+  - **La cadena se detuvo por el tope de la noche:** la semana pasó de 7 a 21 %. Foco 34 y 35 no partieron; encargo listo en `.eval-tmp/encargos/foco-34-35.md`, para la sesión `local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`, con un mensaje que empiece con «Parte Foco 34 y 35».
+  - **Esperan al autor:** consultas 69 (diseño del lote 9), 70 (diseño del visor) y 71 (subida y versión), y si llegaron los colores del 3MF.
+  - **Después:** lote 13, diseño del 7b, placas del 3MF, PR 33 de Dependabot, mover al histórico lo de `CLAUDE-016`.
+- **28-dic, 23:15, Foco 33 unido y parte el lote 8 (ya cerrado, ver arriba).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+  - El control de permisos negó la subida esa noche y no se intentó por otro camino; el autor la aprobó después y quedó hecha en `ca771780`.
   - **Foco 33:** unido (`91d3329e`), código 89 y funcional 90. Hallazgos avisados en `CLAUDE-029`.
   - **Lote 8 (Simplificar):** diseño aprobado, `diseno/SIMPLIFICAR_DESVIACION.md`; encargo `.eval-tmp/encargos/lote-8-tope.md`; sesión `local_e277bb40-92ce-4ef9-a527-720af173dc63`; una sola ronda.
   - **Cola de la noche:** lote 8, Foco 34 (`eaf19da3`) y Foco 35 (`4846f219`). No parte otro lote si la semana llega a 16 % (iba en 7 % a las 23:03).

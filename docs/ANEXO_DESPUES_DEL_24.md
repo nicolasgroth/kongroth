@@ -626,3 +626,4 @@ Ya pasa en `main`:
 - **Recorridos que fallan en `main` con el equipo quieto:** `qa14-hueco-y-reparar:50` pedía el volumen anterior de una malla abierta: prueba actualizada el 28-dic, pasa. `qa23-arrastrar-asistentes:411` (fluidez con un modelo pesado) y `qa29-corte-pesado:88` (motivo en menos de 3 s; tarda hasta 3,5) superan su tope.
 - **Recorridos con ruta relativa a `.eval-tmp/modelos`** (`foco-recientes`, `qa26-formas`, `qa26-laminador-3mf`, `qa26-proyecto`): en una copia de trabajo se omiten sin avisar.
 - **El submenú «Más» se cerró tras un clic** una vez, con el equipo cargado (`paso-cable:116`); no se repitió.
+- MCP, pruebas que agotan los 5 s con el equipo cargado (29-dic; solas pasan): `mcpScrewFit` «la tapa armada sobre el cuerpo enrosca» y `mcpThreadsExport3mf` «el texto fuente de mensajes al cliente». Convendría darles un tiempo propio.
