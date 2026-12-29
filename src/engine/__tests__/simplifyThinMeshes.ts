@@ -1,8 +1,9 @@
 /**
  * @file src/engine/__tests__/simplifyThinMeshes.ts
  * @description Mallas con partes finísimas para las pruebas de la desviación de Simplificar: dos cubos unidos por un hilo
- * (al quitarlo, la superficie se aparta la mitad de su largo), una placa de 0,1 mm con un ala, un cubo con una aguja y una
- * placa con ventanas tapadas por membranas (al quitarlas, el punto más lejano queda en el interior de una cara).
+ * (al quitarlo, la superficie se aparta la mitad de su largo), una placa de 0,1 mm con un ala, un cubo con una aguja, una
+ * placa con ventanas tapadas por membranas (al quitarlas, el punto más lejano queda en el interior de una cara) y un
+ * bloque con una ranura cruzada por un hilo.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -81,4 +82,20 @@ export async function thinPlate(): Promise<MeshData> {
 export async function needleCube(): Promise<MeshData> {
   const wasm = await initManifoldEngine();
   return meshOf(block(wasm, [0, 0, 0], [10, 10, 10]), wasm.Manifold.cylinder(0.3, 0.02, 0.005, 6).translate([5, 5, 9.99]));
+}
+
+/**
+ * Bloque de 20 × 10 × 5 mm con una ranura de 1,5 mm cruzada por un hilo de 0,001 mm. Quitar el hilo deja quietos todos los
+ * vértices y mueve la superficie 0,75 mm a mitad de las caras del hilo: fijar solo los vértices que se alejan no sirve.
+ */
+export async function bridgedSlot(): Promise<MeshData> {
+  const { Manifold } = await initManifoldEngine();
+  const made = [Manifold.cube([20, 10, 5]), Manifold.cube([1.5, 6, 6]), Manifold.cube([1.7, 0.001, 0.001])];
+  const keep = (solid: Manifold) => { made.push(solid); return solid; };
+  const slotted = keep(keep(made[0].refine(4)).subtract(keep(made[1].translate([5, 2, 1]))));
+  try {
+    return manifoldToMeshData(keep(slotted.add(keep(made[2].translate([4.9, 5, 4])))));
+  } finally {
+    for (const solid of made) solid.delete();
+  }
 }

@@ -61,6 +61,7 @@ function simulatedPool(devOf: (k: number) => number, trisOf: (k: number) => numb
     cached: (): Candidate[] => [...base.values(), ...locked.values()],
     withoutBudget: <T,>(run: () => T) => run(),
     holdSolids: <T,>(run: () => T) => run(),
+    lockingFaces: <T,>(run: () => T) => run(),
     overTime: () => false,
   };
   return { pool: pool as unknown as CandidatePool, log, raw: pool };

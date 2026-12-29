@@ -268,8 +268,8 @@ export interface SimplifyReport {
   bodiesBefore?: number;
   bodiesAfter?: number;
   /**
-   * Desviación máxima en mm de mundo. La densa en los tres modos (vértices, puntos por área y aristas completas en
-   * ambos sentidos, `simplifyDenseDeviation`).
+   * Desviación máxima en mm de mundo. La densa en los tres modos: un tope garantizado en ambos sentidos, a lo más
+   * 1 % sobre la real (`simplifyDenseDeviation`).
    */
   maxDeviationMm: number;
   /** Puntos medidos para la desviación. */

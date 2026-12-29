@@ -116,25 +116,20 @@ export interface ToleranceSearchResult {
  * Con `floor` (la búsqueda principal; la versión segura no lo pasa y busca como siempre) detecta el piso de la malla:
  * temprano (`earlyFloor`, termina ahí) o, si la búsqueda termina sin nada, con el base del nivel 0
  * (`floorFromFinest`). `floor.trianglesBefore`: los de la original (sin piso si el nivel 0 no quita ninguno).
+ * Si no halla nada, busca una segunda vez con el reintento que fija también las caras que se alejan (`lockingFaces`).
  */
 export function searchByTolerance(pool: CandidatePool, asked: number, floor?: { trianglesBefore: number }): ToleranceSearchResult {
-  for (;;) {
-    const found = searchOnce(pool, asked, floor);
-    // La medida que se informa afina el interior de las caras y puede pasar de lo pedido por poco: ese candidato queda
-    // descartado (`exceeds` usa la cifra ya medida) y se busca otra vez, casi todo desde la caché.
-    if (!found.best || pool.dense(found.best) <= asked) return found;
-  }
+  const found = searchLevels(pool, asked, floor);
+  return found.best ? found : pool.lockingFaces(() => searchLevels(pool, asked, floor));
 }
 
-function searchOnce(pool: CandidatePool, asked: number, floor?: { trianglesBefore: number }): ToleranceSearchResult {
+function searchLevels(pool: CandidatePool, asked: number, floor?: { trianglesBefore: number }): ToleranceSearchResult {
   const K = SIMPLIFY_ERROR_GRID.levels - 1;
   let best: Candidate | null = null;
   let bestLevel = -1;
   const feasible = (k: number): boolean => {
     const c = pool.byLevel(k, asked);
     if (!c || pool.exceeds(c, asked)) return false;
-    // Cumple solo por los vértices fijos y deja más caras que lo ya hallado: no dice que haya que seguir subiendo.
-    if (best && c.triangles >= best.triangles && c !== pool.byLevel(k, asked, 'none')) return false;
     if (!best || c.triangles < best.triangles || (c.triangles === best.triangles && k < bestLevel)) { best = c; bestLevel = k; }
     return true;
   };
@@ -253,8 +248,6 @@ export function findSafeOnLevels(
     const found = best as Candidate | null;
     if (!found) return null;
     const toleranceMm = toleranceOf(pool.dense(found));
-    // La cifra que se informa puede pasar por poco del límite con que se aceptó: ya medida, `isSafe` la descarta.
-    if (!isSafe(found)) return findSafeOnLevels(pool, belowLevel, trianglesBefore, cheapDestructive, deviationLimit, toleranceOf, requestedTriangles);
     // La de cantidad no sale de la escala de error: «Por tolerancia» no la reproduce y buscarla costaría una búsqueda
     // entera (minutos en mallas de millones). Su `toleranceMm` es solo la desviación que tiene.
     const again = pool.overTime() || byCount ? null : searchByTolerance(pool, toleranceMm).best;

@@ -2,7 +2,8 @@
  * @file src/engine/__tests__/simplifyBuiltOnce.test.ts
  * @description Rendimiento de «Por tolerancia» sin cálculos repetidos: el BVH de cada resultado se arma una sola vez
  * por intento (la desviación muestreada y el chequeo denso lo comparten) y, en la sonda del piso, el del nivel 0 sirve
- * también al reintento con vértices fijos y a la densa exacta de la cifra. Se cuenta `bvhOf` con el motor real.
+ * también al reintento con vértices fijos y a la densa exacta de la cifra. Si no halló nada, la segunda búsqueda vuelve a
+ * armar el del nivel 0. Se cuenta `bvhOf` con el motor real.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -21,7 +22,7 @@ import { makeObject } from './geometryTestUtils';
 import { foldedBox } from './simplifyFloorMeshes';
 
 describe('«Por tolerancia»: malla y BVH una vez por intento', () => {
-  it('con piso: un BVH por intento más el de la original (antes 2 por intento, más el reintento y la densa)', async () => {
+  it('con piso: un BVH por intento, el de la original y el del nivel 0 que la segunda búsqueda vuelve a mirar', async () => {
     let attempts = 0;
     let clock = 0;
     counter.bvh = 0;
@@ -34,6 +35,6 @@ describe('«Por tolerancia»: malla y BVH una vez por intento', () => {
     });
     expect(report.warnings).toContain('tolerance_floor');
     expect(attempts).toBeGreaterThan(0);
-    expect(counter.bvh).toBe(attempts + 1);
+    expect(counter.bvh).toBe(attempts + 2);
   });
 });

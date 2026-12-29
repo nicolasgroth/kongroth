@@ -3,9 +3,10 @@
  * @description La desviación que informa Simplificar en piezas con partes finísimas, contra el medidor de referencia
  * (`simplifyReference`): no queda bajo la real más que el margen declarado y «Por tolerancia» no entrega algo que se
  * aparte más de lo pedido. Un hilo eliminado aparta la superficie la mitad de su largo (el punto medio de sus aristas);
- * antes se informaba un tercio. Una membrana que tapaba una ventana se aparta en el interior de una cara. También: decidir
- * (`denseExceeds`) y medir (`denseDeviation`) responden lo mismo a los dos lados del límite, y «Sin pérdida» informa con
- * la misma medida.
+ * antes se informaba un tercio. Una membrana que tapaba una ventana se aparta en el interior de una cara, y un agujero de
+ * 0,35 mm tapado en una bandeja de 300 mm, en un punto que no le toca a ningún muestreo por área. También: decidir
+ * (`denseExceeds`) y medir (`denseDeviation`) responden lo mismo a los dos lados del límite, la cifra de lo aceptado cabe
+ * en lo pedido, y «Sin pérdida» informa con la misma medida.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -17,8 +18,9 @@ import { createPrimitiveMesh } from '../index';
 import { bvhOf, simplifyMeshDetailed, type SimplifyRequest } from '../simplify';
 import { DENSE_NEGLIGIBLE_MM, denseDeviation, denseExceeds } from '../simplify/simplifyDenseDeviation';
 import { makeObject } from './geometryTestUtils';
+import { meshFrom, tray, turned } from './simplifyBattery/pieces';
 import { referenceDeviation, referenceMarginMm } from './simplifyReference';
-import { coveredWindows, needleCube, thinPlate, threadedCubes } from './simplifyThinMeshes';
+import { bridgedSlot, coveredWindows, needleCube, thinPlate, threadedCubes } from './simplifyThinMeshes';
 
 const WIDTHS = [0.0002, 0.001, 0.01];
 const LENGTHS = [0.2, 0.6, 2];
@@ -62,27 +64,49 @@ describe('Simplificar: desviación informada en partes finísimas', () => {
     }
   }, 60_000);
 
-  // Cada semilla es un caso en que falla la prueba si se quita lo que nombra.
-  it.each([
-    { seed: 8, toleranceMm: 0.9, covers: 'buscar el máximo en cada zona de cada cara' },
-    { seed: 23, toleranceMm: 0.9, covers: 'comprobar el resultado con la cifra que se informa' },
-  ])('placa con ventanas tapadas, semilla $seed a $toleranceMm mm: $covers', async ({ seed, toleranceMm }) => {
+  it.each([2, 8, 23, 30])('placa con ventanas tapadas, semilla %i: no se pasa de 0,9 mm', async (seed) => {
     // Las ventanas son chicas frente a la placa: con menos puntos el medidor no llega a su centro.
-    await expectHonest(await coveredWindows(seed), { mode: 'tolerance', toleranceMm }, 100_000);
+    await expectHonest(await coveredWindows(seed), { mode: 'tolerance', toleranceMm: 0.9 }, 100_000);
+  }, 60_000);
+
+  it.each([false, true])('bandeja de 300 mm con un agujero de 0,35 mm (girada: %s): no se tapa a 0,25 mm', async (turn) => {
+    const upright = await meshFrom(tray(0.35));
+    const mesh = turn ? await turned(upright) : upright;
+    // Antes se tapaba informando 0,20 mm: el centro del tapón queda a 0,35 mm del borde.
+    const { report } = await expectHonest(mesh, { mode: 'tolerance', toleranceMm: 0.25, onDestructive: 'force' });
+    expect(report.genusAfter).toBe(report.genusBefore);
+    const forced = await expectHonest(mesh, { mode: 'target', targetPercent: 30, onDestructive: 'force' });
+    expect(forced.report.maxDeviationMm).toBeGreaterThan(0.34);
+  }, 60_000);
+
+  it('un resultado que queda justo en el límite informa una cifra que cabe en él', async () => {
+    // Cortar el hilo aparta la superficie 0,3 mm: la medida, que puede sobrar 1 %, daría más que lo que ya se aseguró.
+    const { report, real } = await expectHonest(await threadedCubes(0.6, 0.0002), { mode: 'tolerance', toleranceMm: 0.3 });
+    expect(real).toBeCloseTo(0.3, 5);
+    expect(report.maxDeviationMm).toBe(0.3);
+  }, 60_000);
+
+  it('un resultado que queda justo en el tope de la pieza no se da por destructivo', async () => {
+    // El tope es un cuarto del lado menor, 2,5 mm. La mitad de este hilo son 2,495: con lo que puede sobrar, 2,515.
+    const { report } = await expectHonest(await threadedCubes(4.99, 0.001), { mode: 'target', targetPercent: 55 });
+    expect(report).toMatchObject({ applied: true, appliedVariant: 'requested', destructive: [], maxDeviationMm: 2.5 });
+    const mesh = makeObject('x', await threadedCubes(0.6, 0.0002));
+    const lossless = await simplifyMeshDetailed(mesh, { mode: 'lossless' }, { losslessLimits: { maxVolumePct: 0.01, maxDeviationMm: 0.3 } });
+    expect(lossless.report.maxDeviationMm).toBe(0.3);
+    expect(lossless.report.rejectedBy).not.toContain('deviation_high');
+  }, 60_000);
+
+  it('un hilo sobre una ranura: la segunda búsqueda, que fija las caras que se alejan, encuentra qué quitar', async () => {
+    // Todos los vértices quedan en su lugar: sin la segunda búsqueda no se quitaba ningún triángulo.
+    const { report } = await expectHonest(await bridgedSlot(), { mode: 'tolerance', toleranceMm: 0.3 });
+    expect(report.trianglesAfter).toBeLessThan(report.trianglesBefore / 2);
+    expect(report.maxDeviationMm).toBeLessThan(0.001);
   }, 60_000);
 
   it('placa con ventanas tapadas: la versión segura tampoco pasa de su tope (un cuarto del lado menor)', async () => {
     const { report } = await simplifyMeshDetailed(makeObject('x', await coveredWindows(79)), { mode: 'target', targetPercent: 20 });
     expect(report.appliedVariant).toBe('safe');
     expect(report.maxDeviationMm).toBeLessThanOrEqual(1);
-  }, 60_000);
-
-  it.each([
-    { seed: 2, atMost: 560, covers: 'el reintento fija también los vértices de las aristas que se alejan (sin eso, 580)' },
-    { seed: 30, atMost: 560, covers: 'un reintento con más caras que lo ya hallado no guía la búsqueda (sin eso, 576)' },
-  ])('placa con ventanas tapadas, semilla $seed: $covers', async ({ seed, atMost }) => {
-    const { report } = await expectHonest(await coveredWindows(seed), { mode: 'tolerance', toleranceMm: 0.9 });
-    expect(report.trianglesAfter).toBeLessThanOrEqual(atMost);
   }, 60_000);
 
   it('«Sin pérdida» mide igual: un hilo que se corta se informa con la mitad de su largo y no se aplica', async () => {
@@ -96,7 +120,7 @@ describe('Simplificar: desviación informada en partes finísimas', () => {
 });
 
 describe('Simplificar: decidir y medir con lo mismo', () => {
-  it('`denseExceeds` responde lo mismo que comparar `denseDeviation` con el límite', async () => {
+  it('`denseExceeds` acepta lo que `denseDeviation` informa y rechaza lo que queda bajo la desviación real', async () => {
     const pairs: Array<[MeshData, MeshData]> = [];
     for (const [mesh, percent] of [
       [await threadedCubes(0.6, 0.001), 55],
@@ -110,9 +134,9 @@ describe('Simplificar: decidir y medir con lo mismo', () => {
       const aBvh = bvhOf(a), bBvh = bvhOf(b);
       const { maxMm } = denseDeviation(a, aBvh, b, bBvh);
       expect(maxMm).toBeGreaterThan(DENSE_NEGLIGIBLE_MM);
-      for (const rel of [0.5, 0.99, 0.9995, 1, 1.0005, 1.01, 2]) {
-        expect(denseExceeds(a, aBvh, b, bBvh, maxMm * rel), `${maxMm} × ${rel}`).toBe(maxMm > maxMm * rel);
-      }
+      // La cifra es un tope a lo más 1 % sobre la real: entre las dos, cualquiera de las respuestas es correcta.
+      for (const rel of [1, 1.0005, 1.01, 2]) expect(denseExceeds(a, aBvh, b, bBvh, maxMm * rel), `${maxMm} × ${rel}`).toBe(false);
+      for (const rel of [0.5, 0.9, 0.989]) expect(denseExceeds(a, aBvh, b, bBvh, maxMm * rel), `${maxMm} × ${rel}`).toBe(true);
     }
   }, 60_000);
 
