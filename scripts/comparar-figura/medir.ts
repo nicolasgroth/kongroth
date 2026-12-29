@@ -10,11 +10,15 @@
 import type { CrossSection, ManifoldToplevel, SimplePolygon } from 'manifold-3d';
 import type { ImageTo3DOptions, MeshData } from '../../src/types/kura';
 import { countRings, perimeterOf, ringArea } from '../../src/engine/__tests__/figureDrawing';
+import { countUnpairedEdges } from '../../src/engine/meshClosure';
 import type { Caso } from './casos';
 
 export interface Motor {
   generateSilhouetteOrCutterFromImage(o: ImageTo3DOptions): Promise<MeshData>;
 }
+
+/** Vértices más cerca que esto (mm) son el mismo: una arista más corta cuenta como abierta, porque deja caras aplastadas. */
+const SOLDADURA_MM = 1e-7;
 
 /** Ancho pedido (mm) para todas las piezas. */
 export const ANCHO_MM = 70;
@@ -43,23 +47,6 @@ export interface Salida {
 
 /** El contorno que deja el gancho del complemento de Vite (vitest.config.ts). */
 type Gancho = { __contornoDeFigura?: (anillos: SimplePolygon[], pxW: number, pxH: number) => void };
-
-function aristasSinPareja({ positions, indices }: MeshData): number {
-  const ids = new Map<string, number>();
-  const id = Array.from({ length: positions.length / 3 }, (_, i) => {
-    const k = positions.subarray(i * 3, i * 3 + 3).join();
-    if (!ids.has(k)) ids.set(k, ids.size);
-    return ids.get(k)!;
-  });
-  const saldo = new Map<string, number>();
-  for (let t = 0; t < indices.length; t += 3) for (let e = 0; e < 3; e++) {
-    const [p, q] = [id[indices[t + e]], id[indices[t + ((e + 1) % 3)]]];
-    if (p === q) continue;
-    const k = p < q ? p + '_' + q : q + '_' + p;
-    saldo.set(k, (saldo.get(k) ?? 0) + (p < q ? 1 : -1));
-  }
-  return [...saldo.values()].filter(Boolean).length;
-}
 
 function volumen({ positions: P, indices: I }: MeshData): number {
   let v = 0;
@@ -94,7 +81,7 @@ export async function correr(motor: Motor, caso: Pick<Caso, 'rgba' | 'w' | 'h'>)
       return { ...salida, error: shapeMode + ': ' + ((e as { code?: string }).code ?? String(e)) };
     }
     const ms = performance.now() - t0;
-    salida.abiertas += aristasSinPareja(malla);
+    salida.abiertas += countUnpairedEdges(malla, SOLDADURA_MM);
     const [ancho, fondo] = [medida(malla, 0), medida(malla, 2)];
     if (Math.max(ancho / widthMm, fondo / depthMm) < 0.999 || ancho > widthMm + 0.05 || fondo > depthMm + 0.05) salida.incoherente = shapeMode + ' mide ' + ancho.toFixed(2) + ' × ' + fondo.toFixed(2);
     if (shapeMode === 'silhouette') {

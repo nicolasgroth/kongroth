@@ -12,7 +12,8 @@ import { describe, expect, it } from 'vitest';
 import type { ImageTo3DOptions } from '../../types/kura';
 import { generateReliefFromImage } from '../advancedGeometry';
 import { generateSilhouetteOrCutterFromImage } from '../generators';
-import { detectForeground, hasTransparentBackground } from '../imageInput';
+import { summarizeFigure } from '../imageContour';
+import { CONTOUR_LEVEL, readFigure, type ImageBuffer } from '../imageInput';
 import { computeMeshStats } from '../primitives';
 
 const SIZE = 120;
@@ -48,6 +49,12 @@ const options = (rgba: Uint8ClampedArray, patch: Partial<ImageTo3DOptions> = {})
   invert: false, smoothing: 0, shapeMode: 'cutter', threshold: 128, cutterWallMm: 1.4, ...patch,
 });
 
+/** Fondo de la imagen y qué puntos son figura. */
+function figureOf(image: ImageBuffer & { invert?: boolean }) {
+  const { background, coverage } = readFigure(image, 128);
+  return { background, isFigure: (x: number, y: number) => coverage.values[y * coverage.cols + x] >= CONTOUR_LEVEL };
+}
+
 const TRANSPARENT: Array<[string, [number, number, number, number]]> = [
   ['negro con alfa 0', [0, 0, 0, 0]],
   ['blanco con alfa 0', [255, 255, 255, 0]],
@@ -61,24 +68,25 @@ describe('Imagen con fondo transparente → silueta y cortador', () => {
           const expected = computeMeshStats(await generateSilhouetteOrCutterFromImage(options(star([255, 255, 255, 255]), { shapeMode })));
           const actual = computeMeshStats(await generateSilhouetteOrCutterFromImage(options(star(background), { shapeMode, invert })));
           expect(actual.isManifold).toBe(true);
-          actual.dimensionsMm.forEach((d, k) => expect(d).toBeCloseTo(expected.dimensionsMm[k], 3));
-          expect(actual.volumeMm3).toBeCloseTo(expected.volumeMm3, 1);
+          actual.dimensionsMm.forEach((d, k) => expect(d).toBeCloseTo(expected.dimensionsMm[k], 1));
+          // Sobre blanco el contorno pasa por el umbral: con tinta gris oscura cambia un pelo.
+          expect(Math.abs(actual.volumeMm3 / expected.volumeMm3 - 1)).toBeLessThan(0.005);
         });
       }
     }
   }
 
   it('una figura clara sobre transparente también es la figura', () => {
-    const fg = detectForeground(options(star([0, 0, 0, 0], 250), { invert: true }), 128);
+    const fg = figureOf(options(star([0, 0, 0, 0], 250), { invert: true }));
     expect(fg.background).toBe('transparent');
-    expect(fg.isForeground(SIZE / 2, SIZE / 2)).toBe(true);
-    expect(fg.isForeground(1, 1)).toBe(false);
+    expect(fg.isFigure(SIZE / 2, SIZE / 2)).toBe(true);
+    expect(fg.isFigure(1, 1)).toBe(false);
   });
 
   it('una zona transparente dentro de una imagen opaca nunca es figura', () => {
     const rgba = star([255, 255, 255, 255]);
     rgba.set([0, 0, 0, 0], (2 * SIZE + 60) * 4);
-    for (const invert of [false, true]) expect(detectForeground(options(rgba, { invert }), 128).isForeground(60, 2)).toBe(false);
+    for (const invert of [false, true]) expect(figureOf(options(rgba, { invert })).isFigure(60, 2)).toBe(false);
   });
 
   describe('la figura toca los bordes', () => {
@@ -101,7 +109,7 @@ describe('Imagen con fondo transparente → silueta y cortador', () => {
           const opaquePixels = Array.from({ length: N * N }, (_, i) => figure((i % N) + 0.5, Math.floor(i / N) + 0.5)).filter(Boolean).length;
           for (const ink of [20, 250]) {
             const opts = draw(figure, [0, 0, 0, 0], ink);
-            expect(detectForeground(opts, 128).background).toBe('transparent');
+            expect(figureOf(opts).background).toBe('transparent');
             const stats = computeMeshStats(await generateSilhouetteOrCutterFromImage({ ...opts, shapeMode }));
             expect(stats.isManifold).toBe(true);
             expect(stats.dimensionsMm[0]).toBeCloseTo(70, 1);
@@ -115,22 +123,23 @@ describe('Imagen con fondo transparente → silueta y cortador', () => {
     it('unos pocos píxeles transparentes en el borde no convierten el fondo en transparente', () => {
       const opts = draw(cross, [255, 255, 255, 255]);
       for (let x = 0; x < 20; x++) opts.rgba.set([0, 0, 0, 0], x * 4);
-      expect(detectForeground(opts, 128).background).not.toBe('transparent');
+      expect(figureOf(opts).background).not.toBe('transparent');
     });
 
-    it('una zona transparente interior, sin llegar al borde, no es el fondo', () => {
+    it('una zona transparente interior, sin llegar al borde, también es el fondo', () => {
       const opts = draw((x, y) => Math.hypot(x - 70, y - 70) > 30, [0, 0, 0, 0], 250);
-      const fg = detectForeground(opts, 128);
-      expect(fg.background).toBe('light');
-      expect(fg.isForeground(70, 70)).toBe(false);
+      const fg = figureOf(opts);
+      expect(fg.background).toBe('transparent');
+      expect(fg.isFigure(2, 2)).toBe(true);
+      expect(fg.isFigure(70, 70)).toBe(false);
     });
   });
 
   it('imagen opaca: invert sigue dando el complemento', () => {
     const rgba = star([255, 255, 255, 255]);
-    expect(detectForeground(options(rgba), 128).isForeground(1, 1)).toBe(false);
-    expect(detectForeground(options(rgba, { invert: true }), 128).isForeground(1, 1)).toBe(true);
-    expect(detectForeground(options(rgba, { invert: true }), 128).isForeground(SIZE / 2, SIZE / 2)).toBe(false);
+    expect(figureOf(options(rgba)).isFigure(1, 1)).toBe(false);
+    expect(figureOf(options(rgba, { invert: true })).isFigure(1, 1)).toBe(true);
+    expect(figureOf(options(rgba, { invert: true })).isFigure(SIZE / 2, SIZE / 2)).toBe(false);
   });
 
   it('el relieve plano sigue respondiendo a invert', () => {
@@ -141,11 +150,11 @@ describe('Imagen con fondo transparente → silueta y cortador', () => {
   });
 });
 
-describe('hasTransparentBackground', () => {
+describe('resumen de la figura', () => {
   it('distingue el fondo transparente y no lanza con una imagen dañada', () => {
     const image = (rgba: Uint8ClampedArray, pixelWidth = SIZE) => ({ rgba, pixelWidth, pixelHeight: SIZE });
-    expect(hasTransparentBackground(image(star([0, 0, 0, 0])), 128)).toBe(true);
-    expect(hasTransparentBackground(image(star([255, 255, 255, 255])), 128)).toBe(false);
-    expect(hasTransparentBackground(image(new Uint8ClampedArray(8), 0), 128)).toBe(false);
+    expect(summarizeFigure(image(star([0, 0, 0, 0])), 128).transparentBackground).toBe(true);
+    expect(summarizeFigure(image(star([255, 255, 255, 255])), 128).transparentBackground).toBe(false);
+    expect(summarizeFigure(image(new Uint8ClampedArray(8), 0), 128).transparentBackground).toBe(false);
   });
 });

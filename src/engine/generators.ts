@@ -10,7 +10,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import type { CrossSection, Manifold } from 'manifold-3d';
+import type { Manifold } from 'manifold-3d';
 import type { ImageTo3DOptions, MeshData } from '../types/kura';
 import {
   computeVertexNormals,
@@ -20,7 +20,8 @@ import {
 import { EngineError, requireOperationRange } from './engineErrors';
 import { OPERATION_DEFAULTS, OPERATION_RANGES } from './operationLimits';
 import { cylindricalLithophaneSize, preserveLuminanceRange } from './imageReliefParams';
-import { detectForeground, validateImageBuffer } from './imageInput';
+import { traceFigure } from './imageContour';
+import { validateImageBuffer } from './imageInput';
 import { normalizeMeshToBed } from './primitives';
 
 // ============================================================================
@@ -218,26 +219,8 @@ export function generateCylindricalLithophane(
 // 3. Siluetas sólidas y cortadores de galletas/sellos desde imagen RGBA
 // ============================================================================
 
-/**
- * Suaviza un contorno escalonado: cierre (rellena las muescas de la escalera) y apertura
- * (recorta sus esquinas) con unión redonda de radio `r` (mm), y vuelve a simplificar.
- * Si el resultado se vacía (figura más fina que `2r`) devuelve el contorno original.
- */
-/** Radios de cierre y apertura en múltiplos de 0,75 px: el cierre alisa; la apertura es mínima para no romper trazos finos. */
-const CLOSE_K = 4;
-const OPEN_K = 1;
-function smoothStaircase(
-  cs: CrossSection,
-  r: number,
-  own: <T extends { delete: () => void }>(m: T) => T
-): CrossSection {
-  const closeR = r * CLOSE_K;
-  const openR = r * OPEN_K;
-  const closed = own(own(cs.offset(closeR, 'Round', 2, 16)).offset(-closeR, 'Round', 2, 16));
-  const opened = own(own(closed.offset(-openR, 'Round', 2, 16)).offset(openR, 'Round', 2, 16));
-  if (opened.isEmpty()) return closed.isEmpty() ? cs : closed;
-  return own(opened.simplify(r * 0.1));
-}
+/** El ensanche redondeado deja aristas tan cortas que en precisión simple miden cero, y sus caras salen aplastadas. */
+const MIN_OFFSET_EDGE_MM = 1e-3;
 
 /** Resolución máxima de la grilla de muestreo de siluetas y cortadores (celdas por lado). */
 export const CUTTER_MAX_GRID = 256;
@@ -246,8 +229,10 @@ export const CUTTER_MAX_GRID = 256;
  * Extrae una silueta sólida (`silhouette`) o un cortador de galletas/arcilla con
  * pestaña de apoyo y cuchilla perimetral (`cutter`) a partir de una imagen RGBA.
  *
- * - El fondo se detecta automáticamente por el borde de la imagen (transparente, claro u
- *   oscuro): un logo oscuro sobre blanco se extrae como logo. `invert` invierte esa decisión.
+ * - El fondo se detecta solo (`readFigure`): es lo transparente o, en una imagen opaca, el color
+ *   del borde. Un logo oscuro sobre blanco se extrae como logo; `invert` invierte esa decisión.
+ * - El contorno pasa por donde la imagen lo dibuja (`traceFigure`): las partes separadas salen
+ *   separadas y las sueltas muy chicas no entran.
  * - La pieza final mide exactamente lo pedido en la dimensión limitante (`widthMm` × `depthMm`
  *   incluye la pestaña del cortador) y nunca lo excede en la otra, conservando la proporción.
  *
@@ -256,7 +241,7 @@ export const CUTTER_MAX_GRID = 256;
 export async function generateSilhouetteOrCutterFromImage(
   options: ImageTo3DOptions
 ): Promise<MeshData> {
-  const { w: srcW, h: srcH } = validateImageBuffer(options);
+  validateImageBuffer(options);
   const IR = OPERATION_RANGES.imageShape;
   const threshold = requireOperationRange('threshold', options.threshold, IR.threshold, 128);
   const widthMm = requireOperationRange('widthMm', options.widthMm, IR.widthMm, 50);
@@ -265,15 +250,13 @@ export async function generateSilhouetteOrCutterFromImage(
   const wallW = mode === 'cutter' ? requireOperationRange('cutterWallMm', options.cutterWallMm, IR.cutterWallMm, 1.2) : 0;
   const flangeExtra = 3.0;
   const margin = mode === 'cutter' ? wallW + flangeExtra : 0;
-  const foreground = detectForeground(options, threshold);
+  const { rings, cols, rows } = traceFigure(options, threshold, CUTTER_MAX_GRID);
+  if (rings.length === 0) throw new EngineError('IMAGE_NO_FOREGROUND', { threshold });
 
   const wasm = await initManifoldEngine();
-  const cols = Math.max(2, Math.min(srcW, CUTTER_MAX_GRID));
-  const rows = Math.max(2, Math.min(srcH, CUTTER_MAX_GRID));
-  // Grilla en mm provisorios (la imagen ocupa widthMm × depthMm); luego se ajusta al tamaño final
+  // En mm provisorios (la imagen ocupa widthMm × depthMm); luego se ajusta al tamaño final.
   const pxW = widthMm / cols;
   const pxH = depthMm / rows;
-  const overlap = Math.min(pxW, pxH) * 0.005;
 
   const handles: Array<{ delete: () => void }> = [];
   const own = <T extends { delete: () => void }>(m: T): T => {
@@ -282,43 +265,10 @@ export async function generateSilhouetteOrCutterFromImage(
   };
 
   try {
-    // Corridas horizontales (RLE) de píxeles de primer plano como rectángulos 2D
-    const quads: [number, number][][] = [];
-    for (let r = 0; r < rows; r++) {
-      const sy = Math.min(srcH - 1, Math.floor(((r + 0.5) / rows) * srcH));
-      let runStart = -1;
-      const flushRun = (endCol: number): void => {
-        if (runStart < 0) return;
-        const x0 = runStart * pxW - overlap;
-        const x1 = (endCol + 1) * pxW + overlap;
-        const y0 = (rows - 1 - r) * pxH - overlap;
-        const y1 = (rows - r) * pxH + overlap;
-        quads.push([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
-        runStart = -1;
-      };
-      for (let c = 0; c < cols; c++) {
-        const sx = Math.min(srcW - 1, Math.floor(((c + 0.5) / cols) * srcW));
-        if (foreground.isForeground(sx, sy)) {
-          if (runStart < 0) runStart = c;
-        } else {
-          flushRun(c - 1);
-        }
-      }
-      flushRun(cols - 1);
-    }
-
-    if (quads.length === 0) {
-      throw new EngineError('IMAGE_NO_FOREGROUND', { threshold });
-    }
-
-    const rawUnion = own(wasm.CrossSection.ofPolygons(quads, 'Positive'));
-    const staircase = own(rawUnion.simplify(Math.min(pxW, pxH) * 0.25));
-    // El muestreo por píxeles deja el contorno en dientes de sierra (infla el perímetro ~27 % en un
-    // círculo): cierre y apertura redondeados con radio sub-píxel lo suavizan sin mover el tamaño.
-    const simplified = staircase.isEmpty() ? staircase : smoothStaircase(staircase, Math.min(pxW, pxH) * 0.75, own);
-    if (simplified.isEmpty()) {
-      throw new EngineError('IMAGE_NO_FOREGROUND', { threshold });
-    }
+    const contour = own(wasm.CrossSection.ofPolygons(rings.map((ring) => ring.map(([x, y]): [number, number] => [x * pxW, y * pxH])), 'Positive'));
+    // Quita los puntos que sobran en los tramos rectos, sin mover el contorno más de una décima de celda.
+    const simplified = own(contour.simplify(Math.min(pxW, pxH) * 0.1));
+    if (simplified.isEmpty()) throw new EngineError('IMAGE_NO_FOREGROUND', { threshold });
 
     // Ajuste al tamaño pedido: s·b + 2·margen = tamaño en la dimensión limitante
     const b = simplified.bounds();
@@ -348,8 +298,9 @@ export async function generateSilhouetteOrCutterFromImage(
       // la pestaña. Las herramientas sobresalen de las caras del bloque, así ninguna cara queda
       // coincidente (unir pestaña y cuchilla dejaba vértices duplicados en la pared interior).
       const totalH = baseH + bladeH;
-      const outerWallCs = own(baseCs.offset(wallW, 'Round'));
-      const flangeOuterCs = own(baseCs.offset(margin, 'Round'));
+      const widened = (by: number) => own(own(baseCs.offset(by, 'Round')).simplify(MIN_OFFSET_EDGE_MM));
+      const outerWallCs = widened(wallW);
+      const flangeOuterCs = widened(margin);
       const block = own(flangeOuterCs.extrude(totalH, 0, 0, [1, 1], false));
       const hole = own(own(baseCs.extrude(totalH + 2, 0, 0, [1, 1], false)).translate([0, 0, -1]));
       const aboveFlangeCs = own(own(flangeOuterCs.offset(1, 'Round')).subtract(outerWallCs));

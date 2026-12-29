@@ -56,20 +56,24 @@ it('dibuja en Chrome', async () => {
     { nombre: 'Texto con serifas «Panadería», JPG 70', lado: 900, alto: 300, texto: { s: 'Panadería', fuente: '170px Georgia, serif', color: '#7a1f1f' }, fondo: '#fff', calidad: 0.7 },
     { nombre: 'Foto simulada: taza sobre mesa clara, JPG 75', lado: 800, foto: true, calidad: 0.75 },
   ];
-  const alAzar = Array.from({ length: PNG + JPG }, (_, i): { pedido: Pedido; semilla: number } => {
-    const semilla = SEMILLA + i;
-    const { nombre, capas, background, hard } = dibujo.capasAlAzar(semilla);
-    const jpg = i >= PNG;
+  const alAzar: Array<{ pedido: Pedido; semilla: number }> = [];
+  for (let semilla = SEMILLA; alAzar.length < PNG + JPG; semilla++) {
+    const { nombre, clase, capas, background } = dibujo.capasAlAzar(semilla);
+    const jpg = alAzar.length >= PNG;
+    // Un JPG no guarda transparencia: va sobre blanco, y entonces como los demás dibujos sobre blanco, opaco y sin sombra. Un
+    // marco a sangre sobre blanco no tiene figura conocida (el borde de la imagen es el marco).
+    if (jpg && clase === 'marco') continue;
     const lado = [140, 280, 512, 700, 1024][semilla % 5];
-    return {
+    const calidad = [90, 75, 60][semilla % 3];
+    alAzar.push({
       semilla,
       pedido: {
-        nombre: nombre.replace(', borde duro', '') + ', desde ' + lado + (jpg ? ', JPG ' + [90, 75, 60][semilla % 3] : ''), lado,
-        fondo: jpg || background === 'white' || hard ? '#fff' : undefined, calidad: jpg ? [0.9, 0.75, 0.6][semilla % 3] : undefined,
-        capas: capas.map((c) => ({ d: c.cs.toPolygons().map((r) => 'M' + r.map((p) => p.join(' ')).join('L') + 'Z').join(''), alfa: c.alpha ?? 1, difuminado: c.blur })),
+        nombre: (jpg ? semilla + ' ' + clase : nombre.replace(', borde duro', '')) + ', desde ' + lado + (jpg ? ', JPG ' + calidad : ''), lado,
+        fondo: jpg || background === 'white' ? '#fff' : undefined, calidad: jpg ? calidad / 100 : undefined,
+        capas: capas.filter((c) => !(jpg && c.blur)).map((c) => ({ d: c.cs.toPolygons().map((r) => 'M' + r.map((p) => p.join(' ')).join('L') + 'Z').join(''), alfa: jpg ? 1 : c.alpha ?? 1, difuminado: c.blur })),
       },
-    };
-  });
+    });
+  }
 
   const navegador = await chromium.launch();
   const pagina = await navegador.newPage();

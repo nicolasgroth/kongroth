@@ -8,6 +8,7 @@
  */
 
 import type { CrossSection, ManifoldToplevel, SimplePolygon } from 'manifold-3d';
+import { ringArea } from '../../src/engine/__tests__/figureDrawing';
 
 export type Regla = 'relleno' | 'borde' | 'tenue' | 'parte' | 'fondo';
 
@@ -27,6 +28,8 @@ const RADIO_RELLENO = 3;
 const BORDE = 1;
 /** Holgura de cálculo (puntos): contornos de arcos poligonales y zonas en puntos enteros. */
 const HOLGURA = 0.1;
+/** El contorno pasa entre los centros de dos puntos: hasta medio punto más allá del cuadro del que es figura. */
+const ENTRE_PUNTOS = 0.5;
 /** Una zona sin regla más chica que esto (puntos²) es redondeo. */
 const RESTO_MINIMO = 0.25;
 
@@ -92,7 +95,8 @@ export function explicar(
   };
   const tamano = (g: number[]) => (transparente ? g.reduce((s, i) => s + Math.min(1, alfa(i) / opacidad), 0) : g.length);
   const partes = etiquetar(esFigura, true);
-  const mayor = Math.max(0, ...partes.map(tamano));
+  // La parte más grande se mide con lo que encierra, agujeros incluidos.
+  const mayor = Math.max(0, ...zona(esFigura).toPolygons().map(ringArea));
   const minimoAgujero = Math.min(6, mayor / 10);
   const minimoParte = Math.max(minimoAgujero, 0.002 * mayor);
   const conjunto = (gs: number[][]) => new Set(gs.flat());
@@ -137,7 +141,7 @@ export function explicar(
   revisar('sale de más', N.subtract(M), [
     ['borde', crece(M, BORDE + HOLGURA)],
     ['parte', crece(borrada.intersect(crece(zona((i) => quizaGrandes.has(i)), HOLGURA)), BORDE).add(crece(zona((i) => agujerosChicos.has(i)), BORDE))],
-    ['fondo', cerca(zona((i) => transparente && !transparenteMain && alfa(i) >= corte))],
+    ['fondo', crece(zona((i) => transparente && !transparenteMain && alfa(i) >= corte), ENTRE_PUNTOS + HOLGURA)],
   ]);
   return { porRegla, sinRegla };
 }
