@@ -4547,7 +4547,7 @@ Una sola ronda, a ciegas, sobre `cca200e6`: **código 91 y funcional 90, sin blo
 
 **Suites** (`62145751`): `npm test` 8.359 en verde y 1 omitida; `mcp:test` 756 y 1 que agotó sus 5 s con el equipo cargado (`mcpScrewFit`, ya anotada; sola pasa); `build` y `docs:enlaces` correctos. `cargo check` no se corrió (Rust sin cambios).
 
-**Suite completa de recorridos, con ventana** (254 archivos, 1.636 casos): 1.605 en verde, 25 omitidos y 6 en rojo. Las seis primeras partes (416 casos) corrieron antes de las dos correcciones de `62145751` y no se repitieron.
+**Suite completa de recorridos, con ventana** (254 archivos, 1.636 casos): 1.605 en verde, 25 omitidos y 6 en rojo. Las seis primeras partes (415 casos) corrieron antes de las dos correcciones de `62145751` y no se repitieron.
 
 | En rojo | Repetido solo en la rama | En `main` |
 |---|---|---|
@@ -4555,8 +4555,10 @@ Una sola ronda, a ciegas, sobre `cca200e6`: **código 91 y funcional 90, sin blo
 | `qa26-formas:197`, cono | Pasa 2 de 2 | No se repitió |
 | `qa29-foco-dialogos:151`: Corte por plano no cerró con Escape | Pasa 2 de 2 | No se repitió |
 | `qa29-corte-pesado:88`: 3,06 s contra 3 | Pasa 2 de 2 | Ya anotada: falla a veces |
-| `qa-simplificar-usabilidad:203`: el foco tras «Reparar malla» | Pasa 8 de 8 a solas; 1 de 2 con otras ventanas abiertas | Pasa 6 de 6 a solas; ya había fallado una vez en un lote anterior |
-| `qa23-arrastrar-asistentes:411`: fluidez, en milisegundos | Falla 2 de 2 (6,9 y 7,0 s) | Falla 2 de 2 (7,6 y 7,2 s) |
+| `qa-simplificar-usabilidad:203`: el foco tras «Reparar malla» | 1 de 2 la primera vez; después, 14 de 14 | Pasa 6 de 6; ya había fallado una vez en un lote anterior. Sin causa aclarada |
+| `qa23-arrastrar-asistentes:411`: fluidez, en segundos | Falla 2 de 2 (6,9 y 7,0) | Falla 2 de 2 (7,6 y 7,2) |
+
+Estas repeticiones corrieron con otra corrida de recorridos abierta, no con el equipo libre. Esa otra corrida era la parte 21, repetida por error de la sesión: dio 7 rojos en `visor-reposo` porque el servidor de 5189 pasó a servir `main`, que nunca descansa, entre las 16:54 y las 16:58. El último pudo partir ya con la rama de vuelta; ese caso y los dos vecinos se repitieron en las mismas condiciones y pasaron 6 de 6, y las pruebas de reposo completas pasaron a las 17:16.
 
 | Agente | Modelo | Duración | Tokens |
 |---|---|---|---|
