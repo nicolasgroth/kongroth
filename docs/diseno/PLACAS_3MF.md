@@ -7,7 +7,7 @@
 -->
 # 3MF: que las placas lleguen al laminador
 
-Estado: **por aprobar** (29-dic-2026). Responde al punto «Las placas no llegan al laminador del autor» del lote 5. Carril funcional.
+Estado: **aprobado por el autor el 29-dic-2026, con la opción A en las tres decisiones** (consulta 73). Antes de programar falta que el autor abra el archivo de «Para que lo abras» y vea dos placas. Responde al punto «Las placas no llegan al laminador del autor» del lote 5. Carril funcional.
 
 ## El problema
 

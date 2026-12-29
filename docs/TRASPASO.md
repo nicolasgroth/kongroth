@@ -1,10 +1,17 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 29 de diciembre de 2026, 08:00 (lotes 3, 3b, 3c, 3d, 4, 4b, 5, 6, 7, 8, 10, 11 y 12 y Foco 30 y 33 de Codex unidos, lotes 7b y 9 sin unir, 0.6.6 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 29 de diciembre de 2026, 11:30 (lotes 3 a 12 y Foco 30 y 33 a 35 de Codex unidos, salvo el 7b, que tiene diseño nuevo aprobado; 0.6.7 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
-- **29-dic, 08:00, 0.6.7 etiquetada y lote 9 en curso (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+- **29-dic, 11:30, lote 9 unido y diseños aprobados (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+  - **0.6.7 publicada** a las 08:16. **Lote 9 unido** (`1d802f3a`), código 89 y funcional 88; el autor aceptó las excepciones (consulta 74).
+  - **0.6.8:** solo el lote 9, preliminar y solo Windows, para que el visor salga en su propia versión.
+  - **Orden:** visor (`.eval-tmp/encargos/visor.md`), hueco suelto (`.eval-tmp/encargos/lote-7b-dueno.md`) y placas del 3MF (`.eval-tmp/encargos/placas-3mf.md`), de a uno.
+  - **Antes de unir el visor**, Codex repite Foco 31 y corre Foco 32 (criterio 8 del diseño).
+  - **Antes de partir placas**, el autor dice cuántas placas ve en Elegoo Slicer al abrir `.eval-tmp/placas-3mf-diseno/1-dos-placas-con-perfil-de-tu-impresora.3mf`. Con una, el diseño se detiene.
+  - **Después:** lote 13, los dos hallazgos compartidos de Foco 34, PR 33 de Dependabot, mover al histórico lo de `CLAUDE-016`.
+- **29-dic, 08:00, 0.6.7 etiquetada y lote 9 en curso (ya unido, ver arriba).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
   - **Sin freno por cuota hasta el miércoles 30-dic**, dicho por el autor.
   - **Foco 34 y 35 unidos.** **0.6.7:** etiqueta `v0.6.7` en `bcd79d44`, instaladores en `instaladores/`, notas en `.eval-tmp/notas-0.6.7.md`. Si no figura en GitHub, falta el último paso: con `release.yml` terminado, dejar solo los dos instaladores de Windows y publicarla como preliminar.
   - **Lote 9 (Silueta y Cortador):** en `local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`, encargo `.eval-tmp/encargos/lote-9-contorno.md`, tope 12:30. Al unirse, el orquestador mira y borra la rama vieja `fix/lote-9-silueta` y su copia.
