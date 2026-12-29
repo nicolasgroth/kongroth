@@ -233,8 +233,8 @@ export const CUTTER_MAX_GRID = 256;
  *   del borde. Un logo oscuro sobre blanco se extrae como logo; `invert` invierte esa decisión.
  * - El contorno pasa por donde la imagen lo dibuja (`traceFigure`): las partes separadas salen
  *   separadas y las sueltas muy chicas no entran.
- * - La pieza final mide exactamente lo pedido en la dimensión limitante (`widthMm` × `depthMm`
- *   incluye la pestaña del cortador) y nunca lo excede en la otra, conservando la proporción.
+ * - La pieza final mide lo pedido en la dimensión limitante (`widthMm` × `depthMm` incluye la pestaña
+ *   del cortador), a menos de 0,1 mm, y nunca lo excede en la otra, conservando la proporción.
  *
  * @throws EngineError `IMAGE_BUFFER_INVALID`, `IMAGE_NO_FOREGROUND`, `IMAGE_SIZE_TOO_SMALL`.
  */

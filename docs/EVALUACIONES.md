@@ -4368,3 +4368,97 @@ Entrega de Codex en `codex/foco-35-fechas` `4846f219`: `RecentModelImports.tsx`,
 | `eval-funcional` | Opus | 8 min | 133 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) coordinó también esta entrega; sus tokens no se midieron.
+
+## 29-dic-2026 · Lote 9, segunda entrega: Silueta y Cortador siguen el contorno dibujado, carril funcional (código 89, funcional 88; rama lista, sin unir: espera que el autor acepte las excepciones)
+
+**Qué cambia.** El diseño aprobado el 29-dic ([SILUETA_Y_CORTADOR.md](diseno/SILUETA_Y_CORTADOR.md)): el contorno pasa entre los puntos, a media cobertura (`src/engine/imageContour.ts`), y ya no se alisa después. Reemplaza al cierre y apertura que pegaban lo que estaba a menos de unos 7 puntos. De la entrega anterior (`fix/lote-9-silueta`, sin unir) se conservan el fondo transparente también en el centro, el aviso de partes tenues, su recorrido y tres archivos de pruebas, revisados contra el dibujo verdadero. No se trajeron `imageOpacity.ts` ni `lostStrokes.ts`.
+
+**Primero se hizo la comparación** (`scripts/comparar-figura/`), y se comprobó con la rama anterior: marca sus dos bloqueos, contra el dibujo y por regla.
+
+| 587 imágenes en los dos modos | `main` | Rama |
+|---|---|---|
+| 37 fijas: bien contra el dibujo | 16 | 34 |
+| 400 al azar: bien | 62 | 385 |
+| 140 dibujadas por Chrome: bien | 20 | 134 |
+| 10 reales: con pieza | 10 | 10 |
+| Error de superficie de la imagen del medio, al azar | 22,3 % | 0,6 % |
+| Error medio de borde, al azar | 0,972 mm | 0,100 mm |
+| Sin pieza, habiendo figura | 81 | 0 |
+| Con aristas sin pareja (caras aplastadas del cortador) | 33 | 0 |
+
+«Bien» es: partes y agujeros iguales a los del dibujo y error medio de borde de 0,5 mm o menos.
+
+**Los doce criterios:**
+
+| | Criterio | Resultado |
+|---|---|---|
+| 1 | Lista fija con las partes y agujeros del dibujo | Cumple: 34 de 37; las otras tres son las que el criterio exceptúa |
+| 2 | 97 % de 400 al azar bien | **No cumple:** 385, 96,25 % (faltan 3) |
+| 3 | A lo más 1 % bien en `main` y mal aquí | Cumple: 2 de 400 (5104 y 5331) |
+| 4 | Ancho de los trazos | Cumple en promedio, que es como mide la tabla del diseño: 2, 3 y 5 puntos a menos de 0,1; el de 1 punto, 1,28 y sin cortes en 12 posiciones. Una de las 12 por separado mide 1,66: la raya recta que cae justo entre dos filas |
+| 5 | Los dos bloqueos anteriores y la raya con opacidad 126 a 128 | Cumple |
+| 6 | Sombra difusa: 3 % o menos | Cumple |
+| 7 | Toda pieza cerrada | Cumple: 0 abiertas de 587, en los dos modos |
+| 8 | Toda diferencia con `main` en una de las cinco reglas | **No cumple:** 584 de 587 |
+| 9 | Menos de 0,1 s la del panel y 0,5 s una de 2.048 puntos | Cumple: 30 a 61 ms, y 113 y 195 ms |
+| 10 | Relieve y litofanía iguales a `main` | Cumple en las 187 imágenes en que se compararon |
+| 11 | El panel avisa lo que deja fuera, en 6 idiomas | Cumple |
+| 12 | Una prueba que falla al cambiar cada regla | Cumple: 16 cambios en las cuatro reglas, todos detectados |
+
+No se cambió la semilla de las 400, ni se agregó una regla. En otras 3.200 imágenes, usadas para probar ajustes del refuerzo, la tasa fue 97,1 %; ningún ajuste mejoró de forma estable y quedó el del diseño.
+
+**Las excepciones, una por una.** Están en `excepciones.mjs`, atadas a sus dos contornos exactos y **pendientes de aceptación del autor**. Cualquier otra hace fallar la comparación.
+
+Criterio 2, las 15 de 400:
+
+| Imagen | Qué pasa |
+|---|---|
+| 5260 | Dos rayitas opacas suman más del 10 % de la tinta y la figura, al 34 %, queda fuera. **`main` la entregaba** |
+| 5036 | Lo mismo con las letras de «Buen día» al 36 %: salen cortadas. En `main`, pegadas en 3 manchas |
+| 5104, 5331, 5371 | Sobra un agujero: dos rayas casi pegadas se juntan. En las dos primeras `main` daba bien la cuenta |
+| 5153 | Una raya de 1 punto se corta junto al cruce con otra y deja un agujero abierto |
+| 5236 | Ídem, y además falta un agujero de 5,6 puntos² |
+| 5084, 5105, 5112, 5193, 5250, 5302, 5316 | Faltan agujeros dibujados de 0,2 a 5,8 puntos², que la regla 4 manda rellenar |
+| 5338 | Falta uno de 0,1 y otro de 9 que se cierra en su punta y baja del mínimo |
+
+Criterio 8, las 3 sin regla, todas JPG sobre fondo opaco:
+
+| Imagen | Zonas |
+|---|---|
+| Logo de Kurra sobre blanco, JPG 80 | Siete, de 0,86 a 1,88 puntos²: puntas de letras que `main` cortaba, y un hueco abierto |
+| Texto con serifas «Panadería», JPG 70 | Una de 0,77 puntos²: la punta de una letra |
+| Foto simulada de una taza, JPG 75 | Dos, de 0,76 y 0,59 puntos²: ruido de la sombra, cerca del umbral |
+
+Criterio 3: las dos (5104 y 5331) están en la tabla del 2. Exceptuadas por el criterio 1: la letra de 1,3 puntos (13 partes de 14) y las rayitas sueltas de 1 × 16 y 1 × 30, que entran y achican el disco cerca de la mitad. De las dibujadas por Chrome, 6 no salen bien: 9023, 9079 y 9105 (falta un agujero de 1,2 a 6,2 puntos²), 9125 y 9142 (falta un signo de 5 puntos²) y 9132 (sobra un agujero).
+
+**En el panel, con navegador:** en la 5260 y la 5036 salen los dos avisos, el de partes tenues y el de partes sueltas. En la rayita de 1 × 16 no sale ninguno, porque no queda nada fuera: la rayita entra en la pieza.
+
+**Dos dudas del encargo, resueltas con el código y con medidas:** una pieza ya creada no cambia (solo se recalculan primitivas y roscas; las de imagen guardan su malla), y las imágenes reales y JPG quedaron en la comparación.
+
+**Dos defectos propios corregidos antes de evaluar:** el cortador dejaba caras aplastadas en 107 de 587 imágenes (`main`, en 33), por aristas de largo cero en el ensanche redondeado; y una imagen de 2.048 puntos sobre blanco tomaba 0,79 s.
+
+**Suites** (`ae368aaa`): 8.342 en verde y 1 omitida; `mcp:test` 757; `build` y `docs:enlaces` correctos. `cargo check` no se corrió (Rust sin cambios). **Recorridos con ventana:** `imagen-figura` y los siete que tocan Imagen a 3D, 91 en verde y 1 omitido (la ocarina no está en la copia).
+
+**Evaluación.** Una sola ronda, a ciegas: **código 89 y funcional 88, sin bloqueos.** No hizo falta corregir el motor.
+
+- **Código 89.** 165 pruebas del área en verde; 17 de 22 cambios a propósito detectados. Las cinco reglas que quedaban sin prueba (esquinas opuestas que no se unen, cruce en el centro de un punto, límites de 1 % y 2 %, y fondo según los cuatro bordes) la tienen desde el commit de cierre, comprobado una por una. Cortadores al azar: 0 de 228 con aristas sin pareja (`main`: 63 de 177). Halló uno con 4 en un tablero de ajedrez de 1 punto, de 17 × 35, que en `main` sale bien; la comprobación de la app lo da por cerrado. La sesión probó 52 tableros parecidos: 0 con aristas sin pareja, y 38 en `main`.
+- **Funcional 88.** 49 imágenes propias, 356 piezas al azar y 6 recorridos por el panel con ida y vuelta a STL y 3MF: ninguna abierta, medidas y volumen idénticos. «Kurra» en JPG coincide 94,5 % con el dibujo (`main`: 77,7 %) y «Feliz día / mi niñito», 89,2 % (51,2 %).
+
+**Lo que hallaron y es peor que en `main`** (va también en el [anexo](ANEXO_DESPUES_DEL_24.md)):
+
+1. Una insignia redonda al 45 % con «SOL» opaco encima sale solo como las tres letras; `main` entrega el disco. Un corazón con degradado de 100 a 10 % sale cortado (73,1 % contra 95,4 %). El panel lo avisa, pero no hay cómo incluir esa parte.
+2. La rayita suelta que achica la figura lo hace desde 1 × 12 puntos junto a un disco de 40 de radio: el fondo baja de 70 a 46,3 mm, sin aviso.
+3. El cortador de ruido puro toma 5,1 s; en `main`, 0,06 s.
+
+**Lo que hallaron y en `main` es igual o peor:** la raya de 1 punto entre dos filas mide cerca de 1,7; 4 de 96 cortadores de texto tienen uno o dos triángulos de superficie cero, con la malla cerrada; un texto chico pierde puntos y tildes, con aviso; una imagen muy alargada sale estirada, porque el panel fija un fondo mínimo de 20 mm; y el cortador de un dibujo con agujeros sale en varios cuerpos.
+
+**No se verificó:** los avisos en pantalla en los otros cinco idiomas (los textos están, con paridad), la litofanía por el panel contra `main` (en el motor es idéntica) ni una pieza impresa o abierta en un laminador.
+
+**Alcance que se dio a los evaluadores:** ocho promesas (contorno, fondo, opacidad de la figura, partes sueltas, avisos, piezas cerradas, Relieve y litofanía iguales, tiempos). **Como algo que trae el cambio:** la figura tenue que tapa algo opaco, la rayita de 1 × 16, los cortes junto a un cruce y las rayas que se juntan, la escalera en imágenes chicas de borde duro y las tres JPG. **Como limitaciones que ya están en `main`:** los 140 puntos del panel, el umbral fijo sobre fondo opaco (un JPG de color claro sobre blanco pierde partes), el ícono a sangre sobre blanco, que no hay opción de incluir lo tenue ni vista previa ni comando, los valores iniciales del diálogo y el tiempo del cortador con dibujos muy cargados.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 10 min | 188 mil |
+| `eval-funcional` | Opus | 13 min | 176 mil |
+
+Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo; sus tokens no se midieron. Partió a las 08:02. Guía pendiente: `docs/guia/generadores.md` está al día en el texto y su captura del diálogo sigue siendo cierta; falta una de los avisos nuevos.

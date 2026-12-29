@@ -111,8 +111,7 @@ describe('trazo con borde suavizado: el ancho es el dibujado, sobre transparente
       it.each([0.2, 0.5, 0.7])(`${shapeMode}, trazo de ${width} px corrido %s px`, async (offset) => {
         const measured: number[] = [];
         for (const [, background] of BACKGROUNDS) measured.push(await strokeWidthPx(draw(letterI(width, offset), background), shapeMode, 100));
-        // Menos de medio píxel a cada lado.
-        for (const w of measured) expect(Math.abs(w - width)).toBeLessThan(1);
+        for (const w of measured) expect(Math.abs(w - width)).toBeLessThan(0.25);
         expect(Math.abs(measured[0] - measured[1])).toBeLessThan(0.1);
       });
     }
@@ -243,14 +242,13 @@ describe('texto', () => {
     expect(Math.abs((dimensionsMm[2] * 80) / 70 - (40 + length))).toBeLessThan(1);
   });
 
-  it('un trazo devuelto se funde con la placa que toca: mide 1 px y no deja un borde picado', async () => {
+  it('un rayo de 1 px se funde con la placa que toca: mide 1 px y no deja un borde picado', async () => {
     const plate = box(20, 60, 120, 100);
     const ray = await make(draw(union(plate, box(70, 20, 71, 61)), null), 'silhouette');
     // 100 px son 70 mm y la pieza mide 80 px de alto: 4 px sobre la placa.
     const x = crossings(ray, (36 - 40) * 0.7);
     expect(Math.abs((x[1] - x[0]) / 0.7 - 1)).toBeLessThan(0.04);
     const diagonal: Figure = (px, py) => (Math.floor(px) + Math.floor(py) === 130 && py > 20 && py < 61 ? -1 : 1);
-    // Sin margen alrededor de lo devuelto son unos 900 triángulos.
     expect((await make(draw(union(plate, diagonal), null), 'silhouette')).indices.length / 3).toBeLessThan(300);
   });
 

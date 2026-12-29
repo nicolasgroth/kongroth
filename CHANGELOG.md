@@ -14,7 +14,7 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 - **Silueta y Cortador desde una imagen siguen el dibujo:** las letras y partes separadas salen separadas (antes se pegaban si había menos de unos 7 puntos entre ellas), los huecos chicos quedan abiertos, el texto fino mide lo dibujado y las rayas de 1 punto no desaparecen. Las piezas que ya creaste no cambian.
 - **Fondo transparente:** si la imagen tiene transparencia, la figura es todo lo opaco. Un marco con el centro transparente ya no da «No se detectó ninguna figura», y las sombras difusas no engordan la pieza.
-- **Cortador:** el contorno redondeado ya no deja caras aplastadas en la malla.
+- **Cortador:** la malla sale con muchas menos caras aplastadas en los bordes redondeados.
 
 ### Cambiado
 

@@ -23,6 +23,15 @@ const image = (layers: Layer[], canvas: Partial<Canvas> = {}) => {
   const { w, h } = { w: N, h: N, ...canvas };
   return { rgba: drawLayers(layers, { w, h, ...canvas }), pixelWidth: w, pixelHeight: h };
 };
+/** Imagen con un tono y un alfa por punto. */
+const pixels = (at: (x: number, y: number) => readonly [tone: number, alpha: number]) => {
+  const rgba = new Uint8ClampedArray(N * N * 4);
+  for (let i = 0; i < N * N; i++) {
+    const [tone, alpha] = at(i % N, Math.floor(i / N));
+    rgba.set([tone, tone, tone, alpha], i * 4);
+  }
+  return { rgba, pixelWidth: N, pixelHeight: N };
+};
 /** El contorno, en puntos y con Y hacia abajo, como el dibujo. */
 function contour(img: ReturnType<typeof image>, threshold = 128): CrossSection {
   const { rings, rows } = traceFigure(img, threshold, 256);
@@ -183,6 +192,28 @@ describe('fondo', () => {
     // A cobertura completa el centro vale justo la mitad: unidas.
     const corners = S.union([S.rect(40, 40, 30, 30), S.rect(70, 70, 30, 30)]);
     expect(parts(contour(image([{ cs: corners }])))).toBe(1);
+    // A una décima de punto cada una, el centro queda bajo la mitad: separadas.
+    const apart = S.union([S.rect(40, 40, 29.9, 29.9), S.rect(70.1, 70.1, 29.9, 29.9)]);
+    expect(parts(contour(image([{ cs: apart }])))).toBe(2);
+  });
+
+  it('lo transparente es el fondo desde el 1 % de la imagen', () => {
+    // Blanco opaco con un cuadrado negro y un hueco transparente de `side` × `side`, lejos del borde.
+    const background = (side: number) =>
+      summarizeFigure(pixels((x, y) => (x >= 90 && x < 90 + side && y >= 90 && y < 90 + side ? [0, 0] : x > 30 && x < 60 && y > 30 && y < 60 ? [0, 255] : [255, 255])), 128).transparentBackground;
+    // El 1 % son 196 puntos: 13 × 13 no llega y 15 × 15 sí.
+    expect([background(13), background(15)]).toEqual([false, true]);
+  });
+
+  it('en una imagen opaca el fondo es el color de la mayoría de los cuatro bordes', () => {
+    const layers = [{ cs: S.rect(0, 0, N, 4) }, { cs: S.disc(70, 80, 30) }];
+    expect(parts(contour(image(layers, { background: 'white' })))).toBe(2);
+  });
+
+  it('un punto justo a media cobertura no junta dos vértices del contorno', () => {
+    const { rings } = traceFigure(pixels((x, y) => [0, x >= 40 && x < 80 && y >= 40 && y < 80 ? 254 : (x === 80 && y >= 40 && y < 80) ? 127 : 0]), 128, 256);
+    expect(rings).toHaveLength(1);
+    expect(new Set(rings[0].map(String)).size).toBe(rings[0].length);
   });
 });
 
@@ -201,6 +232,12 @@ describe('lo que avisa el panel', () => {
 
   it('un relleno tenue que queda fuera', () => {
     expect(summary([{ cs: S.disc(70, 70, 50), alpha: 0.45 }, { cs: S.disc(70, 70, 50).subtract(S.disc(70, 70, 45)) }])).toEqual({ ...none, faintPartLeftOut: true });
+  });
+
+  it('algo tenue se avisa desde el 2 % de la figura', () => {
+    // Un disco de 5.027 puntos: el 2 % son 101.
+    const withFaint = (side: number) => summary([{ cs: S.disc(60, 70, 40) }, { cs: S.rect(115, 60, side, side), alpha: 0.4 }]).faintPartLeftOut;
+    expect([withFaint(9), withFaint(12)]).toEqual([false, true]);
   });
 
   it('una parte suelta que queda fuera, sobre transparente y sobre blanco', () => {

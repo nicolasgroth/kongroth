@@ -552,7 +552,28 @@ Ya pasa en `main`, o quedó decidido así:
 - Al salir una pieza de su grupo, el grupo puede arrastrar a su hueco si las copias que quedan comparten desplazamiento.
 - Cancelar una importación por tandas (`importInsertion.ts`) no usa `restoreScene`.
 
-### Lote 9, sin unir: lo que quedó fuera (28-dic)
+### Lote 9, segunda entrega: lo que quedó fuera (29-dic)
+
+En la rama `fix/lote-9-contorno`, código 89 y funcional 88 (ver `EVALUACIONES.md`). Lo trae el cambio:
+
+- **Un relleno tenue con algo opaco encima queda fuera** (un disco al 45 % con letras opacas, un degradado): avisa, pero no hay cómo incluirlo. Salidas posibles: una opción en el panel, o no descartar lo tenue cuando rodea a lo opaco.
+- Una rayita suelta desde 1 × 12 puntos, junto a un disco de 40 de radio, entra y achica la figura sin aviso. Salida posible: avisar cuando una parte suelta chica define el tamaño.
+- Una raya de 1 punto puede cortarse junto al cruce con otra en ángulo cerrado, y dos rayas casi pegadas pueden juntarse.
+- El cortador de ruido puro toma 5,1 s (0,06 s en `main`).
+
+Menores, varios también en `main`:
+
+- La raya de 1 punto que cae justo entre dos filas mide 1,7. Un texto chico pierde puntos y tildes, con aviso: se podrían conservar los que están cerca de una letra.
+- Quedan triángulos de superficie cero en 4 de 96 cortadores de texto, y un tablero de ajedrez de 1 punto (17 × 35) deja 4 aristas sin pareja a 1e-7 mm; la app los da por cerrados.
+- **Una imagen muy alargada sale estirada**, sin aviso: el panel fija un fondo mínimo de 20 mm (1200 × 150 da letras de 15,4 mm donde corresponden 6,5).
+- El cortador de un dibujo con agujeros sale en varios cuerpos sueltos, sin aviso.
+- `summarizeFigure` lee sin el tope de 256 puntos que usa la pieza; no se nota mientras el panel mande 140.
+- `scripts/comparar-figura` queda fuera de `tsc -b`, se engancha a un comentario de `generators.ts`, y sus excepciones dependen del contorno exacto y de la versión de Chrome.
+
+### Lote 9, primera entrega, sin unir: lo que quedó fuera (28-dic)
+
+La segunda entrega resuelve los dos bloqueos, el alisado y el tiempo con 2.048 puntos, y deja sin efecto lo que nombra `lostStrokes.ts` e `imageOpacity.ts`.
+
 
 - **El cortador con 4 aristas abiertas no se pudo reproducir** en `main`: 11.376 siluetas y cortadores de íconos al azar y la batería de 200 figuras en los dos modos, ninguno abierto (677 de 4.560 con caras degeneradas, pero cerrados). Falta la imagen original.
 - **Al alisar se rellenan los huecos y las separaciones de hasta unos 7 px** (en la imagen ya reducida a 140 px): letras muy juntas salen unidas y el hueco de la «a» se tapa. Es el cierre de `smoothStaircase` (`CLOSE_K`); achicarlo cambia el contorno de todas las piezas.
