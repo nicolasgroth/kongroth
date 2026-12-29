@@ -621,6 +621,6 @@ Ya pasa en `main`:
 - **X desde un botón del panel de corte** («Invertir lado») apaga la vista, pero el foco cae en un título.
 - **Escape con el submenú abierto por el ratón** y el foco en la entrada cierra el menú completo.
 - **Foco no muestra lo escrito a medias para un grupo en Clásico** (`FocoGroupControls.tsx` tiene su borrador propio); al volver a Clásico sigue ahí.
-- **Recorridos que fallan en `main` con el equipo quieto:** `qa14-hueco-y-reparar:50` espera 6.666,7 mm³ en una malla abierta y la app muestra 8.000 (aproximado): hay que actualizar la prueba. `qa23-arrastrar-asistentes:411` (fluidez con un modelo pesado) y `qa29-corte-pesado:88` (motivo en menos de 3 s; tarda hasta 3,5) superan su tope.
+- **Recorridos que fallan en `main` con el equipo quieto:** `qa14-hueco-y-reparar:50` pedía el volumen anterior de una malla abierta: prueba actualizada el 28-dic, pasa. `qa23-arrastrar-asistentes:411` (fluidez con un modelo pesado) y `qa29-corte-pesado:88` (motivo en menos de 3 s; tarda hasta 3,5) superan su tope.
 - **Recorridos con ruta relativa a `.eval-tmp/modelos`** (`foco-recientes`, `qa26-formas`, `qa26-laminador-3mf`, `qa26-proyecto`): en una copia de trabajo se omiten sin avisar.
 - **El submenú «Más» se cerró tras un clic** una vez, con el equipo cargado (`paso-cable:116`); no se repitió.
