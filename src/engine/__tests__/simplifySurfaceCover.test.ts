@@ -234,6 +234,24 @@ describe('tope garantizado: el trabajo', () => {
     expect(search.mock.calls.length).toBeLessThan(100);
   });
 
+  it('desde un triángulo ya hallado se llega al más cercano por sus vecinos, sin buscar en toda la malla', async () => {
+    const bvh = bvhOf(await cube(8)), search = vi.spyOn(bvh, 'closestPointToPoint');
+    const limit = CoverLimit.measuring(DENSE_NEGLIGIBLE_MM), cover = new SurfaceCover(await cube(), bvh, limit);
+    expect(cover.points() && cover.pieces()).toBe(true);
+    expect(limit.queries).toBeGreaterThan(700);
+    expect(search.mock.calls.length).toBeLessThan(100);
+  });
+
+  it('el máximo de consultas crece con la otra malla: pocas caras grandes pueden tener enfrente muchos triángulos', async () => {
+    const { queriesBase } = SURFACE_COVER;
+    try {
+      Object.assign(SURFACE_COVER, { queriesBase: 0 });
+      expect(measure(await cube(), await cube(8)).mm).toBeLessThanOrEqual(DENSE_NEGLIGIBLE_MM);
+    } finally {
+      Object.assign(SURFACE_COVER, { queriesBase });
+    }
+  });
+
   it('las caras que están tal cual en las dos mallas no se consultan', async () => {
     const plain = await cube(12);
     const bump: MeshData = { positions: plain.positions.slice(), indices: plain.indices.slice() };
@@ -253,6 +271,28 @@ describe('tope garantizado: el trabajo', () => {
     expect(mm).toBeLessThanOrEqual(DENSE_NEGLIGIBLE_MM);
     // Una consulta por triángulo de la otra malla alcanza; partir a la mitad hasta 0,0001 mm serían millones.
     expect(pieces).toBeLessThan((fine.indices.length / 3) * 1.5);
+    // También con triángulos muy agudos, donde el recorte con margen no sirve.
+    const long = (m: MeshData): MeshData => ({ ...m, positions: m.positions.map((x, i) => (i % 3 === 0 ? x * 12 : x)) });
+    const acute = measure(long(await cube()), long(fine));
+    expect(acute.mm).toBeLessThanOrEqual(DENSE_NEGLIGIBLE_MM);
+    expect(acute.pieces).toBeLessThan((fine.indices.length / 3) * 1.5);
+  });
+
+  it('un trozo casi sin ancho sobre el borde del margen no se parte a lo largo una y otra vez', () => {
+    // Una pared plana en cuadros de 8/13 × 6/13 mm y una cara sobre ella con esquinas en tres de sus vértices. Aparece en
+    // unas 5 de cada 100 mil: cada recorte devolvía el mismo trozo hasta gastar el máximo de consultas.
+    const n = 13, corner = (i: number, j: number) => [0, (i * 8) / n, (j * 6) / n];
+    const wall: MeshData = {
+      positions: new Float32Array(Array.from({ length: (n + 1) ** 2 }, (_, v) => corner(Math.floor(v / (n + 1)), v % (n + 1))).flat()),
+      indices: new Uint32Array(Array.from({ length: n * n }, (_, k) => {
+        const a = Math.floor(k / n) * (n + 1) + (k % n);
+        return [a, a + n + 1, a + n + 2, a, a + n + 2, a + 1];
+      }).flat()),
+    };
+    const face = { positions: new Float32Array([corner(2, 4), corner(4, 9), corner(8, 10)].flat()), indices: [0, 1, 2] };
+    const limit = CoverLimit.fixed(0.03, 0), cover = new SurfaceCover(face, bvhOf(wall), limit);
+    expect(cover.points() && cover.pieces()).toBe(true);
+    expect(limit.queries).toBeLessThan(100);
   });
 
   describe('con el máximo de consultas agotado', () => {

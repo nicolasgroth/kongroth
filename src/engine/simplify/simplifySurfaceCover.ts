@@ -28,12 +28,15 @@ import { distanceSqToTriangle, type TriangleMesh } from './triangleDistance';
  * - `cutRel`: una consulta puede terminar en cuanto halla un triángulo a esta fracción del límite.
  * - `trims`: margen (relativo al límite) con que se recorta frente a un triángulo. Con margen no quedan astillas a lo largo
  *   de sus lados; la parte recortada se comprueba igual por sus esquinas.
+ * - `slackRel`: lo que sobresale menos que esto (relativo al límite) de un plano del recorte no se corta, salvo en altura sin
+ *   margen, que va justo en el límite. Sin eso, un trozo
+ *   casi sin ancho sobre ese borde se partía a lo largo una y otra vez, y una sola cara gastaba el máximo de consultas.
  * - `minTrimRel`: un recorte que quita menos que esta fracción del trozo no avanza.
  * - `queriesBase`, `queriesPerFace`: máximo de consultas, según las caras por asegurar y las de la otra malla: una sola cara
  *   grande puede necesitar una consulta por cada triángulo que tiene enfrente.
  */
 export const SURFACE_COVER = {
-  gapRel: 0.008, roundRel: 2 ** -23, cutRel: 0.5, trims: [0.2, 0], minTrimRel: 1e-3, queriesBase: 100_000, queriesPerFace: 8,
+  gapRel: 0.008, roundRel: 2 ** -23, cutRel: 0.5, trims: [0.2, 0], slackRel: 0.01, minTrimRel: 1e-3, queriesBase: 100_000, queriesPerFace: 8,
 } as const;
 
 /** El límite con que se comprueba, compartido por los dos sentidos de una misma medida. */
@@ -294,20 +297,19 @@ export class SurfaceCover {
     const planes = this.trianglePlanes(face);
     for (const margin of SURFACE_COVER.trims) {
       const beside = margin * this.limit.value, above = Math.sqrt(1 - margin * margin) * this.limit.value;
-      let inside: Piece | null = piece;
+      const slack = SURFACE_COVER.slackRel * this.limit.value;
+      let inside = piece, faces = true;
       const rest: Piece[] = [];
       for (let i = 0; i < planes.length; i += 4) {
         const nx = planes[i], ny = planes[i + 1], nz = planes[i + 2], at = planes[i + 3] + (i < 12 ? beside : above);
+        if (liesBelow(inside, nx, ny, nz, i < 12 || margin > 0 ? at + slack : at)) continue;
         const cut = cutPiece(inside, nx, ny, nz, at);
-        if (cut) {
-          rest.push(cut.above);
-          inside = cut.below;
-        } else if (!liesBelow(inside, nx, ny, nz, at)) {
-          inside = null;
-          break;
-        }
+        faces = cut !== null;
+        if (!cut) break;
+        inside = cut.below;
+        rest.push(cut.above);
       }
-      if (inside && areaOf(inside) >= SURFACE_COVER.minTrimRel * areaOf(piece) && this.coveredBy(inside, face)) return rest;
+      if (faces && areaOf(inside) >= SURFACE_COVER.minTrimRel * areaOf(piece) && this.coveredBy(inside, face)) return rest;
     }
     return null;
   }
