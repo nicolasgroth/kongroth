@@ -492,6 +492,7 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 - **Código:** el dato de la escena se arma a mano en `exportCommands.ts`, `modelIoActions.ts` y `headlessEngine.ts`; sin la app, el escritor no recibe `trays` (hoy no hay grupos ahí). `exactWorldBounds` recuerda un solo giro por malla: con 4 copias giradas de 1 millón de vértices, el informe toma unos 150 ms por exportación. Faltan pruebas del aviso en «Disposición de impresión» y de la vista previa del diálogo con bandejas corridas.
 - **Caída suelta del proceso de pruebas (3221225477)**, esta vez en `splitConnectorMatrix.test.ts`: pasa sola las dos veces. Ya se había visto en `splitAutoSize.test.ts`.
 - **Otra intermitente, del servidor MCP (27-dic):** `mcp-server/src/__tests__/mcpScrewFit.test.ts`, «la tapa armada sobre el cuerpo enrosca; corrida 1 mm, interfiere», falló una vez en la corrida completa de `npm run mcp:test` sobre `f5e0c50a` y pasó sola 8 de 8 (el archivo tarda unos 16 s). Parece de tiempo; sin investigar.
+- **Otra intermitente, de la app (28-dic):** `src/components/__tests__/PlaneCutConnectorCheck.test.tsx`, «la cantidad admite hasta 8, el tope del motor y del máximo que se anuncia», falló una vez en `npm test` completo sobre la 0.6.6 y pasó sola dos veces, 32 de 32. El equipo estaba cargado por otro proyecto; no se guardó el mensaje de error.
 
 ### Lote 6, lo que quedó fuera (27-dic)
 

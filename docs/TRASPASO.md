@@ -1,12 +1,12 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 28 de diciembre de 2026, 21:06 (lotes 3, 3b, 3c, 3d, 4, 4b, 5, 6, 7, 10, 11 y 12 y Foco 30 de Codex unidos, lotes 7b, 8 y 9 sin unir, 0.6.5 publicada, 0.6.6 en publicación; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 28 de diciembre de 2026, 21:06 (lotes 3, 3b, 3c, 3d, 4, 4b, 5, 6, 7, 10, 11 y 12 y Foco 30 de Codex unidos, lotes 7b, 8 y 9 sin unir, 0.6.6 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
-- **28-dic, 21:06, lote 12 unido y 0.6.6 en publicación (leer primero).** `main` = `origin/main` = el commit de este registro, sobre `4cc03a7a`.
+- **28-dic, 21:42, lote 12 unido y 0.6.6 publicada (leer primero).** `main` = `origin/main` = el commit de este registro, sobre `37d1d6c5` (versión 0.6.6). El orquestador se releva aquí: su contexto pasó de 200 mil.
   - **Lote 12:** código 89 y funcional 91, sin rondas. La cola de correcciones queda cerrada, salvo los lotes 7b, 8 y 9, que se retoman con diseño.
-  - **0.6.6:** lotes 4b, 10, 11 y 12 y Foco 30. Preliminar y solo Windows, con el procedimiento de «Versiones» (más abajo). El estado está en `PLAN_CORRECCIONES.md`.
+  - **0.6.6:** lotes 4b, 10, 11 y 12 y Foco 30. **Publicada** a las 21:41, preliminar y solo Windows: https://github.com/nicolasgroth/kurra3d/releases/tag/v0.6.6.
   - **Después, en este orden:** evaluar Foco 33 (`codex/foco-33-teclado`, `df392308`), Foco 34 (`eaf19da3`) y Foco 35 (`4846f219`), por separado (`CODEX-018`); diseños cortos de los lotes 8 y 9 y del visor bajo demanda, que el autor aprueba antes de programar; el salto de los avisos con la rueda; diseño del 7b; placas del 3MF; PR 33 de Dependabot.
   - **Modelo:** desde el 28-dic el orquestador y su relevo corren en el Opus vigente (`CLAUDE.md`, regla 13). Mirar la cuota antes de partir cada lote: ahora figura el plan «Pro».
   - **Sesiones:** la de lote (`local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`) quedó libre tras el lote 12; orquestador de reserva `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5`, espera «Relevo».
