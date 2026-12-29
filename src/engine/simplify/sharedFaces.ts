@@ -2,7 +2,7 @@
  * @file src/engine/simplify/sharedFaces.ts
  * @description Qué vértices y caras de una malla están tal cual en otra (mismas coordenadas), en tiempo lineal. La
  * decimación deja sin tocar la mayor parte de la pieza: esas caras tienen desviación 0 y la medida no gasta consultas en
- * ellas (`SurfaceSweep`). Usa tablas de dispersión sobre arreglos tipados: con cientos de miles de caras, un `Map` tarda
+ * ellas (`SurfaceCover`). Usa tablas de dispersión sobre arreglos tipados: con cientos de miles de caras, un `Map` tarda
  * más que lo que ahorra.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

@@ -1,0 +1,293 @@
+/**
+ * @file src/engine/simplify/simplifySurfaceCover.ts
+ * @description Tope garantizado de cuánto se aparta una malla de otra (un sentido), por zonas y no por puntos: cada cara se
+ * parte en trozos hasta que cada trozo queda comprobado entero. Un trozo convexo está a `límite` o menos de la otra malla si
+ * - todas sus esquinas están a `límite` o menos de un mismo triángulo (la distancia a un convexo es convexa: lo que cumplen
+ *   las esquinas lo cumple todo lo que hay entre ellas), o
+ * - la distancia de su centro más su radio no pasa del límite.
+ * Si no, se le recorta la parte que queda frente al triángulo más cercano, o se parte a la mitad, y se sigue con lo demás.
+ * Las caras que están tal cual en las dos mallas (casi todas) no se consultan (`sharedFaces`).
+ *
+ * Con `CoverLimit` se mide (el límite es lo más lejos que se ha medido, más un margen, y sube) o se decide (límite fijo: el
+ * recorrido termina en el primer punto que se pasa). Hay un máximo de consultas: al medir, lo que falta por partir cuenta
+ * entero con su cota, así la cifra puede sobrar pero no faltar; al decidir, lo que no se pudo asegurar cuenta como que pasa.
+ * @author Nicolás Groth <ngroth@gmail.com>
+ * @organization ISGROTH — Innovación y Soluciones GROTH
+ * @license AGPL-3.0-or-later
+ */
+
+import { Vector3 } from 'three';
+import type { MeshBVH } from 'three-mesh-bvh';
+import type { MeshData } from '../../types/kura';
+import { areaOf, ballOf, cutPiece, halvePiece, liesBelow, type Ball, type Piece } from './convexPiece';
+import { sharedFaces } from './sharedFaces';
+import { distanceSqToTriangle, type TriangleMesh } from './triangleDistance';
+
+/**
+ * - `gapRel`: al medir, cuánto puede quedar el tope sobre lo más lejos que se midió. 0,8 % deja lugar al redondeo bajo el 1 %.
+ * - `unsureRel`: al decidir, un trozo de este radio (relativo al límite) que todavía no se asegura roza el límite: no se
+ *   sigue partiendo.
+ * - `roundRel`: holgura de coma flotante del límite fijo, relativa a la mayor coordenada: 2⁻²³, el paso con que se guardan
+ *   las coordenadas (32 bits). Una lámina de 0,3 mm mide 0,3000002, y cerrarle un agujero pasaría por eso de una tolerancia
+ *   de 0,15. A 300 mm son 0,00004 mm. Las cuentas son de 64 bits y su error es mucho menor.
+ * - `cutRel`: una consulta puede terminar en cuanto halla un triángulo a esta fracción del límite.
+ * - `trims`: margen (relativo al límite) con que se recorta frente a un triángulo. Con margen no quedan astillas a lo largo
+ *   de sus lados; la parte recortada se comprueba igual por sus esquinas.
+ * - `minTrimRel`: un recorte que quita menos que esta fracción del trozo no avanza.
+ * - `queriesBase`, `queriesPerFace`: máximo de consultas.
+ */
+export const SURFACE_COVER = {
+  gapRel: 0.008, unsureRel: 0.0005, roundRel: 2 ** -23, cutRel: 0.5, trims: [0.7, 0.1, 0], minTrimRel: 1e-3, queriesBase: 100_000, queriesPerFace: 8,
+} as const;
+
+/** El límite con que se comprueba, compartido por los dos sentidos de una misma medida. */
+export class CoverLimit {
+  /** Lo más lejos que se midió. */
+  farthest = 0;
+  /** El mayor tope de los trozos ya asegurados. */
+  assured = 0;
+  queries = 0;
+
+  /** `value`: el límite vigente, con su holgura. */
+  private constructor(private readonly negligible: number | null, public value: number) {}
+
+  /** Para medir. `negligible`: distancia que no se distingue de cero (los trozos no se parten para afinar bajo ella). */
+  static measuring(negligible: number): CoverLimit {
+    return new CoverLimit(negligible, negligible);
+  }
+
+  /** Para decidir. `extent`: la mayor coordenada de las mallas, para la holgura. */
+  static fixed(limit: number, extent: number): CoverLimit {
+    return new CoverLimit(null, limit + extent * SURFACE_COVER.roundRel);
+  }
+
+  get isFixed(): boolean { return this.negligible === null; }
+
+  /** Anota una distancia medida. false si se pasa del límite fijo. */
+  reach(distance: number): boolean {
+    if (this.negligible === null) return distance <= this.value;
+    if (distance > this.farthest) {
+      this.farthest = distance;
+      this.value = Math.max(distance * (1 + SURFACE_COVER.gapRel), this.negligible);
+    }
+    return true;
+  }
+
+  /** Da por asegurado un trozo cuyo tope es `bound`, si cabe en el límite. */
+  assure(bound: number): boolean {
+    if (!(bound <= this.value)) return false;
+    if (bound > this.assured) this.assured = bound;
+    return true;
+  }
+}
+
+export class SurfaceCover {
+  private readonly target: TriangleMesh;
+  /** Triángulo de la otra malla hallado para cada vértice (-1: ninguno todavía). */
+  private readonly vertexFace: Int32Array;
+  /** Caras sin asegurar todavía. */
+  private pending: number[] = [];
+  /** Consultas (de los dos sentidos) con que se deja de partir caras. */
+  private maxQueries = 0;
+  private readonly p = new Vector3();
+  // Vectores de trabajo de `trianglePlanes`, para no crear objetos en cada recorte.
+  private readonly corners = [new Vector3(), new Vector3(), new Vector3()];
+  private readonly normal = new Vector3();
+  private readonly out = new Vector3();
+  private readonly planes = new Float64Array(20);
+  private readonly hit = { point: new Vector3(), distance: 0, faceIndex: 0 };
+
+  constructor(private readonly from: MeshData, private readonly to: MeshBVH, private readonly limit: CoverLimit) {
+    this.target = { positions: to.geometry.attributes.position.array, indices: to.geometry.index!.array };
+    const shared = sharedFaces(from, this.target);
+    this.vertexFace = shared.vertexFace;
+    shared.sameFace.forEach((same, t) => { if (same < 0) this.pending.push(t); });
+  }
+
+  /**
+   * Primera pasada: los vértices y el centro de cada cara. Asegura casi todas las caras y, al medir, sube el límite antes de
+   * partir ninguna. false si un punto se pasa del límite fijo.
+   */
+  points(): boolean {
+    for (const t of this.pending) {
+      for (let k = 0; k < 3; k++) if (!this.vertex(this.from.indices[t * 3 + k])) return false;
+    }
+    const left: number[] = [];
+    for (const t of this.pending) {
+      if (this.coveredByCorners(t)) continue;
+      const piece = this.pieceOf(t), ball = ballOf(piece);
+      const nearest = this.query(ball.x, ball.y, ball.z);
+      if (nearest < 0) return false;
+      if (!this.settled(piece, ball, nearest)) left.push(t);
+    }
+    this.pending = left;
+    return true;
+  }
+
+  /** Segunda pasada: parte las caras que quedaron hasta asegurarlas. false si una no se puede asegurar en el límite fijo. */
+  pieces(): boolean {
+    this.startBudget();
+    return this.pending.every((t) => this.coverFace(t) === null);
+  }
+
+  /** Con límite fijo: los vértices que no caben en él. Deja de buscar cuando son más de `most`. */
+  farVertices(most: number): Set<number> {
+    const far = new Set<number>();
+    for (const t of this.pending) {
+      for (let k = 0; k < 3; k++) {
+        const v = this.from.indices[t * 3 + k];
+        if (!far.has(v) && !this.vertex(v)) far.add(v);
+        if (far.size > most) return far;
+      }
+    }
+    return far;
+  }
+
+  /**
+   * Con límite fijo: avisa de cada cara que no cabe en él, con el triángulo más cercano de la otra malla a lo que falta, sin
+   * contar las que tienen un vértice en `far`. Termina, con false, si `visit` devuelve false.
+   */
+  eachFarFace(far: Set<number>, visit: (face: number, nearest: number) => boolean): boolean {
+    const I = this.from.indices;
+    this.startBudget();
+    for (const t of this.pending) {
+      if (far.has(I[t * 3]) || far.has(I[t * 3 + 1]) || far.has(I[t * 3 + 2]) || this.coveredByCorners(t)) continue;
+      const nearest = this.coverFace(t);
+      if (nearest !== null && !visit(t, nearest)) return false;
+    }
+    return true;
+  }
+
+  /** Triángulo de la otra malla más cercano al vértice `v`. */
+  nearestTo(v: number): number {
+    const P = this.from.positions;
+    return this.to.closestPointToPoint(this.p.set(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]), this.hit)!.faceIndex;
+  }
+
+  private startBudget(): void {
+    this.maxQueries = this.limit.queries + SURFACE_COVER.queriesBase + SURFACE_COVER.queriesPerFace * this.pending.length;
+  }
+
+  /** Mide el vértice `v`, una vez. false si se pasa del límite fijo. */
+  private vertex(v: number): boolean {
+    if (this.vertexFace[v] >= 0) return true;
+    const P = this.from.positions;
+    this.vertexFace[v] = this.query(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+    return this.vertexFace[v] >= 0;
+  }
+
+  /** Mide un punto y devuelve el triángulo hallado, o -1 si se pasa del límite fijo. La distancia queda en `hit`. */
+  private query(x: number, y: number, z: number): number {
+    const { limit } = this;
+    limit.queries++;
+    const hit = this.to.closestPointToPoint(this.p.set(x, y, z), this.hit, limit.value * SURFACE_COVER.cutRel, limit.isFixed ? limit.value : Infinity);
+    return hit && limit.reach(hit.distance) ? hit.faceIndex : -1;
+  }
+
+  private pieceOf(t: number): Piece {
+    const P = this.from.positions, I = this.from.indices;
+    const piece: Piece = [];
+    for (let k = 0; k < 3; k++) {
+      const v = I[t * 3 + k] * 3;
+      piece.push(P[v], P[v + 1], P[v + 2]);
+    }
+    return piece;
+  }
+
+  /** Los triángulos hallados para los tres vértices de la cara, sin repetir. */
+  private cornerFaces(t: number): number[] {
+    const I = this.from.indices, F = this.vertexFace;
+    const a = F[I[t * 3]], b = F[I[t * 3 + 1]], c = F[I[t * 3 + 2]];
+    if (a === b) return b === c ? [a] : [a, c];
+    return c === a || c === b ? [a, b] : [a, b, c];
+  }
+
+  private coveredByCorners(t: number): boolean {
+    const piece = this.pieceOf(t);
+    return this.cornerFaces(t).some((face) => this.coveredBy(piece, face));
+  }
+
+  /** ¿Un solo triángulo de la otra malla alcanza todas las esquinas del trozo? */
+  private coveredBy(piece: Piece, face: number): boolean {
+    const most = this.limit.value ** 2;
+    let far = 0;
+    for (let i = 0; i < piece.length; i += 3) {
+      far = Math.max(far, distanceSqToTriangle(piece[i], piece[i + 1], piece[i + 2], this.target, face));
+      if (!(far <= most)) return false;
+    }
+    return this.limit.assure(Math.sqrt(far));
+  }
+
+  /** ¿Queda asegurado con lo recién medido en su centro (`hit`)? */
+  private settled(piece: Piece, ball: Ball, nearest: number): boolean {
+    return this.coveredBy(piece, nearest) || this.limit.assure(this.hit.distance + ball.radius);
+  }
+
+  /** Parte la cara `t` hasta asegurarla. null si lo logra; si no (solo con límite fijo), el triángulo más cercano a lo que falta. */
+  private coverFace(t: number): number | null {
+    const { limit } = this;
+    // Primero se quita lo que cubren los triángulos ya hallados para sus vértices: no gasta consultas.
+    let stack: Piece[] = [this.pieceOf(t)];
+    for (const face of this.cornerFaces(t)) stack = stack.flatMap((piece) => this.trim(piece, face) ?? [piece]);
+    while (stack.length > 0) {
+      const piece = stack.pop()!;
+      const ball = ballOf(piece);
+      const nearest = this.query(ball.x, ball.y, ball.z);
+      if (nearest < 0) return this.to.closestPointToPoint(this.p, this.hit)!.faceIndex;
+      if (this.settled(piece, ball, nearest)) continue;
+      const spent = limit.queries >= this.maxQueries;
+      if (limit.isFixed && (spent || ball.radius <= limit.value * SURFACE_COVER.unsureRel)) return nearest;
+      if (spent) limit.assured = Math.max(limit.assured, this.hit.distance + ball.radius);
+      else stack.push(...(this.trim(piece, nearest) ?? halvePiece(piece, ball)));
+    }
+    return null;
+  }
+
+  /**
+   * Lo que queda del trozo al quitarle la parte que cubre el triángulo `face`: la que está frente a él (dentro del prisma de
+   * sus lados) y a una altura que cabe en el límite; null si no hay nada que quitar. El corte por altura asegura de una vez
+   * la pared de un agujero tapado, cuyo punto más lejano está a media altura, justo en el límite.
+   */
+  private trim(piece: Piece, face: number): Piece[] | null {
+    const planes = this.trianglePlanes(face);
+    if (!planes) return null;
+    for (const margin of SURFACE_COVER.trims) {
+      const beside = margin * this.limit.value, above = Math.sqrt(1 - margin * margin) * this.limit.value;
+      let inside: Piece | null = piece;
+      const rest: Piece[] = [];
+      for (let i = 0; i < planes.length; i += 4) {
+        const nx = planes[i], ny = planes[i + 1], nz = planes[i + 2], at = planes[i + 3] + (i < 12 ? beside : above);
+        const cut = cutPiece(inside, nx, ny, nz, at);
+        if (cut) {
+          rest.push(cut.above);
+          inside = cut.below;
+        } else if (!liesBelow(inside, nx, ny, nz, at)) {
+          inside = null;
+          break;
+        }
+      }
+      if (inside && areaOf(inside) >= SURFACE_COVER.minTrimRel * areaOf(piece) && this.coveredBy(inside, face)) return rest;
+    }
+    return null;
+  }
+
+  /**
+   * Los planos de un triángulo de la otra malla (normal unitaria hacia afuera y distancia): sus tres lados y su propio plano
+   * por las dos caras. null si no tiene área.
+   */
+  private trianglePlanes(face: number): Float64Array | null {
+    const { positions: Q, indices: J } = this.target;
+    const { corners, normal, out, planes } = this;
+    corners.forEach((corner, k) => corner.fromArray(Q, J[face * 3 + k] * 3));
+    const [a, b, c] = corners;
+    normal.subVectors(b, a).cross(out.subVectors(c, a));
+    if (!(normal.lengthSq() > 0)) return null;
+    normal.normalize();
+    corners.forEach((corner, k) => {
+      out.subVectors(corners[(k + 1) % 3], corner).cross(normal).normalize();
+      planes.set([out.x, out.y, out.z, out.dot(corner)], k * 4);
+    });
+    planes.set([normal.x, normal.y, normal.z, normal.dot(a), -normal.x, -normal.y, -normal.z, -normal.dot(a)], 12);
+    return planes;
+  }
+}
