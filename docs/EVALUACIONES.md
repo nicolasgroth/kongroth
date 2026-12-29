@@ -4462,3 +4462,34 @@ Criterio 3: las dos (5104 y 5331) están en la tabla del 2. Exceptuadas por el c
 | `eval-funcional` | Opus | 13 min | 176 mil |
 
 Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo; sus tokens no se midieron. Partió a las 08:02. Guía pendiente: `docs/guia/generadores.md` está al día en el texto y su captura del diálogo sigue siendo cierta; falta una de los avisos nuevos.
+
+## 29-dic-2026 · El visor dibuja solo cuando algo cambia (`docs/diseno/VISOR_BAJO_DEMANDA.md`), carril funcional
+
+Rama `perf/visor-bajo-demanda`, desde `main` `b0c7ee6a` (0.6.8). Coordina una sesión de lote en Opus 5.6 con esfuerzo `high`.
+
+### Primer paso: `main` medido antes de cambiar nada
+
+Edge sin ventana, 1024 × 768, tarjeta GTX 1080 Ti o dibujo por software (SwiftShader). Se repite con `e2e/visor-medir.spec.ts`.
+
+**1. ¿Dos dibujos seguidos dan la misma imagen?** Por software sí, idéntica (36 comparaciones). Con tarjeta no: varían los bordes suavizados.
+
+| Escena (con tarjeta, Clásico y Foco, 48 comparaciones) | Puntos distintos, máximo | Diferencia máxima de un canal (de 255) |
+|---|---|---|
+| Vacía | 16 | 1 |
+| Tres piezas | 18 | 3 |
+| `llaveros.3mf`, 95 piezas | 100 | 16 |
+
+**Margen fijado antes de empezar:** sin tarjeta, ninguno. Con tarjeta, un punto cuenta si algún canal cambia más de 24, y la pantalla está atrasada con más de 20 puntos así. La barra flotante, los rótulos y el aviso de piezas fuera de vista se comparan exactos.
+
+**2. ¿Qué datos cambian solos en 60 s de reposo?** De los 33 almacenes de la app: el reloj de tiempo trabajado (4 veces) y los avisos emergentes al cerrarse (1). Mover el ratón cambia solo la línea de ayuda del control apuntado (`useStatusHelp`), que se suma a las excepciones; abrir y cerrar Importar, lo mismo. Las animaciones de paneles duran hasta 0,35 s: medio segundo alcanza.
+
+**3. Tiempos de `main` con las 95 piezas:**
+
+| Medida (mediana de cuatro; mín.–máx.) | Clásico | Foco |
+|---|---|---|
+| Abrir Importar, de `beforetoggle` al segundo cuadro, con tarjeta | 19,8 ms (15,1–24,4) | 20,6 ms (13,3–21,4) |
+| Lo mismo, sin tarjeta | 3.128 ms (2.699–3.163) | 2.810 ms (447–2.850) |
+| Clic a menú visible, con tarjeta | 22,5 ms (18–26) | 14 ms (12–25) |
+| Clic a menú visible, sin tarjeta | 17 ms (15–25) | 15,5 ms (15–27) |
+| Girar 2 s con tarjeta | 75 dibujos por segundo, todos los cuadros | 75, todos |
+| Reposo con tarjeta / sin ella | unos 75 dibujos por segundo / 3 a 6 en 5,5 s | igual / 3 a 4 en 5,5 s |
