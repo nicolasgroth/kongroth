@@ -1,10 +1,16 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 28 de diciembre de 2026, 21:06 (lotes 3, 3b, 3c, 3d, 4, 4b, 5, 6, 7, 10, 11 y 12 y Foco 30 de Codex unidos, lotes 7b, 8 y 9 sin unir, 0.6.6 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 28 de diciembre de 2026, 23:15 (lotes 3, 3b, 3c, 3d, 4, 4b, 5, 6, 7, 10, 11 y 12 y Foco 30 de Codex unidos, lotes 7b, 8 y 9 sin unir, 0.6.6 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
-- **28-dic, 21:42, lote 12 unido y 0.6.6 publicada (leer primero).** `main` = `origin/main` = el commit de este registro, sobre `37d1d6c5` (versión 0.6.6). El orquestador se releva aquí: su contexto pasó de 200 mil.
+- **28-dic, 23:15, Foco 33 unido sin subir y parte el lote 8 (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+  - **`main` local va delante de `origin/main` (`0af4bcf9`).** El control de permisos negó `git push origin main`; no se intenta por otro camino. La subida la decide el autor el 29-dic.
+  - **Foco 33:** unido (`91d3329e`), código 89 y funcional 90. Hallazgos avisados en `CLAUDE-029`.
+  - **Lote 8 (Simplificar):** diseño aprobado, `diseno/SIMPLIFICAR_DESVIACION.md`; encargo `.eval-tmp/encargos/lote-8-tope.md`; sesión `local_e277bb40-92ce-4ef9-a527-720af173dc63`; una sola ronda.
+  - **Cola de la noche:** lote 8, Foco 34 (`eaf19da3`) y Foco 35 (`4846f219`). No parte otro lote si la semana llega a 16 % (iba en 7 % a las 23:03).
+  - **Para aprobar en la mañana (29-dic, 10 a 11 h):** diseño del lote 9 (borrador en `.eval-tmp/lote-9-diseno/`), el visor bajo demanda, y la subida a GitHub. Falta además que el autor diga si llegaron los colores del 3MF.
+- **28-dic, 21:42, lote 12 unido y 0.6.6 publicada (ver arriba).** `main` = `origin/main` = el commit de este registro, sobre `37d1d6c5` (versión 0.6.6). El orquestador se releva aquí: su contexto pasó de 200 mil.
   - **Lote 12:** código 89 y funcional 91, sin rondas. La cola de correcciones queda cerrada, salvo los lotes 7b, 8 y 9, que se retoman con diseño.
   - **0.6.6:** lotes 4b, 10, 11 y 12 y Foco 30. **Publicada** a las 21:41, preliminar y solo Windows: https://github.com/nicolasgroth/kurra3d/releases/tag/v0.6.6.
   - **Después, en este orden:** evaluar Foco 33 (`codex/foco-33-teclado`, `df392308`), Foco 34 (`eaf19da3`) y Foco 35 (`4846f219`), por separado (`CODEX-018`); diseños cortos de los lotes 8 y 9 y del visor bajo demanda, que el autor aprueba antes de programar; el salto de los avisos con la rueda; diseño del 7b; placas del 3MF; PR 33 de Dependabot.
