@@ -187,9 +187,11 @@ function withOwner(hole: SceneObject, { h0, kept, holeMoved, ownerMoved }: HoleS
   const o = lost ? withRest(hole, null) : hole;
   // Copiado sin su pieza, pero junto a otras: es de la copia que perfora (reglas 1 y 5).
   const adopters = !h0 && kept && !change.born.list.includes(kept) ? change.born.near(o).filter((p) => subtractContact(p, o) === 'cuts') : [];
+  // Regla 1: la pieza que la misma operación movió con él sigue a su lado en los dos modos; una vecina a la que llegó, solo en este.
+  const movedWith = h0 && holeMoved ? change.arrived.list : [];
   const owner = adopters.length > 0
-    ? ownerOf(o, undefined, adopters, [], change)
-    : ownerOf(o, kept, (unsure ? change.pieces : change.arrived).near(o), lost ? change.born.list : [], change);
+    ? ownerOf(o, undefined, adopters, { replaced: [], movedWith: [] }, change)
+    : ownerOf(o, kept, (unsure ? change.pieces : change.arrived).near(o), { replaced: lost ? change.born.list : [], movedWith }, change);
   const id = owner?.id ?? null;
   return id === o.holeOf ? o : { ...o, holeOf: id };
 }
@@ -223,9 +225,15 @@ export function carriedHoles(objects: readonly SceneObject[], ids: ReadonlySet<s
   });
 }
 
-/** Reglas 1, 2 y 6: la pieza de `hole` entre las cercanas, o la que ya tenía. `replaced`: las que reemplazan a la que perdió. */
+/** Piezas que van antes que las demás que perfora: las que reemplazan a la que perdió y las que se movieron con él. */
+interface Preferred {
+  replaced: readonly SceneObject[];
+  movedWith: readonly SceneObject[];
+}
+
+/** Reglas 1, 2 y 6: la pieza de `hole` entre las cercanas, o la que ya tenía. */
 function ownerOf(
-  hole: SceneObject, owner: SceneObject | undefined, near: readonly SceneObject[], replaced: readonly SceneObject[], change: SettleHoles,
+  hole: SceneObject, owner: SceneObject | undefined, near: readonly SceneObject[], { replaced, movedWith }: Preferred, change: SettleHoles,
 ): SceneObject | undefined {
   if (owner && drills(owner, hole)) return owner;
   const touched = near.filter((p) => subtractContact(p, hole) !== 'none');
@@ -235,7 +243,7 @@ function ownerOf(
   const list = drilled.length > 0 ? drilled : touched;
   const together = (p: SceneObject) => samePlace(carriedPose(hole, p, otherPoseOf(p, change)), hole.restPose ?? hole);
   const sameGroup = (p: SceneObject) => p.groupRef !== undefined && p.groupRef === hole.groupRef;
-  const from = list.some((p) => replaced.includes(p)) ? list.filter((p) => replaced.includes(p)) : list;
+  const from = [replaced, movedWith].map((some) => list.filter((p) => some.includes(p))).find((some) => some.length > 0) ?? list;
   return from.find(together) ?? from.find(sameGroup) ?? from[0] ?? (replaced.length === 1 ? replaced[0] : owner);
 }
 

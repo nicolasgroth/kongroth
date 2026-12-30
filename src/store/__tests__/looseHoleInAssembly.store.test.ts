@@ -69,6 +69,23 @@ describe('hueco suelto movido en armado', () => {
     useKuraStore.setState({ plates: [], activePlateId: null, groups: [], layout: 'print', customBedDimensions: null, printerProfile: DEFAULT_PRINTER_PROFILES[0] });
   });
 
+  it.each(['assembly', 'print'] as const)('en %s, un hueco que cruza dos piezas va con la que se mueve con él, aunque donde llegan perfore también a una vecina', async (layout) => {
+    // El hueco cruza las dos y es de la primera, en el mismo lugar en los dos modos.
+    const first = (await addBox(40, [0, 0, 0])).id;
+    const second = (await addBox(40, [0, 0, 41])).id;
+    const neighbour = (await addBox(40, [200, 0, 0])).id;
+    const hole = (await store().createPrimitive('box', { width: 10, height: 60, depth: 30 }, { position: [0, -10, 20.5], role: 'negative' }))!.id;
+    expect(byId(hole)!.holeOf).toBe(first);
+    store().setLayout('assembly');
+    store().setLayout(layout);
+    move([200, 0, -5], second, hole);
+    expect(byId(hole)!.holeOf).toBe(second);
+    const place = placeOn(second, hole);
+    store().setLayout(layout === 'print' ? 'assembly' : 'print');
+    expectPlace(second, hole, place);
+    expect(byId(neighbour)!.position).toEqual([200, 0, 0]);
+  });
+
   const AWAY: Vec3 = [80, 0, 60];
   const ways: Array<[string, (piece: string, hole: string) => void]> = [
     ['juntos', (piece, hole) => void move(AWAY, piece, hole)],
