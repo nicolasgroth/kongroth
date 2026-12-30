@@ -10,6 +10,12 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+## [0.6.9] — 2026-12-29
+
+Una sola mejora: el visor 3D descansa cuando nada cambia. Los proyectos guardados se abren igual y las piezas no cambian. Si algo se viera atrasado en tu equipo, enciende «Dibujar el visor siempre» en Ajustes › Apariencia.
+
+**Limitaciones conocidas de esta versión:** al importar un modelo grande, el visor sigue dibujando unos segundos antes de descansar. Un hueco suelto, sin agrupar con su pieza, puede quedar lejos de ella al volver a Imprimir después de moverlos en Armado; si los agrupas antes de moverlos, queda bien. Un 3MF con varias placas se abre en una sola en Elegoo Slicer si antes de exportar no cargaste un proyecto de ejemplo de tu laminador.
+
 ### Cambiado
 
 - **El visor 3D descansa cuando nada cambia.** Antes se dibujaba sin parar aunque no tocaras nada. En un equipo sin tarjeta gráfica, abrir un menú con un proyecto grande pasa de varios segundos a casi inmediato, y en los demás baja el trabajo de la tarjeta y del procesador. Girar un modelo muy pesado sin tarjeta gráfica sigue igual de lento.
