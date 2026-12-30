@@ -22,8 +22,8 @@ import { reopenLosses, type ReopenLoss } from './holeReopen';
 import { byId, resetStore, store } from './storeTestUtils';
 
 /** `base`: operaciones sueltas; `stacks`: además apila copias; `print`: solo en imprimir, sin pasar por armado; `drags`: además arrastra cuadro a cuadro;
- * `groups`: además agrupa huecos con piezas que no son la suya y las junta. */
-export type SequenceMode = 'base' | 'stacks' | 'print' | 'drags' | 'groups';
+ * `groups`: además agrupa huecos con piezas que no son la suya y las junta; `far`: con dos placas, deja huecos lejos de su pieza. */
+export type SequenceMode = 'base' | 'stacks' | 'print' | 'drags' | 'groups' | 'far';
 
 /** Un objeto tal como se ve: rol y pose (posición, giro, escala). */
 export type Seen = [role: string, ...pose: number[]];
@@ -284,9 +284,25 @@ const GROUPS: Record<string, Step> = {
   },
 };
 
+/** Huecos que quedan lejos de su pieza, o donde está otra, con las piezas repartidas en dos placas. */
+const FAR: Record<string, Step> = {
+  'alejar el hueco': (r) => holes().length && shift([r.pick(holes()).id], [r.between(-200, 200), 0, r.between(-200, 200)]),
+  'hueco hacia otra pieza': (r) => {
+    if (holes().length === 0) return;
+    const [hole, to] = [r.pick(holes()), r.pick(pieces()).position];
+    shift([hole.id], [to[0] + r.between(-30, 30) - hole.position[0], 0, to[2] + r.between(-30, 30) - hole.position[2]]);
+  },
+  'alejarlo en imprimir': (r) => {
+    store().setLayout('print');
+    if (holes().length > 0) shift([r.pick(holes()).id], [r.between(-200, 200), 0, r.between(-200, 200)]);
+    store().setLayout('assembly');
+  },
+  'a otra placa': async (r, piece, mine) => { await store().moveToPlate(r.pick(['A', 'B']), r.chance(0.5) ? [piece] : [piece, ...mine]); },
+};
+
 const HISTORY = new Set(['deshacer', 'rehacer']);
 const { 'ir a imprimir y volver': _visit, ...PRINT } = BASE;
-const OPERATIONS: Record<SequenceMode, Record<string, Step>> = { base: BASE, stacks: { ...BASE, ...STACKS }, drags: { ...BASE, ...DRAGS }, groups: { ...BASE, ...GROUPS }, print: { ...PRINT, ...STACKS } };
+const OPERATIONS: Record<SequenceMode, Record<string, Step>> = { base: BASE, stacks: { ...BASE, ...STACKS }, drags: { ...BASE, ...DRAGS }, groups: { ...BASE, ...GROUPS }, far: { ...BASE, ...FAR }, print: { ...PRINT, ...STACKS } };
 
 /** Corre las secuencias `from`..`to` (cinco pasos sobre dos cajas con su hueco) y mide cada una. */
 export async function runSequences(from: number, to: number, mode: SequenceMode, { reopen = false } = {}): Promise<SequenceResult[]> {
@@ -306,6 +322,7 @@ export async function runSequences(from: number, to: number, mode: SequenceMode,
       { ...hole, id: `H${n}`, position: [n * 80 + r.between(-10, 10), -10, r.between(-10, 10)] },
     ]);
     useKuraStore.setState({ objects, groups: [], plates: [], activePlateId: null, selectedIds: [], past: [], future: [], layout: 'print' });
+    if (mode === 'far') useKuraStore.setState({ plates: [{ id: 'A', name: 'A', origin: [0, 0] }, { id: 'B', name: 'B', origin: [300, 0] }], activePlateId: 'A' });
     if (mode !== 'print') store().setLayout('assembly');
 
     const owners = new Owners();
@@ -318,7 +335,7 @@ export async function runSequences(from: number, to: number, mode: SequenceMode,
     for (let n = 0; n < 5; n++) {
       const piece = r.pick(pieces()).id;
       const mine = holes().filter((h) => cutBy(h).includes(piece)).map((h) => h.id);
-      const own = n === 1 ? { stacks: STACKS, drags: DRAGS, groups: GROUPS, base: null, print: null }[mode] : n === 2 && mode === 'groups' ? GROUPS : null;
+      const own = n === 1 ? { stacks: STACKS, drags: DRAGS, groups: GROUPS, far: FAR, base: null, print: null }[mode] : n === 2 && mode === 'groups' ? GROUPS : n === 2 && mode === 'far' ? FAR : null;
       const step = n === 0 ? 'juntos' : r.pick(Object.keys(own ?? operations));
       await operations[step](r, piece, mine, () => owners.note());
       owners.note(HISTORY.has(step));

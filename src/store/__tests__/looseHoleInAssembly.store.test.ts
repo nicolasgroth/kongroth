@@ -176,15 +176,6 @@ describe('hueco suelto movido en armado', () => {
     }
   });
 
-  it('la pose de armado del hueco se guarda junto con la de su pieza: una versión anterior la lee igual', async () => {
-    const { piece, hole } = await drilled();
-    store().setLayout('assembly');
-    move([80, 0, 60], piece);
-    const seen = byId(hole)!.position;
-    store().setLayout('print');
-    expect(byId(hole)!.restPose?.position).toEqual(seen);
-  });
-
   it('alinear la pieza y su hueco por el borde donde el hueco sobresale los deja alineados', async () => {
     const piece = (await addBox(40, [0, 0, 0])).id;
     const hole = (await store().createPrimitive('box', { width: 10, height: 60, depth: 10 }, { position: [18, -10, 0], role: 'negative' }))!.id;
@@ -498,8 +489,8 @@ describe('hueco suelto movido en armado', () => {
     const { piece, hole } = await drilled();
     const place = placeOn(piece, hole);
     store().setLayout('assembly');
-    // Un archivo hecho antes de este cambio: el hueco tiene otra pose de impresión que la que tendría hoy.
-    useKuraStore.setState({ objects: store().objects.map((o) => (o.id === hole ? { ...o, restPose: { position: [70, 0, 70], rotation: [0, 0, 0] } } : o)) });
+    // Un archivo hecho antes de este cambio: no dice de qué pieza es el hueco, que tiene otra pose de impresión que la que tendría hoy.
+    useKuraStore.setState({ objects: store().objects.map((o) => (o.id === hole ? { ...o, holeOf: undefined, restPose: { position: [70, 0, 70], rotation: [0, 0, 0] } } : o)) });
     const seen = store().objects.map((o) => o.position);
     const bytes = encodeProjectImage(captureProject(store()));
     await resetStore();
@@ -542,8 +533,9 @@ describe('hueco suelto movido en armado', () => {
       const { hole } = await drilled();
       store().setLayout('assembly');
       move([90, 0, 0], hole);
-      const { position, rotation, restPose } = byId(hole)!;
-      expect(restPose).toEqual({ position, rotation });
+      const { position, rotation } = byId(hole)!;
+      store().setLayout('print');
+      expect(byId(hole)!).toMatchObject({ position, rotation });
     });
 
     it('al borrar en armado la pieza que perforaba, el hueco queda igual en los dos modos', async () => {

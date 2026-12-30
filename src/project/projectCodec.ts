@@ -23,7 +23,7 @@ import { compactInfo, validStoredInfo, type ProjectInfo } from './projectInfo';
 import { migrateStoredRole, ROLE_FORMAT_VERSION } from './projectRoleMigration';
 import { withBoundedParams } from './primitiveParamsBounds';
 import { reconcileSceneStructure } from './sceneStructure';
-import { holesWithOwner, validHoleOwners } from './storedHoleOwner';
+import { validHoleOwners, withStorableOwners } from './storedHoleOwner';
 import { clippedNotesField, clipStoredNotes, type ClippedNotes } from './storedPlateNotes';
 import { crc32 as checksum } from './crc32';
 import { compressImage, compressImageSync, COMPRESSED_FORMAT_VERSION, hasKuraMagic, inflateImage, KURA_HEADER_SIZE, KURA_MAGIC, kuraVersion } from './kuraEnvelope';
@@ -61,9 +61,9 @@ const HEADER_SIZE = KURA_HEADER_SIZE;
 // (3, 4 o 5). Un archivo anterior a v7 no puede traer `pieceRef`.
 // v8: `description` opcional por placa. Se exige si aparece en la escena o en cualquier paso de deshacer o
 // rehacer. Sin el campo se conserva la versión previa, incluso si hay una descripción general en `info`.
-// v9: `holeOf` opcional por objeto, la pieza de un hueco que perfora dos o más y que sin él se abriría con otra
-// (`storedHoleOwner.ts`). Se escribe SOLO en esos huecos; si no hay ninguno en la escena ni en su historial, el archivo es
-// idéntico al de antes. Un archivo anterior a v9 no puede traerlo.
+// v9: `holeOf` opcional por objeto, la pieza de un hueco suelto o null si no es de ninguna (`storedHoleOwner.ts`). Se
+// escribe SOLO si la escena o su historial tienen un hueco así; si no, sigue la versión de antes. Un archivo anterior a v9 no
+// puede traerlo.
 const VERSION = ROLE_FORMAT_VERSION;
 export const PLATES_FORMAT_VERSION = 4;
 export const INFO_FORMAT_VERSION = 5;
@@ -160,10 +160,11 @@ const usesPieces = (s: ProjectSceneSnapshot): boolean => s.objects.some((o) => o
 
 const usesPlateDescriptions = (s: Pick<ProjectSceneSnapshot, 'plates'>): boolean =>
   s.plates?.some((plate) => plate.description !== undefined) ?? false;
+const usesHoleOwners = (s: ProjectSceneSnapshot): boolean => s.objects.some((o) => o?.holeOf !== undefined);
 
-function imageVersion(doc: ProjectDocument, info: ProjectInfo | undefined, holeOwners: boolean): number {
-  if (holeOwners) return HOLE_OWNER_FORMAT_VERSION;
+function imageVersion(doc: ProjectDocument, info: ProjectInfo | undefined): number {
   const snapshots = [doc, ...doc.past, ...doc.future];
+  if (snapshots.some(usesHoleOwners)) return HOLE_OWNER_FORMAT_VERSION;
   if (snapshots.some(usesPlateDescriptions)) return PLATE_DESCRIPTION_FORMAT_VERSION;
   if (snapshots.some(usesPieces)) return PIECES_FORMAT_VERSION;
   if (info) return INFO_FORMAT_VERSION;
@@ -211,7 +212,6 @@ export function encodeProjectImage(doc: ProjectDocument): Uint8Array {
   const validateGeometry = geometryBudget();
   let payloadLength = 0;
   let metadataCharacters = 0;
-  let holeOwners = false;
   function storeBlock(words: Words): number {
     const existing = blockIds.get(words);
     if (existing !== undefined) return existing;
@@ -268,10 +268,10 @@ export function encodeProjectImage(doc: ProjectDocument): Uint8Array {
     return meshes.push(stored) - 1;
   }
 
-  function storeObject(obj: SceneObject, withOwner: ReadonlySet<string>): StoredObject {
+  function storeObject(obj: SceneObject): StoredObject {
     check(record(obj));
-    const { mesh, stats: _cache, holeOf, ...metadata } = obj;
-    const valid = { ...metadata, ...(withOwner.has(obj.id) ? { holeOf } : {}), mesh: storeMesh(mesh) };
+    const { mesh, stats: _cache, ...metadata } = obj;
+    const valid = { ...metadata, mesh: storeMesh(mesh) };
     check(validStoredObject(valid), `object:${String(obj.name)}`);
     const stored = withBoundedParams(valid);
     // Enforce the metadata budget incrementally before constructing a whole-history JSON string.
@@ -282,9 +282,7 @@ export function encodeProjectImage(doc: ProjectDocument): Uint8Array {
 
   const snapshot = (s: ProjectSceneSnapshot) => {
     check(validSnapshot(s));
-    const withOwner = holesWithOwner(s, settings);
-    holeOwners ||= withOwner.size > 0;
-    return mapSnapshot(s, (o: SceneObject) => storeObject(o, withOwner));
+    return mapSnapshot({ ...s, objects: withStorableOwners(s.objects) as SceneObject[] }, storeObject);
   };
   const current = snapshot({
     objects: doc.objects, selectedIds: doc.selectedIds,
@@ -309,7 +307,7 @@ export function encodeProjectImage(doc: ProjectDocument): Uint8Array {
   const bytes = new Uint8Array(size);
   const header = new DataView(bytes.buffer);
   bytes.set(MAGIC);
-  header.setUint32(4, imageVersion(doc, info, holeOwners), true);
+  header.setUint32(4, imageVersion(doc, info), true);
   header.setUint32(8, metadataBytes.length, true);
   bytes.set(metadataBytes, HEADER_SIZE);
   let offset = HEADER_SIZE + metadataBytes.length;

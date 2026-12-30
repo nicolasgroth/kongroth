@@ -252,6 +252,11 @@ describe('al abrir (`recoverOwners`)', () => {
     expect(get(open(a, b, hole('h', [15, 5, 0])), 'h').holeOf).toBe('b');
   });
 
+  it('si perfora varias en los dos modos, es de la que está con él en ambos, no de la primera', () => {
+    const [a, b] = [piece('a', [98, 0, 0], { restPose: at(0, 0, 0) }), piece('b', [130, 0, 0], { restPose: at(30, 0, 0) })];
+    expect(get(open(a, b, hole('h', [115, 5, 0], { restPose: at(15, 5, 0) })), 'h').holeOf).toBe('b');
+  });
+
   it('separado en armado de la pieza que perfora al imprimir, lo sigue haciendo aunque la pieza se mueva, hasta juntarse', () => {
     const scene = open(piece('a', [100, 0, 0], { restPose: at(0, 0, 0) }), hole('h', [5, 5, 0]));
     const far = settle(scene, [moved(scene[0], [150, 0, 50]), scene[1]]);

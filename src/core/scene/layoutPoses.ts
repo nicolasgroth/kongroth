@@ -12,7 +12,7 @@
  *   torreta, ojal, paso de cable) → sigue a su pieza; negativo de grupo sin pieza propia → sigue a la pieza del grupo
  *   si todas las piezas del grupo se mueven igual (si no, se queda: riesgo 3 del diseño);
  *   cualquier otra → la misma pose en ambos modos.
- * - Al entrar en armado, todo sólido, todo hueco con pieza (y todo seguidor que se movió) guarda su pose de impresión en `restPose`,
+ * - Al entrar en armado, todo sólido (y todo seguidor que se movió) guarda su pose de impresión en `restPose`,
  *   así mover o girar en armado nunca altera la pose de impresión. Referencias y negativos que no se mueven
  *   quedan sin `restPose` (misma pose en ambos modos).
  * - Al volver a imprimir, la pose de armado se descarta si coincide con la derivada (la escena queda como antes
@@ -129,8 +129,8 @@ export function switchLayoutPatches(objects: readonly SceneObject[], from: Scene
     const target = targetPose(o, objects, byId, to, ctx);
     const before = live(o);
     const moved = !exactPose(target, before);
-    // Al armar, la pose de impresión de todo sólido queda guardada (editar en armado no la altera), y la de su hueco con ella.
-    const keepRest = o.restPose !== undefined || moved || (to === 'assembly' && (o.role === 'solid' || !!o.holeOf));
+    // Al armar, la pose de impresión de todo sólido queda guardada (editar en armado no la altera).
+    const keepRest = o.restPose !== undefined || moved || (to === 'assembly' && o.role === 'solid');
     return { o, target, rest: keepRest ? before : null };
   });
   const next = swapped.map(({ o, target, rest }) => {
@@ -144,11 +144,7 @@ export function switchLayoutPatches(objects: readonly SceneObject[], from: Scene
     if (rest && to === 'print') {
       // La pose de armado se descarta si es la que se derivaría sin ella (misma pose, Dividir o seguir a su pieza).
       const { restPose: _r, ...bare } = next[i];
-      // La de un hueco se conserva si el archivo, donde no va de qué pieza es, daría otra: la de su grupo o la misma.
-      const { holeOf: _owner, ...unowned } = bare as SceneObject;
-      const written = !!o.holeOf && ((!!nextById.get(o.holeOf)?.restPose && !samePose(rest, target))
-        || !samePose(rest, targetPose(unowned, next, nextById, 'assembly', ctx)));
-      if (!written && samePose(rest, targetPose(bare as SceneObject, next, nextById, 'assembly', ctx))) restPose = null;
+      if (samePose(rest, targetPose(bare as SceneObject, next, nextById, 'assembly', ctx))) restPose = null;
     }
     const unchanged = exactPose(target, live(o)) && (restPose === null ? o.restPose === undefined : !!o.restPose && exactPose(restPose, o.restPose));
     if (!unchanged) patches.push({ id: o.id, ...target, restPose });
@@ -206,10 +202,10 @@ export function separateCopiedPrintPoses(
   });
   if (copies.length === 0) return null;
   // El hueco de una copia va con ella y también ocupa lugar: no puede caer sobre la pieza de al lado.
-  const poseOf = new Map(copies.map((c) => [after[c.index].id, c.pose]));
+  const hostOf = new Map(copies.map((c) => [after[c.index].id, { piece: after[c.index], pose: c.pose }]));
   after.forEach((o, index) => {
-    const pose = o.holeOf && !beforeIds.has(o.id) ? poseOf.get(o.holeOf) : undefined;
-    if (pose) copies.push({ index, pose: carriedPose(o, after.find((p) => p.id === o.holeOf)!, pose) });
+    const host = o.holeOf && !beforeIds.has(o.id) ? hostOf.get(o.holeOf) : undefined;
+    if (host) copies.push({ index, pose: carriedPose(o, host.piece, host.pose) });
   });
   const copyIds = new Set(copies.map((c) => after[c.index].id));
   // En armado todo sólido guarda su pose de impresión; lo que no la tiene está igual en los dos modos.

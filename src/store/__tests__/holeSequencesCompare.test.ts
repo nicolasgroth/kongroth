@@ -133,11 +133,9 @@ describe('esta versión', () => {
     expect(returned.filter((r) => JSON.stringify(r.before) !== JSON.stringify(r.after))).toEqual([]);
   }, 60_000);
 
-  it.each(['base', 'stacks', 'groups'] as const)('%s: guardar y abrir no cambia lo que se imprime, tampoco después de deshacer', async (mode) => {
+  it.each(['base', 'stacks', 'groups', 'far'] as const)('%s: guardar y abrir no cambia nada: verlo, imprimirlo, mover cada pieza, deshacer y rehacer', async (mode) => {
     const lost = (await runSequences(1, 60, mode, { reopen: true })).flatMap(({ seed, reopened }) => reopened!.map((l) => ({ seed, ...l })));
-    // De quién era un hueco que no toca ninguna pieza no está en el archivo: se nota recién al mover una después de abrir.
-    expect(lost.filter((l) => l.what !== 'mover una pieza e imprimir')).toEqual([]);
-    expect(lost.filter((l) => l.whole.length > 0)).toEqual([]);
+    expect(lost).toEqual([]);
   }, 60_000);
 
   it('solo en imprimir queda exactamente como en la 0.6.9', async () => {

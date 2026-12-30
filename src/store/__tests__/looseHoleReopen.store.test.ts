@@ -1,6 +1,6 @@
 /**
  * @file src/store/__tests__/looseHoleReopen.store.test.ts
- * @description De qué pieza es un hueco suelto se guarda solo si hay duda: una prueba por cada camino en que hay que recuperarlo (abrir un
+ * @description De qué pieza es un hueco suelto: una prueba por cada camino en que tiene que volver (abrir un
  * `.kura`, recuperar un borrador, deshacer después de abrir) o en que la escena vuelve sin sus dos lugares (reabrir un 3MF).
  * El caso es el difícil: el hueco está agrupado con una pieza que no es la suya y en armado cruza las dos. Y que lo que una
  * operación no toca conserve sus arreglos, que es como `holeOwner.ts` sabe qué se movió.

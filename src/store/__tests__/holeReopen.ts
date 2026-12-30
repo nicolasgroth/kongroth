@@ -2,7 +2,7 @@
  * @file src/store/__tests__/holeReopen.ts
  * @description Guarda la escena actual y la abre, desde armado y desde imprimir, y compara lo que sigue con la escena sin
  * cerrar: cómo se ve en los dos modos, dónde queda todo al imprimir después de mover cada pieza en armado, y después de
- * deshacer. Es la parte de `holeSequences.ts` que cubre los caminos en que se pierde de quién es un hueco.
+ * deshacer; y que cada hueco vuelva con la misma pieza, en la escena y en cada paso del historial. Es la parte de `holeSequences.ts` que cubre los caminos en que se pierde de quién es un hueco.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -19,7 +19,7 @@ import { store } from './storeTestUtils';
 /** Lo que cambió por cerrar y abrir. `verlo` e `imprimirlo`: sin tocar nada más. */
 export interface ReopenLoss {
   savedIn: SceneLayout;
-  what: 'verlo' | 'imprimirlo' | 'mover una pieza e imprimir' | 'deshacer e imprimir' | 'queda modificado';
+  what: 'verlo' | 'imprimirlo' | 'mover una pieza e imprimir' | 'deshacer e imprimir' | 'rehacer e imprimir' | 'queda modificado' | 'otra pieza';
   /** Objetos que quedan en otro lugar. */
   at: number[];
   /** Piezas que quedaban perforadas y ya no. */
@@ -44,8 +44,12 @@ function sceneNow() {
 }
 type Scene = ReturnType<typeof sceneNow>;
 
+/** De qué pieza es cada hueco, en la escena y en cada paso del historial. */
+const ownersIn = ({ objects, past, future }: Scene) =>
+  [{ objects }, ...past, ...future].map((s) => ('objects' in s ? s.objects.map((o) => [o.id, o.holeOf]) : []));
+
 /** Qué pasa con `scene` según lo que se haga con ella. */
-function futures(scene: Scene): Record<Exclude<ReopenLoss['what'], 'queda modificado'>, End[]> {
+function futures(scene: Scene): Record<Exclude<ReopenLoss['what'], 'queda modificado' | 'otra pieza'>, End[]> {
   const from = (act: () => void): End => {
     useKuraStore.setState(scene);
     act();
@@ -62,6 +66,7 @@ function futures(scene: Scene): Record<Exclude<ReopenLoss['what'], 'queda modifi
       store().setLayout('print');
     })),
     'deshacer e imprimir': [from(() => { store().undo(); store().setLayout('print'); })],
+    'rehacer e imprimir': [from(() => { store().redo(); store().setLayout('print'); })],
   };
 }
 
@@ -77,7 +82,11 @@ export async function reopenLosses(): Promise<ReopenLoss[]> {
     const expected = futures(kept);
     if (!(await store().openProject(async () => ({ name: 'x.kura', bytes })))) throw new Error('no abre');
     if (hasProjectChanged(store().savedProject!, store())) out.push({ savedIn, what: 'queda modificado', at: [], whole: [] });
-    const found = futures(sceneNow());
+    const opened = sceneNow();
+    const [was, is] = [ownersIn(kept), ownersIn(opened)];
+    const other = was.flatMap((step, i) => (JSON.stringify(step) === JSON.stringify(is[i]) ? [] : [i]));
+    if (other.length > 0) out.push({ savedIn, what: 'otra pieza', at: other, whole: [] });
+    const found = futures(opened);
     for (const what of Object.keys(expected) as (keyof typeof expected)[]) {
       const at = [...new Set(expected[what].flatMap((p, i) => differ(p.poses, found[what][i]?.poses ?? [])))];
       const whole = [...new Set(expected[what].flatMap((p, i) => p.drilled.filter((k) => !found[what][i]?.drilled.includes(k))))];

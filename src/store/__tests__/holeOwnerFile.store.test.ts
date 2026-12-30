@@ -1,8 +1,8 @@
 /**
  * @file src/store/__tests__/holeOwnerFile.store.test.ts
- * @description La pieza de un hueco en el archivo (`holeOf`, versión 9): se escribe solo si el hueco perfora dos piezas o más y,
- * sin ella, se abriría con otra; en cualquier otro caso el archivo es idéntico. Vuelve al abrir, al recuperar un borrador y al
- * deshacer hasta un paso del archivo, y un valor inválido o en una versión anterior se rechaza.
+ * @description La pieza de un hueco en el archivo (`holeOf`, versión 9): se escribe siempre que ya se decidió, también que no es
+ * de ninguna. Cerrar y abrir no cambia nada de lo que sigue: verlo en los dos modos, mover una pieza, deshacer. Un valor
+ * inválido no se escribe, y al leerlo, o en una versión anterior, se rechaza.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -15,10 +15,9 @@ import type { ProjectDocument } from '../../project/projectSchema';
 import { assembleDocument, splitDocument } from '../../project/recoveryDraftFormat';
 import { loadRecoveryDocument } from '../../project/recoveryDraftStore';
 import { kuraVersion } from '../../project/kuraEnvelope';
-import { holesWithOwner } from '../../project/storedHoleOwner';
 import type { Vec3 } from '../../types/kura';
 import { captureProject, hasProjectChanged } from '../projectDocument';
-import { cutVolume, runSequences } from './holeSequences';
+import { cutVolume, runSequences, type SequenceMode } from './holeSequences';
 import { addBox, byId, resetStore, store } from './storeTestUtils';
 
 vi.mock('../../project/recoveryDraftStore', async (importOriginal) => ({
@@ -33,6 +32,9 @@ vi.mock('../../project/projectRecoveryStorage', async (importOriginal) => ({
 const FULL = 40 ** 3;
 const shift = (d: Vec3, ...ids: string[]) =>
   store().setObjectTransforms(new Map(ids.map((id) => [byId(id)!, { position: byId(id)!.position.map((v, i) => v + d[i]) as Vec3 }])));
+
+const holeAt = async (position: Vec3) =>
+  (await store().createPrimitive('box', { width: 10, height: 60, depth: 10 }, { position, role: 'negative', name: 'Hueco' }))!.id;
 
 /** Una pieza con su hueco puesta encima de otra: el hueco cruza las dos, igual en los dos modos. Leído sin más, sería de la de abajo. */
 async function stacked() {
@@ -75,55 +77,47 @@ beforeEach(async () => {
 });
 
 describe('cuándo se escribe', () => {
-  it('si el hueco cruza dos piezas y se leería otra: solo en él, con la versión 9', async () => {
+  it('siempre que ya se decidió: su pieza, o null si no es de ninguna, con la versión 9', async () => {
     const { piece, hole } = await stacked();
+    const alone = (await store().createPrimitive('box', { width: 10, height: 60, depth: 10 }, { position: [-90, 0, -90], role: 'negative' }))!.id;
     const image = encodeProjectImage(document());
     expect(kuraVersion(image)).toBe(HOLE_OWNER_FORMAT_VERSION);
-    expect(noted(image)).toEqual([[hole, piece]]);
+    expect(noted(image)).toEqual([[hole, piece], [alone, null]]);
   });
 
-  it.each(['print', 'assembly'] as const)('si no hay duda, el archivo es idéntico byte a byte al que no sabe de quién es (%s)', async (layout) => {
-    const { below, piece } = await stacked();
-    // Separada de la otra ya no cruza dos. Y uno apartado de todas, aunque sea de una pieza, tampoco lo lleva.
-    shift([200, 0, 0], below);
-    const apart = (await store().createPrimitive('box', { width: 10, height: 60, depth: 10 }, { position: [12, 30, 12], role: 'negative' }))!.id;
-    shift([-90, 0, -90], apart);
-    expect(byId(apart)!.holeOf).toBe(piece);
-    store().setLayout(layout);
-    const doc = { ...document(), past: [], future: [] };
-    expect(doc.objects.some((o) => o.holeOf)).toBe(true);
-    const image = encodeProjectImage(doc);
+  it('sin huecos sueltos, el archivo sigue en la versión de antes', async () => {
+    await addBox(40);
+    const image = encodeProjectImage(document());
     expect(kuraVersion(image)).toBeLessThan(HOLE_OWNER_FORMAT_VERSION);
-    expect(image).toEqual(encodeProjectImage(withoutOwners(doc)));
+    expect(noted(image)).toEqual([]);
   });
 
-  it('si cruza dos y se lee bien, tampoco se escribe', async () => {
-    const piece = (await addBox(40)).id;
-    const hole = (await store().createPrimitive('box', { width: 10, height: 90, depth: 10 }, { position: [0, -10, 0], role: 'negative' }))!.id;
-    const above = (await addBox(40, [150, 0, 0])).id;
-    shift([-150, 40, 0], above);
-    expect(byId(hole)!.holeOf).toBe(piece);
-    const doc = document();
-    expect(encodeProjectImage(doc)).toEqual(encodeProjectImage(withoutOwners(doc)));
-  });
-
-  it('basta un paso de deshacer', async () => {
-    const { below, hole } = await stacked();
-    shift([200, 0, 0], below);
+  it('también en cada paso de deshacer y rehacer, aunque la escena ya no tenga huecos', async () => {
+    const { piece, hole } = await stacked();
+    store().deleteObjects([hole]);
     const image = encodeProjectImage(document());
     expect(noted(image)).toEqual([]);
     expect(kuraVersion(image)).toBe(HOLE_OWNER_FORMAT_VERSION);
-    expect(decodeProject(image).past.some((s) => s.objects.some((o) => o.id === hole && o.holeOf))).toBe(true);
+    const ownerIn = (s: Pick<ProjectDocument, 'objects'>) => s.objects.find((o) => o.id === hole)?.holeOf;
+    expect(decodeProject(image).past.map(ownerIn)).toEqual(document().past.map(ownerIn));
+    expect(ownerIn(decodeProject(image).past.at(-1)!)).toBe(piece);
   });
 
-  it('lo decidido para un paso se recuerda, y se decide otra vez si cambia la cama o el modo', async () => {
-    const { hole } = await stacked();
+  it('un hueco que aún no se decide va sin el dato, y abre', async () => {
+    await stacked();
+    const doc = withoutOwners(document());
+    expect(noted(encodeProjectImage(doc))).toEqual([]);
+    expect(decodeProject(encodeProjectImage(doc)).objects).toHaveLength(3);
+  });
+
+  it('una pieza que no está en ese paso, o un dato fuera de un hueco, se omite: el archivo abre', async () => {
+    const { below, piece, hole } = await stacked();
     const doc = document();
-    const first = holesWithOwner(doc, doc);
-    expect([...first]).toEqual([hole]);
-    expect(holesWithOwner({ ...doc }, doc)).toBe(first);
-    expect(holesWithOwner(doc, { ...doc, customBedDimensions: { width: 300, depth: 300, height: 300 } })).not.toBe(first);
-    expect(holesWithOwner({ ...doc, layout: 'assembly' }, doc)).not.toBe(first);
+    const wrong = (s: Pick<ProjectDocument, 'objects'>) => s.objects.map((o) =>
+      (o.id === hole ? { ...o, holeOf: 'borrada' } : o.id === below ? { ...o, holeOf: piece } : o));
+    const image = encodeProjectImage({ ...doc, objects: wrong(doc), past: doc.past.map((s) => ({ ...s, objects: wrong(s) })) });
+    expect(noted(image)).toEqual([]);
+    expect(decodeProject(image).past).toHaveLength(doc.past.length);
   });
 
   it('abrir y volver a guardar da el mismo archivo', async () => {
@@ -161,13 +155,64 @@ describe('vuelve con su pieza', () => {
     await expectStaysWithItsOwn(ids);
   });
 
-  // Medido sin el campo: al reabrir y mover una pieza, otra que salía perforada se imprimía entera.
-  it.each([['stacks', [430, 667]], ['groups', [36, 135, 247, 253, 289, 347, 489]]] as const)('en las secuencias conocidas (%s)', async (mode, seeds) => {
+  it('un hueco apartado de su pieza vuelve con ella: al moverla en armado sigue igual que sin cerrar', async () => {
+    const piece = (await addBox(40)).id;
+    const hole = await holeAt([0, -10, 0]);
+    shift([90, 0, 0], hole);
+    expect(byId(hole)!.holeOf).toBe(piece);
+    const end = () => {
+      store().setLayout('assembly');
+      shift([90, 0, 0], piece);
+      store().setLayout('print');
+      return store().objects.map((o) => o.position);
+    };
+    const bytes = encodeProject(document());
+    const unclosed = end();
+    await open(bytes);
+    expect(byId(hole)!.holeOf).toBe(piece);
+    expect(end()).toEqual(unclosed);
+  });
+
+  it('un hueco sin pieza que en armado se ve cortando un cubo sigue sin pieza', async () => {
+    const piece = (await addBox(40)).id;
+    const hole = await holeAt([80, -10, 50]);
+    store().setLayout('assembly');
+    shift([80, 0, 0], piece);
+    store().setLayout('print');
+    shift([0, 0, -50], hole);
+    store().setLayout('assembly');
+    expect(byId(hole)!.holeOf).toBeNull();
+    const bytes = encodeProject(document());
+    store().setLayout('print');
+    const volume = await cutVolume(byId(piece)!);
+    await open(bytes);
+    expect(byId(hole)!.holeOf).toBeNull();
+    store().setLayout('print');
+    expect(volume).toBeCloseTo(FULL, 0);
+    expect(await cutVolume(byId(piece)!)).toBeCloseTo(volume, 0);
+  });
+
+  it.each(['borrada', 'borrada y repuesta', 'borrada, repuesta y borrada'])('con su pieza %s antes de guardar, abre igual', async (how) => {
+    const { piece, hole } = await stacked();
+    store().deleteObjects([piece]);
+    if (how !== 'borrada') store().undo();
+    if (how === 'borrada, repuesta y borrada') store().redo();
+    const steps = () => [store(), ...store().past, ...store().future].map((s) => ('objects' in s ? s.objects.find((o) => o.id === hole)?.holeOf : 'pintura'));
+    const before = steps();
+    await open(encodeProject(document()));
+    expect(steps()).toEqual(before);
+  });
+
+  // Medido cuando el dato se guardaba solo si había duda: cada una cambiaba algo al reabrir y mover una pieza, o quedaba entera.
+  it.each<[SequenceMode, number[]]>([
+    ['base', [19, 90, 568]], ['stacks', [7, 353, 429, 430, 642, 667]], ['groups', [36, 135, 246, 289, 416, 489]],
+    ['far', [57, 133, 405, 561, 961, 1343, 1407]],
+  ])('en las secuencias conocidas (%s)', async (mode, seeds) => {
     for (const seed of seeds) {
       const [{ reopened }] = await runSequences(seed, seed, mode, { reopen: true });
       expect({ seed, reopened }).toEqual({ seed, reopened: [] });
     }
-  }, 30_000);
+  }, 60_000);
 });
 
 describe('al leer se valida', () => {
@@ -178,6 +223,10 @@ describe('al leer se valida', () => {
   };
   const hole = (objects: Array<Record<string, unknown>>) => objects.find((o) => o.role === 'negative')!;
 
+  it('que no es de ninguna (nulo) abre así', async () => {
+    expect(hole((await read((o) => { hole(o).holeOf = null; }))().objects as unknown as Array<Record<string, unknown>>).holeOf).toBeNull();
+  });
+
   it('el mismo archivo sin tocar abre', async () => {
     expect((await read(() => {}))().objects).toHaveLength(3);
   });
@@ -185,7 +234,7 @@ describe('al leer se valida', () => {
   it.each<[string, (objects: Array<Record<string, unknown>>, ids: Ids) => void]>([
     ['una pieza que no existe', (o) => { hole(o).holeOf = 'otra'; }],
     ['él mismo', (o, ids) => { hole(o).holeOf = ids.hole; }],
-    ['nulo', (o) => { hole(o).holeOf = null; }],
+    ['nulo en una pieza', (o, ids) => { o.find((x) => x.id === ids.below)!.holeOf = null; }],
     ['número', (o) => { hole(o).holeOf = 3; }],
     ['texto vacío', (o) => { hole(o).holeOf = ''; }],
     ['en una pieza', (o, ids) => { o.find((x) => x.id === ids.below)!.holeOf = ids.piece; }],
