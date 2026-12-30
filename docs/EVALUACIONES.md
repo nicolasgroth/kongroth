@@ -4740,7 +4740,7 @@ Se probaron tres formas de adivinar la pieza (la del mismo grupo, la nacida en A
 - **Parte de lo nuevo no es comparable:** después del primer paso distinto, la misma semilla puede hacer otra operación en cada versión (en la 9, `main` combina y la rama saca del grupo).
 - **Medido en el paso exacto en que difieren,** con las mismas operaciones, en las 1.845 secuencias que se separan: con huecos agrupados, 0 piezas enteras; en las 8.000, 14. En las 14 el último paso mueve solo una pieza y su hueco va con ella («acompaña», regla 3 del diseño); en `main` ese hueco, u otro que en la rama no la corta al imprimir, cortaba a la vecina. En 13 la vecina se imprime como se ve en Armado; en la otra (pilas, 71367) el hueco cruza las dos y corta solo la suya.
 - La semilla 22 de pilas, de las muestras guardadas, es el mismo caso y la prueba la nombra.
-- **Falta decidir** si esos casos se aceptan como «acompaña».
+- **Resuelto después, el mismo día:** los clasifica el comparador (ver «Lo impreso se mide donde las versiones se separan»).
 ### El proyecto guarda la pieza del hueco si hay duda (30-dic, opción B, decidida por el autor)
 
 El `.kura` lleva de qué pieza es un hueco solo si perfora dos o más y, sin el dato, se abriría con otra: es la versión 9. En los demás casos el archivo sale idéntico.
@@ -4794,3 +4794,18 @@ En Imprimir sale tanto porque la sonda apila piezas en la cama con huecos que cr
 | `eval-funcional` | Opus | 29 min | 220 mil | 92 |
 
 Sesión de lote: Opus 5.6, sin otros agentes en esta parte.
+
+### Lo impreso se mide donde las versiones se separan (30-dic, condiciones del orquestador)
+
+La sonda mide lo que saldría al imprimir tras cada paso, no solo al final, y el comparador mira el paso en que las dos versiones se ven distinto por primera vez: hasta ahí hicieron las mismas operaciones. Si `main` saca una pieza perforada y la rama entera, cada hueco que la cortaba en `main` tiene que ser «ajeno» o «cruza dos», además de la regla de ese paso.
+
+| Juego | Sin regla antes | Sin regla ahora |
+|---|---|---|
+| 8.000 anteriores | 42 | **10,** las aceptadas |
+| 700 con huecos agrupados | 40 | **0** |
+| 1.000 solo en Imprimir | 0 | 0 |
+
+- **Ningún hueco perdido, corrido ni pieza con hueco propio entera** al final de las 8.000, las 700 y otras 2.000 con arrastres (`lostHoles` en cero).
+- **Medir tras cada paso no cambia las secuencias:** las 18.000 de los dos lados y sus muestras dan lo mismo que antes.
+- **La semilla 22 de pilas** sale de la lista de excepciones: la explica la regla. La rama descartada sigue marcando su bloqueo (semillas 4 y 18).
+- **Siete roturas a propósito del comparador,** todas detectadas. El producto no cambió desde la evaluación.

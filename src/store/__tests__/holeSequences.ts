@@ -1,8 +1,8 @@
 /**
  * @file src/store/__tests__/holeSequences.ts
  * @description Secuencias al azar (con semilla fija) de operaciones sobre piezas con huecos sueltos, para comparar dos
- * versiones de Kurra. Devuelve qué se ve en armado tras cada paso y, al volver a imprimir, qué perfora cada hueco, el volumen
- * de cada pieza y si el hueco sigue en el lugar que tenía en SU pieza. De quién es cada hueco lo lleva esta sonda por su
+ * versiones de Kurra. Devuelve, tras cada paso, qué se ve en armado y, si ahí se volviera a imprimir, qué perfora cada hueco, el
+ * volumen de cada pieza y si el hueco sigue en el lugar que tenía en SU pieza. De quién es cada hueco lo lleva esta sonda por su
  * cuenta, sin mirar lo que anota la app. No usa nada que no exista en versiones anteriores: corre igual en todas.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -32,7 +32,7 @@ export type Seen = [role: string, ...pose: number[]];
  * lo pierden al reordenarse la lista; la pieza que reemplaza a otra, como al restar, toma el suyo) y, si es un hueco, los números de las piezas de las que puede ser. */
 export type Who = [number: number, ...own: number[]];
 
-/** Un hueco al terminar la secuencia. Las piezas se nombran por su lugar en la escena. */
+/** Un hueco al imprimir. Las piezas se nombran por su lugar en la escena. */
 export interface HoleResult {
   hole: number;
   /** Piezas de las que puede ser (más de una solo si perforó varias a la vez al quedar sin la suya). */
@@ -46,7 +46,10 @@ export interface HoleResult {
 /** `own`: lo que le quitan en armado solo sus propios huecos. */
 export interface PieceResult { piece: number; full: number; own: number; assembly: number; print: number }
 
-export interface SequenceResult {
+/** Lo que sale al imprimir la escena de un momento de la secuencia. */
+export interface Printed { holes: HoleResult[]; pieces: PieceResult[] }
+
+export interface SequenceResult extends Printed {
   seed: number;
   steps: string[];
   /** Lo que se ve tras cada paso (en el modo en que se trabajó). */
@@ -55,8 +58,8 @@ export interface SequenceResult {
   who: Who[][];
   /** Se guarda y se abre con las mismas poses. */
   saved: boolean;
-  holes: HoleResult[];
-  pieces: PieceResult[];
+  /** Lo impreso si se parara tras cada paso; `holes` y `pieces` son lo del final. No se mide si solo se trabaja en imprimir. */
+  printed: Printed[];
   /** Solo si se pide: lo que cambia por guardar y abrir la escena final. */
   reopened?: ReopenLoss[];
 }
@@ -159,6 +162,30 @@ class Owners {
     if (cuts.length > 0) return [...grazes, ...cuts];
     return mine;
   }
+}
+
+/** Pasa a imprimir y mide lo que sale. Deja la escena en imprimir. */
+async function printNow(owners: Owners, mode: SequenceMode): Promise<Printed> {
+  const at = new Map(store().objects.map((o, i) => [o.id, i]));
+  const inAssembly = holes().map((h) => ({ id: h.id, cuts: cutBy(h), own: owners.of(h.id).map((p) => ({ p, place: placeOn(byId(p)!, h) })) }));
+  const volumes = new Map<string, [own: number, all: number]>();
+  for (const p of pieces()) {
+    const mine = holes().filter((h) => { const o = owners.of(h.id); return o.length === 1 && o[0] === p.id; });
+    volumes.set(p.id, [await cutVolume(p, mine), await cutVolume(p)]);
+  }
+  if (mode !== 'print') store().setLayout('print');
+  const results: PieceResult[] = [];
+  for (const p of pieces()) {
+    const [own, assembly] = volumes.get(p.id)!.map(Math.round);
+    results.push({ piece: at.get(p.id)!, full: Math.round(volumeOf(p)), own, assembly, print: Math.round(await cutVolume(p)) });
+  }
+  return {
+    pieces: results,
+    holes: inAssembly.map(({ id, cuts, own }) => ({
+      hole: at.get(id)!, own: own.map(({ p }) => at.get(p)!), assembly: cuts.map((p) => at.get(p)!),
+      print: cutBy(byId(id)!).map((p) => at.get(p)!), kept: own.some(({ p, place }) => near(place, placeOn(byId(p)!, byId(id)!))),
+    })),
+  };
 }
 
 /** Numera cada pieza y cada hueco la primera vez que aparece en la secuencia. */
@@ -287,6 +314,7 @@ export async function runSequences(from: number, to: number, mode: SequenceMode,
     const seen = [seenNow()];
     const whoNow = numbering(owners);
     const who = [whoNow()];
+    const printed: Printed[] = [];
     for (let n = 0; n < 5; n++) {
       const piece = r.pick(pieces()).id;
       const mine = holes().filter((h) => cutBy(h).includes(piece)).map((h) => h.id);
@@ -297,30 +325,16 @@ export async function runSequences(from: number, to: number, mode: SequenceMode,
       steps.push(step);
       seen.push(seenNow());
       who.push(whoNow());
+      if (mode === 'print') continue;
+      // Se mira y se deja todo como estaba: la secuencia sigue en armado.
+      const before = useKuraStore.getState();
+      printed.push(await printNow(owners, mode));
+      useKuraStore.setState(before, true);
     }
 
     const saved = poses(decodeProject(encodeProjectImage(captureProject(store()))).objects) === poses(store().objects);
     const reopened = reopen ? await reopenLosses() : undefined;
-    const at = new Map(store().objects.map((o, i) => [o.id, i]));
-    const inAssembly = holes().map((h) => ({ id: h.id, cuts: cutBy(h), own: owners.of(h.id).map((p) => ({ p, place: placeOn(byId(p)!, h) })) }));
-    const volumes = new Map<string, [own: number, all: number]>();
-    for (const p of pieces()) {
-      const mine = holes().filter((h) => { const o = owners.of(h.id); return o.length === 1 && o[0] === p.id; });
-      volumes.set(p.id, [await cutVolume(p, mine), await cutVolume(p)]);
-    }
-    if (mode !== 'print') store().setLayout('print');
-    const results: PieceResult[] = [];
-    for (const p of pieces()) {
-      const [own, assembly] = volumes.get(p.id)!.map(Math.round);
-      results.push({ piece: at.get(p.id)!, full: Math.round(volumeOf(p)), own, assembly, print: Math.round(await cutVolume(p)) });
-    }
-    out.push({
-      seed, steps, seen, who, saved, ...(reopened ? { reopened } : {}), pieces: results,
-      holes: inAssembly.map(({ id, cuts, own }) => ({
-        hole: at.get(id)!, own: own.map(({ p }) => at.get(p)!), assembly: cuts.map((p) => at.get(p)!),
-        print: cutBy(byId(id)!).map((p) => at.get(p)!), kept: own.some(({ p, place }) => near(place, placeOn(byId(p)!, byId(id)!))),
-      })),
-    });
+    out.push({ seed, steps, seen, who, saved, printed, ...(reopened ? { reopened } : {}), ...await printNow(owners, mode) });
   }
   return out;
 }

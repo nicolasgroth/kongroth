@@ -3,8 +3,9 @@
  * @description Compara lo que midió `holeSequences.ts` en dos versiones. `lostHoles` dice qué se perdió en una sola (un hueco
  * que no corta nada de lo que cortaba, una pieza con hueco propio que sale entera, un hueco corrido de su pieza) y
  * `differences` explica cada diferencia con la versión de referencia por una de las reglas de `docs/diseno/HUECO_SUELTO.md`;
- * la que no cae en ninguna queda como `sin regla`. Una pieza que la referencia imprime perforada y la otra entera queda sin
- * regla aunque lo que se vio distinto antes tenga la suya.
+ * la que no cae en ninguna queda como `sin regla`. Si las dos se ven distinto tras un paso, cada pieza que la referencia
+ * imprimiría perforada ahí y la otra entera necesita, además de la regla de ese paso, la suya. Se mide en ese paso porque
+ * después la misma semilla ya no hace las mismas operaciones en las dos.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -72,16 +73,32 @@ function reunites(ref: SequenceResult, now: SequenceResult, step: number): boole
   });
 }
 
-/** Las piezas que `ref` imprime perforadas y `now` enteras. Se emparejan por su número, porque si ya se vieron distinto la lista
- * puede cambiar, y se miden contra la que tenga más material: una pudo restarle el hueco de verdad y la otra no. */
-function madeWhole(ref: SequenceResult, now: SequenceResult): string[] {
-  const byNumber = (r: SequenceResult) => new Map(r.pieces.map((p) => [r.who.at(-1)![p.piece][0], p]));
-  const [before, after] = [byNumber(ref), byNumber(now)];
-  if (before.size !== ref.pieces.length || after.size !== now.pieces.length || before.size !== after.size || [...before.keys()].some((n) => !after.has(n))) return ['no quedan las mismas piezas'];
-  return [...after].flatMap(([n, p]) => {
-    const q = before.get(n)!;
+/** Las piezas que al imprimir tras `step`, el primero en que se ven distinto, `ref` saca perforadas y `now` enteras. Cada hueco
+ * que en `ref` corta una tiene que ser, en `now`, uno que en armado no la toca («ajeno») o uno de otra pieza, que sale cortada
+ * con él («cruza dos»). Las piezas y los huecos se emparejan por su número, y las piezas se miden contra la que tenga más
+ * material: una pudo restarle el hueco de verdad y la otra no. */
+function madeWhole(ref: SequenceResult, now: SequenceResult, step: number): { rule: Rule; note: string }[] {
+  const at = (r: SequenceResult) => {
+    const number = (i: number) => r.who[step][i][0];
+    const { holes, pieces } = r.printed[step - 1];
+    return { pieces: new Map(pieces.map((p) => [number(p.piece), p])), holes: new Map(holes.map((h) => [number(h.hole), h])) };
+  };
+  const [before, after] = [at(ref), at(now)];
+  if (before.pieces.size !== after.pieces.size || [...before.pieces.keys()].some((n) => !after.pieces.has(n))) {
+    return [{ rule: 'sin regla', note: 'no quedan las mismas piezas' }];
+  }
+  return [...after.pieces].flatMap(([n, p]) => {
+    const q = before.pieces.get(n)!;
     const whole = Math.max(q.full, p.full) - 1;
-    return q.print < whole && p.print >= whole ? [`la pieza ${p.piece} salía perforada (${q.print} de ${whole + 1} mm³) y sale entera`] : [];
+    if (q.print >= whole || p.print < whole) return [];
+    const rules = [...before.holes].filter(([, g]) => g.print.includes(q.piece)).map(([k]): Rule => {
+      const h = after.holes.get(k);
+      if (!h) return 'sin regla';
+      if (!h.assembly.includes(p.piece)) return 'ajeno';
+      return !h.own.includes(p.piece) && h.own.some((o) => h.print.includes(o)) ? 'cruza dos' : 'sin regla';
+    });
+    const note = `tras el paso ${step}, la pieza ${p.piece} salía perforada (${q.print} de ${whole + 1} mm³) y sale entera`;
+    return [...new Set<Rule>(rules.length > 0 ? rules : ['sin regla'])].map((rule) => ({ rule, note }));
   });
 }
 
@@ -97,7 +114,7 @@ export function differences(ref: readonly SequenceResult[], now: readonly Sequen
     if (step >= 0) {
       const rule = step === 0 ? 'sin regla' : accompanies(a, b, step) ? 'acompaña' : reunites(a, b, step) ? 'reunido' : 'sin regla';
       add(rule, `se ve distinto tras el paso ${step} (${b.steps[step - 1]})`);
-      for (const note of madeWhole(a, b)) add('sin regla', note);
+      for (const { rule: why, note } of madeWhole(a, b, step)) add(why, note);
       continue;
     }
     for (const p of b.pieces) {
