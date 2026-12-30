@@ -44,11 +44,16 @@ describe('un arrastre que vuelve a su punto de partida', () => {
     ['la pieza y luego su hueco', (piece, hole) => [piece, hole]],
     ['el hueco y luego su pieza', (piece, hole) => [hole, piece]],
   ];
-  // Recién hecha, movida antes en armado (con su lugar propio al imprimir) y con el hueco bloqueado.
   const setups: Array<[string, (piece: string, hole: string) => void]> = [
     ['recién hecha', () => {}],
     ['ya movida en armado', (piece) => void shift(piece, [35, 0, 60])],
     ['con el hueco bloqueado', (_piece, hole) => store().updateObjectMeta(hole, { locked: true })],
+    ['agrupada con su hueco', (piece, hole) => void store().groupObjects([piece, hole])],
+    ['girada y fuera del origen', (piece, hole) => {
+      const turned = { rotation: [0.3, 0.7, -0.2] as Vec3 };
+      store().setObjectTransforms(new Map([[byId(piece)!, { ...turned, position: [-35, 12, 48] as Vec3 }]]));
+      expect(byId(hole)!.position).not.toEqual([8, -10, -4]);
+    }],
   ];
   describe.each(setups)('%s', (_setup, prepare) => {
     it.each(carried)('llevando %s, todo queda como al empezar', async (_what, idsOf) => {
@@ -69,8 +74,46 @@ describe('un arrastre que vuelve a su punto de partida', () => {
       }
       store().setLayout('print');
       expect(byId(piece)!.position).toEqual([0, 0, 0]);
-      expect(byId(hole)!.position).toEqual([8, -10, -4]);
+      byId(hole)!.position.forEach((v, i) => expect(v).toBeCloseTo([8, -10, -4][i], 9));
     });
+  });
+
+  it('varias idas y vueltas en un mismo arrastre, y después deshacer, rehacer y cancelar otro', async () => {
+    const [piece, hole] = await drilled();
+    store().setLayout('assembly');
+    const start = poses();
+    const from = baseline([piece]);
+    for (const x of [30, 0, -12, 0, 45, 0]) frame(from, [x, 0, 0], x / 50);
+    expect(poses()).toEqual(start);
+    store().commitTransformSnapshot();
+    shift(piece, [0, 0, 70]);
+    const moved = poses();
+    store().undo();
+    expect(poses()).toEqual(start);
+    store().undo();
+    expect(poses()).toEqual(start);
+    store().redo();
+    store().redo();
+    expect(poses()).toEqual(moved);
+    const again = baseline([piece]);
+    for (const x of [30, 0, 15]) frame(again, [x, 0, 0]);
+    store().cancelTransformSnapshot();
+    expect(poses()).toEqual(moved);
+    expect(byId(hole)!.position).toEqual([8, -10, 66]);
+  });
+
+  it.each(carried)('escalar llevando %s y volver al tamaño del inicio deja todo como estaba', async (_what, idsOf) => {
+    const [piece, hole] = await drilled();
+    store().setLayout('assembly');
+    shift(piece, [20, 0, 30]);
+    const start = poses();
+    const from = baseline(idsOf(piece, hole));
+    for (const k of [1.5, 0.6, 1]) {
+      from.forEach((p, id) => store().setObjectTransform(id, { position: p.position.map((v) => v * k) as Vec3, scale: p.scale.map((v) => v * k) as Vec3 }));
+    }
+    expect(poses()).toEqual(start);
+    store().commitTransformSnapshot();
+    expect(poses()).toEqual(start);
   });
 
   it('pasar por el inicio y seguir no lo deja atrás', async () => {

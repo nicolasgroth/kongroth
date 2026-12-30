@@ -4606,7 +4606,7 @@ Rama `fix/lote-7b-dueno`, desde `main` `4a104025` (0.6.9). Coordina una sesión 
 | 7. 150 proyectos viejos | Cumple: 268 piezas perforadas pasan a 334 y no se pierde ninguna |
 | 8. Solo en Imprimir | Cumple: 1.000 secuencias idénticas a `main` |
 | 9. App y servidor MCP | Cumple: mover, girar, copiar, reflejar, restar, unir, borrar y convertir. Agrupar por MCP existe solo con la app |
-| 10. Cada diferencia con su regla | **No cumplido:** 8.365 de 8.375. El autor aceptó 9 de las 10 excepciones; la 60011 está en consulta |
+| 10. Cada diferencia con su regla | **No cumplido:** 8.365 de 8.375. El autor aceptó las 10 excepciones (cita en `DECISIONES.md`) |
 | 11. Tiempo | Cumple: 300 pares, 10 a 16 ms (6 a 9 en `main`); primer movimiento con 1 millón de triángulos, 1,3 a 1,6 ms en cuatro mediciones y 17,6 en otra; arrastre de 300 pares, 6 ms por cuadro. `holeOwner.perf.test.ts` lo vigila |
 | 12. Una prueba que falla al quitar cada regla | Cumple para las siete reglas. De los cambios hechos al código, tres no los detecta ninguna prueba y no son reglas: `restore` (`holeKeeper.ts`, dos variantes) y `o.holeOf` en `layoutPoses.ts:199` |
 
@@ -4640,7 +4640,7 @@ Sesión del lote sin agentes de desarrollo; sus tokens no se midieron. Partió a
 
 A la pregunta «¿Autorizas otra ronda corta para corregir el arrastre?», el autor respondió «Si» en la conversación de esta sesión.
 
-**Corregido (`6c2bf2e9`):** cuando la pieza vuelve justo a donde empezó el arrastre, su hueco también, tal cual estaba. Pasaba al llevar solo la pieza y también al llevar los dos juntos. La prueba nueva (`looseHoleDrag.store.test.ts`) fallaba en 8 de 14 casos antes del arreglo. La comparación automática suma un modo con arrastres: 2.000 secuencias (80001–82000), 2.263 vueltas al inicio, todas con la escena igual que antes. Hay un recorrido con la flecha del visor. También quedaron con prueba `restore` y `layoutPoses.ts:199`; ocho roturas a propósito, ocho detectadas.
+**Corregido (`6c2bf2e9`):** cuando la pieza vuelve justo a donde empezó el arrastre, su hueco también, tal cual estaba. Pasaba al llevar solo la pieza y también al llevar los dos juntos. La prueba nueva (`looseHoleDrag.store.test.ts`) fallaba en 8 de 14 casos antes del arreglo; después se sumaron diez casos (pieza agrupada, girada y fuera del origen, escala, varias idas y vueltas, deshacer, rehacer y cancelar) y los 24 pasan. La comparación automática suma un modo con arrastres: 2.000 secuencias (80001–82000), 2.263 vueltas al inicio, todas con la escena igual que antes. Hay un recorrido con la flecha del visor. También quedaron con prueba `restore` y `layoutPoses.ts:199`; ocho roturas a propósito, ocho detectadas.
 
 **Bloqueo nuevo, sin corregir: guardar en Armado y reabrir puede cambiar qué pieza sale perforada.** Lo encontró `eval-codigo` y la sesión lo reprodujo. Un hueco perfora A y está agrupado con B; en Armado mueves B hasta que el hueco cruza las dos:
 
@@ -4657,6 +4657,8 @@ A la pregunta «¿Autorizas otra ronda corta para corregir el arrastre?», el au
 - **Arreglo propuesto, sin hacer:** en Armado, anotar siempre el lugar al imprimir de un hueco agrupado con una pieza que no es la suya. Falta comprobar que no cambie nada solo en Imprimir ni al abrir en la 0.6.6. La comparación debe reabrir cada secuencia e imprimirla, también con `main` y la 0.6.6.
 
 **Otros hallazgos de esa evaluación:** el botón Espejar por eje no lleva el hueco (igual que en `main`), pero la guía de Placas dice que reflejar sí lo lleva; una pieza convertida en hueco y sin dueña conserva dos lugares, con prueba pero sin declararlo; nada vigila que lo no tocado conserve sus arreglos; y `settleHole` y `sameShape` se leen mal.
+
+**No hay más rondas** (encargo del orquestador del 30-dic): la rama queda sin unir y la cola sigue.
 
 **La funcional no se repitió:** con un bloqueo no se puede unir. La última, 90, es anterior a este arreglo.
 
