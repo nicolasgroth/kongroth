@@ -4590,7 +4590,7 @@ Rama `fix/lote-7b-dueno`, desde `main` `4a104025` (0.6.9). Coordina una sesión 
 
 **Las 8.375 diferencias con `main`:** reunido 6.164, acompaña 1.300, cruza dos 467, ajeno 434 y **10 sin regla**:
 
-- Seis (60182, 60306, 60566, 60857, 61464 y 71468): un hueco cuya pieza se borró en Armado queda en el mismo lugar en las dos vistas (reglas 4 y 6) y al imprimir perfora otra pieza. En `main` la copia de un hueco conservaba su lugar aparte.
+- Seis (60182, 60306, 60566, 60857, 61464 y 71468): un hueco cuya pieza se borró en Armado queda en el mismo lugar en las dos vistas (reglas 4 y 6) y al imprimir perfora otra pieza. En `main` la copia de un hueco conservaba su lugar aparte. **En los seis se ve al volver a Imprimir,** comprobado en la app: el hueco aparece en naranja sobre la otra pieza y sobresale de 26 a 50 mm. No corta hasta que aplicas la resta.
 - Cuatro (60011, 61841, 70637 y 71745): la pieza unida en Armado no tiene lugar propio al imprimir y se encima con otra; queda fuera del lote. En la 60011 la pieza sale casi entera (38.398 de 38.400 mm³; 36.864 en `main`): la cortaba un hueco que en Armado ya no la tocaba («ajeno»), y sin regla queda un roce de 2 mm³.
 
 **Los doce criterios:**
@@ -4606,7 +4606,7 @@ Rama `fix/lote-7b-dueno`, desde `main` `4a104025` (0.6.9). Coordina una sesión 
 | 7. 150 proyectos viejos | Cumple: 268 piezas perforadas pasan a 334 y no se pierde ninguna |
 | 8. Solo en Imprimir | Cumple: 1.000 secuencias idénticas a `main` |
 | 9. App y servidor MCP | Cumple: mover, girar, copiar, reflejar, restar, unir, borrar y convertir. Agrupar por MCP existe solo con la app |
-| 10. Cada diferencia con su regla | **No al pie de la letra:** 8.365 de 8.375 |
+| 10. Cada diferencia con su regla | **No cumplido:** 8.365 de 8.375. El autor aceptó 9 de las 10 excepciones; la 60011 está en consulta |
 | 11. Tiempo | Cumple: 300 pares, 10 a 16 ms (6 a 9 en `main`); primer movimiento con 1 millón de triángulos, 1,3 a 1,6 ms en cuatro mediciones y 17,6 en otra; arrastre de 300 pares, 6 ms por cuadro. `holeOwner.perf.test.ts` lo vigila |
 | 12. Una prueba que falla al quitar cada regla | Cumple para las siete reglas. De los cambios hechos al código, tres no los detecta ninguna prueba y no son reglas: `restore` (`holeKeeper.ts`, dos variantes) y `o.holeOf` en `layoutPoses.ts:199` |
 

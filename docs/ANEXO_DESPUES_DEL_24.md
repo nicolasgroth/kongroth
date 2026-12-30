@@ -533,7 +533,7 @@ Lote 7b, rehecho según [HUECO_SUELTO.md](diseno/HUECO_SUELTO.md) en la rama `fi
 
 - **Bloqueo, por corregir antes de unir:** arrastrar una pieza en Armado y devolverla a su punto de partida deja su hueco corrido. Detalle y arreglo en `EVALUACIONES.md` (30-dic).
 - **Abrir muchas piezas y huecos todos encimados es lento:** 100 pares, 1 s; 200 pares, 3,6 s.
-- **Un hueco que perdió su pieza puede perforar otra al imprimir (media-baja, sin aviso).** Si en Armado borras la pieza y dejas su hueco, queda donde se ve en las dos vistas; si ahí hay otra pieza en la cama, la perfora. En `main` la copia de un hueco conservaba su lugar aparte. Seis casos en 8.000 secuencias: semillas 60182, 60306, 60566, 60857, 61464 y 71468.
+- **Un hueco que perdió su pieza puede perforar otra al imprimir (media-baja, sin aviso).** Si en Armado borras la pieza y dejas su hueco, queda donde se ve en las dos vistas; si ahí hay otra pieza en la cama, la perfora. En `main` la copia de un hueco conservaba su lugar aparte. Seis casos en 8.000 secuencias: semillas 60182, 60306, 60566, 60857, 61464 y 71468. En los seis el hueco se ve sobre la otra pieza al volver a Imprimir, antes de aplicar la resta.
 - **Un hueco que cruza dos piezas armadas se imprime solo en la suya,** sin aviso (decisión 2A). Está en la guía de Placas.
 - **Un hueco apartado conserva la distancia a su pieza,** así que al imprimir puede caer sobre otra.
 - **Separar una pieza de su hueco en Imprimir (moverla sola o repartir) los separa también en Armado** (media). En `main`, Armado conservaba el corte y ahí todavía se podía aplicar la resta. Es la regla 4 junto con la 3; al imprimir el resultado es el mismo que en `main`. Está en la guía. Se resuelve si el hueco va con su pieza también en Imprimir.
@@ -542,7 +542,7 @@ Lote 7b, rehecho según [HUECO_SUELTO.md](diseno/HUECO_SUELTO.md) en la rama `fi
 
 Ya pasaba en `main`, o quedó fuera del lote:
 
-- **Unir o restar en Armado:** la pieza que nace no trae lugar propio al imprimir y puede caer sobre otra. Cuatro casos en 8.000 secuencias difieren de `main` por esto: semillas 60011, 61841, 70637 y 71745.
+- **Unir o restar en Armado:** la pieza que nace no trae lugar propio al imprimir y puede caer sobre otra. Cuatro casos en 8.000 secuencias difieren de `main` por esto: semillas 60011, 61841, 70637 y 71745. En tres sale un corte de más; en la 60011 la pieza sale casi entera (38.398 de 38.400 mm³; 36.864 en `main`), porque la cortaba un hueco que en Armado ya no la tocaba.
 - Con placas, aplicar huecos o restar en Armado deja la pieza sin placa, y exportar la escena dice «No hay objetos visibles».
 - Que el hueco vaya con su pieza al cambiarla de placa o repartir en Imprimir.
 - Mostrar en el árbol de quién es cada hueco.
