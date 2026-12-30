@@ -480,7 +480,7 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 
 ### Placas del 3MF y el laminador, lo que quedó fuera (30-dic)
 
-- **Exportar «Selección» con varias placas no se reabre igual (media; ya pasaba).** Las piezas vuelven juntas por placa, con nombre y color, pero cada placa queda recentrada, una placa vacía se pierde y los números se corren. La selección no lleva los datos de escena de Kurra Studio; agregarlos cambia el archivo, que en ese lote debía salir byte a byte igual.
+- **Exportar «Selección» con varias placas no se reabre igual (media; ya pasaba).** Las piezas vuelven juntas por placa, con nombre y color, pero cada placa queda recentrada, una placa vacía se pierde y los números se corren. Aceptado por el autor el 30-dic y dicho en la guía. Con un perfil de otra cama y 10 placas, los grupos sin convertir pueden quedar en otro orden sobre la mesa que en la 0.6.9. La selección no lleva los datos de escena de Kurra Studio; agregarlos cambia el archivo, que en ese lote debía salir byte a byte igual.
 - **Perfil con una cama más chica que la del proyecto:** una pieza lejos del centro puede quedar entera en la celda de otra placa (cama de 300, perfil de 180, pieza a 140 mm). Se avisa que está fuera de la cama, no que saldrá en otra placa.
 - **Con un perfil ya cargado,** un proyecto importado que trae otro distinto no lo ofrece ni lo dice.
 - **El ZIP con un archivo por placa** no lleva el perfil aunque esté cargado, y pone el centro de la cama en el origen del archivo, no la esquina como el 3MF único. Es la salida que se recomienda para Bambu Studio y Cura: probarla en un laminador real.

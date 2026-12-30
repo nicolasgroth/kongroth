@@ -76,6 +76,7 @@ Si lo que exportas en 3MF tiene piezas de dos o más partes vinculadas (como la 
 ## Problemas frecuentes
 
 - **El laminador muestra la pieza gigante o diminuta:** revisa la unidad del laminador; Kurra Studio exporta en mm.
+- **Exporté una selección con piezas en varias placas y, al abrirla de nuevo, las placas cambiaron:** al exportar solo la selección, las piezas vuelven juntas por placa, con su nombre y color, pero cada placa queda recentrada, las placas vacías se pierden y los números se corren. Para conservar las placas tal como están, exporta la **Escena completa** o guarda el proyecto.
 - **Me faltan piezas en el archivo:** estaban ocultas, eran negativos o no estaban seleccionadas con *Selección* marcada.
 - **Los colores no aparecen en un STL:** el STL no guarda color; usa 3MF.
 - **En el navegador el archivo se descarga:** en la versión web el archivo va a tu carpeta de descargas, y un aviso lo confirma; en escritorio eliges la carpeta.
