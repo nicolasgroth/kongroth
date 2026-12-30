@@ -66,7 +66,7 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
     get().endInteriorSection();
     document = {
       ...document,
-      // De qué pieza es cada hueco no viaja en el archivo: se recupera de sus dos lugares.
+      // De qué pieza es cada hueco se recupera de sus dos lugares, salvo que el archivo lo diga.
       objects: withHoleOwners({
         objects: document.objects, layout: document.layout ?? 'print', plates: document.plates ?? [], activePlateId: null,
         printerProfile: document.printerProfile, customBedDimensions: document.customBedDimensions,

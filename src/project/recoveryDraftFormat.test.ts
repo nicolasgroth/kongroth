@@ -52,13 +52,13 @@ describe('borrador de recuperación v2', () => {
     expect(back.objects[0].stats.triangles).toBe(4);
   });
 
-  it('la pieza de cada hueco no viaja en el borrador, y uno que la traiga se rechaza', async () => {
+  it('la pieza de un hueco no viaja en el borrador si no hay duda, y una que no existe se rechaza', async () => {
     const doc = documentWith([object('a', mesh(2)), { ...object('h', mesh(1)), role: 'negative', holeOf: 'a' }]);
     const { manifest, blocks } = await splitDocument(doc);
     const sent = JSON.parse(JSON.stringify(manifest));
     expect(JSON.stringify(sent)).not.toContain('holeOf');
     expect(assembleDocument(sent, asWords(blocks)).objects.map((o) => o.role)).toEqual(['solid', 'negative']);
-    sent.current.objects[1].holeOf = 'a';
+    sent.current.objects[1].holeOf = 'otra';
     expect(() => assembleDocument(sent, asWords(blocks))).toThrow();
   });
 

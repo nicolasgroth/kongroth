@@ -14,7 +14,7 @@ import { computeMeshStats } from '../../engine/primitives';
 import { DEFAULT_PRINTER_PROFILES, type MeshData, type SceneObject } from '../../types/kura';
 import { crc32 } from '../crc32';
 import { COMPRESSED_FORMAT_VERSION } from '../kuraEnvelope';
-import { decodeProject, encodeProject, encodeProjectImage, PLATE_DESCRIPTION_FORMAT_VERSION, ProjectCodecError, type ProjectDocument } from '../projectCodec';
+import { decodeProject, encodeProject, encodeProjectImage, HOLE_OWNER_FORMAT_VERSION, ProjectCodecError, type ProjectDocument } from '../projectCodec';
 import { repackKura } from './legacyKura';
 
 const mesh: MeshData = {
@@ -49,7 +49,7 @@ const codeOf = (bytes: Uint8Array) => {
   try { decodeProject(bytes); } catch (error) { return error instanceof ProjectCodecError ? error.code : 'untyped'; }
   return 'ok';
 };
-const NEWER = PLATE_DESCRIPTION_FORMAT_VERSION + 1;
+const NEWER = HOLE_OWNER_FORMAT_VERSION + 1;
 
 describe('versión interior del .kura', () => {
   it('la imagen válida abre con y sin sobre (control)', () => {

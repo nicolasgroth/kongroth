@@ -13,9 +13,9 @@
  * 6. Si la pieza desaparece, pasa al resultado que la reemplaza o a otra que perfore; si no hay, queda sin pieza.
  * 7. Ocultar, bloquear, agrupar, cambiar de modo o deshacer no cambian de quién es.
  *
- * `holeOf` vive solo en la escena abierta: no se guarda en el `.kura`, y al abrir se recupera de los dos lugares de cada
- * objeto (`recoverOwners`). Alcanzan para imprimir lo mismo, no siempre para saber cuál era: si cruza dos piezas igual en los
- * dos modos, o no toca ninguna, puede quedar con otra. Funciones puras, las mismas en la app y en el MCP sin interfaz.
+ * `holeOf` casi nunca se guarda: al abrir se recupera de los dos lugares de cada objeto (`recoverOwners`). El archivo lo lleva
+ * solo si el hueco perfora dos piezas o más y así se leería otra (`unclearHoles`). Uno que no toca ninguna no lo lleva y puede
+ * quedar con otra. Funciones puras, las mismas en la app y en el MCP sin interfaz.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -32,9 +32,9 @@ import { carriedPose } from './rigidFollow';
 import { CONTACT_MAX_TRIANGLES, subtractContact } from './subtractContact';
 
 /** Hueco que sigue estas reglas: los agregados (imanes, torretas) y las piezas de Dividir tienen su propio seguimiento. */
-const isPlainHole = (o: SceneObject): boolean => isNegative(o) && !o.metadata?.addon && !o.metadata?.split;
+export const isPlainHole = (o: Pick<SceneObject, 'role' | 'metadata'>): boolean => isNegative(o) && !o.metadata?.addon && !o.metadata?.split;
 /** Pieza que puede tener huecos. */
-const isPiece = (o: SceneObject | undefined): o is SceneObject => !!o && isSolid(o) && !o.metadata?.addon;
+export const isPiece = <T extends Pick<SceneObject, 'role' | 'metadata'>>(o: T | undefined): o is T => !!o && isSolid(o) && !o.metadata?.addon;
 
 const sameNumbers = (a: readonly number[], b: readonly number[]) => a.every((v, i) => v === b[i]);
 const exactPose = (a: RestPose, b: RestPose) => sameNumbers(a.position, b.position) && sameNumbers(a.rotation, b.rotation);
@@ -273,4 +273,19 @@ export function recoverOwners(objects: SceneObject[], layout: SceneLayout, ctx: 
     return away ? { ...hole, holeOf: away.id } : o;
   });
   return settleHoles(kept, kept, { layout, ctx });
+}
+
+/**
+ * Los huecos que perforan dos piezas o más y que, leídos sin `holeOf`, quedarían con otra que la suya: los únicos que lo
+ * llevan en el archivo.
+ */
+export function unclearHoles(objects: readonly SceneObject[], layout: SceneLayout, ctx: LayoutContext): ReadonlySet<string> {
+  const pieces = objects.filter(isPiece);
+  const ids = new Set(pieces.map((p) => p.id));
+  const near = overlapFinder(pieces);
+  const asked = new Set(objects.filter((o) =>
+    isPlainHole(o) && !!o.holeOf && ids.has(o.holeOf) && near(o).filter((p) => drills(p, o)).length > 1));
+  if (asked.size === 0) return new Set();
+  const read = recoverOwners(objects.map((o) => (asked.has(o) ? withoutOwner(o) : o)), layout, ctx);
+  return new Set(objects.filter((o, i) => asked.has(o) && read[i].holeOf !== o.holeOf).map((o) => o.id));
 }

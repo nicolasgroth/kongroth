@@ -817,8 +817,8 @@ export interface SceneObject {
    */
   restPose?: RestPose;
   /**
-   * Pieza de este hueco (`core/scene/holeOwner.ts`); `null` = ninguna, ausente = aún no se decide. Solo en la escena abierta:
-   * no se guarda en el `.kura`, donde se recupera de las dos poses.
+   * Pieza de este hueco (`core/scene/holeOwner.ts`); `null` = ninguna, ausente = aún no se decide. El `.kura` lo
+   * lleva solo si sin él se abriría con otra (`project/storedHoleOwner.ts`); si no, se recupera de las dos poses.
    */
   holeOf?: string | null;
 }

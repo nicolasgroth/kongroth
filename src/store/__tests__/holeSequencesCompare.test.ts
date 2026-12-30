@@ -99,9 +99,9 @@ describe('esta versión', () => {
 
   it.each(['base', 'stacks', 'groups'] as const)('%s: guardar y abrir no cambia lo que se imprime, tampoco después de deshacer', async (mode) => {
     const lost = (await runSequences(1, 60, mode, { reopen: true })).flatMap(({ seed, reopened }) => reopened!.map((l) => ({ seed, ...l })));
-    // De quién era un hueco que cruza dos piezas igual en los dos modos, o que no toca ninguna, no está en el archivo: eso se
-    // nota recién al mover una pieza después de abrir.
+    // De quién era un hueco que no toca ninguna pieza no está en el archivo: se nota recién al mover una después de abrir.
     expect(lost.filter((l) => l.what !== 'mover una pieza e imprimir')).toEqual([]);
+    expect(lost.filter((l) => l.whole.length > 0)).toEqual([]);
   }, 60_000);
 
   it('solo en imprimir queda exactamente como en la 0.6.9', async () => {
