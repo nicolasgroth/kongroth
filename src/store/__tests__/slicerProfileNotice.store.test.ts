@@ -18,7 +18,8 @@ import type { KuraCommandRequest } from '../../types/kura';
 import { saveFileSet } from '../../utils/platformBridge';
 import { saveSlicerProjectSample, STORAGE_SLICER_PROJECT_KEY } from '../slicerProjectPreference';
 import { useKuraStore } from '../useKuraStore';
-import { emptyScene, memoryStorage, platesScene, PROFILE, rectangle, seenBySlicer, slicerProjectFile } from './slicerPlateScene';
+import { emptyScene, memoryStorage, platesScene, PROFILE, rectangle, slicerProjectFile } from './slicerPlateScene';
+import { seenBySlicer } from '../../test/slicerView';
 import { store } from './storeTestUtils';
 
 vi.mock('../../utils/platformBridge', async (importOriginal) => ({

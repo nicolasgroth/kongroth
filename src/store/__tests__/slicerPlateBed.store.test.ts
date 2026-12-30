@@ -17,7 +17,8 @@ import { saveFileSet } from '../../utils/platformBridge';
 import { saveSlicerProjectSample } from '../slicerProjectPreference';
 import { useKuraStore } from '../useKuraStore';
 import { expectSameScene, sceneSnapshot } from './sceneSnapshot';
-import { emptyScene, memoryStorage, PIECES, platesScene, PROFILE, rectangle, seenBySlicer, slicerProjectFile } from './slicerPlateScene';
+import { emptyScene, memoryStorage, PIECES, platesScene, PROFILE, rectangle, slicerProjectFile } from './slicerPlateScene';
+import { seenBySlicer } from '../../test/slicerView';
 import { store } from './storeTestUtils';
 
 vi.mock('../../utils/platformBridge', async (importOriginal) => ({

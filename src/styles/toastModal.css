@@ -53,3 +53,13 @@ html .kura-toast-stack.kura-toast-stack-flow {
   margin: 0;
   padding: 0;
 }
+
+/* Con tres botones (importar un 3MF con placas y mallas abiertas) el texto quedaba de una letra por línea y el aviso se
+   comía el diálogo: los botones pasan a la línea siguiente. */
+.kura-toast-stack-flow .kura-toast {
+  flex-wrap: wrap;
+}
+
+.kura-toast-stack-flow .kura-toast > span {
+  flex: 1 1 150px;
+}
