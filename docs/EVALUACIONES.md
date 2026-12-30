@@ -4830,3 +4830,28 @@ El dato va en todo hueco suelto, también cuando no es de ninguna pieza, en la e
 - **Versiones anteriores:** `main` (el código de la 0.6.9) y la 0.6.6 rechazan 150 de 150 archivos nuevos, y la escena abierta no cambia.
 - **Tiempo de guardar** (300 pares, 40 pasos; primer guardado): 1.198 → 467 a 486 ms si todos los huecos cruzan dos, 645 a 660 → 492 a 519 si no. En `main`, 453 a 470.
 - **Código:** 84 líneas menos y 56 más, sin contar pruebas. Sobró `unclearHoles`, la memoria de `storedHoleOwner.ts`, el import del store desde el códec y lo que se anotaba en el lugar del hueco solo para el archivo.
+
+**Verificación sobre `e86f74ec`:** suite 8.647 en verde y 1 en rojo de otra área que depende del tiempo (`connectorCheckSlice.test.ts`, una ráfaga de 8 contra «menos de 8»; sola pasa, 13 de 13); las de modelos reales, aparte, 40 en verde; MCP 772; compilación y enlaces correctos; tiempos, los 9 archivos del área (la suite completa de 58 no se terminó). Recorridos con ventana de guardar, abrir, recuperar, Armado, placas y visor: 235 en verde y 1 omitido. Pasar a Armado con un panel de 400 huecos toma 12 ms la primera vez (3 en `main`); los 87 de la evaluación anterior no se repitieron.
+
+**Evaluación a ciegas: código 88 sin bloqueos, funcional 82 con un bloqueo. No se une.** Ninguno encontró una diferencia al reabrir: 545 y 460 comparaciones propias.
+
+- **Bloqueo (`eval-funcional`, reproducido por la sesión): dividir en Armado y después cambiar las placas.** Caja de 60 × 24 × 40 dividida en Armado en tres partes, con un hueco en la última. Al crear una placa sin haber pasado por Imprimir, el hueco se imprime en su lugar viejo: su pieza sale entera y corta a la vecina, sin aviso.
+
+| Última parte, mm³ (entera, 18.499) | `main` | Rama | Arreglo medido |
+|---|---|---|---|
+| Agrupado, sin tocar placas | 17.635 | 17.635 | 17.635 |
+| Agrupado, crear una placa | 17.635 | **18.499** | 17.635 |
+| Suelto, sin tocar placas | 18.499 | 17.635 | 17.635 |
+| Suelto, crear o borrar una placa | 18.499 | **18.499** | 17.635 |
+
+- **Ya estaba en `4fb4e2b5`:** no lo trajo guardar siempre la pieza. Las secuencias al azar no dividen ni cambian placas en Armado.
+- **Causa:** una parte recién dividida no guarda lugar propio al imprimir; se calcula según las placas. Su hueco sí lo guarda, y queda viejo cuando las placas cambian.
+- **Arreglo medido y revertido, sin aplicar:** que el hueco no guarde lugar propio mientras su pieza no lo tenga; es quitar una condición (`placedWithOwner`, `holeOwner.ts`). Corrige los diez casos probados (suelto y agrupado; crear, borrar o cambiar la cama de una placa). Con él, 0 diferencias al reabrir en 3.600 secuencias, las 9.000 sin cerrar dan lo mismo y pasan las 712 pruebas del área. Falta agregar la prueba y dividir y cambiar placas en las secuencias.
+- **Menores de código:** mover una pieza hasta casi el límite de coordenadas (100 m) puede llevar su hueco fuera de él, y el proyecto no se guarda (cubo a X 99.995); con mallas abiertas, un hueco puede pasar a una pieza que solo cruza por cajas; dos cambios a propósito que ninguna prueba del área detectó (recuperar la pieza al deshacer en un proyecto viejo y `settleHoles` antes de cambiar de vista); `TypeError` en vez de `ProjectCodecError` con un objeto nulo; y versión 9 de más si todos los datos se omiten.
+
+| Agente | Modelo | Duración | Tokens | Nota |
+|---|---|---|---|---|
+| `eval-codigo` | Opus | 22 min | 212 mil | 88 |
+| `eval-funcional` | Opus | 25 min | 234 mil | 82, un bloqueo |
+
+Sesión de lote: Opus 5.6, sin otros agentes en esta parte.
