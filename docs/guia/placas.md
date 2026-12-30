@@ -73,6 +73,15 @@ El selector **Imprimir / Armado / Libre** está al inicio de la tira de placas, 
 
 Lo que muevas en Armado o Libre no cambia el lugar de la pieza en su placa: al volver a **Imprimir** con el selector, todo regresa a su placa.
 
+### Los huecos sueltos en Armado
+
+Un hueco (una pieza en modo resta) es de la primera pieza que perfora, aunque no los agrupes:
+
+- **Si mueves la pieza en Armado, su hueco va con ella,** también si está bloqueado. Si mueves solo el hueco, cambia de lugar en la pieza, y así se imprime. En Imprimir, mover una pieza no mueve su hueco.
+- **Las copias llevan el suyo.** Al repetir, duplicar o reflejar una pieza con su hueco, cada copia sale con su propio hueco.
+- **Un hueco que atraviesa dos piezas armadas se imprime solo en la suya.** Por ejemplo, un pasador que cruza ambas. Para perforar las dos, aplica la resta en Armado o duplica el hueco y deja uno en cada pieza.
+- **Si borras la pieza y dejas su hueco,** el hueco queda donde lo ves, en las dos vistas. Revisa en Imprimir que no haya quedado sobre otra pieza.
+
 ![El selector Imprimir / Armado / Libre al inicio de la tira de placas](img/placas-08-vistas.png)
 
 ![La vista armada con el deslizador de separación al 25 %](img/placas-09-armado.png)

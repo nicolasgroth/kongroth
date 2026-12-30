@@ -10,6 +10,16 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+### Corregido
+
+- **Un hueco suelto sigue en su pieza al volver a Imprimir.** Si movías en Armado una pieza con su hueco sin agruparlos, el hueco quedaba lejos y la pieza se imprimía entera, sin aviso. Ahora cada hueco recuerda qué pieza perfora y se imprime en ella, también en las copias de Patrón, Duplicar y Espejo, y con el servidor MCP.
+- Un proyecto guardado con una versión anterior que tenía ese problema se corrige al abrirlo, solo si al imprimir el hueco no cortaba nada. Lo que ya salía perforado no cambia.
+
+### Cambiado
+
+- **En Armado, al mover una pieza su hueco va con ella,** aunque el hueco esté bloqueado: el candado protege su lugar en la pieza. En Imprimir, mover una pieza sigue como antes.
+- **Un hueco que atraviesa dos piezas armadas se imprime en una sola, la suya.** Para perforar las dos, aplica la resta en Armado o duplica el hueco.
+
 ## [0.6.9] — 2026-12-29
 
 Una sola mejora: el visor 3D descansa cuando nada cambia. Los proyectos guardados se abren igual y las piezas no cambian. Si algo se viera atrasado en tu equipo, enciende «Dibujar el visor siempre» en Ajustes › Apariencia.
