@@ -486,12 +486,16 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 - **El ZIP con un archivo por placa** no lleva el perfil aunque esté cargado, y pone el centro de la cama en el origen del archivo, no la esquina como el 3MF único. Es la salida que se recomienda para Bambu Studio y Cura: probarla en un laminador real.
 - **Un 3MF exportado por Kurra Studio con perfil no dice la cama,** así que al reabrirlo no se ofrece ese perfil. Se podría guardar en los datos de escena propios.
 - **El perfil ofrecido sigue disponible después de deshacer la importación** que lo trajo; se quita al abrir o crear un proyecto.
+- **Por MCP con la app y con perfil, una placa con cama propia más chica no da señal:** «fuera de la cama» se mide contra la del perfil y `export_3mf` no devuelve `otherBedPlates`, que sí da el servidor sin app.
+- **Al exportar solo se ven dos mensajes:** el aviso de una sola placa puede dejar «Exportado correctamente» y el de cama propia solo en Mensajes, y su texto no dice que el archivo sí se guardó.
+- **Un archivo por pieza** no lleva perfil, pero la sección Laminador sigue a la vista y dice que las placas se ubican con su cama.
+- **`t()` interpreta `$&` y `$'` en los valores** (ya pasaba): un nombre de impresora con esos signos deforma el texto; no ejecuta ni filtra nada.
 - **Código:** `exportModel` y `export_3mf` repiten la secuencia perfil, escena, informe, opciones y avisos; conviene una función común. Sin prueba propia: el ancho de «Disposición de impresión» con la cama del perfil, el tope de tamaño del perfil al importar y la vista previa del diálogo con perfil.
 - **Mensajes con dos o tres botones en la esquina del visor:** se corrigió el texto de una letra por línea solo dentro de los diálogos.
 
 ### Lote 5, lo que quedó fuera (26-dic)
 
-- **Las placas no llegan al laminador del autor: resuelto el 30-dic** (código 87, funcional 90). La causa era exportar sin el perfil del laminador; ahora se avisa y se ofrece. Lo que quedó fuera, en «Placas del 3MF y el laminador, lo que quedó fuera».
+- **Las placas no llegan al laminador del autor: resuelto el 30-dic** (código 89, funcional 93). La causa era exportar sin el perfil del laminador; ahora se avisa y se ofrece. Lo que quedó fuera, en «Placas del 3MF y el laminador, lo que quedó fuera».
 - **El archivo repite mallas (punto 5, sacado con evidencia).** `llaveros.3mf`: 1,1 MB el original, 27,6 MB el nuestro. El original de Elegoo comparte mallas con la extensión de producción (`p:path`, `requiredextensions="p"`, un archivo por malla, 60 ítems y 95 componentes). Hacerlo aquí pide `transform` en cada `<component>`, repetir ids de `<part>` entre objetos de `model_settings.config` y cambiar `kura_scene.json`, donde cada entrada nombra un `<object>` con malla propia. La forma verificada en laminadores es otra: un objeto con su malla en mundo por parte y componentes sin `transform`. Se retoma cuando alguien pueda abrir un prototipo en Bambu Studio, Orca, PrusaSlicer y Cura.
 - **Cama propia de una placa más chica que la del proyecto:** no cuenta para decidir si se centra, solo para avisar. Cama de 180 en un proyecto de 256 y una bandeja de 100 × 40 corrida hasta X 125: cabe, no se centra y avisa. El comentario de `slicerPlatesOf` dice «su cama» y ahí compara con la del proyecto.
 - **Parte sin grupo muy lejos de su pieza, en la escena completa con varias bandejas:** ensancha la caja de su bandeja y saca de la cama piezas que antes cabían, con aviso (4 de 500 escenas al azar).
