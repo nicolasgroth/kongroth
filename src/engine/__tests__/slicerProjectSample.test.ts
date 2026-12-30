@@ -35,7 +35,11 @@ const PROFILE = {
   host_type: 'octoprint',
   layer_height: '0.1',
   nozzle_temperature: ['220'],
+  printable_height: '256',
+  bed_exclude_area: ['246x0', '256x0', '256x20', '246x20'],
+  machine_start_gcode: 'G28 ; inicio',
 };
+const SAMPLE_KEYS = ['version', 'printerSettingsId', 'printSettingsId', 'filamentSettingsIds', 'printerModel', 'defaultPrintProfile'];
 
 const pack = (files: Record<string, string>) => zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])));
 const withSettings = (json: unknown) => pack({ '3D/3dmodel.model': '<model/>', 'Metadata/project_settings.config': JSON.stringify(json) });
@@ -93,6 +97,64 @@ describe('extraer el proyecto de ejemplo', () => {
   it('un perfil gigante no se descomprime entero', () => {
     const big = JSON.stringify({ ...PROFILE, relleno: 'x'.repeat(5 << 20) });
     expect(extractSlicerProjectSample(pack({ 'Metadata/project_settings.config': big }))).toEqual({ ok: false, reason: 'unreadable' });
+  });
+});
+
+describe('cama del perfil', () => {
+  const bedOf = (printable_area: unknown) => {
+    const res = extractSlicerProjectSample(withSettings({ ...PROFILE, printable_area }));
+    if (!res.ok) throw new Error('debía leerse');
+    return res.sample;
+  };
+
+  it('con claves de conexión y de impresión alrededor, salen los seis nombres y la cama, y nada más', () => {
+    const sample = bedOf(['0x0', '256x0', '256x240', '0x240']);
+    expect(Object.keys(sample)).toEqual([...SAMPLE_KEYS, 'bed']);
+    expect(sample.bed).toEqual({ widthMm: 256, depthMm: 240 });
+    expect(Object.keys(sample.bed!)).toEqual(['widthMm', 'depthMm']);
+    const stored = JSON.stringify(parseSlicerProjectSample(JSON.parse(JSON.stringify({ ...sample, print_host: '192.168.1.50', bed: { ...sample.bed, printhost_apikey: 'SECRETO-123' } }))));
+    expect(JSON.parse(stored)).toEqual(sample);
+    // Al 3MF tampoco pasa nada más: la cama se usa para ubicar las placas y no se escribe.
+    const written = slicerProjectSettingsJson(sample, ['#e53935']);
+    expect(written).not.toContain('printable_area');
+    for (const text of [JSON.stringify(sample), stored, written]) expect(text).not.toMatch(/192\.168|SECRETO|clave|octoprint|layer_height|0\.1"|nozzle_temperature|G28|bed_exclude|printable_height/);
+  });
+
+  it('las esquinas pueden venir en otro orden y con decimales', () => {
+    expect(bedOf(['220.5x0', '220.5x200', '0x200', '0x0']).bed).toEqual({ widthMm: 220.5, depthMm: 200 });
+  });
+
+  it.each([
+    ['origen en el centro', ['-100x-100', '100x-100', '100x100', '-100x100']],
+    ['origen corrido', ['5x0', '256x0', '256x256', '5x256']],
+    ['redonda', ['100x0', '50x86', '-50x86', '-100x0', '-50x-86', '50x-86']],
+    ['tres esquinas', ['0x0', '256x0', '256x256']],
+    ['cuatro puntos que no son un rectángulo', ['0x0', '256x0', '200x256', '0x256']],
+    ['esquina repetida', ['0x0', '256x0', '256x256', '256x256']],
+    ['sin ancho', ['0x0', '0x0', '0x256', '0x256']],
+    ['texto', '0x0,256x0,256x256,0x256'],
+    ['puntos ilegibles', ['0x0', 'axb', '256x256', '0x256']],
+    ['desmedida', ['0x0', '1e9x0', '1e9x1e9', '0x1e9']],
+    ['más de 10 metros', ['0x0', '10001x0', '10001x256', '0x256']],
+    ['lista vacía', []],
+    ['nula', null],
+  ])('no se usa: %s', (_label, area) => {
+    expect(bedOf(area).bed).toBeNull();
+  });
+
+  it('un perfil que no la dice queda sin cama, como los que se guardaban antes', () => {
+    const res = extractSlicerProjectSample(withSettings(PROFILE));
+    if (!res.ok) throw new Error('debía leerse');
+    expect(Object.keys(res.sample)).toEqual(SAMPLE_KEYS);
+  });
+
+  it('lo guardado se valida: una cama dañada no se usa y el perfil sigue sirviendo', () => {
+    const saved = { version: '1', printerSettingsId: 'P', printSettingsId: 'Q', filamentSettingsIds: ['F'], printerModel: 'M', defaultPrintProfile: 'D' };
+    expect(parseSlicerProjectSample(saved)).toEqual(saved);
+    expect('bed' in parseSlicerProjectSample(saved)!).toBe(false);
+    for (const bed of [null, 'x', { widthMm: -1, depthMm: 5 }, { widthMm: 256 }, { widthMm: '256', depthMm: '256' }, { widthMm: 1e6, depthMm: 256 }]) {
+      expect(parseSlicerProjectSample({ ...saved, bed })).toEqual({ ...saved, bed: null });
+    }
   });
 });
 
