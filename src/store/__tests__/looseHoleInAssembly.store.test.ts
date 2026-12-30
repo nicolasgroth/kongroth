@@ -160,6 +160,31 @@ describe('hueco suelto movido en armado', () => {
     }
   });
 
+  it.each([false, true])('Dividir en armado una pieza con su hueco (bloqueado: %s): sigue en la parte que perfora, al moverla y al imprimir', async (locked) => {
+    const long = (await store().createPrimitive('box', { width: 300, height: 40, depth: 40 }, { position: [0, 0, 0] }))!.id;
+    const hole = (await store().createPrimitive('box', { width: 10, height: 60, depth: 10 }, { position: [60, -10, 5], role: 'negative' }))!.id;
+    store().updateObjectMeta(hole, { locked });
+    store().setLayout('assembly');
+    await store().splitObjectForBed(long, { bed: { widthMm: 220, depthMm: 220, heightMm: 250 }, plan: {}, execute: {}, dryRun: false });
+    const parts = store().objects.filter((o) => o.role === 'solid').map((o) => o.id);
+    expect(parts).toHaveLength(2);
+    expect(parts).toContain(byId(hole)!.holeOf);
+    move([0, 0, 80], ...parts);
+    for (const layout of ['assembly', 'print'] as const) {
+      store().setLayout(layout);
+      expect(parts.filter((id) => subtractContact(byId(id)!, byId(hole)!) === 'cuts')).toEqual([byId(hole)!.holeOf]);
+    }
+  });
+
+  it('la pose de armado del hueco se guarda junto con la de su pieza: una versión anterior la lee igual', async () => {
+    const { piece, hole } = await drilled();
+    store().setLayout('assembly');
+    move([80, 0, 60], piece);
+    const seen = byId(hole)!.position;
+    store().setLayout('print');
+    expect(byId(hole)!.restPose?.position).toEqual(seen);
+  });
+
   it('corregir solo el hueco en armado se ve igual en imprimir', async () => {
     const { piece, hole } = await drilled();
     store().setLayout('assembly');

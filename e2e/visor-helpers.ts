@@ -88,3 +88,18 @@ export async function ponerCamara(page: Page, posicion: Punto, mira: Punto): Pro
   }, puesta);
   expect(lejos, 'la cámara queda en la vista pedida').toBeLessThan(1);
 }
+
+/** Punto de pantalla del agarre `nombre` del manipulador. */
+export const agarre = (page: Page, nombre: string) => page.evaluate((n) => {
+  const st = (window as any).__r3f.getState();
+  let g: any = null;
+  st.scene.traverse((o: any) => { if (o.picker && o.gizmo && o.mode) g = o; });
+  const picker = g.picker[g.mode];
+  picker.updateWorldMatrix(true, true);
+  const m = picker.children.find((c: any) => c.name === n);
+  m.geometry.computeBoundingSphere();
+  st.camera.updateMatrixWorld();
+  const p = m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld).project(st.camera);
+  const r = st.gl.domElement.getBoundingClientRect();
+  return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
+}, nombre);

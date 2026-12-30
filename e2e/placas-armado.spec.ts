@@ -13,6 +13,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { abrir } from './ux-escena-helpers';
 import { agregarForma } from './agregar-helpers';
 import { itemAccion } from './acciones-helpers';
+import { agarre, camaraQuieta, enlazarVisor } from './visor-helpers';
 
 const store = <T,>(page: Page, fn: (s: any) => T): Promise<T> => page.evaluate((src) => (0, eval)(`(${src})`)((window as any).__s.getState()), fn.toString());
 
@@ -216,4 +217,80 @@ test.describe('copias hechas en Armado y su lugar en la cama', () => {
     expect(cama.fuera).toBe(avisadas);
     expect(cama.encimadas).toBe(0);
   });
+});
+
+test.describe('un hueco suelto en Armado sigue en su cubo', () => {
+  test.use({ viewport: { width: 1280, height: 768 } });
+
+  const cubo = (page: Page) => store(page, (s) => s.objects.find((o: any) => o.role === 'solid').position as number[]);
+  /** Lugar del hueco respecto del cubo, en mm. */
+  const entre = (page: Page) => store(page, (s) => {
+    const [pieza, hueco] = ['solid', 'negative'].map((rol) => s.objects.find((o: any) => o.role === rol).position);
+    return hueco.map((v: number, i: number) => Math.round((v - pieza[i]) * 1000) / 1000 + 0);
+  });
+  /** El hueco se pone sobre el cubo por el store; moverlos y cambiar de vista va por la interfaz. */
+  async function cuboConHueco(page: Page, bloqueado = false) {
+    await abrir(page);
+    await agregarForma(page, 'Cubo');
+    await page.evaluate(async (locked) => {
+      const s = (window as any).__s.getState();
+      const { id, position: [x, y, z] } = s.objects[0];
+      const hueco = await s.createPrimitive('box', { width: 8, height: 60, depth: 8 }, { position: [x + 4, y - 10, z - 3], role: 'negative', name: 'Hueco' });
+      s.updateObjectMeta(hueco.id, { locked });
+      s.setSelection([id]);
+    }, bloqueado);
+    await modo(page, 'Armado').click();
+  }
+  async function arrastrarCubo(page: Page, dx: number) {
+    await enlazarVisor(page);
+    await camaraQuieta(page);
+    const de = await agarre(page, 'X');
+    await page.mouse.move(de.x, de.y);
+    await page.mouse.down();
+    await page.mouse.move(de.x + dx, de.y, { steps: 8 });
+  }
+
+  test('movido con su cubo con las flechas, vuelve a Imprimir en su lugar', async ({ page }) => {
+    await cuboConHueco(page);
+    const [antes, inicio] = [await entre(page), await cubo(page)];
+    await page.keyboard.press('Control+a');
+    await page.locator('canvas').first().focus();
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowRight');
+    await expect.poll(() => cubo(page)).not.toEqual(inicio);
+    expect(await entre(page)).toEqual(antes);
+    await modo(page, 'Imprimir').click();
+    expect(await cubo(page)).toEqual(inicio);
+    expect(await entre(page)).toEqual(antes);
+  });
+
+  for (const bloqueado of [false, true]) {
+    test(`arrastrar solo el cubo lleva su hueco${bloqueado ? ' bloqueado' : ''} en cada cuadro, y Escape devuelve los dos`, async ({ page }) => {
+      await cuboConHueco(page, bloqueado);
+      const [antes, inicio, pasos] = [await entre(page), await cubo(page), await store(page, (s) => s.past.length)];
+
+      await arrastrarCubo(page, 80);
+      expect((await cubo(page))[0]).toBeGreaterThan(inicio[0] + 5);
+      expect(await entre(page)).toEqual(antes);
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+      expect(await cubo(page)).toEqual(inicio);
+      expect(await entre(page)).toEqual(antes);
+      expect(await store(page, (s) => s.past.length)).toBe(pasos);
+
+      await arrastrarCubo(page, 80);
+      await page.mouse.up();
+      const lejos = await cubo(page);
+      expect(lejos[0]).toBeGreaterThan(inicio[0] + 5);
+      expect(await entre(page)).toEqual(antes);
+      expect(await store(page, (s) => s.past.length)).toBe(pasos + 1);
+      await modo(page, 'Imprimir').click();
+      expect(await cubo(page)).toEqual(inicio);
+      expect(await entre(page)).toEqual(antes);
+      await modo(page, 'Armado').click();
+      expect(await cubo(page)).toEqual(lejos);
+      await page.keyboard.press('Control+z');
+      await expect.poll(() => cubo(page)).toEqual(inicio);
+      expect(await entre(page)).toEqual(antes);
+    });
+  }
 });
