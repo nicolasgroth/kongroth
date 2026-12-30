@@ -267,6 +267,8 @@ export function read3MF(
     return geometry;
   };
 
+  const slicerProfile = pkg.config.profile ? { slicerProfile: pkg.config.profile } : {};
+
   // Escena exportada por Kurra Studio: se restaura tal cual (sin build, placas ni conjuntos).
   const kuraMeta = pkg.kuraSceneText ? parseKuraSceneMeta(pkg.kuraSceneText, limits.maxParts) : null;
   if (kuraMeta) {
@@ -274,7 +276,7 @@ export function read3MF(
       const obj = root.objects.get(id);
       return obj && obj.meshBody !== undefined && obj.components.length === 0 ? geometryOf(root, obj) : null;
     }, root.unitScale, fileName, limits);
-    if (restored) return restored;
+    if (restored) return { ...restored, ...slicerProfile };
   }
 
   const walk = (
@@ -409,6 +411,6 @@ export function read3MF(
   }
   const explicit = root.build.some((item) => item.transform !== null);
   const plates = pkg.config.settingsXml ? platesOf(readSlicerPlates(pkg.config.settingsXml), items, parts) : undefined;
-  return { fileName, format: '3mf', parts, hasPlacement: explicit || items.length <= 1, ...(plates ? { plates } : {}) };
+  return { fileName, format: '3mf', parts, hasPlacement: explicit || items.length <= 1, ...(plates ? { plates } : {}), ...slicerProfile };
 }
 

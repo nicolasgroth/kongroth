@@ -49,6 +49,10 @@ export interface SlicerPlates {
   centered?: TrayOf;
 }
 
+/** Placas del archivo con piezas (1 si no tiene más que la implícita). */
+export const filledPlateCount = ({ plates }: Pick<SlicerPlates, 'plates'>): number =>
+  plates ? plates.filter((p) => p.members.size > 0).length : 1;
+
 /**
  * Placas del laminador desde las placas reales, en su orden y con las vacías incluidas (el laminador guarda una placa
  * vacía como `<plate>` sin `<model_instance>`): así la numeración y la celda de la rejilla calzan con la app. null si

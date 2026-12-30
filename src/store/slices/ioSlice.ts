@@ -71,18 +71,26 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
   const fitImported = (_preset: 'fit' | 'ensure', ids?: string[]) => get().requestCameraPreset('fit', ids);
   const repairDeps = { repairMesh: (id: string) => get().repairObjectMesh(id), repairMeshes: (groups: string[][]) => get().repairObjectMeshes(groups) };
   const exportTracking = sharedSliceState(ctx.runtime, 'exportTracking', () => createExportTracking((args) => ctx.startEngineJob('export', args), ctx.trackBackground, isTauriRuntime));
-  /** Avisos de la última exportación (negativos sin aplicar, piezas fuera de su cama). */
+  /** Avisos de la última exportación (negativos sin aplicar, piezas fuera de su cama, placas que el laminador no verá). */
   const exportToasts = sharedSliceState<string[]>(ctx.runtime, 'exportToasts', () => []);
   /** Muestra los avisos de una exportación en lugar de los de la anterior; `record` los guarda para quien la pidió. */
-  const exportWarnings = (record: StoreContext['recordEngineWarnings']): ExportCall['reportWarnings'] => (warnings) => {
-    for (const id of exportToasts.splice(0)) get().expireToast(id);
-    const before = new Set(get().toasts.map((toast) => toast.id));
-    ctx.engineWarningReporter(record)(warnings);
-    exportToasts.push(...get().toasts.map((toast) => toast.id).filter((id) => !before.has(id)));
+  const exportWarnings = (record: StoreContext['recordEngineWarnings']): Pick<ExportCall, 'reportWarnings' | 'reportSavedWarnings'> => {
+    const show: ExportCall['reportSavedWarnings'] = (warnings) => {
+      const before = new Set(get().toasts.map((toast) => toast.id));
+      ctx.engineWarningReporter(record)(warnings);
+      exportToasts.push(...get().toasts.map((toast) => toast.id).filter((id) => !before.has(id)));
+    };
+    return {
+      reportWarnings: (warnings) => {
+        for (const id of exportToasts.splice(0)) get().expireToast(id);
+        show(warnings);
+      },
+      reportSavedWarnings: show,
+    };
   };
   // La de un comando corre con sus propios pasos (no usa el cuadro ni toca la que esté a la vista) y responde sus avisos.
   const exportByCommand = (request: ExportRequest) =>
-    modelIo.exportModel(request, { ...exportTracking.detached(), reportWarnings: exportWarnings(ctx.recordEngineWarnings) });
+    modelIo.exportModel(request, { ...exportTracking.detached(), ...exportWarnings(ctx.recordEngineWarnings) });
   const modelIo = createModelIoActions({
     get: () => ({ ...get(), requestCameraPreset: fitImported }),
     set: (updater) => set((state) => updater(state) as Partial<KuraStoreState>),
@@ -271,7 +279,7 @@ export function createIoSlice(ctx: StoreContext): Partial<KuraStoreState> {
 
     // Un segundo pedido (doble Enter en «Exportar») no se encola detrás de la exportación en curso: se rechaza y se avisa.
     exportModel: (request) => {
-      if (!exportTracking.isRunning()) return exportTracking.run((own) => modelIo.exportModel(request, { ...own, reportWarnings: exportWarnings(() => undefined) }));
+      if (!exportTracking.isRunning()) return exportTracking.run((own) => modelIo.exportModel(request, { ...own, ...exportWarnings(() => undefined) }));
       ctx.refuse('export.alreadyRunning');
       return Promise.resolve(false);
     },

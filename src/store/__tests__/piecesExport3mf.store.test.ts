@@ -4,7 +4,7 @@
  * criterio 1 con el 3MF fijo de 3 piezas de dos partes y 2 sueltas (5 ítems; al reimportar, mismos vínculos, colores y
  * posiciones, por el 3MF de escena y por el de selección), criterio 4 (la app, el comando `export_3mf` y el MCP sin
  * interfaz dan el mismo archivo, con y sin `piecesAsObjects`), criterio 7 por la app (en falso, 8 ítems), las reglas de
- * borde por placas («Un archivo por placa») y la vista previa del diálogo (`piecesInExport`) contra el archivo real.
+ * borde por placas («Un archivo por placa») y la vista previa del diálogo (`previewThreeMf`) contra el archivo real.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -18,7 +18,7 @@ import { keptPairs, logoPairs, multiPart3mf, relativeOffsets, LOGO_COLOR } from 
 import { applyTransformToMesh } from '../../engine/primitives';
 import type { KuraCommandRequest, SceneObject } from '../../types/kura';
 import { saveFileSet } from '../../utils/platformBridge';
-import { piecesInExport } from '../pieceExportPreview';
+import { previewThreeMf } from '../pieceExportPreview';
 import { slicerOptionsOf, threeMfSceneOf } from '../plateExportFlow';
 import { useKuraStore } from '../useKuraStore';
 import { resetStore, store } from './storeTestUtils';
@@ -147,7 +147,7 @@ describe('3MF con cada pieza como un objeto con sus partes (app)', () => {
       expect(same(bytesOf(cmd), app)).toBe(true);
       expect(same(new Uint8Array(mcp), app)).toBe(true);
       // Y el mismo que el escritor llamado directamente con esos objetos.
-      const direct = exportSceneTo3MF(store().objects, 'mm', undefined, BRAND, undefined, undefined, undefined, { ...slicerOptionsOf(threeMfSceneOf(store(), undefined, false)), ...flag });
+      const direct = exportSceneTo3MF(store().objects, 'mm', undefined, BRAND, undefined, undefined, undefined, { ...slicerOptionsOf(threeMfSceneOf(store(), undefined, false), null), ...flag });
       expect(same(direct, app)).toBe(true);
     }
   });
@@ -159,13 +159,13 @@ describe('3MF con cada pieza como un objeto con sus partes (app)', () => {
     expect(await store().exportModel({ format: '3mf', scope: 'scene', fileName: 'x' })).toBe(true);
     expect(itemCount(savedBytes())).toBe(5);
     expect(containerCount(savedBytes())).toBe(3);
-    expect(piecesInExport(store(), { format: '3mf', scope: 'scene' })).toBe(3);
+    expect(previewThreeMf(store(), { format: '3mf', scope: 'scene' }).pieces).toBe(3);
     // Un 3MF por placa: placa 1 con 2 piezas y una suelta, placa 2 con 1 pieza y una suelta.
     expect(await store().exportModel({ format: '3mf', scope: 'scene', fileName: 'x', plateMode: 'perPlate' })).toBe(true);
     const zip = unzipSync(savedBytes());
     const perPlate = Object.values(zip).map((b) => [itemCount(b), containerCount(b)]);
     expect(perPlate.sort()).toEqual([[2, 1], [3, 2]]);
-    expect(piecesInExport(store(), { format: '3mf', scope: 'scene', plateMode: 'perPlate' })).toBe(3);
+    expect(previewThreeMf(store(), { format: '3mf', scope: 'scene', plateMode: 'perPlate' }).pieces).toBe(3);
   });
 
   it('borde: partes de una pieza en placas distintas salen sueltas, cada una en su placa', async () => {
@@ -174,7 +174,7 @@ describe('3MF con cada pieza como un objeto con sus partes (app)', () => {
     // Un logo de la placa 1 pasa a la placa 2: su pieza queda partida entre placas.
     const logo = store().objects.find((o) => o.color.toLowerCase() === LOGO_COLOR && o.plateRef === p1.id)!;
     useKuraStore.setState({ objects: store().objects.map((o) => (o.id === logo.id ? { ...o, plateRef: p2.id, position: [o.position[0] + p2.origin[0] - p1.origin[0], o.position[1], o.position[2] + p2.origin[1] - p1.origin[1]] } : o)) });
-    expect(piecesInExport(store(), { format: '3mf', scope: 'scene' })).toBe(2);
+    expect(previewThreeMf(store(), { format: '3mf', scope: 'scene' }).pieces).toBe(2);
     expect(await store().exportModel({ format: '3mf', scope: 'scene', fileName: 'x' })).toBe(true);
     expect(containerCount(savedBytes())).toBe(2);
     expect(itemCount(savedBytes())).toBe(6);
@@ -182,19 +182,19 @@ describe('3MF con cada pieza como un objeto con sus partes (app)', () => {
 
   it('vista previa del diálogo: calza con lo que se escribe (alcance, una sola parte, no 3MF)', async () => {
     await importPieces();
-    expect(piecesInExport(store(), { format: '3mf', scope: 'scene' })).toBe(3);
-    expect(piecesInExport(store(), { format: 'stl', scope: 'scene' })).toBe(0);
+    expect(previewThreeMf(store(), { format: '3mf', scope: 'scene' }).pieces).toBe(3);
+    expect(previewThreeMf(store(), { format: 'stl', scope: 'scene' }).pieces).toBe(0);
     // Selección de una sola parte de cada pieza: nada sale junto.
     const firstOfEach = new Map<string, string>();
     for (const o of store().objects) if (o.pieceRef && !firstOfEach.has(o.pieceRef)) firstOfEach.set(o.pieceRef, o.id);
     useKuraStore.setState({ selectedIds: [...firstOfEach.values()] });
-    expect(piecesInExport(store(), { format: '3mf', scope: 'selection' })).toBe(0);
+    expect(previewThreeMf(store(), { format: '3mf', scope: 'selection' }).pieces).toBe(0);
     expect(await store().exportModel({ format: '3mf', scope: 'selection', fileName: 'x' })).toBe(true);
     expect(containerCount(savedBytes())).toBe(0);
     // Ocultar un logo: esa pieza sale suelta.
     const ref = [...firstOfEach.keys()][0];
     useKuraStore.setState({ objects: store().objects.map((o) => (o.pieceRef === ref && o.id !== firstOfEach.get(ref) ? { ...o, visible: false } : o)) });
-    expect(piecesInExport(store(), { format: '3mf', scope: 'scene' })).toBe(2);
+    expect(previewThreeMf(store(), { format: '3mf', scope: 'scene' }).pieces).toBe(2);
     expect(await store().exportModel({ format: '3mf', scope: 'scene', fileName: 'x' })).toBe(true);
     expect(containerCount(savedBytes())).toBe(2);
   });

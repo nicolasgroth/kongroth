@@ -22,7 +22,9 @@ export const PlateExportOptions: React.FC<{
   excluded: number;
   mode: PlateExportMode;
   onChange: (mode: PlateExportMode) => void;
-}> = ({ language, format, plateCount, excluded, mode, onChange }) => {
+  /** Opción «Un archivo por placa», para llevarle el foco desde el aviso del laminador. */
+  perPlateRef?: React.Ref<HTMLInputElement>;
+}> = ({ language, format, plateCount, excluded, mode, onChange, perPlateRef }) => {
   const name = useId();
   const hintCombined = useId();
   const hintPerPlate = useId();
@@ -37,7 +39,7 @@ export const PlateExportOptions: React.FC<{
           </label>
           <p id={hintCombined} className="kura-export-info">{t(language, 'dialog.export.plates.combined.hint')}</p>
           <label>
-            <input type="radio" name={name} checked={mode === 'perPlate'} onChange={() => onChange('perPlate')} aria-describedby={hintPerPlate} />
+            <input ref={perPlateRef} type="radio" name={name} checked={mode === 'perPlate'} onChange={() => onChange('perPlate')} aria-describedby={hintPerPlate} />
             {t(language, 'dialog.export.plates.perPlate')}
           </label>
           <p id={hintPerPlate} className="kura-export-info">{t(language, 'dialog.export.plates.perPlate.hint')}</p>

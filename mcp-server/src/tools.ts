@@ -714,18 +714,23 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
       description:
         'Exports the indicated objects (or the whole visible scene) as one standard 3MF with per-triangle colors, readable by ' +
         'OrcaSlicer, Bambu Studio, PrusaSlicer and Cura. The former `slicerTarget` argument is obsolete and ignored. With ' +
-        'parts on two or more print plates, the file carries every plate (Bambu Studio and OrcaSlicer show each one; ' +
-        'PrusaSlicer and Cura see all parts on one bed), each part relative to the bed of its plate; parts without a ' +
-        'plate are skipped (`skippedUnplaced`). Each part is placed where Bambu Studio / OrcaSlicer expect its plate (bed ' +
-        'corner as origin, plates in a grid sized by the project bed); those slicers assume one bed for every plate, so a ' +
-        'plate with its own bed of another size goes centered in a project-bed cell and is listed in `otherBedPlates`. ' +
+        'parts on two or more print plates, the file carries every plate, each part relative to the bed of its plate; parts ' +
+        'without a plate are skipped (`skippedUnplaced`). Elegoo Slicer and OrcaSlicer show each plate only when the file ' +
+        'carries the user\'s printer profile, which is loaded in the app (Export > 3MF > Slicer); without it, and always ' +
+        'without the app, everything opens on a single plate and `warnings` says so (`EXPORT_PLATES_NEED_PROFILE`). For Bambu ' +
+        'Studio, PrusaSlicer and Cura, export one file per plate: call once per `plateId`. Each part is placed where the ' +
+        'slicer expects its plate (bed corner as origin, plates in a grid sized by the bed of the loaded profile, or by the ' +
+        'project bed without it; `EXPORT_PROFILE_BED_UNUSED` if the profile bed is not a rectangle from zero); slicers assume ' +
+        'one bed for every plate, so without the app a plate with its own bed of another size goes centered in a project-bed ' +
+        'cell and is listed in `otherBedPlates`. ' +
         '`plateId` exports a single plate. With the app connected and neither `plateId` nor `objectIds`, the file is the ' +
         'one the app saves for ' +
         'the whole scene (groups and Kurra Studio scene data included); when the slicer plates come from root groups (the ' +
         'trays of an imported multi-plate 3MF, not converted into plates), each tray goes centered on its bed and loose ' +
         'parts go with the first one. A single tray, or the trays of the parts asked for or of a single plate, are centered only when something ' +
         'would fall outside the bed, everything belongs to a tray and every tray fits; otherwise nothing moves. `plateCount` is the number of plates with ' +
-        'parts in the file; parts left outside the width or depth of their bed are reported as `EXPORT_OUTSIDE_BED` in ' +
+        'parts in the file; parts left outside the width or depth of their bed (the one of the loaded profile, if any) are ' +
+        'reported as `EXPORT_OUTSIDE_BED` in ' +
         '`warnings` and the file is written anyway. By default each piece of two or more linked parts (same pieceId, e.g. the base ' +
         'and logo of an imported 3MF object) that lands on one plate is written as one object with its parts, as Bambu ' +
         'Studio and OrcaSlicer save a multi-color object; `piecesAsObjects: false` writes every part as a separate object. ' +
