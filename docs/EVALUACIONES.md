@@ -4696,3 +4696,34 @@ A la pregunta «¿Autorizas otra ronda corta para corregir el arrastre?», el au
 | Agente | Modelo | Duración | Tokens | Nota |
 |---|---|---|---|---|
 | `eval-codigo`, tercera | Opus | 20 min | 255 mil | 78, un bloqueo |
+
+### Ronda «guardar y reabrir» (30-dic, autorizada por el autor)
+
+**La comparación, primero.** Cada secuencia se guarda y se reabre en las dos vistas, y se vuelve a imprimir, también después de deshacer y de mover cada pieza (`holeReopen.ts`), con un juego nuevo de huecos agrupados con una pieza que no es la suya. Antes del arreglo marcó el bloqueo: 14 de 450 secuencias imprimían distinto.
+
+**Caminos en que se pierde de quién es un hueco,** leídos en el código:
+
+| Camino | Existe | Prueba (`looseHoleReopen.store.test.ts`) |
+|---|---|---|
+| Guardar y abrir, en las dos vistas | Sí | Sí |
+| Recuperación automática | Sí, por la misma apertura | Sí |
+| Deshacer después de reabrir | Sí | Sí |
+| Reabrir un 3MF de Kurra Studio | Sí: vuelve como se imprime | Sí |
+| Insertar un `.kura` en otro proyecto | No existe | — |
+| Copiar y pegar objetos | No existe; duplicar y repetir conservan la pieza | Ya estaba |
+| Abrir un proyecto por MCP | No existe, ni con la app ni sin ella | — |
+
+**El arreglo.** En Armado, todo hueco con pieza anota su lugar al imprimir, como ya hacían las piezas; en Imprimir se conserva el de Armado si el archivo daría otro. El formato no cambia. Los 150 proyectos viejos dan lo mismo que antes, y los guardados aquí se ven e imprimen igual en `main` y en la 0.6.6.
+
+**Lo que queda.** El archivo guarda dos lugares por objeto, no de quién es el hueco. Si cruza dos piezas igual en las dos vistas, o no toca ninguna, al reabrir puede quedar con otra. Medido en 2.100 secuencias:
+
+| Guardado en | Se nota al | Cambian | Pieza perforada que sale entera | De esas, perforada en `main` |
+|---|---|---|---|---|
+| Armado | Mover una pieza e imprimir | 26 | 9 | **1** (`stacks` 430) |
+| Imprimir | Mover una pieza e imprimir | 42 | 0 | 0 |
+| Imprimir | Pasar a Armado, sin mover | 6, y se imprime igual | 0 | 0 |
+| Cualquiera | Imprimir o deshacer, sin mover | **0** | 0 | 0 |
+
+Se probaron tres formas de adivinar la pieza (la del mismo grupo, la nacida en Armado, y ninguna si hay duda): cambian qué secuencia falla, no cuántas.
+
+**Contra `main`, sin cerrar,** 700 secuencias del juego nuevo: la rama no pierde ningún hueco; `main` pierde 446 y saca 455 piezas enteras. El comparador deja 156 diferencias sin regla, todas con la misma causa: al pasar por Imprimir, en `main` el hueco se va con el grupo y en la rama sigue en su pieza.

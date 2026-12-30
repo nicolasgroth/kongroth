@@ -545,8 +545,7 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 
 Lote 7b, rehecho según [HUECO_SUELTO.md](diseno/HUECO_SUELTO.md) en la rama `fix/lote-7b-dueno`. Reemplaza a `fix/lote-7b-hueco`, que no se une; lo que se encontró en ella está en `EVALUACIONES.md` (27-dic). La rama está sin unir (30-dic). Lo trae el cambio:
 
-- **Bloqueo, por corregir antes de unir:** con un hueco agrupado con una pieza que no es la suya, guardar en Armado y reabrir puede cambiar qué pieza sale perforada. Detalle y arreglo en `EVALUACIONES.md` (30-dic). El del arrastre que vuelve a su inicio ya está corregido.
-- **Espejar por eje no lleva el hueco** (igual que en `main`), y la guía de Placas dice que sí: corregir una de las dos cosas.
+- **Al reabrir, un hueco que cruza dos piezas igual en las dos vistas puede quedar con la otra (por decidir):** se imprime igual hasta que muevas una de ellas en Armado. Lo mismo un hueco que no toca ninguna. Cifras en `EVALUACIONES.md` (30-dic). El caso del hueco agrupado con otra pieza está corregido.
 - **Abrir muchas piezas y huecos todos encimados es lento:** 100 pares, 1 s; 200 pares, 3,6 s.
 - **Un hueco que perdió su pieza puede perforar otra al imprimir (media-baja, sin aviso).** Si en Armado borras la pieza y dejas su hueco, queda donde se ve en las dos vistas; si ahí hay otra pieza en la cama, la perfora. En `main` la copia de un hueco conservaba su lugar aparte. Seis casos en 8.000 secuencias: semillas 60182, 60306, 60566, 60857, 61464 y 71468. En los seis el hueco se ve sobre la otra pieza al volver a Imprimir, antes de aplicar la resta.
 - **Un hueco que cruza dos piezas armadas se imprime solo en la suya,** sin aviso (decisión 2A). Está en la guía de Placas.
