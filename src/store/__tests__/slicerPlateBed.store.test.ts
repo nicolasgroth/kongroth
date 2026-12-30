@@ -88,6 +88,53 @@ describe('con perfil del laminador', () => {
   });
 });
 
+describe('export_3mf con perfil de 256 y Kurra Studio de 180', () => {
+  async function command(params: Record<string, unknown> = {}) {
+    const res = await store().executeCommand({ id: 'x', command: 'export_3mf', params: { returnBytes: true, ...params } }, 'mcp') as { ok: boolean; error?: string; result?: { bytesBase64: string } };
+    expect(res.ok, res.error).toBe(true);
+    return Uint8Array.from(atob(res.result!.bytesBase64), (c) => c.charCodeAt(0));
+  }
+  const inPlace = (bytes: Uint8Array, bed = BED) => {
+    const { pieces } = seenBySlicer(bytes, bed);
+    for (const p of pieces) {
+      const [x, z] = PIECES[Number(p.name.at(-1)) - 1].at;
+      expect(p.cell, p.name).toBe(p.listed);
+      expect(Math.hypot(p.center[0] - x, p.center[1] + z), p.name).toBeLessThan(0.01);
+    }
+    return pieces.length;
+  };
+
+  it('la escena: los mismos bytes que la app y cada pieza en su placa', async () => {
+    loadProfile(256);
+    await platesScene(5, { bedMm: 180 });
+    const bytes = await command();
+    expect(await sha(bytes)).toBe(await sha(await exported()));
+    expect(inPlace(bytes)).toBe(10);
+  });
+
+  it('con objectIds y con plateId también, y el archivo lleva el perfil', async () => {
+    loadProfile(256);
+    await platesScene(5, { bedMm: 180 });
+    const some = store().objects.filter((o) => o.plateRef !== 'p2').map((o) => o.id);
+    for (const [params, count] of [[{ objectIds: some }, 8], [{ plateId: 'p3' }, 2]] as const) {
+      const bytes = await command(params);
+      expect(Object.keys(unzipSync(bytes))).toContain('Metadata/project_settings.config');
+      expect(inPlace(bytes)).toBe(count);
+    }
+  });
+});
+
+describe('avisos y acomodo con la cama del perfil', () => {
+  it('el aviso de la placa con cama propia dice la del perfil', async () => {
+    loadProfile(256);
+    await platesScene(2, { bedMm: 180 });
+    store().setPlateBed('p2', { profileId: 'x', name: 'Otra', widthMm: 200, depthMm: 200, heightMm: 200 });
+    useKuraStore.setState({ toastHistory: [] });
+    await exported();
+    expect(store().toastHistory.some((x) => x.text.includes('una placa de 256 × 256 mm'))).toBe(true);
+  });
+});
+
 describe('byte a byte como en la 0.6.9', () => {
   /** Dos bandejas de grupos raíz sin placas reales. */
   async function traysScene() {

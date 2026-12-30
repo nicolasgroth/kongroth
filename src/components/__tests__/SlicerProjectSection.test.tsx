@@ -115,8 +115,10 @@ describe('aviso «El laminador abrirá todo en una sola placa»', () => {
     expect(warned()!.textContent).toContain('El laminador abrirá todo en una sola placa');
     expect(warned()!.textContent).toContain(text('dialog.export.slicer.onePlate.plates', { count: 2 }));
     expect(button('dialog.export.slicer.load')).toBeTruthy();
+    expect(screen.getByTestId('export-one-plate-foot').textContent).toBe(text('dialog.export.slicer.onePlate'));
     fireEvent.click(button('dialog.export.slicer.onePlate.perPlate')!);
     expect(warned()).toBeNull();
+    expect(screen.queryByTestId('export-one-plate-foot')).toBeNull();
     const perPlate = screen.getByRole('radio', { name: text('dialog.export.plates.perPlate') }) as HTMLInputElement;
     expect(perPlate.checked).toBe(true);
     expect(document.activeElement).toBe(perPlate);
@@ -165,6 +167,14 @@ describe('perfil de un proyecto importado', () => {
     fireEvent.submit(document.querySelector('form')!);
     await vi.waitFor(() => expect(exportModel).toHaveBeenCalled());
     expect(localStorage.getItem(STORAGE_SLICER_PROJECT_KEY)).toBeNull();
+  });
+
+  it('con un perfil cargado que no dice su cama, sí se ofrece', () => {
+    const { bed: _bed, ...old } = SAMPLE;
+    expect(saveSlicerProjectSample(old)).toBe(true);
+    openDialog('3mf', ['p1', 'p2'], { importedSlicerProfile: OFFER });
+    fireEvent.click(button('dialog.export.slicer.useOffer', { printer })!);
+    expect(JSON.parse(localStorage.getItem(STORAGE_SLICER_PROJECT_KEY)!)).toEqual(OFFER.profile);
   });
 
   it('con un perfil ya cargado no se ofrece otro', () => {

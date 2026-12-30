@@ -41,12 +41,12 @@ Con el formato 3MF, el diálogo trae una sección **Laminador**. Sirve para que 
 
 1. Guarda desde tu laminador un proyecto cualquiera (**Archivo › Guardar proyecto**, un .3mf). Es tu proyecto de ejemplo.
 2. En **Exportar › 3MF**, en la sección **Laminador**, pulsa **Cargar proyecto del laminador…** y elige ese archivo. La sección muestra «Proyecto de ejemplo: impresora · filamentos». Se carga una sola vez: queda recordado en este navegador o equipo. **Quitar proyecto de ejemplo** lo olvida.
-3. Si importaste un proyecto del laminador que trae su perfil, la sección lo ofrece con el nombre de la impresora: **Usar el perfil de …**. Acéptalo solo si es tu impresora; mientras no lo aceptes, no se usa ni se guarda.
+3. Si importaste un proyecto del laminador que trae su perfil, la sección lo ofrece con el nombre de la impresora: **Usar el perfil de …**. Acéptalo solo si es tu impresora; mientras no lo aceptes, no se usa ni se guarda. Un 3MF exportado por Kurra Studio no se ofrece, porque no dice cuánto mide la cama.
 4. Exporta como siempre. Al abrir el 3MF, el laminador pregunta **Load Whole File / Load Model Only**: elige cargar todo (**Load Whole File**); si cargas solo el modelo se pierden las bandejas y los perfiles.
 
 De tu proyecto de ejemplo Kurra Studio toma únicamente la versión del laminador, los nombres de perfil (impresora, proceso y filamentos) y el tamaño de la cama. Nunca guarda ni copia parámetros de impresión ni datos de conexión.
 
-**La cama del perfil manda.** El laminador separa las placas según la cama de tu impresora, así que Kurra Studio las ubica con esa medida aunque tu proyecto use otra: cada pieza queda en su placa y a la misma distancia del centro. La sección dice qué cama usa, y el aviso de piezas fuera de la cama se mide contra ella. Hay dos casos en que se usa la cama del proyecto, y la sección lo dice: un perfil cargado en una versión anterior (vuelve a cargarlo para que se lea su cama) y una impresora cuya cama no es un rectángulo con origen en cero, como una redonda.
+**La cama del perfil manda.** El laminador separa las placas según la cama de tu impresora, así que Kurra Studio las ubica con esa medida aunque tu proyecto use otra: cada pieza queda en su placa y a la misma distancia del centro. La sección dice qué cama usa, y el aviso de piezas fuera de la cama se mide contra ella. Hay dos casos en que se usa la cama del proyecto, y la sección lo dice (con varias placas, también un mensaje al terminar): un perfil cargado en una versión anterior (vuelve a cargarlo para que se lea su cama) y una impresora cuya cama no es un rectángulo con origen en cero, como una redonda.
 
 ![La sección Laminador con un proyecto de ejemplo cargado](img/exportar-04-laminador.png)
 

@@ -15,7 +15,7 @@
 
 import { isPrintable } from '../core/scene/objectRole';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, TriangleAlert } from 'lucide-react';
 import { t, type TranslationKey } from '../i18n';
 import { useKuraStore } from '../store/useKuraStore';
 import { loadObjUpAxis, readStorage, STORAGE_OBJ_UP_AXIS_KEY, writeStorage } from '../store/preferencesStorage';
@@ -37,6 +37,7 @@ import { previewThreeMf } from '../store/pieceExportPreview';
 import { planPlateExport } from '../core/scene/plateExport';
 import { slicerBedOf, type PlateExportMode } from '../store/plateExportFlow';
 import { selectedGroup } from '../core/scene/groups';
+import { platesNeedProfile } from '../core/scene/threeMfReport';
 import { hasSplitParts, type SplitExportMode } from '../store/splitExport';
 import { isAskingToCancel } from '../store/cancelPrompt';
 import '../styles/modelIo.css';
@@ -164,6 +165,8 @@ export const ExportDialog: React.FC<{ open: boolean; onClose: () => void; initia
     [open, objects, selectedIds, groups, plates, printerProfile, customBedDimensions, format, scope, effectiveSplit, groupPerObject, showPlates, plateMode, slicer.profile],
   );
   const showPieces = (preview?.pieces ?? 0) > 0;
+  // El aviso completo y sus salidas están en la sección del laminador, que puede quedar bajo el pliegue: el pie lo dice.
+  const onePlate = platesNeedProfile(preview?.plateCount ?? 1, slicer.profile);
   const choosePerPlate = () => {
     setPlateMode('perPlate');
     // La sección del laminador desaparece con esta opción: el foco pasa a la que quedó elegida.
@@ -219,6 +222,12 @@ export const ExportDialog: React.FC<{ open: boolean; onClose: () => void; initia
       initialFocus='.kura-export-options input[type="radio"]:checked'
       footer={
         <>
+          {onePlate && (
+            <p className="kura-export-foot-note" data-testid="export-one-plate-foot">
+              <TriangleAlert size={14} aria-hidden="true" />
+              {t(language, 'dialog.export.slicer.onePlate')}
+            </p>
+          )}
           <button type="button" className="kura-btn" onClick={cancelDialog}>
             {t(language, 'dialog.cancel')}
           </button>

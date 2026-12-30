@@ -720,7 +720,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         'without the app, everything opens on a single plate and `warnings` says so (`EXPORT_PLATES_NEED_PROFILE`). For Bambu ' +
         'Studio, PrusaSlicer and Cura, export one file per plate: call once per `plateId`. Each part is placed where the ' +
         'slicer expects its plate (bed corner as origin, plates in a grid sized by the bed of the loaded profile, or by the ' +
-        'project bed without it; `EXPORT_PROFILE_BED_UNUSED` if the profile bed is not a rectangle from zero); slicers assume ' +
+        'project bed without it; `EXPORT_PROFILE_BED_UNUSED` if the profile bed is unknown or not a rectangle from zero); slicers assume ' +
         'one bed for every plate, so without the app a plate with its own bed of another size goes centered in a project-bed ' +
         'cell and is listed in `otherBedPlates`. ' +
         '`plateId` exports a single plate. With the app connected and neither `plateId` nor `objectIds`, the file is the ' +

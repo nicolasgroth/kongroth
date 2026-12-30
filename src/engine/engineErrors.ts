@@ -150,7 +150,8 @@ export const ENGINE_WARNING_CODES = [
   'EXPORT_OUTSIDE_BED',
   // 3MF de un solo archivo con dos o más placas (`count`) y sin perfil del laminador: lo abre todo en una sola placa.
   'EXPORT_PLATES_NEED_PROFILE',
-  // La cama del perfil (`printer`) no es un rectángulo con origen en cero: se usó la del proyecto (`w`, `d`).
+  // La cama del perfil (`printer`) no es un rectángulo con origen en cero: se usó la del proyecto (`w`, `d`). Con
+  // `reason: 'unknown'`, el perfil no dice su cama y el archivo lleva dos o más placas.
   'EXPORT_PROFILE_BED_UNUSED',
   'SPLIT_PLANE_THIN_SECTION',
   'SPLIT_JOINT_GLUE_ONLY',

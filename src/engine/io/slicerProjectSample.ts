@@ -8,8 +8,8 @@
  *
  * Seguridad: `Metadata/project_settings.config` trae cientos de claves, entre ellas datos de conexión de la impresora
  * (`print_host`, claves de API) y parámetros de laminado (fuera de alcance). Aquí se lee por lista blanca: ninguna otra
- * clave sale de esta función. Cada texto: 1..200 caracteres sin caracteres de control; 1..64 filamentos; la cama, dos
- * números. La entrada
+ * clave sale de esta función. Cada texto: 1..200 caracteres sin caracteres de control; 1..64 filamentos; la cama, dos números.
+ * La entrada
  * se descomprime con tope real de bytes (`unzipBounded`, el mismo del importador).
  *
  * Hechos del formato (archivos reales del laminador y prueba del autor en Elegoo Slicer 1.5): el laminador respeta las
@@ -48,14 +48,15 @@ export const MAX_SAMPLE_TEXT = 200;
 export const MAX_SAMPLE_FILAMENTS = 64;
 /** Tope de bytes descomprimidos del perfil: uno real pesa ~35 KB. */
 export const MAX_SAMPLE_SETTINGS_BYTES = 2 << 20;
-/** Lado máximo de una cama que se acepta (10 m). */
+/** Lado de una cama que se acepta: de 1 cm a 10 m. */
+const MIN_SAMPLE_BED_MM = 10;
 const MAX_SAMPLE_BED_MM = 10_000;
 
-/** true si hay un carácter de control (C0, DEL, C1) o un separador de línea Unicode. */
+/** true si hay un carácter de control (C0, DEL, C1), un separador de línea Unicode o uno que cambia la dirección del texto. */
 const hasControl = (v: string): boolean => {
   for (let i = 0; i < v.length; i++) {
     const c = v.charCodeAt(i);
-    if (c < 0x20 || (c >= 0x7f && c <= 0x9f) || c === 0x2028 || c === 0x2029) return true;
+    if (c < 0x20 || (c >= 0x7f && c <= 0x9f) || c === 0x200e || c === 0x200f || (c >= 0x2028 && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069)) return true;
   }
   return false;
 };
@@ -70,7 +71,7 @@ const textList = (v: unknown): string[] | null => {
 };
 
 const saneBed = (bed: SlicerBed): SlicerBed | null =>
-  validSlicerBed(bed) && bed.widthMm <= MAX_SAMPLE_BED_MM && bed.depthMm <= MAX_SAMPLE_BED_MM ? bed : null;
+  validSlicerBed(bed) && [bed.widthMm, bed.depthMm].every((side) => side >= MIN_SAMPLE_BED_MM && side <= MAX_SAMPLE_BED_MM) ? bed : null;
 
 /**
  * Cama de `printable_area` (las esquinas, «XxY» en mm): solo un rectángulo de lados rectos con una esquina en cero, que es

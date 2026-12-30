@@ -36,9 +36,9 @@ export interface ReportBeds {
 }
 
 /**
- * Cama de una pieza. Con la del perfil del laminador, esa. Si no, y el archivo lleva la cama del proyecto (`fixedBed`), el laminador la supone para todas las placas:
- * cuenta la parte común con la propia de su placa, las dos centradas en el mismo punto. Si no la lleva (un archivo por
- * placa), solo la propia. null = sin límites.
+ * Cama de una pieza. Con la del perfil del laminador, esa. Si no, y el archivo lleva la cama del proyecto (`fixedBed`), el
+ * laminador la supone para todas las placas: cuenta la parte común con la propia de su placa, las dos centradas en el mismo
+ * punto. Si no la lleva (un archivo por placa), solo la propia. null = sin límites.
  */
 function bedOf(o: SceneObject, objects: readonly SceneObject[], { bed, plates, slicer }: ReportBeds, fixedBed: boolean): BedArea | null {
   if (slicer) return slicer;
@@ -77,11 +77,13 @@ export function outsideBedWarnings(
 export const platesNeedProfile = (plateCount: number, profile: SlicerProjectSample | null): boolean => plateCount >= 2 && !profile;
 
 /**
- * Lo que el laminador no va a respetar de un 3MF de un solo archivo: las placas, si no lleva perfil, o la cama del perfil,
- * si no sirve para ubicarlas (`bed`: con la que se ubicaron).
+ * Lo que el laminador no va a respetar de un 3MF de un solo archivo: las placas, si no lleva perfil, o su ubicación, si la
+ * cama del perfil no sirve para calcularla o, con varias placas, no se sabe (`bed`: con la que se ubicaron).
  */
 export function slicerFileWarnings(plateCount: number, profile: SlicerProjectSample | null, bed: BedArea): EngineWarning[] {
   if (platesNeedProfile(plateCount, profile)) return [engineWarning('EXPORT_PLATES_NEED_PROFILE', { count: plateCount })];
-  if (!profile || profile.bed !== null) return [];
-  return [engineWarning('EXPORT_PROFILE_BED_UNUSED', { printer: profile.printerSettingsId, w: bed.widthMm, d: bed.depthMm })];
+  if (!profile || profile.bed) return [];
+  const params = { printer: profile.printerSettingsId, w: bed.widthMm, d: bed.depthMm };
+  if (profile.bed === null) return [engineWarning('EXPORT_PROFILE_BED_UNUSED', params)];
+  return plateCount >= 2 ? [engineWarning('EXPORT_PROFILE_BED_UNUSED', { ...params, reason: 'unknown' })] : [];
 }

@@ -48,6 +48,7 @@ test('dos placas sin perfil: avisa antes y al terminar; un archivo por placa lo 
     await b.scrollIntoViewIfNeeded();
     await expect(b).toBeInViewport();
   }
+  await expect(dlg.getByTestId('export-one-plate-foot')).toBeInViewport();
   await exportar(page, dlg);
   await expect(avisoFinal(page).first()).toBeVisible();
 

@@ -96,7 +96,7 @@ describe('varias placas sin perfil', () => {
     ['una placa', async () => void await platesScene(1), {}],
     ['las piezas de una sola placa', async () => void await platesScene(3), { plateId: 'p2' }],
     ['perfil', async () => { save({ widthMm: 256, depthMm: 256 }); await platesScene(3); }, {}],
-    ['perfil guardado sin cama', async () => { save(); await platesScene(3); }, {}],
+    ['perfil guardado sin cama y una placa', async () => { save(); await platesScene(1); }, {}],
   ])('con %s no se avisa', async (_name, arrange, extra) => {
     await arrange();
     await app(extra);
@@ -129,6 +129,15 @@ describe('cama del perfil en los avisos', () => {
     expect(await command()).toEqual([]);
     storage.data.clear();
     expect((await command()).map((w) => w.code)).toEqual(['EXPORT_OUTSIDE_BED', NEED]);
+  });
+
+  it('un perfil que no dice su cama se usa y, con varias placas, se avisa con qué cama se ubicaron', async () => {
+    save();
+    await platesScene(2, { bedMm: 180 });
+    await app();
+    expect(onePlate()).toEqual([]);
+    expect(toasts().filter((x) => x.startsWith(`El perfil de ${PROFILE.printerSettingsId} no dice cuánto mide su cama`))).toHaveLength(1);
+    expect(await command()).toEqual([expect.objectContaining({ code: 'EXPORT_PROFILE_BED_UNUSED', params: { printer: PROFILE.printerSettingsId, w: 180, d: 180, reason: 'unknown' } })]);
   });
 
   it('una cama que no sirve no se usa y se avisa con la que se usó', async () => {
@@ -165,6 +174,18 @@ describe('perfil de un proyecto importado', () => {
     expect(await store().importModelFiles([{ name: 'plano.obj', read: async () => toBuffer(new TextEncoder().encode('v 0 0 0\nv 3 0 0\nv 0 3 0\nf 1 2 3\n')) }])).toBe(true);
     expect(store().importedSlicerProfile?.fileName).toBe('proyecto.3mf');
     store().newProject();
+    expect(store().importedSlicerProfile).toBeNull();
+  });
+
+  it('un 3MF exportado por la app no dice la cama de su perfil: no se ofrece', async () => {
+    save({ widthMm: 256, depthMm: 256 });
+    await platesScene(2, { bedMm: 180 });
+    await app();
+    const own = saved();
+    expect(Object.keys(unzipSync(own))).toContain(SLICER_PROJECT_SETTINGS_PATH);
+    await emptyScene(180);
+    useKuraStore.setState({ importedSlicerProfile: null });
+    expect(await store().importModelFiles([{ name: 'propio.3mf', read: async () => toBuffer(own) }])).toBe(true);
     expect(store().importedSlicerProfile).toBeNull();
   });
 

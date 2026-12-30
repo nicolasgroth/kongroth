@@ -132,6 +132,14 @@ const PLATES_EXPORT_TABLE = {
     '{printer} की प्रोफ़ाइल का बेड शून्य मूल वाला आयत नहीं है, इसलिए इस्तेमाल नहीं हुआ। हिस्से प्रोजेक्ट के बेड ({w} × {d} mm) के अनुसार रखे गए: स्लाइसर में जाँचें कि वे खिसके न हों।',
     '{printer} 配置的热床不是以零点为原点的矩形，因此未使用。零件按项目热床（{w} × {d} mm）放置：请在切片软件中检查是否偏移。',
   ],
+  'engineWarning.EXPORT_PROFILE_BED_UNUSED.unknown': [
+    'El perfil de {printer} no dice cuánto mide su cama: las placas se ubicaron con la del proyecto ({w} × {d} mm). Si tu impresora tiene otra, una pieza puede aparecer en otra placa: vuelve a cargar el proyecto del laminador en Exportar › 3MF › Laminador y exporta de nuevo.',
+    'The {printer} profile does not state its bed size: plates were placed using the project bed ({w} × {d} mm). If your printer has another one, a part may show up on another plate: load the slicer project again in Export › 3MF › Slicer and export again.',
+    'Das Profil von {printer} nennt die Größe seines Druckbetts nicht: Die Platten wurden nach dem des Projekts ({w} × {d} mm) angeordnet. Hat dein Drucker ein anderes, kann ein Teil auf einer anderen Platte erscheinen: Lade das Slicer-Projekt unter Exportieren › 3MF › Slicer erneut und exportiere noch einmal.',
+    'Le profil de {printer} n’indique pas la taille de son plateau : les plateaux ont été disposés selon celui du projet ({w} × {d} mm). Si votre imprimante en a un autre, une pièce peut apparaître sur un autre plateau : rechargez le projet du trancheur dans Exporter › 3MF › Trancheur et exportez de nouveau.',
+    '{printer} की प्रोफ़ाइल अपने बेड का आकार नहीं बताती: प्लेटें प्रोजेक्ट के बेड ({w} × {d} mm) के अनुसार रखी गईं। आपके प्रिंटर का बेड अलग हो तो कोई हिस्सा दूसरी प्लेट पर दिख सकता है: निर्यात › 3MF › स्लाइसर में स्लाइसर प्रोजेक्ट फिर से लोड करके दोबारा निर्यात करें।',
+    '{printer} 的配置未注明热床尺寸：打印板按项目热床（{w} × {d} mm）排布。如果你的打印机热床不同，零件可能会出现在另一块打印板上：请在“导出 › 3MF › 切片软件”中重新载入切片项目后再次导出。',
+  ],
   // El mismo texto que `toast.placedOutsideBed`: lo que ve la persona es lo que lee quien creó la pieza por comando.
   'engineWarning.EXPORT_OUTSIDE_BED.placed': [
     'No había espacio libre en la cama: la pieza quedó junto a ella.',

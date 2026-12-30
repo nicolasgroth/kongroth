@@ -339,7 +339,8 @@ export function createModelIoActions(deps: ModelIoDeps) {
     }
     const step = pushHistory(before);
     // El perfil del laminador que traía el archivo queda a mano para ofrecerlo al exportar; no se usa ni se guarda solo.
-    const withProfile = models.findLast((m) => m.slicerProfile);
+    // Sin la cama no se ofrece (un 3MF exportado por la app no la dice): las placas podrían quedar en la celda de otra.
+    const withProfile = models.findLast((m) => m.slicerProfile && m.slicerProfile.bed !== undefined);
     if (withProfile?.slicerProfile) set(() => ({ importedSlicerProfile: { fileName: withProfile.fileName, profile: withProfile.slicerProfile } }));
     if (wasEmpty || placement === 'original') get().requestCameraPreset('fit', createdIds);
     else get().requestCameraPreset('ensure', createdIds);
@@ -500,7 +501,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
       const single = byPlate ? singleFilePlan(targets, plates, fullScene ? fullSceneObjects(state) : undefined) : null;
       const fileTargets = single ? single.targets : layoutTargets;
       const scene = single ? threeMfSceneOf(state, single.plateLayout, fullScene, profile) : { bed: gridBed };
-      // Sin plan de placas («Disposición de impresión») las piezas van acomodadas en la cama del proyecto, no en su placa.
+      // Sin plan de placas («Disposición de impresión») las piezas van acomodadas en una sola cama (`gridBed`), no en su placa.
       const report = is3mf ? threeMfReportOf(fileTargets, scene, single ? state : { ...state, plates: [] }, profile) : null;
       reportExport(run, exported, holes, report?.outside, profile);
       const { files } = await exportFiles({

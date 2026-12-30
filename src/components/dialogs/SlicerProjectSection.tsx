@@ -11,6 +11,7 @@
 
 import React, { useEffect, useId, useRef } from 'react';
 import { TriangleAlert } from 'lucide-react';
+import { platesNeedProfile } from '../../core/scene/threeMfReport';
 import { t } from '../../i18n';
 import type { SlicerProjectSample } from '../../engine/io/slicerProjectSample';
 import type { ImportedSlicerProfile } from '../../store/slicerProjectPreference';
@@ -46,8 +47,9 @@ export const SlicerProjectSection: React.FC<SlicerProjectSectionProps> = ({ lang
   const hintId = useId();
   const loadRef = useRef<HTMLButtonElement>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
-  const onePlate = plateCount >= 2 && !profile;
-  const offered = profile ? null : offer;
+  const onePlate = platesNeedProfile(plateCount, profile);
+  // También si el cargado no dice su cama (es de una versión anterior): el ofrecido sí la trae.
+  const offered = profile && profile.bed !== undefined ? null : offer;
 
   // El botón que se usó puede desaparecer (usar el perfil ofrecido, quitar): el foco sigue en el que queda en su lugar.
   const hadProfile = useRef(profile !== null);

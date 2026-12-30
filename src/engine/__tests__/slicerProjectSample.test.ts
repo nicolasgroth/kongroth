@@ -80,6 +80,7 @@ describe('extraer el proyecto de ejemplo', () => {
     ['número en vez de texto', withSettings({ ...PROFILE, version: 15 }), 'no-profile'],
     ['texto de más de 200', withSettings({ ...PROFILE, printer_model: 'x'.repeat(201) }), 'no-profile'],
     ['carácter de control', withSettings({ ...PROFILE, print_settings_id: 'a\u0007b' }), 'no-profile'],
+    ['dirección de texto invertida', withSettings({ ...PROFILE, printer_settings_id: 'a\u202eb' }), 'no-profile'],
     ['salto de línea', withSettings({ ...PROFILE, printer_settings_id: 'a\nb' }), 'no-profile'],
     ['filamentos vacíos', withSettings({ ...PROFILE, filament_settings_id: [] }), 'no-profile'],
     ['demasiados filamentos', withSettings({ ...PROFILE, filament_settings_id: Array(MAX_SAMPLE_FILAMENTS + 1).fill('PLA') }), 'no-profile'],
@@ -136,6 +137,7 @@ describe('cama del perfil', () => {
     ['puntos ilegibles', ['0x0', 'axb', '256x256', '0x256']],
     ['desmedida', ['0x0', '1e9x0', '1e9x1e9', '0x1e9']],
     ['más de 10 metros', ['0x0', '10001x0', '10001x256', '0x256']],
+    ['menos de un centímetro', ['0x0', '9x0', '9x9', '0x9']],
     ['lista vacía', []],
     ['nula', null],
   ])('no se usa: %s', (_label, area) => {
