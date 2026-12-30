@@ -137,8 +137,9 @@ class Owners {
     const mine = this.of(hole.id);
     const stays = mine.filter((p) => cuts.includes(p));
     if (stays.length > 0) return stays;
-    // Copia nueva o pieza reemplazada: la que nació en el mismo paso.
-    if (mine.length === 0 && fresh.length === 1 && (cuts.length === 0 || cuts.includes(fresh[0]))) return [...fresh];
+    // Copia nueva o pieza reemplazada: la que nació en el mismo paso. Un hueco que ya no tenía pieza no gana una por eso.
+    const waiting = !this.ids.has(hole.id) || (this.now.get(hole.id)?.length ?? 0) > 0;
+    if (waiting && mine.length === 0 && fresh.length === 1 && (cuts.length === 0 || cuts.includes(fresh[0]))) return [...fresh];
     // Rozar la suya no alcanza a decir que la dejó.
     const grazes = mine.filter((p) => subtractContact(byId(p)!, hole) === 'maybe');
     if (cuts.length > 0) return [...grazes, ...cuts];
@@ -181,10 +182,11 @@ const STACKS: Record<string, Step> = {
   },
   'patrón y apilar': async (r, piece, mine, note) => {
     if (!room(10)) return;
-    const had = store().objects.length;
+    const had = new Set(store().objects.map((o) => o.id));
     await run('pattern_linear', { ids: [piece, ...mine], count: 2, axis: 'x', distanceMm: 65 });
     note();
-    const added = store().objects.slice(had).map((o) => o.id);
+    // Por id: agrupar reordena la lista.
+    const added = store().objects.filter((o) => !had.has(o.id)).map((o) => o.id);
     if (added.length > 0) shift(added, [-65, 24, 0]);
   },
   'borrar pieza y huecos': (_r, piece, mine) => pieces().length > 1 && store().deleteObjects([piece, ...mine]),

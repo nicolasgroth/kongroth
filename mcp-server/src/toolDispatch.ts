@@ -100,7 +100,7 @@ export async function dispatchWithFallback(
     const result = await ctx.headless.queue.run(async () => {
       ctx.headless.takeWarnings();
       takeImplicitWeldWarning();
-      // Con placas, lo nuevo y lo movido siguen a su placa como en la app (`headlessPlates.sync`).
+      // Lo nuevo y lo movido siguen a su placa, y cada hueco suelto a su pieza, como en la app (`headlessPlates.sync`).
       const plates = ctx.headless.plates.snapshot();
       const value = await runHeadlessGuarded(ctx, headlessHandler);
       ctx.headless.plates.sync(plates);

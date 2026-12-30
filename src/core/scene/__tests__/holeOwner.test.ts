@@ -88,6 +88,13 @@ describe('las siete reglas', () => {
     expect(out.rotation[1]).toBeCloseTo(Math.PI / 2, 9);
   });
 
+  it('3: escalar no es mover: el hueco queda donde está, o donde lo deje el mismo cambio', () => {
+    const scene = start(piece('a', [0, 0, 0]), hole('h', [5, 5, 0]));
+    const big = { ...moved(scene[0], [20, 0, 0]), scale: [2, 1, 1] as Vec3 };
+    expect(get(settle(scene, [big, scene[1]]), 'h').position).toEqual([5, 5, 0]);
+    expect(get(settle(scene, [moved(scene[0], [20, 0, 0]), { ...scene[1], scale: [2, 1, 1] }]), 'h').position).toEqual([5, 5, 0]);
+  });
+
   it('4: está en el mismo lugar de su pieza en los dos modos, y sin pieza, en el mismo lugar', () => {
     const a = piece('a', [100, 0, 0], { restPose: at(0, 0, 0) });
     const scene = start(a, hole('h', [107, 5, -3]), hole('suelto', [0, 5, 150]));
@@ -106,6 +113,10 @@ describe('las siete reglas', () => {
     const scene = start(piece('a', [0, 0, 0]), hole('h', [5, 5, 0]));
     const copies = (ids: Record<string, string>) => remapAddonHosts(
       scene.filter((o) => ids[o.id]).map((o) => ({ ...moved(o, [o.position[0], o.position[1] + 20, 0]), id: ids[o.id] })), new Map(Object.entries(ids)));
+    // Apartado de su pieza, copiado con ella.
+    const apart = settle(scene, [scene[0], moved(scene[1], [5, 5, 100])]);
+    const pair = remapAddonHosts(apart.map((o) => ({ ...o, id: `${o.id}2` })), new Map([['a', 'a2'], ['h', 'h2']]));
+    expect(get(settle(apart, [...apart, ...pair]), 'h2').holeOf).toBe('a2');
     // Apilada, la copia del hueco cruza las dos piezas.
     expect(get(settle(scene, [...scene, ...copies({ a: 'a2', h: 'h2' })]), 'h2').holeOf).toBe('a2');
     expect(get(settle(scene, [...scene, ...copies({ h: 'h2' })]), 'h2').holeOf).toBe('a');
@@ -180,12 +191,14 @@ describe('otras piezas', () => {
       groupId: 'g', code: 'A1', cell: [0, 0, 0], jointLabels: [], assembly: at(0, 0, 0), print: { ...at(80, 0, 0), plate: 0, downFace: '-y' },
     };
     const part = piece('a', layoutPoseOf([], piece('a', [0, 0, 0], { metadata: { split } }), 'assembly', 'print', ctx).position, { metadata: { split } });
-    const h = hole('h', [part.position[0] + 5, 5, part.position[2]]);
-    const scene = settle([], [part, h], 'print');
-    expect(get(scene, 'h')).toMatchObject({ holeOf: 'a' });
-    expect(get(scene, 'h').restPose).toBeUndefined();
-    const assembled = layoutPoseOf(scene, get(scene, 'a'), 'print', 'assembly', ctx).position;
-    expect(otherPlace(scene, 'h', 'print')).toEqual([assembled[0] + 5, 5, assembled[2]]);
+    for (const locked of [false, true]) {
+      const h = hole('h', [part.position[0] + 5, 5, part.position[2]], { locked });
+      const scene = settle([], [part, h], 'print');
+      expect(get(scene, 'h')).toMatchObject({ holeOf: 'a' });
+      expect(get(scene, 'h').restPose).toBeUndefined();
+      const assembled = layoutPoseOf(scene, get(scene, 'a'), 'print', 'assembly', ctx).position;
+      expect(otherPlace(scene, 'h', 'print')).toEqual([assembled[0] + 5, 5, assembled[2]]);
+    }
   });
 
   it('los agregados y las referencias no entran', () => {

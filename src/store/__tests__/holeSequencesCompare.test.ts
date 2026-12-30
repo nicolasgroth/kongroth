@@ -7,8 +7,8 @@
  * @license AGPL-3.0-or-later
  */
 
-import { expect, it } from 'vitest';
-import type { SequenceResult } from './holeSequences';
+import { describe, expect, it } from 'vitest';
+import { runSequences, type SequenceResult } from './holeSequences';
 import { differences, lostHoles } from './holeSequencesCompare';
 import main from './fixtures/holeSequencesMain.json';
 import oldBranch from './fixtures/holeSequencesOldBranch.json';
@@ -31,4 +31,18 @@ it('en la rama descartada, una pila que la 0.6.9 perforaba sale entera: queda si
 
 it('la misma medición no tiene diferencias consigo misma', () => {
   expect(differences(reference.stacks, reference.stacks)).toEqual([]);
+});
+
+describe('esta versión', () => {
+  it.each(['base', 'stacks'] as const)('%s: ningún hueco deja su pieza, y cada diferencia con la 0.6.9 tiene su regla', async (mode) => {
+    const now = await runSequences(1, reference[mode].length, mode);
+    expect(lostHoles(now)).toEqual([]);
+    const found = differences(reference[mode], now);
+    expect(found.filter((d) => d.rule === 'sin regla')).toEqual([]);
+    expect(found.filter((d) => d.rule === 'reunido').length).toBeGreaterThan(20);
+  }, 60_000);
+
+  it('solo en imprimir queda exactamente como en la 0.6.9', async () => {
+    expect(await runSequences(1, reference.print.length, 'print')).toEqual(reference.print);
+  }, 60_000);
 });

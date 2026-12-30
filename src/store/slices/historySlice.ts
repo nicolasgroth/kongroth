@@ -12,6 +12,7 @@ import { DEFAULT_LAYOUT } from '../../core/scene/layoutPoses';
 import type { ProjectSceneSnapshot } from '../../project/projectSchema';
 import { carryStepIdentity } from '../historyStepIdentity';
 import { applyPaintDeltaStep, isPaintDeltaStep, type HistoryStep } from '../historySteps';
+import { withHoleOwners } from '../holeKeeper';
 import { cloneSnapshot } from '../projectDocument';
 import { carryStepLabel, historyTimeline } from '../historyLabels';
 import { indexObjects, toastIsSticky } from '../toastActionState';
@@ -21,7 +22,7 @@ import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
 
 export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
-  const { set, get, tr, rejectWhileLocked, runtime, limitHistory } = ctx;
+  const { set, get, tr, rejectWhileLocked, runtime, holes, limitHistory } = ctx;
 
   /**
    * Tras deshacer/rehacer una instantánea (p. ej. una división), la cámara asegura la selección
@@ -62,8 +63,10 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
   /** La escena de una instantánea. Solo queda elegido lo que existe en ella, y no lo eligió el usuario ahora. */
   const sceneOf = (step: ProjectSceneSnapshot) => {
     const ids = new Set(step.objects.map((o) => o.id));
+    const { printerProfile, customBedDimensions, activePlateId } = get();
     return {
-      objects: step.objects,
+      // Un paso que venía en el archivo aún no sabe de qué pieza es cada hueco.
+      objects: withHoleOwners({ objects: step.objects, layout: step.layout ?? DEFAULT_LAYOUT, plates: step.plates ?? [], printerProfile, customBedDimensions, activePlateId }),
       selectedIds: step.selectedIds.every((id) => ids.has(id)) ? step.selectedIds : step.selectedIds.filter((id) => ids.has(id)),
       selectionByUser: false,
       groups: step.groups ?? [],
@@ -110,7 +113,7 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
   };
 
   /** Deshace (`steps` negativo) o rehace varios pasos en un solo cambio de estado, sin parpadeo intermedio. */
-  const move = (steps: number) =>
+  const move = (steps: number) => holes.restore(() =>
     set((state) => {
       const { objects, selectedIds, selectionByUser, groups, plates, layout, past, future, activeSegmentation } = state;
       const start: HistoryMove = { objects, selectedIds, selectionByUser, groups, plates, layout, past, future, activeSegmentation };
@@ -121,7 +124,7 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
         current = next;
       }
       return current === start ? state : current;
-    });
+    }));
 
   return {
     historyLimits: loadInitialHistoryLimits(),
@@ -174,7 +177,7 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
       const snap = runtime.transformSnapshotBeforeDrag;
       if (!snap) return;
       runtime.transformSnapshotBeforeDrag = null;
-      set((state) => limitHistory([...state.past, snap], []));
+      set((state) => ({ objects: holes.drop(snap.objects, state), ...limitHistory([...state.past, snap], []) }));
       get().settleDraggedPieces(snap.objects, snap);
     },
 
@@ -182,7 +185,7 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
       const snap = runtime.transformSnapshotBeforeDrag;
       if (!snap) return;
       runtime.transformSnapshotBeforeDrag = null;
-      set(sceneOf(snap));
+      holes.restore(() => set(sceneOf(snap)));
     },
   };
 }

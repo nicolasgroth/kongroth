@@ -78,6 +78,8 @@ export function differences(ref: readonly SequenceResult[], now: readonly Sequen
         if (cuts && reunited) rules.add('reunido');
         else if (cut && !cuts && !h.assembly.includes(p.piece)) rules.add('ajeno');
         else if (cut && !cuts && h.kept && !h.own.includes(p.piece)) rules.add('cruza dos');
+        // Perforó varias a la vez y puede ser de cualquiera: cada versión lo imprime en una de ellas.
+        else if (cut !== cuts && h.own.length > 1 && h.kept && g.kept) rules.add('cruza dos');
         else if (cut !== cuts) rules.add('sin regla');
       }
       if (rules.size === 0) rules.add('sin regla');

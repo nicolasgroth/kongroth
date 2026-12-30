@@ -242,6 +242,30 @@ describe('MCP sin interfaz: patrón en armado', () => {
     expect(await poses()).toEqual(armado);
   });
 
+  it.each([['solo la pieza', [0]], ['el hueco primero', [1, 0]]] as const)('un hueco suelto acompaña a su pieza al volver a imprimir, con sus copias (moviendo %s)', async (_way, order) => {
+    const { headless, ok } = await setup();
+    const at = async (id: string) => ((await ok('kura_get_scene_state')).objects as Array<{ id: string; position: number[] }>).find((o) => o.id === id)!.position;
+    const between = async (piece: string, hole: string) => {
+      const [a, b] = [await at(piece), await at(hole)];
+      return b.map((v, i) => Math.round((v - a[i]) * 1e4) / 1e4 + 0);
+    };
+    const piece = (await headless.createPrimitive({ primitiveType: 'box', params: { width: 40, height: 40, depth: 40 }, position: [0, 0, 0] })).id;
+    const hole = (await headless.createPrimitive({ primitiveType: 'box', params: { width: 10, height: 60, depth: 10 }, position: [8, 4, -10], role: 'negative' })).id;
+    const place = await between(piece, hole);
+    await ok('kura_set_layout', { layout: 'assembly' });
+    for (const i of order) {
+      const id = [piece, hole][i];
+      const [x, y, z] = await at(id);
+      await ok('kura_transform_object', { objectId: id, position: [x + 80, y + 60, z] });
+    }
+    expect(await between(piece, hole)).toEqual(place);
+    const out = await ok('kura_pattern_linear', { ids: [piece, hole], count: 3, axis: 'z', distanceMm: 45 });
+    await ok('kura_set_layout', { layout: 'print' });
+    const ids = [piece, hole, ...(out.result ?? out).createdIds];
+    expect(ids).toHaveLength(6);
+    for (let i = 0; i < ids.length; i += 2) expect(await between(ids[i], ids[i + 1])).toEqual(place);
+  });
+
   for (const layout of ['print', 'assembly']) {
     it(`avisa cuántas copias no caben en la cama (${layout}); si todas caben no avisa`, async () => {
       const { headless, ok } = await setup();

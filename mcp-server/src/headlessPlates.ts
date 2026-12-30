@@ -25,6 +25,7 @@ import { activePlateBed, projectBed, type CopyBedSource } from '../../src/core/s
 import { applyArrangePlan, firstUsedPlate, reportWithPlateIds } from '../../src/core/scene/arrangeApply';
 import { copiesOutsideBed, copiesOutsideWarnings } from '../../src/core/scene/copiesOutside';
 import type { BedSize } from '../../src/core/scene/freeSpot';
+import { settleHoles } from '../../src/core/scene/holeOwner';
 import { applyLayoutPatches, switchLayoutPatches } from '../../src/core/scene/layoutPoses';
 import { isPrintable } from '../../src/core/scene/objectRole';
 import { adoptNewPieces } from '../../src/core/scene/plateAdopt';
@@ -39,7 +40,7 @@ import { onlyPlate, singleFilePlan, threeMfReportOf, threeMfSceneOf, type Single
 import { printabilityTarget } from '../../src/store/printabilityTarget';
 import { layoutContextOf, printPosedObject, printPosedObjects } from '../../src/store/sceneLayout';
 import type { SceneLayout, ScenePlate } from '../../src/types/plates';
-import type { HeadlessSceneObject } from './headlessSupport.js';
+import { copySceneObjects, worldStatsOf, type HeadlessSceneObject } from './headlessSupport.js';
 import type { PrinterProfile } from './types.js';
 
 /** Lo que las placas necesitan de la escena sin interfaz. */
@@ -51,7 +52,7 @@ export interface PlateHost {
   profile(): PrinterProfile;
 }
 
-/** Copia de la escena antes de una herramienta, para que lo nuevo y lo movido sigan a su placa (como en la app). */
+/** Copia de la escena antes de una herramienta, para que lo nuevo y lo movido sigan a su placa y a su pieza (como en la app). */
 export interface PlateSnapshot {
   plates: ScenePlate[];
   layout: SceneLayout;
@@ -269,20 +270,33 @@ export class HeadlessPlates {
     };
   }
 
-  /** Copia de la escena antes de una herramienta (null sin placas: nada que mantener). */
-  snapshot(): PlateSnapshot | null {
-    if (this.plates.length === 0) return null;
-    const objects = this.host.objects().map((o) => ({ ...o, position: [...o.position], rotation: [...o.rotation], scale: [...o.scale] }) as HeadlessSceneObject);
-    return { plates: this.plates, layout: this.layout, objects };
+  /** Copia de la escena antes de una herramienta. */
+  snapshot(): PlateSnapshot {
+    return { plates: this.plates, layout: this.layout, objects: copySceneObjects(this.host.objects()) };
+  }
+
+  /** Tras una herramienta, como el store de la app: cada pieza queda en su placa y cada hueco suelto, con su pieza. */
+  sync(before: PlateSnapshot): void {
+    this.keepOnPlates(before);
+    this.keepHolesOnPieces(before);
+  }
+
+  /** Huecos sueltos (`src/core/scene/holeOwner.ts`). Cambiar de modo no es mover: `setLayout` ya los dejó en su pieza. */
+  private keepHolesOnPieces(before: PlateSnapshot): void {
+    if (this.layout !== before.layout) return;
+    const live = this.host.objects();
+    const next = settleHoles(before.objects, live, { layout: this.layout, ctx: layoutContextOf(this.source()) });
+    if (next === live) return;
+    this.host.replaceObjects(next.map((o, i) => (o.rotation === live[i].rotation ? o : { ...o, stats: worldStatsOf(o) })));
   }
 
   /**
-   * Tras una herramienta, como el store de la app: lo nuevo cae en la placa de lo que reemplaza, en la que está debajo
+   * Lo nuevo cae en la placa de lo que reemplaza, en la que está debajo
    * o en la activa, y lo movido pasa a la placa sobre la que quedó. No corre si las placas cambiaron en el mismo paso
    * (las herramientas de placas ya dejan cada pieza en la suya) ni en armado.
    */
-  sync(before: PlateSnapshot | null): void {
-    if (!before || this.plates !== before.plates || this.plates.length === 0 || this.layout === 'assembly') return;
+  private keepOnPlates(before: PlateSnapshot): void {
+    if (this.plates !== before.plates || this.plates.length === 0 || this.layout === 'assembly') return;
     const bed = projectBed(this.source());
     const adopted = adoptNewPieces(before.objects, this.host.objects(), this.plates, this.activePlateId, bed);
     if (adopted) this.host.replaceObjects(adopted);

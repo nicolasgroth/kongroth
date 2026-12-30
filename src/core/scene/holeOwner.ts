@@ -28,16 +28,19 @@ import { carriedPose } from './rigidFollow';
 import { CONTACT_MAX_TRIANGLES, subtractContact } from './subtractContact';
 
 /** Hueco que sigue estas reglas: los agregados (imanes, torretas) y las piezas de Dividir tienen su propio seguimiento. */
-export const isPlainHole = (o: SceneObject): boolean => isNegative(o) && !o.metadata?.addon && !o.metadata?.split;
+const isPlainHole = (o: SceneObject): boolean => isNegative(o) && !o.metadata?.addon && !o.metadata?.split;
 /** Pieza que puede tener huecos. */
 const isPiece = (o: SceneObject | undefined): o is SceneObject => !!o && isSolid(o) && !o.metadata?.addon;
 
 const sameNumbers = (a: readonly number[], b: readonly number[]) => a.every((v, i) => v === b[i]);
 const samePose = (a: RestPose, b: RestPose) => sameNumbers(a.position, b.position) && sameNumbers(a.rotation, b.rotation);
 const sameRest = (a: SceneObject, b: SceneObject) => a.restPose === b.restPose || (!!a.restPose && !!b.restPose && samePose(a.restPose, b.restPose));
+const sameTransform = (a: SceneObject, b: SceneObject) => a === b || (samePose(a, b) && sameNumbers(a.scale, b.scale));
 /** Lo que decide un contacto no cambió (nombre, color, candado, ojo o grupo no cuentan). */
 const sameShape = (a: SceneObject, b: SceneObject) =>
-  a === b || (a.mesh === b.mesh && a.role === b.role && samePose(a, b) && sameNumbers(a.scale, b.scale));
+  a === b || (a.mesh === b.mesh && a.role === b.role && sameTransform(a, b));
+/** Se movió o giró, sin cambiar de tamaño ni de forma. */
+const isJustMoved = (a: SceneObject, b: SceneObject) => a.mesh === b.mesh && sameNumbers(a.scale, b.scale) && !samePose(a, b);
 
 const turnOf = (p: RestPose) => new THREE.Quaternion().setFromEuler(new THREE.Euler(...p.rotation));
 /** Mismo lugar salvo el redondeo de componer y descomponer matrices. */
@@ -62,17 +65,15 @@ function withRest(o: SceneObject, rest: RestPose | null): SceneObject {
 export interface SettleHoles {
   layout: SceneLayout;
   ctx: LayoutContext;
-  /** Durante un arrastre los huecos acompañan a su pieza, pero de quién es cada uno se decide al soltar. */
+  /** Durante un arrastre (`before` es la escena de cuando empezó) los huecos van con su pieza; de quién son se decide al soltar. */
   dragging?: boolean;
-  /** Huecos que el propio arrastre está moviendo: no van detrás de su pieza. */
-  heldHoles?: ReadonlySet<string>;
   /** Solo decidir de quién es cada uno: los que iban con su pieza ya se movieron (al soltar un arrastre, al abrir). */
   still?: boolean;
 }
 
 /**
- * Deja cada hueco de `after` con su pieza y en su lugar, tras el cambio `before` → `after` en un mismo modo. En un arrastre
- * `before` es la escena de cuando empezó. Devuelve la misma lista si no hay nada que hacer.
+ * Deja cada hueco de `after` con su pieza y en su lugar, tras el cambio `before` → `after` en un mismo modo. Devuelve la
+ * misma lista si no hay nada que hacer.
  */
 export function settleHoles(before: readonly SceneObject[], after: SceneObject[], opt: SettleHoles): SceneObject[] {
   if (!after.some((o) => isPlainHole(o) || o.holeOf !== undefined)) return after;
@@ -98,9 +99,9 @@ export function settleHoles(before: readonly SceneObject[], after: SceneObject[]
     let owner = isPiece(p1) ? p1 : undefined;
     let hole = o;
 
-    // Regla 3: va con su pieza si la perforaba y nadie más lo movió.
-    const follows = !opt.still && (opt.dragging ? !opt.heldHoles?.has(o.id) : !!h0 && samePose(h0, o));
-    if (opt.layout === 'assembly' && follows && h0 && p0 && owner && p0.mesh === owner.mesh && !samePose(p0, owner) && subtractContact(p0, h0) !== 'none') {
+    // Regla 3: va con su pieza si la perforaba y nadie más lo movió. Un arrastre mueve igual todo lo que lleva.
+    const follows = !opt.still && (opt.dragging || (!!h0 && sameTransform(h0, o)));
+    if (opt.layout === 'assembly' && follows && h0 && p0 && owner && isJustMoved(p0, owner) && subtractContact(p0, h0) !== 'none') {
       hole = { ...hole, ...carriedPose(h0, p0, owner) };
     }
 
