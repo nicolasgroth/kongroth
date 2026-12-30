@@ -215,7 +215,17 @@ describe('al abrir (`recoverOwners`)', () => {
   it('si al imprimir ya perfora una pieza es de esa, y nada se mueve', () => {
     // En armado perfora «b»; al imprimir, «a».
     const scene = [piece('a', [100, 0, 0], { restPose: at(0, 0, 0) }), piece('b', [0, 0, 0], { restPose: at(0, 0, 90) }), hole('h', [5, 5, 0])];
-    expect(open(...scene)).toEqual([scene[0], scene[1], { ...scene[2], holeOf: 'a' }]);
+    const out = open(...scene);
+    expect(out).toEqual([scene[0], scene[1], { ...scene[2], holeOf: 'a', restPose: at(5, 5, 0) }]);
+    expect(otherPlace(out, 'h')).toEqual([5, 5, 0]);
+  });
+
+  it('separado en armado de la pieza que perfora al imprimir, lo sigue haciendo aunque la pieza se mueva, hasta juntarse', () => {
+    const scene = open(piece('a', [100, 0, 0], { restPose: at(0, 0, 0) }), hole('h', [5, 5, 0]));
+    const far = settle(scene, [moved(scene[0], [150, 0, 50]), scene[1]]);
+    expect(otherPlace(far, 'h')).toEqual([5, 5, 0]);
+    const under = settle(far, [moved(far[0], [10, 0, 0]), far[1]]);
+    expect(otherPlace(under, 'h')).toEqual([-5, 5, 0]);
   });
 
   it('si al imprimir no corta nada vuelve con la que perfora en armado', () => {

@@ -127,7 +127,10 @@ export function settleHoles(before: readonly SceneObject[], after: SceneObject[]
 
     // Regla 4. Una pieza de Dividir que nunca se armó deriva su pose, y su hueco también (`layoutPoses.ts`).
     const moved = holeMoved || ownerMoved || hole.holeOf !== o.holeOf || !h0 || !sameRest(h0, o) || (!!owner && !!p0 && !sameRest(p0, owner));
-    if (owner && moved) {
+    // De un proyecto viejo: al imprimir perfora su pieza y en armado está lejos de ella. Sigue igual hasta que se junten.
+    const settled = !holeMoved && !!h0 && !!p0 && owner?.id === p0.id && opt.layout === 'assembly' && !!h0.restPose
+      && !samePlace(h0.restPose, carriedPose(h0, p0, ownTarget(p0, other, opt.ctx))) && !drills(owner, hole);
+    if (owner && moved && !settled) {
       const derived = opt.layout === 'print' && !owner.restPose;
       const rest = derived ? null : carriedPose(hole, owner, ownTarget(owner, other, opt.ctx));
       if (!rest || samePlace(rest, hole)) hole = withRest(hole, null);
@@ -172,12 +175,15 @@ export function recoverOwners(objects: SceneObject[], layout: SceneLayout, ctx: 
     if (!unknown(o)) return o;
     const { position, rotation } = printed[i];
     const spot = { position, rotation };
-    const together = (p: SceneObject) => samePlace(carriedPose(o, p, ownTarget(p, other, ctx)), layout === 'print' ? o.restPose ?? o : spot);
+    /** Dónde quedaría al imprimir en su lugar de `p`. */
+    const onPiece = (p: SceneObject) => carriedPose(o, p, ownTarget(p, other, ctx));
+    const together = (p: SceneObject) => samePlace(onPiece(p), layout === 'print' ? o.restPose ?? o : spot);
     const cut = live.filter((p) => drills(inPrint.get(p.id)!, printed[i]));
     const seen = cut.filter((p) => drills(p, o));
     const owner = seen.find(together) ?? seen[0] ?? cut[0];
     // El lugar que ya tenía al imprimir, propio o por su grupo, queda anotado tal cual.
-    const hole = layout === 'assembly' && !samePlace(spot, o) ? withRest(o, spot) : o;
+    const apart = !samePlace(spot, o) || (!!owner && !together(owner));
+    const hole = layout === 'assembly' && apart ? withRest(o, spot) : o;
     if (owner) return { ...hole, holeOf: owner.id };
     // Apartado de su pieza: la que está igual de lejos en los dos modos.
     const away = hole.restPose && !live.some((p) => drills(p, o)) ? live.find(together) : undefined;

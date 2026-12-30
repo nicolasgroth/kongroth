@@ -37,7 +37,8 @@ export interface HoleResult {
   kept: boolean;
 }
 
-export interface PieceResult { piece: number; full: number; assembly: number; print: number }
+/** `own`: lo que le quitan en armado solo sus propios huecos. */
+export interface PieceResult { piece: number; full: number; own: number; assembly: number; print: number }
 
 export interface SequenceResult {
   seed: number;
@@ -74,9 +75,9 @@ function volumeOf({ mesh: { positions: p, indices: x }, scale }: SceneObject): n
 let temporary = 0;
 const operation = () => ({ policy: APP_BUILD_POLICY, naming: createKeyedNaming((key) => key, { color: String, structure: () => '', shortMm: String }), newId: () => `tmp${++temporary}` });
 
-/** Volumen de una pieza al restarle todos los huecos que la perforan donde están ahora. */
-export async function cutVolume(piece: SceneObject): Promise<number> {
-  const tools = holes().filter((h) => subtractContact(piece, h) === 'cuts');
+/** Volumen de una pieza al restarle los huecos de `from` que la perforan donde están ahora. */
+export async function cutVolume(piece: SceneObject, from = holes()): Promise<number> {
+  const tools = from.filter((h) => subtractContact(piece, h) === 'cuts');
   if (tools.length === 0) return volumeOf(piece);
   const { result } = await booleanOperation(operation(), { target: piece, tools, op: 'subtract', keepTools: true, name: 'x' });
   return volumeOf(result ?? piece);
@@ -236,11 +237,17 @@ export async function runSequences(from: number, to: number, mode: SequenceMode)
     const saved = poses(decodeProject(encodeProjectImage(captureProject(store()))).objects) === poses(store().objects);
     const at = new Map(store().objects.map((o, i) => [o.id, i]));
     const inAssembly = holes().map((h) => ({ id: h.id, cuts: cutBy(h), own: owners.of(h.id).map((p) => ({ p, place: placeOn(byId(p)!, h) })) }));
-    const volumes = new Map<string, number>();
-    for (const p of pieces()) volumes.set(p.id, await cutVolume(p));
+    const volumes = new Map<string, [own: number, all: number]>();
+    for (const p of pieces()) {
+      const mine = holes().filter((h) => { const o = owners.of(h.id); return o.length === 1 && o[0] === p.id; });
+      volumes.set(p.id, [await cutVolume(p, mine), await cutVolume(p)]);
+    }
     if (mode !== 'print') store().setLayout('print');
     const results: PieceResult[] = [];
-    for (const p of pieces()) results.push({ piece: at.get(p.id)!, full: Math.round(volumeOf(p)), assembly: Math.round(volumes.get(p.id)!), print: Math.round(await cutVolume(p)) });
+    for (const p of pieces()) {
+      const [own, assembly] = volumes.get(p.id)!.map(Math.round);
+      results.push({ piece: at.get(p.id)!, full: Math.round(volumeOf(p)), own, assembly, print: Math.round(await cutVolume(p)) });
+    }
     out.push({
       seed, steps, seen, saved, pieces: results,
       holes: inAssembly.map(({ id, cuts, own }) => ({

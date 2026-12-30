@@ -144,7 +144,9 @@ export function switchLayoutPatches(objects: readonly SceneObject[], from: Scene
     if (rest && to === 'print') {
       // La pose de armado se descarta si es la que se derivaría sin ella (misma pose, Dividir o seguir a su pieza).
       const { restPose: _r, ...bare } = next[i];
-      if (samePose(rest, targetPose(bare as SceneObject, next, nextById, 'assembly', ctx))) restPose = null;
+      // La de un hueco se conserva junto con la de su pieza: una versión anterior de la app no sabría derivarla del archivo.
+      const written = !!o.holeOf && !!nextById.get(o.holeOf)?.restPose && !samePose(rest, target);
+      if (!written && samePose(rest, targetPose(bare as SceneObject, next, nextById, 'assembly', ctx))) restPose = null;
     }
     const unchanged = exactPose(target, live(o)) && (restPose === null ? o.restPose === undefined : !!o.restPose && exactPose(restPose, o.restPose));
     if (!unchanged) patches.push({ id: o.id, ...target, restPose });
