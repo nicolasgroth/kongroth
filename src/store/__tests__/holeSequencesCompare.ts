@@ -25,7 +25,8 @@ export function lostHoles(results: readonly SequenceResult[]): Lost[] {
     }
     for (const p of pieces) {
       const propio = holes.some((h) => h.own.length === 1 && h.own[0] === p.piece && h.assembly.includes(p.piece));
-      if (propio && p.assembly < p.full - 1 && p.print >= p.full - 1) out.push(lost('pieza entera', p.piece));
+      // Los volúmenes están redondeados: un roce de 1 mm³ puede caer a cada lado.
+      if (propio && p.assembly < p.full - 2 && p.print >= p.full - 1) out.push(lost('pieza entera', p.piece));
     }
     return out;
   });

@@ -136,6 +136,9 @@ class Owners {
     const cuts = cutBy(hole);
     const mine = this.of(hole.id);
     const stays = mine.filter((p) => cuts.includes(p));
+    // Podía ser de cualquiera de varias y una se reemplazó: puede ser también de la que quedó en su lugar.
+    const gone = (this.now.get(hole.id)?.length ?? 0) > mine.length;
+    if (gone && stays.length > 0 && fresh.length === 1 && cuts.includes(fresh[0])) return [...stays, ...fresh];
     if (stays.length > 0) return stays;
     // Copia nueva o pieza reemplazada: la que nació en el mismo paso. Un hueco que ya no tenía pieza no gana una por eso.
     const waiting = !this.ids.has(hole.id) || (this.now.get(hole.id)?.length ?? 0) > 0;
