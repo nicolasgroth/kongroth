@@ -4741,3 +4741,34 @@ Se probaron tres formas de adivinar la pieza (la del mismo grupo, la nacida en A
 - **Medido en el paso exacto en que difieren,** con las mismas operaciones, en las 1.845 secuencias que se separan: con huecos agrupados, 0 piezas enteras; en las 8.000, 14. En las 14 el último paso mueve solo una pieza y su hueco va con ella («acompaña», regla 3 del diseño); en `main` ese hueco, u otro que en la rama no la corta al imprimir, cortaba a la vecina. En 13 la vecina se imprime como se ve en Armado; en la otra (pilas, 71367) el hueco cruza las dos y corta solo la suya.
 - La semilla 22 de pilas, de las muestras guardadas, es el mismo caso y la prueba la nombra.
 - **Falta decidir** si esos casos se aceptan como «acompaña».
+### El proyecto guarda la pieza del hueco si hay duda (30-dic, opción B, decidida por el autor)
+
+El `.kura` lleva de qué pieza es un hueco solo si perfora dos o más y, sin el dato, se abriría con otra: es la versión 9. En los demás casos el archivo sale idéntico.
+
+**Antes del cambio** la medida marcaba el bloqueo: 9 secuencias con una pieza entera al reabrir, una de ellas perforada en `main` (`stacks` 430). Ahora las nueve imprimen lo mismo que sin cerrar, y quedan como prueba (`holeOwnerFile.store.test.ts`).
+
+| 2.100 secuencias, guardadas y reabiertas | Antes | Ahora |
+|---|---|---|
+| Guardado en Armado: cambian al mover una pieza | 26 | 13 |
+| De esas, con una pieza que sale entera | 9 | **0** |
+| Guardado en Imprimir: cambian al mover una pieza | 42 | 42 |
+| Cambian al imprimir o deshacer, sin mover | 0 | 0 |
+
+Los que quedan son huecos que no perforan dos piezas o no tienen ninguna; el autor lo aceptó mientras no dejen piezas enteras.
+
+**Cuántas veces se escribe:**
+
+| Juego | Proyectos con el campo |
+|---|---|
+| 2.100 secuencias que trabajan en Armado | 21 |
+| 1.000 solo en Imprimir | **312** (107 solo por un paso de Deshacer) |
+| 150 proyectos viejos | 0 |
+
+En Imprimir sale tanto porque la sonda apila piezas en la cama con huecos que cruzan dos (282 de los 312), y ahí no hay un segundo lugar que aclare de cuál es. Hay duda, así que la regla se cumple.
+
+- **Byte a byte:** 3.310 guardados sin duda, idénticos a los del código anterior; en los 140 con duda, al quitar el campo queda el mismo archivo.
+- **Versiones anteriores:** la 0.6.9 y la 0.6.6 rechazan los 18 archivos probados, sin romperse y sin tocar la escena abierta. Dicen «Esta versión del archivo .kura requiere una versión compatible de Kurra Studio», sin decir cuál. Los que no llevan el campo se abren e imprimen igual en las dos.
+- **Tiempo de guardar:** con 300 pares y 40 pasos de historial, de 0,57 a 1,48 s si todos los huecos cruzan dos, y de 0,55 a 0,79 s si ninguno. Con 20 pares de 20.000 triángulos, de 0,06 a 0,10 s. El borrador automático recuerda lo ya decidido: 30 ms en el primer caso.
+- **Seis roturas a propósito,** todas detectadas.
+
+**Verificación sobre `553f2eb9`** (`main` `cbd60df4` ya unido): suite 8.638 en verde y 1 omitida; MCP 772; compilación, enlaces y tiempos correctos. Las 8.000 secuencias dan las mismas 42 sin regla de arriba (10 aceptadas, 31 piezas enteras y 1 sin las mismas piezas), y las 1.000 solo en Imprimir, idénticas a `main`. Los 150 proyectos viejos, 268 → 334 piezas perforadas y ninguna perdida. Recorridos con ventana: los 327 y otros 23 de guardar, abrir y recuperar; 340 en verde, 9 omitidos y 1 en rojo que también falla en `main` (`qa23-arrastrar-asistentes`, modelo pesado).
