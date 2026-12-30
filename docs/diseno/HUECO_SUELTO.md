@@ -33,7 +33,11 @@ Kurra no sabe de qué pieza es un hueco. Las tres rondas lo adivinaban en cada p
 
 **Por qué no repite la falla.** Una copia apilada cruza tres piezas, pero su hueco nació con ella y la sigue perforando: no hay nada que resolver. Y como el lugar es uno solo, los pasos en otro orden no pueden dejar dos versiones distintas.
 
-**En el archivo no se agrega nada.** El `.kura` ya guarda el lugar de cada objeto en las dos vistas; de ahí se recupera la pieza al abrir. Guardar un dato nuevo obligaría a subir la versión del formato, y las versiones anteriores rechazarían cualquier proyecto con un hueco.
+**En el archivo se agrega la pieza del hueco solo cuando hay duda** (cambiado el 30-dic-2026). El `.kura` ya guarda el lugar de cada objeto en las dos vistas; de ahí se recupera la pieza al abrir. No alcanza si el hueco cruza dos piezas igual en las dos vistas: al reabrir podía quedar con la otra, y al mover una pieza en Armado salía entera una que en `main` sale perforada. Se le propuso al autor escribir el dato solo cuando un hueco cruza dos piezas y el lugar no aclara de cuál es, sabiendo que las versiones anteriores no podrán abrir esos proyectos. Respondió: «El 1 y 2 has tus mismas recomendaciones, el 3 lo probare más tarde» (consulta 83, su punto 1).
+
+- **Cuándo se escribe:** el hueco perfora dos piezas o más y, sin el dato, se abriría con otra. Vale también para los pasos de Deshacer y Rehacer. Ese archivo usa la versión 9; los demás salen idénticos, byte a byte.
+- **Al leer,** el dato manda. Si nombra algo que no es una pieza de esa misma escena, o viene en una versión anterior a la 9, el archivo se rechaza y la escena abierta no cambia.
+- **Lo que no cubre:** un hueco que no toca ninguna pieza todavía puede quedarse atrás o irse con otra después de reabrir. No deja piezas enteras.
 
 El prototipo tiene 110 líneas, más unas 35 donde se conecta con el resto. No hay librería que buscar: usa la prueba de contacto que Kurra ya tiene.
 
@@ -108,7 +112,7 @@ Antes de tocar el producto se deja como prueba la sonda de este diseño, corrien
 3. Pilas de 2, 3 y 4 copias, sueltas y agrupadas, con y sin borrar la de abajo: el volumen exportado es el de `main`.
 4. Los bloqueos de las rondas 1 y 2 dan el resultado de `main`, o el de la regla «acompaña».
 5. Ocultar, bloquear, cambiar de vista, deshacer, rehacer y cancelar un arrastre no cambian de quién es un hueco. Cada uno con una prueba que falle si se rompe.
-6. Guardar y abrir imprime lo mismo, el formato no cambia de versión y la 0.6.6 abre el archivo e imprime igual. Abrir no marca el proyecto como modificado.
+6. Guardar y abrir imprime lo mismo, también después de mover una pieza: ninguna que salía perforada sale entera. Si no hay duda de qué pieza es cada hueco, el archivo es idéntico al de antes, y la 0.6.6 lo abre e imprime igual; si la hay, lleva la versión 9 y las versiones anteriores lo rechazan sin romperse. Abrir no marca el proyecto como modificado. *(Cambiado el 30-dic-2026 con el sí del autor; antes decía «el formato no cambia de versión y la 0.6.6 abre el archivo e imprime igual».)*
 7. En 150 proyectos viejos, ninguna pieza que salía perforada deja de estarlo.
 8. Secuencias hechas solo en Imprimir quedan exactamente como en `main`.
 9. La app y el servidor MCP dan lo mismo al mover, copiar, restar y agrupar.

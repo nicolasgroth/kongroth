@@ -1,12 +1,12 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 30 de diciembre de 2026, 10:40 (lotes 3 a 12 y Foco 30 y 33 a 35 de Codex unidos, salvo el 7b, que tiene diseño nuevo aprobado; 0.6.9 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 30 de diciembre de 2026, 13:00 (lotes 3 a 12 y Foco 30 y 33 a 35 de Codex unidos, salvo el 7b, que tiene diseño nuevo aprobado; 0.6.9 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
 - **30-dic, 10:40, placas del 3MF unidas y otra ronda del hueco suelto (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
   - **Placas del 3MF unidas** (`c816ab5d`), código 89 y funcional 93. Falta que el autor abra `.eval-tmp/placas-3mf-entrega/llaveros-dos-placas.3mf`.
-  - **En curso:** hueco suelto, encargo `.eval-tmp/encargos/lote-7b-reabrir.md`, en `local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`. Es la última ronda autorizada. Después, Foco 36 a 38 y lote 13.
+  - **En curso:** hueco suelto, encargo `.eval-tmp/encargos/lote-7b-archivo.md`, en `local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`: guarda en el archivo de qué pieza es un hueco cuando hay duda (consulta 83). Después, Foco 36 a 38 y lote 13.
   - **0.6.10:** sin preparar. Las placas traen algo nuevo (aviso y perfil ofrecido), así que publicarla se le pregunta al autor.
 - **30-dic, 08:05, cola reanudada con las placas del 3MF (ver arriba lo que cambió).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
   - **Autor:** «Si a las tres» (consultas 77 a 79), dicho en `local_7e3c91a5`.

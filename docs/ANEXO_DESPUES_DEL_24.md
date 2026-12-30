@@ -545,7 +545,9 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 
 Lote 7b, rehecho según [HUECO_SUELTO.md](diseno/HUECO_SUELTO.md) en la rama `fix/lote-7b-dueno`. Reemplaza a `fix/lote-7b-hueco`, que no se une; lo que se encontró en ella está en `EVALUACIONES.md` (27-dic). La rama está sin unir (30-dic). Lo trae el cambio:
 
-- **Al reabrir, un hueco que cruza dos piezas igual en las dos vistas puede quedar con la otra (por decidir):** se imprime igual hasta que muevas una de ellas en Armado. Lo mismo un hueco que no toca ninguna. Cifras en `EVALUACIONES.md` (30-dic). El caso del hueco agrupado con otra pieza está corregido.
+- **Al reabrir, un hueco que no toca ninguna pieza puede quedarse atrás o irse con otra** cuando muevas una en Armado (aceptado por el autor el 30-dic, consulta 83). No deja piezas enteras. Cifras en `EVALUACIONES.md` (30-dic).
+- **Un proyecto con un hueco que cruza dos piezas y cuyo lugar no aclara de cuál es usa la versión 9 del `.kura`:** la 0.6.9 y las anteriores no lo abren (aceptado por el autor, consulta 83). Su mensaje dice que requiere una versión compatible, sin decir cuál. Un borrador de recuperación con ese dato tampoco se recupera en ellas.
+- **Una pieza convertida en hueco que no perfora ninguna conserva dos lugares,** el de Imprimir y el de Armado.
 - **Abrir muchas piezas y huecos todos encimados es lento:** 100 pares, 1 s; 200 pares, 3,6 s.
 - **Un hueco que perdió su pieza puede perforar otra al imprimir (media-baja, sin aviso).** Si en Armado borras la pieza y dejas su hueco, queda donde se ve en las dos vistas; si ahí hay otra pieza en la cama, la perfora. En `main` la copia de un hueco conservaba su lugar aparte. Seis casos en 8.000 secuencias: semillas 60182, 60306, 60566, 60857, 61464 y 71468. En los seis el hueco se ve sobre la otra pieza al volver a Imprimir, antes de aplicar la resta.
 - **Un hueco que cruza dos piezas armadas se imprime solo en la suya,** sin aviso (decisión 2A). Está en la guía de Placas.
