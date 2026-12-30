@@ -3,7 +3,8 @@
  * @description Compara lo que midió `holeSequences.ts` en dos versiones. `lostHoles` dice qué se perdió en una sola (un hueco
  * que no corta nada de lo que cortaba, una pieza con hueco propio que sale entera, un hueco corrido de su pieza) y
  * `differences` explica cada diferencia con la versión de referencia por una de las reglas de `docs/diseno/HUECO_SUELTO.md`;
- * la que no cae en ninguna queda como `sin regla`.
+ * la que no cae en ninguna queda como `sin regla`. Una pieza que la referencia imprime perforada y la otra entera queda sin
+ * regla aunque lo que se vio distinto antes tenga la suya.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -51,6 +52,39 @@ function accompanies(ref: SequenceResult, now: SequenceResult, step: number): bo
     && a.some((p, k) => p[0] === 'solid' && !sameSeen(p, was[k]) && near(relative(was[k], was[i]), relative(b[k], b[i])))));
 }
 
+/** El primer paso en que las dos versiones muestran otra cosa se debe solo a huecos que en `now` siguen en el lugar que tenían
+ * en SU pieza (una de ellas, si puede ser de varias) y en `ref` no. */
+function reunites(ref: SequenceResult, now: SequenceResult, step: number): boolean {
+  const [was, a, b] = [now.seen[step - 1], ref.seen[step], now.seen[step]];
+  if (a.length !== b.length) return false;
+  const at = (list: readonly Seen[], when: number, role: Seen[0], n: number): Seen | undefined => list[list.findIndex((o, i) => o[0] === role && now.who[when][i][0] === n)];
+  return a.every((o, i) => {
+    if (sameSeen(o, b[i])) return true;
+    const n = now.who[step][i][0];
+    const before = at(was, step - 1, 'negative', n);
+    if (o[0] !== 'negative' || b[i][0] !== 'negative' || ref.who[step][i][0] !== n || !before) return false;
+    const [, ...own] = now.who[step - 1][was.indexOf(before)];
+    const kept = (hole: Seen, scene: readonly Seen[]) => own.some((p) => {
+      const [from, to] = [at(was, step - 1, 'solid', p), at(scene, step, 'solid', p)];
+      return !!from && !!to && near(relative(from, before), relative(to, hole));
+    });
+    return kept(b[i], b) && !kept(o, a);
+  });
+}
+
+/** Las piezas que `ref` imprime perforadas y `now` enteras. Se emparejan por su número, porque si ya se vieron distinto la lista
+ * puede cambiar, y se miden contra la que tenga más material: una pudo restarle el hueco de verdad y la otra no. */
+function madeWhole(ref: SequenceResult, now: SequenceResult): string[] {
+  const byNumber = (r: SequenceResult) => new Map(r.pieces.map((p) => [r.who.at(-1)![p.piece][0], p]));
+  const [before, after] = [byNumber(ref), byNumber(now)];
+  if (before.size !== ref.pieces.length || after.size !== now.pieces.length || before.size !== after.size || [...before.keys()].some((n) => !after.has(n))) return ['no quedan las mismas piezas'];
+  return [...after].flatMap(([n, p]) => {
+    const q = before.get(n)!;
+    const whole = Math.max(q.full, p.full) - 1;
+    return q.print < whole && p.print >= whole ? [`la pieza ${p.piece} salía perforada (${q.print} de ${whole + 1} mm³) y sale entera`] : [];
+  });
+}
+
 /** Cada diferencia de `now` con `ref` (misma semilla) y la regla que la explica. */
 export function differences(ref: readonly SequenceResult[], now: readonly SequenceResult[]): Difference[] {
   const bySeed = new Map(ref.map((r) => [r.seed, r]));
@@ -61,7 +95,9 @@ export function differences(ref: readonly SequenceResult[], now: readonly Sequen
     if (!a) { add('sin regla', 'falta en la referencia'); continue; }
     const step = b.seen.findIndex((s, i) => s.length !== a.seen[i].length || s.some((o, k) => !sameSeen(o, a.seen[i][k])));
     if (step >= 0) {
-      add(step > 0 && accompanies(a, b, step) ? 'acompaña' : 'sin regla', `se ve distinto tras el paso ${step} (${b.steps[step - 1]})`);
+      const rule = step === 0 ? 'sin regla' : accompanies(a, b, step) ? 'acompaña' : reunites(a, b, step) ? 'reunido' : 'sin regla';
+      add(rule, `se ve distinto tras el paso ${step} (${b.steps[step - 1]})`);
+      for (const note of madeWhole(a, b)) add('sin regla', note);
       continue;
     }
     for (const p of b.pieces) {

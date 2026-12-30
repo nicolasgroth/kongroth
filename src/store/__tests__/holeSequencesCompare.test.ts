@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runSequences, type SequenceResult } from './holeSequences';
+import { runSequences, type Seen, type SequenceResult, type Who } from './holeSequences';
 import { differences, lostHoles } from './holeSequencesCompare';
 import main from './fixtures/holeSequencesMain.json';
 import oldBranch from './fixtures/holeSequencesOldBranch.json';
@@ -33,12 +33,59 @@ it('la misma medición no tiene diferencias consigo misma', () => {
   expect(differences(reference.stacks, reference.stacks)).toEqual([]);
 });
 
+describe('lo que se ve distinto antes de imprimir', () => {
+  const FULL = 38400, CUT = 36864;
+  const solid = (x: number, z = 0): Seen => ['solid', x, 0, z, 0, 0, 0, 1, 1, 1];
+  const hole = (x: number, z = 0): Seen => ['negative', x, 0, z, 0, 0, 0, 1, 1, 1];
+  /** Dos piezas y un hueco que puede ser de `own`; `prints`, lo que queda de cada pieza al imprimir. */
+  const sequence = (after: Seen[], { own = [0], prints = [CUT, FULL], full = [FULL, FULL] } = {}): SequenceResult => {
+    const who = (scene: Seen[]) => scene.map((o, i): Who => (o[0] === 'solid' ? [i] : [0, ...own]));
+    const before = [solid(0), solid(80), hole(5)];
+    return { seed: 1, steps: ['mover'], seen: [before, after], who: [who(before), who(after)], saved: true, holes: [],
+      pieces: prints.map((print, piece) => ({ piece, full: full[piece], own: full[piece], assembly: full[piece], print })) };
+  };
+  const rules = (ref: SequenceResult, now: SequenceResult) => differences([ref], [now]).map((d) => d.rule);
+  const still = [solid(0), solid(80), hole(5)];
+  const gone = [solid(0), solid(80), hole(60)];
+
+  it('el hueco sigue en su pieza y en la referencia no: reunido', () => {
+    expect(rules(sequence(gone), sequence(still))).toEqual(['reunido']);
+  });
+
+  it('seguir en el lugar de otra pieza no alcanza', () => {
+    const moved = (h: Seen) => [solid(0, 30), solid(80), h];
+    expect(rules(sequence(moved(hole(60))), sequence(moved(hole(5, 30))))).toEqual(['reunido']);
+    expect(rules(sequence(moved(hole(60))), sequence(moved(hole(5))))).toEqual(['sin regla']);
+  });
+
+  it('si en la referencia también sigue en una pieza suya, no hay nada que reunir', () => {
+    const apart = (h: Seen) => [solid(0, 30), solid(80, 50), h];
+    expect(rules(sequence(apart(hole(5, 30)), { own: [0, 1] }), sequence(apart(hole(5, 50)), { own: [0, 1] }))).toEqual(['sin regla']);
+  });
+
+  it('si además cambia una pieza o la cantidad de objetos, queda sin regla', () => {
+    expect(rules(sequence([solid(0), solid(90), hole(60)]), sequence(still))).toEqual(['sin regla']);
+    expect(rules(sequence([...gone, hole(70)]), sequence(still))).toEqual(['sin regla']);
+  });
+
+  it('una pieza que sale entera y antes no queda sin regla, aunque ese paso tenga la suya', () => {
+    const whole = { prints: [FULL, FULL] };
+    expect(rules(sequence(gone), sequence(still, whole))).toEqual(['reunido', 'sin regla']);
+    const follows = [solid(0, 30), solid(80), hole(5, 30)], stays = [solid(0, 30), solid(80), hole(5)];
+    expect(rules(sequence(stays), sequence(follows))).toEqual(['acompaña']);
+    expect(rules(sequence(stays), sequence(follows, whole))).toEqual(['acompaña', 'sin regla']);
+    // Con el hueco ya restado en la referencia, su pieza no se ve perforada: tiene menos material.
+    expect(rules(sequence(gone, { full: [CUT, FULL] }), sequence(still, whole))).toEqual(['reunido', 'sin regla']);
+  });
+});
+
 describe('esta versión', () => {
   it.each(['base', 'stacks'] as const)('%s: ningún hueco deja su pieza, y cada diferencia con la 0.6.9 tiene su regla', async (mode) => {
     const now = await runSequences(1, reference[mode].length, mode);
     expect(lostHoles(now)).toEqual([]);
     const found = differences(reference[mode], now);
-    expect(found.filter((d) => d.rule === 'sin regla')).toEqual([]);
+    // Pilas, 22: se mueve la pieza de arriba y su hueco va con ella («acompaña»); en la 0.6.9 se quedaba y cortaba la de abajo.
+    expect(found.filter((d) => d.rule === 'sin regla').map((d) => d.seed)).toEqual(mode === 'stacks' ? [22] : []);
     expect(found.filter((d) => d.rule === 'reunido').length).toBeGreaterThan(20);
   }, 60_000);
 

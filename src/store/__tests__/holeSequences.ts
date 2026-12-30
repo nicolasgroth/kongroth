@@ -28,6 +28,10 @@ export type SequenceMode = 'base' | 'stacks' | 'print' | 'drags' | 'groups';
 /** Un objeto tal como se ve: rol y pose (posición, giro, escala). */
 export type Seen = [role: string, ...pose: number[]];
 
+/** Qué objeto es cada uno de los que se ven: su número (piezas y huecos se cuentan aparte, en el orden en que aparecen, y no
+ * lo pierden al reordenarse la lista; la pieza que reemplaza a otra, como al restar, toma el suyo) y, si es un hueco, los números de las piezas de las que puede ser. */
+export type Who = [number: number, ...own: number[]];
+
 /** Un hueco al terminar la secuencia. Las piezas se nombran por su lugar en la escena. */
 export interface HoleResult {
   hole: number;
@@ -47,6 +51,8 @@ export interface SequenceResult {
   steps: string[];
   /** Lo que se ve tras cada paso (en el modo en que se trabajó). */
   seen: Seen[][];
+  /** Quién es cada objeto de `seen`. */
+  who: Who[][];
   /** Se guarda y se abre con las mismas poses. */
   saved: boolean;
   holes: HoleResult[];
@@ -153,6 +159,21 @@ class Owners {
     if (cuts.length > 0) return [...grazes, ...cuts];
     return mine;
   }
+}
+
+/** Numera cada pieza y cada hueco la primera vez que aparece en la secuencia. */
+function numbering(owners: Owners) {
+  const numbers = new Map<string, number>();
+  const count = { solid: 0, negative: 0 };
+  let before: string[] = [];
+  return (): Who[] => {
+    const fresh = pieces().filter((p) => !numbers.has(p.id));
+    const replaced = before.filter((id) => !byId(id)).map((id) => numbers.get(id)!);
+    if (fresh.length === 1 && replaced.length > 0) numbers.set(fresh[0].id, Math.min(...replaced));
+    for (const o of store().objects) if (!numbers.has(o.id)) numbers.set(o.id, count[o.role === 'solid' ? 'solid' : 'negative']++);
+    before = pieces().map((p) => p.id);
+    return store().objects.map((o) => [numbers.get(o.id)!, ...(o.role === 'solid' ? [] : owners.of(o.id).map((p) => numbers.get(p)!))]);
+  };
 }
 
 type Step = (r: Random, piece: string, mine: string[], note: () => void) => unknown;
@@ -264,6 +285,8 @@ export async function runSequences(from: number, to: number, mode: SequenceMode,
     owners.note();
     const steps: string[] = [];
     const seen = [seenNow()];
+    const whoNow = numbering(owners);
+    const who = [whoNow()];
     for (let n = 0; n < 5; n++) {
       const piece = r.pick(pieces()).id;
       const mine = holes().filter((h) => cutBy(h).includes(piece)).map((h) => h.id);
@@ -273,6 +296,7 @@ export async function runSequences(from: number, to: number, mode: SequenceMode,
       owners.note(HISTORY.has(step));
       steps.push(step);
       seen.push(seenNow());
+      who.push(whoNow());
     }
 
     const saved = poses(decodeProject(encodeProjectImage(captureProject(store()))).objects) === poses(store().objects);
@@ -291,7 +315,7 @@ export async function runSequences(from: number, to: number, mode: SequenceMode,
       results.push({ piece: at.get(p.id)!, full: Math.round(volumeOf(p)), own, assembly, print: Math.round(await cutVolume(p)) });
     }
     out.push({
-      seed, steps, seen, saved, ...(reopened ? { reopened } : {}), pieces: results,
+      seed, steps, seen, who, saved, ...(reopened ? { reopened } : {}), pieces: results,
       holes: inAssembly.map(({ id, cuts, own }) => ({
         hole: at.get(id)!, own: own.map(({ p }) => at.get(p)!), assembly: cuts.map((p) => at.get(p)!),
         print: cutBy(byId(id)!).map((p) => at.get(p)!), kept: own.some(({ p, place }) => near(place, placeOn(byId(p)!, byId(id)!))),
