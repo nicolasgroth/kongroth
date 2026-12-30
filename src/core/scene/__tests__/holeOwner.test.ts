@@ -129,11 +129,11 @@ describe('las siete reglas', () => {
     expect(get(out, 'h').restPose).toEqual(at(0, 5, 60));
   });
 
-  it('4: un lugar que ningún proyecto podría guardar no se anota', () => {
+  it('4: un lugar que ningún proyecto podría guardar queda en el límite', () => {
     const scene = start(piece('a', [90_000, 0, 0], { restPose: at(-90_000, 0, 0) }), hole('h', [-90_000, 5, 0]));
     const out = settle(scene, [scene[0], { ...scene[1], holeOf: 'a', position: [-90_000, 5, 1] }]);
     expect(get(out, 'h').holeOf).toBe('a');
-    expect(get(out, 'h').restPose).toBeUndefined();
+    expect(get(out, 'h').restPose).toEqual(at(-100_000, 5, 1));
   });
 
   it('5: la copia de un hueco es de la copia de su pieza; copiado sin ella, de la copia que perfora o de la misma', () => {

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { runSequences, type HoleResult, type Seen, type SequenceResult, type Who } from './holeSequences';
-import { differences, lostHoles } from './holeSequencesCompare';
+import { atEachStep, differences, lostHoles, upTo } from './holeSequencesCompare';
 import main from './fixtures/holeSequencesMain.json';
 import oldBranch from './fixtures/holeSequencesOldBranch.json';
 
@@ -43,7 +43,7 @@ describe('lo que se ve distinto antes de imprimir', () => {
     const who = (scene: Seen[]) => scene.map((o, i): Who => (o[0] === 'solid' ? [i] : [0, ...own]));
     const before = [solid(0), solid(80), hole(5)];
     const printed = {
-      holes: [{ hole: 2, own, assembly: [0], print: [0], kept: true, ...cuts }],
+      holes: [{ hole: 2, own, assembly: [0], print: [0], kept: true, still: false, ...cuts }],
       pieces: prints.map((print, piece) => ({ piece, full: full[piece], own: full[piece], assembly: full[piece], print })),
     };
     return { seed: 1, steps: ['mover'], seen: [before, after], who: [who(before), who(after)], saved: true, printed: [printed], ...printed };
@@ -133,12 +133,20 @@ describe('esta versión', () => {
     expect(returned.filter((r) => JSON.stringify(r.before) !== JSON.stringify(r.after))).toEqual([]);
   }, 60_000);
 
-  it.each(['base', 'stacks', 'groups', 'far'] as const)('%s: guardar y abrir no cambia nada: verlo, imprimirlo, mover cada pieza, deshacer y rehacer', async (mode) => {
+  // Con el lugar del hueco guardado aunque su parte no lo tuviera, 100 de estas ya daban piezas enteras: dividir y crear una placa.
+  it('al dividir, cortar y cambiar placas, cama, impresora o rol, ningún hueco deja su pieza en ningún paso', async () => {
+    const now = await runSequences(401, 560, 'edits');
+    expect(atEachStep(5, (n) => lostHoles(upTo(now, n)))).toEqual([]);
+  }, 60_000);
+
+  it.each(['base', 'stacks', 'groups', 'far', 'edits'] as const)('%s: guardar y abrir no cambia nada: verlo, imprimirlo, mover cada pieza, deshacer y rehacer', async (mode) => {
     const lost = (await runSequences(1, 60, mode, { reopen: true })).flatMap(({ seed, reopened }) => reopened!.map((l) => ({ seed, ...l })));
     expect(lost).toEqual([]);
   }, 60_000);
 
   it('solo en imprimir queda exactamente como en la 0.6.9', async () => {
-    expect(await runSequences(1, reference.print.length, 'print')).toEqual(reference.print);
+    const now = await runSequences(1, reference.print.length, 'print');
+    // `still` se midió después: la referencia no lo trae.
+    expect(now.map((s) => ({ ...s, holes: s.holes.map(({ still: _new, ...h }) => h) }))).toEqual(reference.print);
   }, 60_000);
 });

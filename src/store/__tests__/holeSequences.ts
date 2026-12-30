@@ -15,15 +15,12 @@ import { createKeyedNaming } from '../../core/scene/resultNames';
 import { APP_BUILD_POLICY } from '../../core/scene/sceneObjects';
 import { subtractContact } from '../../core/scene/subtractContact';
 import { decodeProject, encodeProjectImage } from '../../project/projectCodec';
-import type { SceneObject, Vec3 } from '../../types/kura';
+import { DEFAULT_PRINTER_PROFILES, type SceneObject } from '../../types/kura';
 import { captureProject } from '../projectDocument';
 import { useKuraStore } from '../useKuraStore';
 import { reopenLosses, type ReopenLoss } from './holeReopen';
+import { cutBy, FORCED, HISTORY, holes, matrixOf, OPERATIONS, pieces, randomFrom, type Probe, type SequenceMode } from './holeSequenceSteps';
 import { byId, resetStore, store } from './storeTestUtils';
-
-/** `base`: operaciones sueltas; `stacks`: además apila copias; `print`: solo en imprimir, sin pasar por armado; `drags`: además arrastra cuadro a cuadro;
- * `groups`: además agrupa huecos con piezas que no son la suya y las junta; `far`: con dos placas, deja huecos lejos de su pieza. */
-export type SequenceMode = 'base' | 'stacks' | 'print' | 'drags' | 'groups' | 'far';
 
 /** Un objeto tal como se ve: rol y pose (posición, giro, escala). */
 export type Seen = [role: string, ...pose: number[]];
@@ -41,6 +38,8 @@ export interface HoleResult {
   print: number[];
   /** En imprimir está en el mismo lugar de una de sus piezas que en armado. */
   kept: boolean;
+  /** Está en el mismo lugar en los dos modos. */
+  still: boolean;
 }
 
 /** `own`: lo que le quitan en armado solo sus propios huecos. */
@@ -64,13 +63,8 @@ export interface SequenceResult extends Printed {
   reopened?: ReopenLoss[];
 }
 
-const matrixOf = (o: SceneObject) => new THREE.Matrix4().compose(
-  new THREE.Vector3(...o.position), new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.rotation)), new THREE.Vector3(...o.scale));
 const placeOn = (piece: SceneObject, hole: SceneObject) => matrixOf(piece).invert().multiply(matrixOf(hole)).elements;
 const near = (a: readonly number[], b: readonly number[]) => a.every((v, i) => Math.abs(v - b[i]) < 2e-3);
-const pieces = () => store().objects.filter((o) => o.role === 'solid');
-const holes = () => store().objects.filter((o) => o.role === 'negative');
-const cutBy = (hole: SceneObject) => pieces().filter((p) => subtractContact(p, hole) === 'cuts').map((p) => p.id);
 const round = (v: number, k = 1e4) => Math.round(v * k) / k + 0;
 const seenNow = (): Seen[] => store().objects.map((o) => [o.role, ...[...o.position, ...o.rotation, ...o.scale].map((v) => round(v))]);
 const poses = (objects: readonly SceneObject[]) => JSON.stringify(objects.map((o) => [o.id, o.position, o.rotation, o.restPose]));
@@ -96,41 +90,53 @@ export async function cutVolume(piece: SceneObject, from = holes()): Promise<num
   return volumeOf(result ?? piece);
 }
 
-/** Azar repetible (Lehmer). */
-function randomFrom(start: number) {
-  let seed = start;
-  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  next();
-  return {
-    chance: (p: number) => next() < p,
-    between: (a: number, b: number) => Math.round((a + next() * (b - a)) * 10) / 10,
-    pick: <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)],
-  };
-}
-
-type Random = ReturnType<typeof randomFrom>;
-type Command = Parameters<ReturnType<typeof store>['executeCommand']>[0]['command'];
-const run = (command: Command, params: Record<string, unknown>) => store().executeCommand({ id: 's', command, params });
-const room = (most: number) => store().objects.length < most;
-
-function shift(ids: readonly string[], d: Vec3, turn = 0) {
-  const delta = new THREE.Matrix4().makeTranslation(...d).multiply(new THREE.Matrix4().makeRotationY(turn));
-  store().setObjectTransforms(new Map(ids.map((id) => {
-    const p = new THREE.Vector3(), q = new THREE.Quaternion();
-    delta.clone().multiply(matrixOf(byId(id)!)).decompose(p, q, new THREE.Vector3());
-    const e = new THREE.Euler().setFromQuaternion(q);
-    return [byId(id)!, { position: p.toArray() as Vec3, rotation: [e.x, e.y, e.z] as Vec3 }];
-  })));
-}
+/** Un número por malla: rehacerla (espejo, medidas) también es cambiar. */
+const meshIds = new WeakMap<object, number>();
+let meshes = 0;
+const meshId = (mesh: object) => meshIds.get(mesh) ?? (meshIds.set(mesh, ++meshes), meshes);
+/** Forma y lugar de un objeto. */
+const lookOf = (o: SceneObject) => JSON.stringify([o.role, meshId(o.mesh), ...[...o.position, ...o.rotation, ...o.scale].map((v) => round(v))]);
 
 /** De quién es cada hueco, llevado aparte de la app. */
 class Owners {
   private now = new Map<string, string[]>();
   private readonly known = new Map<string, Map<string, string[]>>();
   private ids = new Set<string>();
+  private last = new Map<string, string>();
 
   of(hole: string): string[] {
     return (this.now.get(hole) ?? []).filter((p) => byId(p)?.role === 'solid');
+  }
+
+  /** El paso se hizo en imprimir y ahí ya se decidió: cambiar de modo no es editar. */
+  /** Las piezas que perforaba cada hueco la última vez que se miró. */
+  private crossed = new Map<string, string[]>();
+  private decided = false;
+  private source: string | undefined;
+
+  /** Se mira cómo está todo en imprimir antes de tocarlo. */
+  view(): void {
+    // Podía ser de varias: es de la que la app haya elegido para imprimirlo.
+    if (store().layout === 'print') {
+      for (const h of holes()) {
+        const printed = this.of(h.id).filter((p) => this.crossed.get(h.id)?.includes(p) && cutBy(h).includes(p));
+        if (printed.length > 0) this.now.set(h.id, printed);
+      }
+    }
+    this.last = new Map(store().objects.map((o) => [o.id, lookOf(o)]));
+  }
+
+  inPrint(): void {
+    this.note();
+    this.decided = true;
+  }
+
+  replaced(from: string, to: string): void {
+    for (const [hole, own] of this.now) this.now.set(hole, own.map((p) => (p === from ? to : p)));
+  }
+
+  copied(hole: string): void {
+    this.source = hole;
   }
 
   /** Mira la escena tras un cambio. Al moverse por el historial vuelve lo que se sabía de esa misma escena. */
@@ -138,17 +144,28 @@ class Owners {
     const key = JSON.stringify(store().objects.map((o) => [o.id, o.position.map((v) => round(v)), o.rotation.map((v) => round(v)), o.scale.map((v) => round(v))]));
     const before = restored ? this.known.get(key) : undefined;
     if (before) this.now = new Map(before);
-    else {
+    else if (!this.decided) {
       const fresh = pieces().filter((p) => !this.ids.has(p.id)).map((p) => p.id);
       for (const h of holes()) this.now.set(h.id, this.ownersOf(h, fresh));
     }
+    this.decided = false;
     this.known.set(key, new Map(this.now));
+    this.crossed = new Map(holes().map((h) => [h.id, cutBy(h)]));
+    this.source = undefined;
+    this.view();
     this.ids = new Set(store().objects.map((o) => o.id));
   }
 
+  /** Cambió de forma o de lugar desde la última vez. */
+  private changed(o: SceneObject): boolean {
+    return this.last.get(o.id) !== lookOf(o);
+  }
+
   private ownersOf(hole: SceneObject, fresh: readonly string[]): string[] {
-    const cuts = cutBy(hole);
     const mine = this.of(hole.id);
+    const still = !this.changed(hole) && mine.length === (this.now.get(hole.id)?.length ?? 0) && !mine.some((p) => this.changed(byId(p)!));
+    // Si él y la suya siguen igual, solo puede ser de una que recién llega.
+    const cuts = cutBy(hole).filter((p) => !still || mine.includes(p) || this.changed(byId(p)!));
     const stays = mine.filter((p) => cuts.includes(p));
     // Podía ser de cualquiera de varias y una se reemplazó: puede ser también de la que quedó en su lugar.
     const gone = (this.now.get(hole.id)?.length ?? 0) > mine.length;
@@ -160,14 +177,17 @@ class Owners {
     // Rozar la suya no alcanza a decir que la dejó.
     const grazes = mine.filter((p) => subtractContact(byId(p)!, hole) === 'maybe');
     if (cuts.length > 0) return [...grazes, ...cuts];
-    return mine;
+    // Copia de un hueco que no perfora nada donde quedó: sigue siendo de la pieza del que se copió.
+    if (!this.ids.has(hole.id) && this.source) return this.of(this.source);
+    // Podía ser de varias y en imprimir se apartó de todas: ya no se sabe de cuál es.
+    return mine.length > 1 && store().layout === 'print' && this.changed(hole) ? [] : mine;
   }
 }
 
 /** Pasa a imprimir y mide lo que sale. Deja la escena en imprimir. */
 async function printNow(owners: Owners, mode: SequenceMode): Promise<Printed> {
   const at = new Map(store().objects.map((o, i) => [o.id, i]));
-  const inAssembly = holes().map((h) => ({ id: h.id, cuts: cutBy(h), own: owners.of(h.id).map((p) => ({ p, place: placeOn(byId(p)!, h) })) }));
+  const inAssembly = holes().map((h) => ({ id: h.id, at: matrixOf(h).elements, cuts: cutBy(h), own: owners.of(h.id).map((p) => ({ p, place: placeOn(byId(p)!, h) })) }));
   const volumes = new Map<string, [own: number, all: number]>();
   for (const p of pieces()) {
     const mine = holes().filter((h) => { const o = owners.of(h.id); return o.length === 1 && o[0] === p.id; });
@@ -181,9 +201,10 @@ async function printNow(owners: Owners, mode: SequenceMode): Promise<Printed> {
   }
   return {
     pieces: results,
-    holes: inAssembly.map(({ id, cuts, own }) => ({
+    holes: inAssembly.map(({ id, at: place, cuts, own }) => ({
+      still: near(place, matrixOf(byId(id)!).elements),
       hole: at.get(id)!, own: own.map(({ p }) => at.get(p)!), assembly: cuts.map((p) => at.get(p)!),
-      print: cutBy(byId(id)!).map((p) => at.get(p)!), kept: own.some(({ p, place }) => near(place, placeOn(byId(p)!, byId(id)!))),
+      print: cutBy(byId(id)!).map((p) => at.get(p)!), kept: own.some(({ p, place: was }) => near(was, placeOn(byId(p)!, byId(id)!))),
     })),
   };
 }
@@ -191,118 +212,19 @@ async function printNow(owners: Owners, mode: SequenceMode): Promise<Printed> {
 /** Numera cada pieza y cada hueco la primera vez que aparece en la secuencia. */
 function numbering(owners: Owners) {
   const numbers = new Map<string, number>();
+  // Lo que cambia de rol se numera de nuevo: piezas y huecos se cuentan aparte.
+  const key = (id: string, role = byId(id)?.role) => `${role === 'solid' ? 'solid' : 'negative'} ${id}`;
   const count = { solid: 0, negative: 0 };
   let before: string[] = [];
   return (): Who[] => {
-    const fresh = pieces().filter((p) => !numbers.has(p.id));
-    const replaced = before.filter((id) => !byId(id)).map((id) => numbers.get(id)!);
-    if (fresh.length === 1 && replaced.length > 0) numbers.set(fresh[0].id, Math.min(...replaced));
-    for (const o of store().objects) if (!numbers.has(o.id)) numbers.set(o.id, count[o.role === 'solid' ? 'solid' : 'negative']++);
+    const fresh = pieces().filter((p) => !numbers.has(key(p.id)));
+    const replaced = before.filter((id) => !byId(id)).map((id) => numbers.get(key(id, 'solid'))!);
+    if (fresh.length === 1 && replaced.length > 0) numbers.set(key(fresh[0].id), Math.min(...replaced));
+    for (const o of store().objects) if (!numbers.has(key(o.id))) numbers.set(key(o.id), count[o.role === 'solid' ? 'solid' : 'negative']++);
     before = pieces().map((p) => p.id);
-    return store().objects.map((o) => [numbers.get(o.id)!, ...(o.role === 'solid' ? [] : owners.of(o.id).map((p) => numbers.get(p)!))]);
+    return store().objects.map((o) => [numbers.get(key(o.id))!, ...(o.role === 'solid' ? [] : owners.of(o.id).map((p) => numbers.get(key(p))!))]);
   };
 }
-
-type Step = (r: Random, piece: string, mine: string[], note: () => void) => unknown;
-
-const BASE: Record<string, Step> = {
-  juntos: (r, piece, mine) => shift([piece, ...mine], [r.between(-90, 90), r.between(0, 20), r.between(-90, 90)], r.chance(0.3) ? r.between(-1, 1) : 0),
-  pieza: (r, piece) => shift([piece], [r.between(-12, 12), 0, r.between(-60, 60)]),
-  hueco: (r) => holes().length && shift([r.pick(holes()).id], [r.between(-12, 12), 0, r.between(-60, 60)]),
-  agrupar: (_r, piece, mine) => store().groupObjects([piece, ...mine]),
-  'agrupar con otra': (r, piece, mine) => store().groupObjects([piece, ...mine, r.pick(pieces()).id]),
-  desagrupar: () => { const group = store().objects.find((o) => o.groupRef)?.groupRef; if (group) store().ungroupObjects(group); },
-  'sacar del grupo': (r) => { const inside = store().objects.filter((o) => o.groupRef); if (inside.length) store().moveSceneNode(`o:${r.pick(inside).id}`, null); },
-  restar: (_r, piece, mine) => mine.length && run('boolean_operation', { targetId: piece, toolIds: [mine[0]], op: 'subtract' }),
-  combinar: (r, piece) => pieces().length > 1 && run('combine_objects', { ids: [piece, r.pick(pieces().filter((p) => p.id !== piece)).id] }),
-  patrón: (r, piece, mine) => room(14) && run('pattern_linear', { ids: [piece, ...mine], count: 2, axis: r.pick(['x', 'z']), distanceMm: 65 }),
-  duplicar: (_r, piece, mine) => room(14) && store().duplicateObjects([piece, ...mine]),
-  espejo: (r, piece, mine) => room(14) && run('mirror_object', { ids: [piece, ...mine], plane: 'yz', at: 'bed', offsetMm: 60, keepOriginal: r.chance(0.5) }),
-  'borrar la pieza': (_r, piece) => pieces().length > 1 && store().deleteObjects([piece]),
-  deshacer: () => store().undo(),
-  rehacer: () => store().redo(),
-  'ir a imprimir y volver': () => { store().setLayout('print'); store().setLayout('assembly'); },
-  escalar: (r, piece, mine) => {
-    const k = r.between(0.7, 1.3);
-    store().setObjectTransforms(new Map([piece, ...mine].map((id) => [byId(id)!, { scale: byId(id)!.scale.map((v) => v * k) as Vec3 }])));
-  },
-};
-
-/** Apilar: cada copia queda encima de otra pieza y su hueco cruza las dos. */
-const STACKS: Record<string, Step> = {
-  apilar: (r, piece, mine) => {
-    const others = pieces().filter((p) => p.id !== piece);
-    if (others.length === 0) return;
-    const [to, from] = [r.pick(others).position, byId(piece)!.position];
-    shift([piece, ...mine], [to[0] - from[0], to[1] + 24 - from[1], to[2] - from[2]]);
-  },
-  'patrón y apilar': async (r, piece, mine, note) => {
-    if (!room(10)) return;
-    const had = new Set(store().objects.map((o) => o.id));
-    await run('pattern_linear', { ids: [piece, ...mine], count: 2, axis: 'x', distanceMm: 65 });
-    note();
-    // Por id: agrupar reordena la lista.
-    const added = store().objects.filter((o) => !had.has(o.id)).map((o) => o.id);
-    if (added.length > 0) shift(added, [-65, 24, 0]);
-  },
-  'borrar pieza y huecos': (_r, piece, mine) => pieces().length > 1 && store().deleteObjects([piece, ...mine]),
-};
-
-/** Un arrastre como el del manipulador: cada cuadro escribe la pose completa de lo que lleva, uno por uno, desde el inicio. */
-function drag(r: Random, ids: readonly string[], back: boolean) {
-  const from = ids.map((id) => byId(id)!);
-  const frames = Array.from({ length: 3 }, (): [Vec3, number] => [[r.between(-60, 60), 0, r.between(-60, 60)], r.chance(0.3) ? r.between(-1, 1) : 0]);
-  // De vuelta justo donde empezó, para soltar ahí o para seguir de largo.
-  frames.splice(back ? frames.length : 1, 0, [[0, 0, 0], 0]);
-  for (const [d, turn] of frames) {
-    for (const o of from) {
-      store().setObjectTransform(o.id, { position: o.position.map((v, i) => v + d[i]) as Vec3, rotation: [o.rotation[0], o.rotation[1] + turn, o.rotation[2]] });
-    }
-  }
-  store().commitTransformSnapshot();
-}
-
-const DRAGS: Record<string, Step> = {
-  'arrastrar la pieza': (r, piece) => drag(r, [piece], false),
-  'arrastrar la pieza y volver': (r, piece) => drag(r, [piece], true),
-  'arrastrar el hueco y volver': (r) => holes().length && drag(r, [r.pick(holes()).id], true),
-};
-
-/** Un hueco agrupado con una pieza que no es la suya, y las dos piezas que se juntan. */
-const mixed = (r: Random, piece: string, mine: readonly string[]) => {
-  const others = pieces().filter((p) => p.id !== piece);
-  if (others.length > 0 && mine.length > 0) store().groupObjects([mine[0], r.pick(others).id]);
-};
-const GROUPS: Record<string, Step> = {
-  'agrupar el hueco con otra': (r, piece, mine) => mixed(r, piece, mine),
-  'agruparlo en imprimir': (r, piece, mine) => { store().setLayout('print'); mixed(r, piece, mine); store().setLayout('assembly'); },
-  'juntar otra': (r, piece) => {
-    const others = pieces().filter((p) => p.id !== piece);
-    if (others.length === 0) return;
-    const [other, to] = [r.pick(others), byId(piece)!.position];
-    shift([other.id], [to[0] - other.position[0], to[1] + 24 - other.position[1], to[2] - other.position[2]]);
-  },
-};
-
-/** Huecos que quedan lejos de su pieza, o donde está otra, con las piezas repartidas en dos placas. */
-const FAR: Record<string, Step> = {
-  'alejar el hueco': (r) => holes().length && shift([r.pick(holes()).id], [r.between(-200, 200), 0, r.between(-200, 200)]),
-  'hueco hacia otra pieza': (r) => {
-    if (holes().length === 0) return;
-    const [hole, to] = [r.pick(holes()), r.pick(pieces()).position];
-    shift([hole.id], [to[0] + r.between(-30, 30) - hole.position[0], 0, to[2] + r.between(-30, 30) - hole.position[2]]);
-  },
-  'alejarlo en imprimir': (r) => {
-    store().setLayout('print');
-    if (holes().length > 0) shift([r.pick(holes()).id], [r.between(-200, 200), 0, r.between(-200, 200)]);
-    store().setLayout('assembly');
-  },
-  'a otra placa': async (r, piece, mine) => { await store().moveToPlate(r.pick(['A', 'B']), r.chance(0.5) ? [piece] : [piece, ...mine]); },
-};
-
-const HISTORY = new Set(['deshacer', 'rehacer']);
-const { 'ir a imprimir y volver': _visit, ...PRINT } = BASE;
-const OPERATIONS: Record<SequenceMode, Record<string, Step>> = { base: BASE, stacks: { ...BASE, ...STACKS }, drags: { ...BASE, ...DRAGS }, groups: { ...BASE, ...GROUPS }, far: { ...BASE, ...FAR }, print: { ...PRINT, ...STACKS } };
 
 /** Corre las secuencias `from`..`to` (cinco pasos sobre dos cajas con su hueco) y mide cada una. */
 export async function runSequences(from: number, to: number, mode: SequenceMode, { reopen = false } = {}): Promise<SequenceResult[]> {
@@ -322,11 +244,13 @@ export async function runSequences(from: number, to: number, mode: SequenceMode,
       { ...hole, id: `H${n}`, position: [n * 80 + r.between(-10, 10), -10, r.between(-10, 10)] },
     ]);
     useKuraStore.setState({ objects, groups: [], plates: [], activePlateId: null, selectedIds: [], past: [], future: [], layout: 'print' });
-    if (mode === 'far') useKuraStore.setState({ plates: [{ id: 'A', name: 'A', origin: [0, 0] }, { id: 'B', name: 'B', origin: [300, 0] }], activePlateId: 'A' });
+    if (mode === 'far' || (mode === 'edits' && r.chance(0.5))) useKuraStore.setState({ plates: [{ id: 'A', name: 'A', origin: [0, 0] }, { id: 'B', name: 'B', origin: [300, 0] }], activePlateId: 'A' });
+    if (mode === 'edits') store().setPrinterProfile(DEFAULT_PRINTER_PROFILES[0].id);
     if (mode !== 'print') store().setLayout('assembly');
 
     const owners = new Owners();
     owners.note();
+    const probe: Probe = { note: () => owners.note(), view: () => owners.view(), inPrint: () => owners.inPrint(), replaced: (from, to) => owners.replaced(from, to), copied: (hole) => owners.copied(hole) };
     const steps: string[] = [];
     const seen = [seenNow()];
     const whoNow = numbering(owners);
@@ -335,9 +259,9 @@ export async function runSequences(from: number, to: number, mode: SequenceMode,
     for (let n = 0; n < 5; n++) {
       const piece = r.pick(pieces()).id;
       const mine = holes().filter((h) => cutBy(h).includes(piece)).map((h) => h.id);
-      const own = n === 1 ? { stacks: STACKS, drags: DRAGS, groups: GROUPS, far: FAR, base: null, print: null }[mode] : n === 2 && mode === 'groups' ? GROUPS : n === 2 && mode === 'far' ? FAR : null;
+      const own = FORCED[mode][n];
       const step = n === 0 ? 'juntos' : r.pick(Object.keys(own ?? operations));
-      await operations[step](r, piece, mine, () => owners.note());
+      await operations[step](r, piece, mine, probe);
       owners.note(HISTORY.has(step));
       steps.push(step);
       seen.push(seenNow());

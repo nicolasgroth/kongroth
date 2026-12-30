@@ -22,7 +22,8 @@ export function lostHoles(results: readonly SequenceResult[]): Lost[] {
     const lost = (what: Lost['what'], at: number): Lost => ({ seed, steps, what, at });
     const out = saved ? [] : [lost('no se guarda igual', -1)];
     for (const h of holes) {
-      if (h.assembly.length > 0 && !h.assembly.some((p) => h.print.includes(p))) out.push(lost('hueco perdido', h.hole));
+      // El que en armado cae sobre una pieza ajena (el suyo quedó lejos al trabajar en imprimir) no pierde nada: es la regla 2.
+      if (h.own.some((p) => h.assembly.includes(p)) && !h.assembly.some((p) => h.print.includes(p))) out.push(lost('hueco perdido', h.hole));
       if (h.own.length > 0 && !h.kept) out.push(lost('hueco corrido', h.hole));
     }
     for (const p of pieces) {
@@ -32,7 +33,7 @@ export function lostHoles(results: readonly SequenceResult[]): Lost[] {
   });
 }
 
-export type Rule = 'reunido' | 'acompaña' | 'cruza dos' | 'ajeno' | 'sin regla';
+export type Rule = 'reunido' | 'acompaña' | 'cruza dos' | 'ajeno' | 'suelto' | 'sin regla';
 export interface Difference { seed: number; steps: string[]; rule: Rule; note: string }
 
 const TOL = 2e-3;
@@ -53,17 +54,56 @@ function accompanies(ref: SequenceResult, now: SequenceResult, step: number): bo
     && a.some((p, k) => p[0] === 'solid' && !sameSeen(p, was[k]) && near(relative(was[k], was[i]), relative(b[k], b[i])))));
 }
 
+/** Pasos que ponen lo que resulta en un lugar libre. */
+const SEEKS_ROOM = new Set(['cortar', 'dividir', 'repartir', 'una placa por pieza', 'duplicar', 'duplicar solo la pieza', 'patrón', 'a una placa', 'quitar placa con sus piezas']);
+/** Solo cambia dónde está en planta. */
+const sameButPlan = (a: Seen, b: Seen) => sameSeen([a[0], b[1] as number, a[2] as number, b[3] as number, ...pose(a).slice(3)], b);
+/** Antes de `step`, el hueco `n` salía al imprimir en su lugar de su pieza. */
+const keptBefore = (r: SequenceResult, step: number, n: number) => (step < 2 ? undefined
+  : r.printed[step - 2].holes.find((h) => r.who[step - 1][h.hole][0] === n)?.kept);
+const printedHole = (r: SequenceResult, step: number, at: number) => r.printed[step - 1]?.holes.find((h) => h.hole === at);
+
+/** Se debe solo a huecos que se quedaron sin pieza: en `now` están en el mismo lugar en los dos modos (regla 4) y en `ref` no. */
+function looseInPlace(ref: SequenceResult, now: SequenceResult, step: number): boolean {
+  const [a, b] = [ref.seen[step], now.seen[step]];
+  return a.length === b.length && a.every((o, i) => {
+    if (sameSeen(o, b[i])) return true;
+    const [was, is] = [printedHole(ref, step, i), printedHole(now, step, i)];
+    return !!was && !!is && is.own.length === 0 && is.still && !was.still;
+  });
+}
+
 /** El primer paso en que las dos versiones muestran otra cosa se debe solo a huecos que en `now` siguen en el lugar que tenían
  * en SU pieza (una de ellas, si puede ser de varias) y en `ref` no. */
 function reunites(ref: SequenceResult, now: SequenceResult, step: number): boolean {
   const [was, a, b] = [now.seen[step - 1], ref.seen[step], now.seen[step]];
+  const reunitedBefore = (n: number) => keptBefore(now, step, n) === true && keptBefore(ref, step, n) === false;
+  const holesBefore = now.who[step - 1].flatMap(([n], i) => (was[i][0] === 'negative' ? [n] : []));
+  // «Restar todos» en imprimir: ahora también resta los que en `ref` no estaban en su pieza.
+  if (now.steps[step - 1] === 'restar todos' && holesBefore.some(reunitedBefore)) {
+    const left = (scene: readonly Seen[]) => scene.filter((o) => o[0] === 'negative').length;
+    return left(b) <= left(a) && b.length - left(b) === a.length - left(a);
+  }
   if (a.length !== b.length) return false;
   const at = (list: readonly Seen[], when: number, role: Seen[0], n: number): Seen | undefined => list[list.findIndex((o, i) => o[0] === role && now.who[when][i][0] === n)];
   return a.every((o, i) => {
     if (sameSeen(o, b[i])) return true;
     const n = now.who[step][i][0];
     const before = at(was, step - 1, 'negative', n);
-    if (o[0] !== 'negative' || b[i][0] !== 'negative' || ref.who[step][i][0] !== n || !before) return false;
+    // La pieza quedó en otro lugar libre: la operación lo busca con los huecos donde están, y en `ref` alguno no estaba en la suya.
+    if (o[0] === 'solid' && b[i][0] === 'solid') {
+      // O era un hueco que pasó a pieza en imprimir, donde estaba.
+      if (was[i]?.[0] === 'negative' && was.length === b.length) return reunitedBefore(now.who[step - 1][i][0]);
+      return SEEKS_ROOM.has(now.steps[step - 1]) && sameButPlan(o, b[i]) && holesBefore.some(reunitedBefore);
+    }
+    if (o[0] === 'negative' && b[i][0] === 'negative' && !before && now.steps[step - 1].startsWith('duplicar') && sameButPlan(o, b[i]) && holesBefore.some(reunitedBefore)) return true;
+    if (o[0] !== 'negative' || b[i][0] !== 'negative' || ref.who[step][i][0] !== n) return false;
+    // Al imprimir ya estaba en su pieza y en `ref` no: lo que se hizo ahí partió desde otro lugar.
+    if (reunitedBefore(n)) return true;
+    // Lo que se hizo en imprimir se ve en armado en el mismo lugar de su pieza (regla 4).
+    const [was0, is] = [printedHole(ref, step, i), printedHole(now, step, i)];
+    if (is?.kept && was0 && !was0.kept) return true;
+    if (!before) return false;
     const [, ...own] = now.who[step - 1][was.indexOf(before)];
     const kept = (hole: Seen, scene: readonly Seen[]) => own.some((p) => {
       const [from, to] = [at(was, step - 1, 'solid', p), at(scene, step, 'solid', p)];
@@ -112,7 +152,7 @@ export function differences(ref: readonly SequenceResult[], now: readonly Sequen
     if (!a) { add('sin regla', 'falta en la referencia'); continue; }
     const step = b.seen.findIndex((s, i) => s.length !== a.seen[i].length || s.some((o, k) => !sameSeen(o, a.seen[i][k])));
     if (step >= 0) {
-      const rule = step === 0 ? 'sin regla' : accompanies(a, b, step) ? 'acompaña' : reunites(a, b, step) ? 'reunido' : 'sin regla';
+      const rule = step === 0 ? 'sin regla' : accompanies(a, b, step) ? 'acompaña' : reunites(a, b, step) ? 'reunido' : looseInPlace(a, b, step) ? 'suelto' : 'sin regla';
       add(rule, `se ve distinto tras el paso ${step} (${b.steps[step - 1]})`);
       for (const { rule: why, note } of madeWhole(a, b, step)) add(why, note);
       continue;
@@ -127,7 +167,7 @@ export function differences(ref: readonly SequenceResult[], now: readonly Sequen
         if (!cut && !cuts) continue;
         // Ahora está donde lo dejaste en su pieza y antes no: la diferencia es ese lugar.
         const reunited = h.kept && !g.kept;
-        if (cuts && reunited) rules.add('reunido');
+        if (cuts && (reunited || (!cut && h.kept && h.own.includes(p.piece) && !g.own.includes(p.piece)))) rules.add('reunido');
         else if (cut && !cuts && !h.assembly.includes(p.piece)) rules.add('ajeno');
         else if (cut && !cuts && h.kept && !h.own.includes(p.piece)) rules.add('cruza dos');
         // Perforó varias a la vez y puede ser de cualquiera: cada versión lo imprime en una de ellas.
@@ -139,4 +179,19 @@ export function differences(ref: readonly SequenceResult[], now: readonly Sequen
     }
   }
   return out;
+}
+
+/** Cada secuencia, cortada tras `steps` pasos. */
+export const upTo = (results: readonly SequenceResult[], steps: number): SequenceResult[] => results.map((r) => ({
+  ...r, steps: r.steps.slice(0, steps), seen: r.seen.slice(0, steps + 1), who: r.who.slice(0, steps + 1), printed: r.printed.slice(0, steps), ...r.printed[steps - 1],
+}));
+
+/** Lo que da `find` al parar tras cada paso, una vez por `key`: lo que un paso posterior taparía también cuenta. */
+export function atEachStep<T extends { seed: number }>(steps: number, find: (steps: number) => T[], key: (x: T) => unknown = (x) => x.seed): T[] {
+  const seen = new Set<unknown>();
+  return Array.from({ length: steps }, (_, i) => find(i + 1)).flatMap((list) => {
+    const fresh = list.filter((x) => !seen.has(key(x)));
+    for (const x of fresh) seen.add(key(x));
+    return fresh;
+  });
 }

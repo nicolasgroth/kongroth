@@ -14,8 +14,9 @@ import type { SceneObject } from '../types/kura';
 type Stored = Pick<SceneObject, 'id' | 'role' | 'metadata' | 'holeOf'>;
 
 const pieceIds = (objects: readonly Stored[]): ReadonlySet<string> => new Set(objects.filter(isPiece).map((o) => o.id));
+// Un objeto nulo no es asunto de aquí: lo rechaza la validación de la escena, con su error.
 const isValid = (o: Stored, pieces: ReadonlySet<string>): boolean =>
-  o.holeOf === undefined || (isPlainHole(o) && (o.holeOf === null || pieces.has(o.holeOf)));
+  o?.holeOf === undefined || (isPlainHole(o) && (o.holeOf === null || pieces.has(o.holeOf)));
 
 /**
  * Los objetos de una instantánea con su `holeOf`, para guardarlos. Uno que al abrir se rechazaría se omite: se pierde de qué
@@ -33,7 +34,7 @@ export function withStorableOwners<T extends Stored>(objects: readonly T[]): rea
 
 /** Cada `holeOf` leído está en un hueco suelto y nombra una pieza de esa misma instantánea, o ninguna. */
 export function validHoleOwners(objects: readonly Stored[]): boolean {
-  if (objects.every((o) => o.holeOf === undefined)) return true;
+  if (objects.every((o) => o?.holeOf === undefined)) return true;
   const pieces = pieceIds(objects);
   return objects.every((o) => isValid(o, pieces));
 }

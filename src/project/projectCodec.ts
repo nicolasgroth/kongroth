@@ -160,7 +160,7 @@ const usesPieces = (s: ProjectSceneSnapshot): boolean => s.objects.some((o) => o
 
 const usesPlateDescriptions = (s: Pick<ProjectSceneSnapshot, 'plates'>): boolean =>
   s.plates?.some((plate) => plate.description !== undefined) ?? false;
-const usesHoleOwners = (s: ProjectSceneSnapshot): boolean => s.objects.some((o) => o?.holeOf !== undefined);
+const usesHoleOwners = (s: ProjectSceneSnapshot): boolean => withStorableOwners(s.objects).some((o) => o?.holeOf !== undefined);
 
 function imageVersion(doc: ProjectDocument, info: ProjectInfo | undefined): number {
   const snapshots = [doc, ...doc.past, ...doc.future];

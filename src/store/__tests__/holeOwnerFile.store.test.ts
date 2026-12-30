@@ -17,7 +17,8 @@ import { loadRecoveryDocument } from '../../project/recoveryDraftStore';
 import { kuraVersion } from '../../project/kuraEnvelope';
 import type { Vec3 } from '../../types/kura';
 import { captureProject, hasProjectChanged } from '../projectDocument';
-import { cutVolume, runSequences, type SequenceMode } from './holeSequences';
+import { cutVolume, runSequences } from './holeSequences';
+import type { SequenceMode } from './holeSequenceSteps';
 import { addBox, byId, resetStore, store } from './storeTestUtils';
 
 vi.mock('../../project/recoveryDraftStore', async (importOriginal) => ({
@@ -103,10 +104,11 @@ describe('cuándo se escribe', () => {
     expect(ownerIn(decodeProject(image).past.at(-1)!)).toBe(piece);
   });
 
-  it('un hueco que aún no se decide va sin el dato, y abre', async () => {
+  it('un hueco que aún no se decide va sin el dato y en la versión de antes, y abre', async () => {
     await stacked();
     const doc = withoutOwners(document());
     expect(noted(encodeProjectImage(doc))).toEqual([]);
+    expect(kuraVersion(encodeProjectImage(doc))).toBeLessThan(HOLE_OWNER_FORMAT_VERSION);
     expect(decodeProject(encodeProjectImage(doc)).objects).toHaveLength(3);
   });
 
@@ -117,7 +119,26 @@ describe('cuándo se escribe', () => {
       (o.id === hole ? { ...o, holeOf: 'borrada' } : o.id === below ? { ...o, holeOf: piece } : o));
     const image = encodeProjectImage({ ...doc, objects: wrong(doc), past: doc.past.map((s) => ({ ...s, objects: wrong(s) })) });
     expect(noted(image)).toEqual([]);
+    expect(kuraVersion(image)).toBeLessThan(HOLE_OWNER_FORMAT_VERSION);
     expect(decodeProject(image).past).toHaveLength(doc.past.length);
+  });
+
+  it('con un objeto dañado, el error es el de un proyecto dañado', async () => {
+    await stacked();
+    const doc = document();
+    expect(() => encodeProjectImage({ ...doc, objects: [...doc.objects, null as never] })).toThrow(ProjectCodecError);
+  });
+
+  it.each([1, -1])('una pieza llevada casi al límite de coordenadas (%s) deja su hueco en el borde, y el proyecto se guarda y abre', async (side) => {
+    const piece = (await addBox(40)).id;
+    const hole = await holeAt([12 * side, -10, 0]);
+    store().setLayout('assembly');
+    shift([99_995 * side, 0, 0], piece);
+    expect(byId(hole)!.position).toEqual([100_000 * side, -10, 0]);
+    const places = () => store().objects.map((o) => [o.position, o.restPose]);
+    const before = places();
+    await open(encodeProject(document()));
+    expect(places()).toEqual(before);
   });
 
   it('abrir y volver a guardar da el mismo archivo', async () => {
@@ -142,6 +163,19 @@ describe('vuelve con su pieza', () => {
     await open(encodeProject(document()));
     store().undo();
     await expectStaysWithItsOwn(ids);
+  });
+
+  it('al deshacer en un proyecto de una versión anterior: el hueco es de la pieza que perfora al imprimir', async () => {
+    const piece = (await addBox(40)).id;
+    const hole = await holeAt([8, -10, 0]);
+    shift([0, 0, 300], piece, hole);
+    await open(encodeProject(withoutOwners(document())));
+    store().undo();
+    expect(byId(hole)!.holeOf).toBe(piece);
+    store().setLayout('assembly');
+    shift([90, 0, 0], piece);
+    store().setLayout('print');
+    expect(await cutVolume(byId(piece)!)).toBeLessThan(FULL - 1000);
   });
 
   it('al recuperar un borrador', async () => {
@@ -206,7 +240,7 @@ describe('vuelve con su pieza', () => {
   // Medido cuando el dato se guardaba solo si había duda: cada una cambiaba algo al reabrir y mover una pieza, o quedaba entera.
   it.each<[SequenceMode, number[]]>([
     ['base', [19, 90, 568]], ['stacks', [7, 353, 429, 430, 642, 667]], ['groups', [36, 135, 246, 289, 416, 489]],
-    ['far', [57, 133, 405, 561, 961, 1343, 1407]],
+    ['far', [57, 133, 405, 561, 961, 1343, 1407]], ['edits', [107, 237, 416, 587, 644]],
   ])('en las secuencias conocidas (%s)', async (mode, seeds) => {
     for (const seed of seeds) {
       const [{ reopened }] = await runSequences(seed, seed, mode, { reopen: true });

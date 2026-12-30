@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import { EngineError } from '../../engine/engineErrors';
+import { TRANSFORM_LIMITS } from '../../engine/operationLimits';
 import type { SceneObject, Vec3 } from '../../types/kura';
 import { isNegative } from './objectRole';
 
@@ -45,7 +46,13 @@ export function orientFollowPatches(
   return rigidFollowPatches(plainGroupNegatives(objects, host), host, to);
 }
 
-/** Pose de `what` tras el movimiento rígido que lleva de `from` a `to`: su lugar respecto de esa pieza no cambia. */
+/** Una coordenada que un proyecto pueda guardar. */
+const reachable = (v: number) => clean(THREE.MathUtils.clamp(v, -TRANSFORM_LIMITS.maxAbsCoordinate, TRANSFORM_LIMITS.maxAbsCoordinate));
+
+/**
+ * Pose de `what` tras el movimiento rígido que lleva de `from` a `to`: su lugar respecto de esa pieza no cambia. Si ahí pasaría
+ * el límite de coordenadas (la pieza está a unos 100 m), queda en el borde: fuera de él el proyecto no se podría guardar.
+ */
 export function carriedPose(what: Omit<Pose, 'scale'>, from: Omit<Pose, 'scale'>, to: Omit<Pose, 'scale'>): { position: Vec3; rotation: Vec3 } {
   const one: Vec3 = [1, 1, 1];
   const position = new THREE.Vector3();
@@ -53,7 +60,7 @@ export function carriedPose(what: Omit<Pose, 'scale'>, from: Omit<Pose, 'scale'>
   matrixOf({ ...to, scale: one }).multiply(matrixOf({ ...from, scale: one }).invert()).multiply(matrixOf({ ...what, scale: one }))
     .decompose(position, turn, new THREE.Vector3());
   const euler = new THREE.Euler().setFromQuaternion(turn);
-  return { position: [clean(position.x), clean(position.y), clean(position.z)], rotation: [clean(euler.x), clean(euler.y), clean(euler.z)] };
+  return { position: [reachable(position.x), reachable(position.y), reachable(position.z)], rotation: [clean(euler.x), clean(euler.y), clean(euler.z)] };
 }
 
 /** Tolerancia relativa para dar dos escalas por iguales. */

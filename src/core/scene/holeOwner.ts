@@ -23,7 +23,6 @@
 import * as THREE from 'three';
 import type { SceneObject } from '../../types/kura';
 import type { RestPose, SceneLayout } from '../../types/plates';
-import { TRANSFORM_LIMITS } from '../../engine/operationLimits';
 import { ownTarget, posedObjects, type LayoutContext } from './layoutPoses';
 import { isNegative, isSolid } from './objectRole';
 import { overlapFinder } from './overlap';
@@ -62,9 +61,9 @@ function drills(piece: SceneObject, hole: SceneObject): boolean {
   return contact === 'cuts' || (contact === 'maybe' && (isDense(piece) || isDense(hole)));
 }
 
-/** Con `rest` como lugar en el otro modo; sin él (o si ningún proyecto podría guardarlo) está en el mismo en los dos. */
+/** Con `rest` como lugar en el otro modo; sin él está en el mismo en los dos. */
 function withRest(o: SceneObject, rest: RestPose | null): SceneObject {
-  if (rest && rest.position.every((v) => Math.abs(v) <= TRANSFORM_LIMITS.maxAbsCoordinate)) return { ...o, restPose: rest };
+  if (rest) return { ...o, restPose: rest };
   if (!o.restPose) return o;
   const { restPose: _drop, ...bare } = o;
   return bare;
@@ -203,8 +202,9 @@ function placedWithOwner(hole: SceneObject, { h0, p0, holeMoved }: HoleStep, cha
   const apart = !holeMoved && !!h0?.restPose && !!p0 && owner.id === p0.id && change.layout === 'assembly'
     && !samePlace(h0.restPose, carriedPose(h0, p0, otherPoseOf(p0, change)));
   if (apart && !drills(owner, hole)) return hole;
-  // Una pieza de Dividir que nunca se armó deriva su pose, y su hueco también (`layoutPoses.ts`).
-  if (change.layout === 'print' && !owner.restPose) return withRest(hole, null);
+  // La parte que Dividir aún no pasó al otro modo no tiene lugar guardado ahí: se calcula según las placas, y el de su hueco
+  // desde ella al cambiar de modo (`layoutPoses.ts`). Guardado aquí quedaría viejo en cuanto cambien las placas.
+  if (!owner.restPose) return withRest(hole, null);
   const rest = carriedPose(hole, owner, otherPoseOf(owner, change));
   if (samePlace(rest, hole)) return withRest(hole, null);
   return hole.restPose && samePlace(rest, hole.restPose) ? hole : withRest(hole, rest);
