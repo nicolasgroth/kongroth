@@ -4831,7 +4831,12 @@ El dato va en todo hueco suelto, también cuando no es de ninguna pieza, en la e
 - **Tiempo de guardar** (300 pares, 40 pasos; primer guardado): 1.198 → 467 a 486 ms si todos los huecos cruzan dos, 645 a 660 → 492 a 519 si no. En `main`, 453 a 470.
 - **Código:** 84 líneas menos y 56 más, sin contar pruebas. Sobró `unclearHoles`, la memoria de `storedHoleOwner.ts`, el import del store desde el códec y lo que se anotaba en el lugar del hueco solo para el archivo.
 
-**Verificación sobre `e86f74ec`:** suite 8.647 en verde y 1 en rojo de otra área que depende del tiempo (`connectorCheckSlice.test.ts`, una ráfaga de 8 contra «menos de 8»; sola pasa, 13 de 13); las de modelos reales, aparte, 40 en verde; MCP 772; compilación y enlaces correctos; tiempos, los 9 archivos del área (la suite completa de 58 no se terminó). Recorridos con ventana de guardar, abrir, recuperar, Armado, placas y visor: 235 en verde y 1 omitido. Pasar a Armado con un panel de 400 huecos toma 12 ms la primera vez (3 en `main`); los 87 de la evaluación anterior no se repitieron.
+**Verificación sobre `e86f74ec`:**
+
+- **Suite completa con los modelos reales** (`KURA_MODELS_DIR`): 8.652 en verde, 0 en rojo y 1 omitida, que busca el modelo según la carpeta de trabajo y aparte también pasa. La primera corrida, sin la variable, dejó 5 omitidas y un rojo de otra área que depende del tiempo (`connectorCheckSlice.test.ts`); no se repitió. MCP 772; compilación y enlaces correctos.
+- **Tiempos, batería completa (58 archivos):** 126 en verde, 5 en rojo y 10 omitidas. Corre unos 14 procesos a la vez y ocupa todo el equipo. Entre esa corrida y otra anterior, cortada, hubo ocho rojos. **Los ocho pasan corridos solos, con un proceso.** Siete se compararon con `main` `cbd60df4`, alternando, y toman lo mismo: detallar a 300 mil triángulos (2,6 s y 2,6 a 2,9), cuerpos de 1 millón (1,5 y 1,5 a 1,6), reparar agujeros (2,5 a 2,6 en ambos), rosca grande (1,8 a 1,9 en ambos), silueta de 140 puntos (0,26 y 0,27 a 0,31), unión de cáscaras (pasa en ambos) y **la esfera de 250 mil triángulos con un vecino (229 a 234 ms y 235 a 241), que usa `overlap.ts`**. El octavo es de este lote y no existe en `main`: recuperar de quién son 300 huecos dio 80 ms contra un tope de 60 con el equipo ocupado.
+- **Recorridos con ventana** de guardar, abrir, recuperar, Armado, placas y visor: 235 en verde y 1 omitido.
+- Pasar a Armado con un panel de 400 huecos toma 12 ms la primera vez (3 en `main`); los 87 de la evaluación anterior no se repitieron.
 
 **Evaluación a ciegas: código 88 sin bloqueos, funcional 82 con un bloqueo. No se une.** Ninguno encontró una diferencia al reabrir: 545 y 460 comparaciones propias.
 
