@@ -813,9 +813,14 @@ export interface SceneObject {
   /**
    * Pose del otro modo de vista (`docs/diseno/PLACAS_Y_ARMADO.md`, alternativa D): `position/rotation` es la del modo
    * activo de la escena (`layout`) y esta la del otro. Ausente = misma pose en ambos modos (o derivada de
-   * `metadata.split`). Solo la escribe `core/scene/layoutPoses.ts`.
+   * `metadata.split`). Solo la escribe `core/scene/layoutPoses.ts` y, en un hueco con pieza, `core/scene/holeOwner.ts`.
    */
   restPose?: RestPose;
+  /**
+   * Pieza de este hueco (`core/scene/holeOwner.ts`); `null` = ninguna, ausente = aún no se decide. Solo en la escena abierta:
+   * no se guarda en el `.kura`, donde se recupera de las dos poses.
+   */
+  holeOf?: string | null;
 }
 
 /**

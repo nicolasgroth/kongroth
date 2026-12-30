@@ -8,8 +8,9 @@
  * Invariante y reglas:
  * - Con `restPose`, cambiar de modo intercambia exactamente pose viva y `restPose` (ida y vuelta bit a bit igual).
  * - Sin `restPose` la pose del otro modo se deriva: pieza dividida → `metadata.split` (assembly / print con su placa
- *   virtual); agregado ligado (imán, torreta, ojal, paso de cable) → sigue a su pieza; negativo de grupo → sigue a
- *   la pieza del grupo si todas las piezas del grupo se mueven igual (si no, se queda: riesgo 3 del diseño);
+ *   virtual); hueco que tiene pieza (`holeOf`, `holeOwner.ts`) → en el mismo lugar de ella; agregado ligado (imán,
+ *   torreta, ojal, paso de cable) → sigue a su pieza; negativo de grupo sin pieza propia → sigue a la pieza del grupo
+ *   si todas las piezas del grupo se mueven igual (si no, se queda: riesgo 3 del diseño);
  *   cualquier otra → la misma pose en ambos modos.
  * - Al entrar en armado, todo sólido (y todo seguidor que se movió) guarda su pose de impresión en `restPose`,
  *   así mover o girar en armado nunca altera la pose de impresión. Referencias y negativos que no se mueven
@@ -28,7 +29,7 @@ import type { SceneObject, Vec3 } from '../../types/kura';
 import type { RestPose, SceneLayout } from '../../types/plates';
 import { settleCopies, type CopyBed } from './copySpots';
 import { isNegative } from './objectRole';
-import { rigidFollowPatches } from './rigidFollow';
+import { carriedPose, rigidFollowPatches } from './rigidFollow';
 import { originSplitFrame, splitTransformFor, type SplitFrames } from './splitGroups';
 
 /** Modo de una escena sin `layout` (todo proyecto anterior). */
@@ -69,7 +70,7 @@ const exactPose = (a: Pose, b: Pose) => a.position.every((v, i) => v === b.posit
 const plainNegative = (o: SceneObject) => isNegative(o) && !!o.groupRef && !o.metadata?.addon && !o.locked;
 
 /** Pose del otro modo sin seguir a nadie: `restPose`, la de Dividir o la misma. */
-function ownTarget(o: SceneObject, to: SceneLayout, ctx: LayoutContext): Pose {
+export function ownTarget(o: SceneObject, to: SceneLayout, ctx: LayoutContext): Pose {
   if (o.restPose) return copy(o.restPose);
   const split = o.metadata?.split;
   if (split) return copy(splitTransformFor(split, to, ctx.frames ? ctx.frames(o) : originSplitFrame(ctx.bed.widthMm, ctx.bed.depthMm)));
@@ -82,6 +83,11 @@ const matrixOf = (o: Pick<SceneObject, 'position' | 'rotation' | 'scale'>) => ne
 
 /** Pose del seguidor `o` al llevar a su pieza a su pose de `to`, o null si no sigue a nadie (o no es seguro). */
 function followerTarget(o: SceneObject, objects: readonly SceneObject[], byId: ById, to: SceneLayout, ctx: LayoutContext): Pose | null {
+  // El candado de un hueco protege su lugar en la pieza: también va con ella.
+  if (o.holeOf) {
+    const host = byId.get(o.holeOf);
+    return host ? carriedPose(o, host, ownTarget(host, to, ctx)) : null;
+  }
   if (o.locked) return null;
   const hostId = addonHostId(o);
   if (hostId !== undefined) {
@@ -188,13 +194,19 @@ export function separateCopiedPrintPoses(
   const copies: { index: number; pose: Pose }[] = [];
   after.forEach((o, index) => {
     const rest = o.restPose;
-    if (beforeIds.has(o.id) || !rest) return;
+    if (beforeIds.has(o.id) || !rest || o.holeOf) return;
     const source = kept.find((k) => k.mesh === o.mesh && exactPose(copy(k.restPose!), copy(rest)));
     if (!source) return;
     const [dx, , dz] = o.position.map((v, k) => v - source.position[k]);
     copies.push({ index, pose: { position: [rest.position[0] + dx, rest.position[1], rest.position[2] + dz], rotation: [...rest.rotation] as Vec3 } });
   });
   if (copies.length === 0) return null;
+  // El hueco de una copia va con ella y también ocupa lugar: no puede caer sobre la pieza de al lado.
+  const poseOf = new Map(copies.map((c) => [after[c.index].id, c.pose]));
+  after.forEach((o, index) => {
+    const pose = o.holeOf && !beforeIds.has(o.id) ? poseOf.get(o.holeOf) : undefined;
+    if (pose) copies.push({ index, pose: carriedPose(o, after.find((p) => p.id === o.holeOf)!, pose) });
+  });
   const copyIds = new Set(copies.map((c) => after[c.index].id));
   // En armado todo sólido guarda su pose de impresión; lo que no la tiene está igual en los dos modos.
   const others = after.filter((o) => !copyIds.has(o.id)).map((o) => (o.restPose ? { ...o, ...copy(o.restPose) } : o));

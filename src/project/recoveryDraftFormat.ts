@@ -135,7 +135,7 @@ export async function splitDocument(doc: ProjectDocument, withHistory = true) {
   async function snapshot(s: ProjectSceneSnapshot): Promise<DraftSnapshot> {
     const objects: DraftObject[] = [];
     for (const obj of s.objects) {
-      const { mesh, stats: _stats, ...metadata } = obj;
+      const { mesh, stats: _stats, holeOf: _owner, ...metadata } = obj;
       objects.push({ ...metadata, mesh: await storeMesh(mesh) });
     }
     return {

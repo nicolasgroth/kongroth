@@ -45,6 +45,17 @@ export function orientFollowPatches(
   return rigidFollowPatches(plainGroupNegatives(objects, host), host, to);
 }
 
+/** Pose de `what` tras el movimiento rígido que lleva de `from` a `to`: su lugar respecto de esa pieza no cambia. */
+export function carriedPose(what: Omit<Pose, 'scale'>, from: Omit<Pose, 'scale'>, to: Omit<Pose, 'scale'>): { position: Vec3; rotation: Vec3 } {
+  const one: Vec3 = [1, 1, 1];
+  const position = new THREE.Vector3();
+  const turn = new THREE.Quaternion();
+  matrixOf({ ...to, scale: one }).multiply(matrixOf({ ...from, scale: one }).invert()).multiply(matrixOf({ ...what, scale: one }))
+    .decompose(position, turn, new THREE.Vector3());
+  const euler = new THREE.Euler().setFromQuaternion(turn);
+  return { position: [clean(position.x), clean(position.y), clean(position.z)], rotation: [clean(euler.x), clean(euler.y), clean(euler.z)] };
+}
+
 /** Tolerancia relativa para dar dos escalas por iguales. */
 const SCALE_TOL = 1e-9;
 const sameScale = (a: Vec3, b: Vec3) => a.every((v, i) => Math.abs(v - b[i]) <= SCALE_TOL * Math.max(1, Math.abs(v), Math.abs(b[i])));

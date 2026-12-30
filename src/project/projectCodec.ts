@@ -262,7 +262,8 @@ export function encodeProjectImage(doc: ProjectDocument): Uint8Array {
 
   function storeObject(obj: SceneObject): StoredObject {
     check(record(obj));
-    const { mesh, stats: _cache, ...metadata } = obj;
+    // `holeOf` no viaja en el archivo: se recupera al abrir de los dos lugares de cada objeto (`holeOwner.ts`).
+    const { mesh, stats: _cache, holeOf: _owner, ...metadata } = obj;
     const valid = { ...metadata, mesh: storeMesh(mesh) };
     check(validStoredObject(valid), `object:${String(obj.name)}`);
     const stored = withBoundedParams(valid);
