@@ -26,7 +26,7 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 - **En Armado, al mover una pieza su hueco va con ella,** aunque el hueco esté bloqueado: el candado protege su lugar en la pieza. También al reflejarla con Patrón › Espejo sin conservar la original. En Imprimir, mover una pieza sigue como antes.
 - **Un hueco que atraviesa dos piezas armadas se imprime en una sola, la suya.** Para perforar las dos, aplica la resta en Armado, o duplica el hueco y lleva primero la copia donde perfore solo la otra pieza.
-- **Algunos proyectos no se abren en versiones anteriores.** Si un hueco suelto cruza dos piezas y su lugar no aclara de cuál es, el proyecto guarda ese dato (pasa sobre todo al apilar en Imprimir piezas con huecos que cruzan dos; en Armado es raro) y las versiones anteriores a esta responden que necesita una versión compatible. Los demás proyectos se guardan como siempre y se abren igual en las anteriores.
+- **Los proyectos con huecos sueltos no se abren en versiones anteriores.** El `.kura` y el borrador de recuperación guardan de qué pieza es cada hueco, para que al abrirlos todo siga igual. Las versiones anteriores a esta responden que necesitan una versión compatible. Un proyecto sin huecos sueltos se guarda como siempre y se abre igual en las anteriores.
 
 ## [0.6.9] — 2026-12-29
 

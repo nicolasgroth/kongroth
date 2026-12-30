@@ -4809,3 +4809,24 @@ La sonda mide lo que saldría al imprimir tras cada paso, no solo al final, y el
 - **Medir tras cada paso no cambia las secuencias:** las 18.000 de los dos lados y sus muestras dan lo mismo que antes.
 - **La semilla 22 de pilas** sale de la lista de excepciones: la explica la regla. La rama descartada sigue marcando su bloqueo (semillas 4 y 18).
 - **Siete roturas a propósito del comparador,** todas detectadas. El producto no cambió desde la evaluación.
+
+### El proyecto guarda siempre la pieza del hueco (30-dic, decidido por el autor)
+
+El dato va en todo hueco suelto, también cuando no es de ninguna pieza, en la escena, en cada paso de Deshacer y Rehacer y en el borrador de recuperación (`74ddce99`). Si nombra una pieza que no está en ese paso, se omite. La versión sigue siendo la 9.
+
+**La medida, primero.** La sonda suma un juego con dos placas y huecos dejados lejos de su pieza, compara de qué pieza es cada hueco en la escena y en cada paso, y prueba también Rehacer. Con el código anterior repitió el caso de `eval-funcional`: 5 piezas enteras en 1.500 (semillas 57, 561, 961, 1343 y 1407).
+
+| Guardar y reabrir, en las dos vistas | Antes: cambian | Antes: pieza entera | Ahora |
+|---|---|---|---|
+| 2.100 secuencias que trabajan en Armado | 13 (Armado) y 42 (Imprimir) | 0 | **0** |
+| 1.500 con placas y huecos lejos | 20 (Armado) y 646 (Imprimir) al mover una pieza | 5 | **0** |
+| 1.400 nuevas (90001 en adelante; 400 con placas) | — | — | **0** |
+| 1.000 solo en Imprimir | — | — | **0** |
+
+- **Se compara** verlo en las dos vistas, imprimirlo, mover cada pieza, deshacer, rehacer, y la pieza de cada hueco antes y después. Ningún archivo se rechazó al reabrir.
+- **Sin cerrar, igual que antes:** las 9.000 secuencias dan lo mismo, archivo por archivo, con las 10 excepciones aceptadas.
+- **150 proyectos viejos:** 268 → 334 piezas perforadas, ninguna perdida y ninguno modificado al abrir; idénticos a la versión anterior de la rama en lugar y pieza, también después de deshacer.
+- **Sin huecos sueltos:** 150 archivos y 150 borradores idénticos, byte a byte, a los de `main`.
+- **Versiones anteriores:** `main` (el código de la 0.6.9) y la 0.6.6 rechazan 150 de 150 archivos nuevos, y la escena abierta no cambia.
+- **Tiempo de guardar** (300 pares, 40 pasos; primer guardado): 1.198 → 467 a 486 ms si todos los huecos cruzan dos, 645 a 660 → 492 a 519 si no. En `main`, 453 a 470.
+- **Código:** 84 líneas menos y 56 más, sin contar pruebas. Sobró `unclearHoles`, la memoria de `storedHoleOwner.ts`, el import del store desde el códec y lo que se anotaba en el lugar del hueco solo para el archivo.
