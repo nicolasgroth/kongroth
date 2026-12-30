@@ -129,6 +129,15 @@ describe('cuándo se escribe', () => {
     expect(() => encodeProjectImage({ ...doc, objects: [...doc.objects, null as never] })).toThrow(ProjectCodecError);
   });
 
+  it('un hueco que un espejo llevó más allá del límite queda en el borde, y el proyecto se guarda', async () => {
+    await addBox(40, [-99_960, 0, 0]);
+    const hole = await holeAt([-99_990, -10, 0]);
+    expect((await store().executeCommand({ id: 'e', command: 'mirror_object', params: { ids: [hole], plane: 'yz', at: 'bed', offsetMm: 60, keepOriginal: true } })).ok).toBe(true);
+    const doc = document();
+    expect(doc.objects.map((o) => o.position[0])).toEqual([-99_960, -99_990, 100_000]);
+    expect(() => encodeProjectImage(doc)).not.toThrow();
+  });
+
   it.each([1, -1])('una pieza llevada casi al límite de coordenadas (%s) deja su hueco en el borde, y el proyecto se guarda y abre', async (side) => {
     const piece = (await addBox(40)).id;
     const hole = await holeAt([12 * side, -10, 0]);

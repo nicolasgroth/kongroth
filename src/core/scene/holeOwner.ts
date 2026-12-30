@@ -26,7 +26,7 @@ import type { RestPose, SceneLayout } from '../../types/plates';
 import { ownTarget, posedObjects, type LayoutContext } from './layoutPoses';
 import { isNegative, isSolid } from './objectRole';
 import { overlapFinder } from './overlap';
-import { carriedPose } from './rigidFollow';
+import { carriedPose, withinReach } from './rigidFollow';
 import { CONTACT_MAX_TRIANGLES, subtractContact } from './subtractContact';
 
 /** Hueco que sigue estas reglas: los agregados (imanes, torretas) y las piezas de Dividir tienen su propio seguimiento. */
@@ -146,7 +146,7 @@ function settleHole(o: SceneObject, change: Change): SceneObject {
   const h0 = change.was.get(o.id);
   const p0 = o.holeOf ? change.was.get(o.holeOf) : undefined;
   const kept = pieceIn(change.now, o.holeOf);
-  const hole = followed(o, { h0, p0, kept }, change);
+  const hole = withinLimit(followed(o, { h0, p0, kept }, change));
   const step: HoleStep = {
     h0, p0, kept,
     holeMoved: !h0 || !isUnchanged(h0, hole),
@@ -154,6 +154,12 @@ function settleHole(o: SceneObject, change: Change): SceneObject {
   };
   const owned = change.lastFrame ? hole : withOwner(hole, step, change);
   return isPlaceStale(o, owned, step) ? placedWithOwner(owned, step, change) : owned;
+}
+
+/** Un espejo o una copia de algo que está a unos 100 m puede dejarlo más allá del límite: queda en el borde. */
+function withinLimit(hole: SceneObject): SceneObject {
+  const position = withinReach(hole.position);
+  return position === hole.position ? hole : { ...hole, position };
 }
 
 /** Cambió algo de lo que depende su lugar en el otro modo: él, su pieza, de quién es o el lugar guardado de uno de los dos. */
