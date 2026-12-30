@@ -77,7 +77,8 @@ Lo que muevas en Armado o Libre no cambia el lugar de la pieza en su placa: al v
 
 Un hueco (una pieza en modo resta) es de la primera pieza que perfora, aunque no los agrupes:
 
-- **Si mueves la pieza en Armado, su hueco va con ella,** también si está bloqueado. Si mueves solo el hueco, cambia de lugar en la pieza, y así se imprime. En Imprimir, mover una pieza no mueve su hueco.
+- **Si mueves la pieza en Armado, su hueco va con ella,** también si está bloqueado. Si mueves solo el hueco, cambia de lugar en la pieza, y así se imprime. Lo mismo al reflejarla sin conservar la original.
+- **En Imprimir, mueve la pieza junto con su hueco.** Ahí mover solo la pieza no lleva el hueco, y **Repartir…** tampoco. Como el lugar del hueco en su pieza es el mismo en las dos vistas, si los separas en Imprimir también se ven separados en Armado. Agrúpalos antes, o usa **Ctrl+Z** para volver.
 - **Las copias llevan el suyo.** Al repetir, duplicar o reflejar una pieza con su hueco, cada copia sale con su propio hueco.
 - **Un hueco que atraviesa dos piezas armadas se imprime solo en la suya.** Por ejemplo, un pasador que cruza ambas. Para perforar las dos, aplica la resta en Armado o duplica el hueco y deja uno en cada pieza.
 - **Si borras la pieza y dejas su hueco,** el hueco queda donde lo ves, en las dos vistas. Revisa en Imprimir que no haya quedado sobre otra pieza.

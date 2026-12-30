@@ -99,8 +99,10 @@ describe('las siete reglas', () => {
   });
 
   it('3: lo que rehace la malla de la pieza en otro lugar se lleva los huecos que la perforan, solo en armado', () => {
-    const scene = start(piece('a', [0, 0, 0]), piece('b', [100, 0, 0]), hole('h', [5, 5, 0]), hole('k', [105, 5, 0]), hole('n', [5, 5, 90]));
-    const carried = (ids: string[], layout: SceneLayout) => carriedHoles(scene, new Set(ids), layout).map((o) => o.id);
+    const scene = start(piece('a', [0, 0, 0]), piece('b', [100, 0, 0]), hole('h', [5, 5, 0]), hole('k', [105, 5, 0]), hole('n', [5, 5, 0]));
+    const apart = settle(scene, scene.map((o) => (o.id === 'n' ? moved(o, [5, 5, 90]) : o)));
+    expect(get(apart, 'n').holeOf).toBe('a');
+    const carried = (ids: string[], layout: SceneLayout) => carriedHoles(apart, new Set(ids), layout).map((o) => o.id);
     expect(carried(['a'], 'assembly')).toEqual(['h']);
     expect(carried(['a', 'b', 'k'], 'assembly')).toEqual(['h']);
     expect(carried(['a'], 'print')).toEqual([]);

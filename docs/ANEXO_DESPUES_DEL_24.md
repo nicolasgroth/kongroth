@@ -534,6 +534,8 @@ Lote 7b, rehecho según [HUECO_SUELTO.md](diseno/HUECO_SUELTO.md) en la rama `fi
 - **Un hueco que perdió su pieza puede perforar otra al imprimir (media-baja, sin aviso).** Si en Armado borras la pieza y dejas su hueco, queda donde se ve en las dos vistas; si ahí hay otra pieza en la cama, la perfora. En `main` la copia de un hueco conservaba su lugar aparte. Seis casos en 8.000 secuencias: semillas 60182, 60306, 60566, 60857, 61464 y 71468.
 - **Un hueco que cruza dos piezas armadas se imprime solo en la suya,** sin aviso (decisión 2A). Está en la guía de Placas.
 - **Un hueco apartado conserva la distancia a su pieza,** así que al imprimir puede caer sobre otra.
+- **Separar una pieza de su hueco en Imprimir (moverla sola o repartir) los separa también en Armado** (media). En `main`, Armado conservaba el corte y ahí todavía se podía aplicar la resta. Es la regla 4 junto con la 3; al imprimir el resultado es el mismo que en `main`. Está en la guía. Se resuelve si el hueco va con su pieza también en Imprimir.
+- **Proyectos viejos con pilas de copias ya dañadas:** al abrirlos, un hueco que toca dos copias puede quedar en la que solo roza, y esa copia sale con un agujero ciego. En `main` esas copias salían enteras. Salida posible: preferir la que corta más volumen.
 - **Mallas de más de 50.000 triángulos:** un hueco cercano que no la toca puede quedar como suyo, porque se decide por cajas.
 
 Ya pasaba en `main`, o quedó fuera del lote:
@@ -542,6 +544,8 @@ Ya pasaba en `main`, o quedó fuera del lote:
 - Con placas, aplicar huecos o restar en Armado deja la pieza sin placa, y exportar la escena dice «No hay objetos visibles».
 - Que el hueco vaya con su pieza al cambiarla de placa o repartir en Imprimir.
 - Mostrar en el árbol de quién es cada hueco.
+- Un hueco hecho para la pieza de encima que entra 1 mm en la de abajo puede quedar como de la de abajo (en `main` se imprime igual).
+- Alt y arrastrar copia solo la pieza elegida, nunca su hueco.
 - Cancelar una importación por tandas (`importInsertion.ts`) no usa la reposición de escena del historial.
 
 ### Lote 9, segunda entrega: lo que quedó fuera (29-dic)
