@@ -185,6 +185,33 @@ describe('hueco suelto movido en armado', () => {
     expect(byId(hole)!.restPose?.position).toEqual(seen);
   });
 
+  it('alinear la pieza y su hueco por el borde donde el hueco sobresale los deja alineados', async () => {
+    const piece = (await addBox(40, [0, 0, 0])).id;
+    const hole = (await store().createPrimitive('box', { width: 10, height: 60, depth: 10 }, { position: [18, -10, 0], role: 'negative' }))!.id;
+    store().setLayout('assembly');
+    const xs = () => [byId(piece)!, byId(hole)!].map((o) => Math.round(o.position[0]));
+    const align = () => store().executeCommand({ id: 'a', command: 'align_objects', params: { objectIds: [piece, hole], mode: 'maxX' } });
+    for (let i = 0; i < 2; i++) {
+      expect(await align()).toMatchObject({ ok: true });
+      expect(xs()).toEqual([3, 18]);
+    }
+  });
+
+  it('reflejar en armado solo la pieza se lleva su hueco, y también se ve al imprimir', async () => {
+    const { piece, hole } = await drilled();
+    store().setLayout('assembly');
+    move([20, 0, 30], piece);
+    const cut = await cutVolume(byId(piece)!);
+    expect(cut).toBeLessThan(63_900);
+    expect(await store().applyPattern({ kind: 'mirror', ids: [piece], union: false, spec: { axis: 'x', base: 'bed', offsetMm: 60, keepOriginal: false } })).not.toBeNull();
+    expect(byId(piece)!.position[0]).toBeCloseTo(100, 3);
+    expect(byId(hole)!.position[0]).toBeCloseTo(92, 3);
+    for (const layout of ['assembly', 'print'] as const) {
+      store().setLayout(layout);
+      expect(await cutVolume(byId(piece)!)).toBeCloseTo(cut, 1);
+    }
+  });
+
   it('corregir solo el hueco en armado se ve igual en imprimir', async () => {
     const { piece, hole } = await drilled();
     store().setLayout('assembly');
@@ -700,6 +727,22 @@ describe('hueco suelto movido en armado', () => {
       move(AWAY, piece);
       store().setLayout('print');
       expectPlace(piece, hole, place);
+    });
+
+    it('deshacer y rehacer tras abrir un archivo no lo deja como modificado', async () => {
+      const { piece } = await drilled();
+      store().setLayout('assembly');
+      move(AWAY, piece);
+      move([0, 0, 40], piece);
+      const bytes = encodeProjectImage(captureProject(store()));
+      await resetStore();
+      expect(await store().openProject(async () => ({ name: 'x.kura', bytes }))).toBe(true);
+      const dirty = () => hasProjectChanged(store().savedProject!, store());
+      expect(dirty()).toBe(false);
+      store().undo();
+      expect(dirty()).toBe(true);
+      store().redo();
+      expect(dirty()).toBe(false);
     });
   });
 

@@ -12,6 +12,7 @@
 import { recoverOwners, settleHoles } from '../core/scene/holeOwner';
 import { DEFAULT_LAYOUT } from '../core/scene/layoutPoses';
 import type { SceneObject } from '../types/kura';
+import { shareSceneRevision } from './projectDocument';
 import { layoutContextOf } from './sceneLayout';
 import type { KuraStoreState, SceneSnapshot } from './storeTypes';
 
@@ -47,7 +48,7 @@ export function createHoleKeeper(dragStart: () => SceneSnapshot | null): HoleKee
     drop: (start, state) => {
       if (!state.printerProfile) return state.objects;
       // Los huecos que iban con su pieza ya se movieron: aquí solo se decide y se calcula su lugar.
-      return settleHoles(start, state.objects, { layout: layoutOf(state), ctx: layoutContextOf(state), still: true });
+      return settleHoles(start, state.objects, { layout: layoutOf(state), ctx: layoutContextOf(state) });
     },
 
     restore: (write) => {
@@ -62,7 +63,12 @@ export function createHoleKeeper(dragStart: () => SceneSnapshot | null): HoleKee
   };
 }
 
-/** Los objetos de una escena que viene de un archivo, con la pieza de cada hueco; los mismos si ya se sabía. */
+/**
+ * Los objetos de una escena que viene de un archivo, con la pieza de cada hueco; los mismos si ya se sabía. Es la misma
+ * escena guardada: recuperarla no la da por modificada.
+ */
 export function withHoleOwners(scene: HoleScene): SceneObject[] {
-  return recoverOwners(scene.objects, layoutOf(scene), layoutContextOf(scene));
+  const owned = recoverOwners(scene.objects, layoutOf(scene), layoutContextOf(scene));
+  if (owned !== scene.objects) shareSceneRevision(scene.objects, owned);
+  return owned;
 }

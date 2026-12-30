@@ -52,6 +52,16 @@ describe('borrador de recuperación v2', () => {
     expect(back.objects[0].stats.triangles).toBe(4);
   });
 
+  it('la pieza de cada hueco no viaja en el borrador, y uno que la traiga se rechaza', async () => {
+    const doc = documentWith([object('a', mesh(2)), { ...object('h', mesh(1)), role: 'negative', holeOf: 'a' }]);
+    const { manifest, blocks } = await splitDocument(doc);
+    const sent = JSON.parse(JSON.stringify(manifest));
+    expect(JSON.stringify(sent)).not.toContain('holeOf');
+    expect(assembleDocument(sent, asWords(blocks)).objects.map((o) => o.role)).toEqual(['solid', 'negative']);
+    sent.current.objects[1].holeOf = 'a';
+    expect(() => assembleDocument(sent, asWords(blocks))).toThrow();
+  });
+
   it('mover o recolorear un objeto no cambia las claves de sus bloques', async () => {
     const m = mesh(4);
     const before = await splitDocument(documentWith([object('a', m, 0)]));

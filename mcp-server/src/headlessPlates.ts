@@ -40,7 +40,7 @@ import { onlyPlate, singleFilePlan, threeMfReportOf, threeMfSceneOf, type Single
 import { printabilityTarget } from '../../src/store/printabilityTarget';
 import { layoutContextOf, printPosedObject, printPosedObjects } from '../../src/store/sceneLayout';
 import type { SceneLayout, ScenePlate } from '../../src/types/plates';
-import { copySceneObjects, worldStatsOf, type HeadlessSceneObject } from './headlessSupport.js';
+import { worldStatsOf, type HeadlessSceneObject } from './headlessSupport.js';
 import type { PrinterProfile } from './types.js';
 
 /** Lo que las placas necesitan de la escena sin interfaz. */
@@ -272,7 +272,8 @@ export class HeadlessPlates {
 
   /** Copia de la escena antes de una herramienta. */
   snapshot(): PlateSnapshot {
-    return { plates: this.plates, layout: this.layout, objects: copySceneObjects(this.host.objects()) };
+    // Copias que comparten los arreglos: las herramientas los reemplazan, y así se sabe qué escribió cada una (`settleHoles`).
+    return { plates: this.plates, layout: this.layout, objects: this.host.objects().map((o) => ({ ...o })) };
   }
 
   /** Tras una herramienta, como el store de la app: cada pieza queda en su placa y cada hueco suelto, con su pieza. */

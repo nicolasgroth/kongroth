@@ -36,6 +36,17 @@ const joinWithOther = async ({ side, piece, other }: Scene, operation: string) =
   await move(side, other, [50, 15, 0]);
   return side.call('kura_boolean_operation', { targetId: piece, toolIds: [other], operation });
 };
+/** El hueco sobresale por ese lado: ya está en el borde y no se mueve. Repetirlo no cambia nada. */
+const alignTwice = async (side: Side, objectIds: string[]) => {
+  await move(side, objectIds[1], [38, 19, -5]);
+  const at = () => objectIds.map((id) => side.objects().find((o) => o.id === id)!.position[0]);
+  await side.call('kura_align_objects', { objectIds, mode: 'maxX' });
+  const [piece, hole] = at();
+  expect([Math.round(piece), Math.round(hole)]).toEqual([23, 38]);
+  const again = await side.call('kura_align_objects', { objectIds, mode: 'maxX' });
+  expect(at()).toEqual([piece, hole]);
+  return again;
+};
 const STEPS: Record<string, (s: Scene) => Promise<Reply>> = {
   'mover la pieza': ({ side, piece }) => move(side, piece, [80, 60, 0]),
   'girar la pieza': ({ side, piece }) => side.call('kura_transform_object', { objectId: piece, position: [40, 0, 10], rotation: [0, 0, 0.6] }),
@@ -44,6 +55,8 @@ const STEPS: Record<string, (s: Scene) => Promise<Reply>> = {
   'patrón apilado': ({ side, piece, hole }) => side.call('kura_pattern_linear', { ids: [piece, hole], count: 3, axis: 'z', distanceMm: 40 }),
   'patrón de solo el hueco': ({ side, hole }) => side.call('kura_pattern_linear', { ids: [hole], count: 2, axis: 'x', distanceMm: -14 }),
   'espejo con copia': ({ side, piece, hole }) => side.call('kura_mirror_object', { ids: [piece, hole], plane: 'yz', at: 'bed', offsetMm: 70, keepOriginal: true }),
+  'espejo que reemplaza solo la pieza': ({ side, piece }) => side.call('kura_mirror_object', { ids: [piece], plane: 'yz', at: 'bed', offsetMm: 70, keepOriginal: false }),
+  'alinear la pieza y el hueco': ({ side, piece, hole }) => alignTwice(side, [piece, hole]),
   restar: (s) => joinWithOther(s, 'subtract'),
   unir: (s) => joinWithOther(s, 'union'),
   'borrar la pieza': ({ side, piece }) => side.call('kura_delete_object', { objectId: piece }),

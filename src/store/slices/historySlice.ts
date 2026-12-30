@@ -63,10 +63,8 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
   /** La escena de una instantánea. Solo queda elegido lo que existe en ella, y no lo eligió el usuario ahora. */
   const sceneOf = (step: ProjectSceneSnapshot) => {
     const ids = new Set(step.objects.map((o) => o.id));
-    const { printerProfile, customBedDimensions, activePlateId } = get();
     return {
-      // Un paso que venía en el archivo aún no sabe de qué pieza es cada hueco.
-      objects: withHoleOwners({ objects: step.objects, layout: step.layout ?? DEFAULT_LAYOUT, plates: step.plates ?? [], printerProfile, customBedDimensions, activePlateId }),
+      objects: step.objects,
       selectedIds: step.selectedIds.every((id) => ids.has(id)) ? step.selectedIds : step.selectedIds.filter((id) => ids.has(id)),
       selectionByUser: false,
       groups: step.groups ?? [],
@@ -123,7 +121,10 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
         if (!next) break;
         current = next;
       }
-      return current === start ? state : current;
+      if (current === start) return state;
+      // Un paso que venía en el archivo aún no sabe de qué pieza es cada hueco: se recupera solo donde queda el salto.
+      const { printerProfile, customBedDimensions, activePlateId } = state;
+      return { ...current, objects: withHoleOwners({ ...current, printerProfile, customBedDimensions, activePlateId }) };
     }));
 
   return {

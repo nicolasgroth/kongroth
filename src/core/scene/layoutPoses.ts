@@ -1,8 +1,8 @@
 /**
  * @file src/core/scene/layoutPoses.ts
  * @description Las dos poses de cada pieza (imprimir / armado, `docs/diseno/PLACAS_Y_ARMADO.md`, alternativa D):
- * `position/rotation` es la pose del modo activo y `restPose` la del otro. Este módulo es el ÚNICO que escribe
- * `restPose`: `switchLayoutPatches` intercambia las poses al cambiar de modo y `posedObjects` da copias en la pose
+ * `position/rotation` es la pose del modo activo y `restPose` la del otro. Escriben `restPose` este módulo y, para los
+ * huecos sueltos, `holeOwner.ts`: `switchLayoutPatches` intercambia las poses al cambiar de modo y `posedObjects` da copias en la pose
  * pedida sin tocar la escena (exportar usa siempre imprimir; comprobar encaje, siempre armado). Funciones puras.
  *
  * Invariante y reglas:

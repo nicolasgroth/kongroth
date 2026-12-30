@@ -12,21 +12,13 @@ import { describe, expect, it } from 'vitest';
 import type { SceneObject, SplitPartMetadata, Vec3 } from '../../../types/kura';
 import type { RestPose, SceneLayout } from '../../../types/plates';
 import { remapAddonHosts } from '../../addons/addonFollow';
-import { recoverOwners, settleHoles } from '../holeOwner';
+import { carriedHoles, recoverOwners, settleHoles } from '../holeOwner';
 import { layoutPoseOf } from '../layoutPoses';
 import { CONTACT_MAX_TRIANGLES } from '../subtractContact';
-import { solidAt } from './copyFixtures';
+import { cube } from './copyFixtures';
 
 const ctx = { bed: { widthMm: 220, depthMm: 200 } };
 const at = (...position: Vec3): RestPose => ({ position, rotation: [0, 0, 0] });
-/** Cubo cerrado de `size` mm, con su base en `position`. */
-function cube(id: string, size: number, position: Vec3, extra: Partial<SceneObject>): SceneObject {
-  const h = size / 2;
-  const v = [[-h, 0, -h], [h, 0, -h], [h, size, -h], [-h, size, -h], [-h, 0, h], [h, 0, h], [h, size, h], [-h, size, h]];
-  const f = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5];
-  const mesh = { positions: new Float32Array(v.flat()), indices: new Uint32Array(f) };
-  return { ...solidAt(id, size, [0, 0]), mesh, stats: { isManifold: true } as SceneObject['stats'], position, ...extra };
-}
 const piece = (id: string, position: Vec3, extra: Partial<SceneObject> = {}) => cube(id, 40, position, extra);
 const hole = (id: string, position: Vec3, extra: Partial<SceneObject> = {}) => cube(id, 10, position, { role: 'negative', ...extra });
 const moved = (o: SceneObject, position: Vec3): SceneObject => ({ ...o, position });
@@ -69,6 +61,17 @@ describe('las siete reglas', () => {
     expect(go([18, 5, 0])).toBe('b');
   });
 
+  it('2: si solo roza la suya, la deja únicamente por una que sí perfore', () => {
+    // En una malla abierta no se puede asegurar que un hueco metido entero la perfore.
+    const open = { stats: { isManifold: false } as SceneObject['stats'] };
+    const a = piece('a', [0, 0, 0], open);
+    const scene = start(a, hole('h', [0, 5, 0]));
+    expect(get(scene, 'h').holeOf).toBe('a');
+    const twin = settle(scene, [piece('b', [0, 0, 0], open), a, moved(get(scene, 'h'), [1, 5, 0])]);
+    expect(get(twin, 'h').holeOf).toBe('a');
+    expect(get(settle(twin, [...twin, piece('c', [20, 0, 0])]), 'h').holeOf).toBe('c');
+  });
+
   it('3: en armado el hueco va con la pieza que se mueve, también bloqueado; en imprimir no, ni si no la perfora', () => {
     for (const locked of [false, true]) {
       const scene = start(piece('a', [0, 0, 0]), hole('h', [5, 5, 0], { locked }));
@@ -86,6 +89,21 @@ describe('las siete reglas', () => {
     const out = get(settle(scene, [{ ...scene[0], rotation: [0, Math.PI / 2, 0] }, scene[1]]), 'h');
     expect(out.position.map((v) => Math.round(v * 1e6) / 1e6 + 0)).toEqual([0, 5, -10]);
     expect(out.rotation[1]).toBeCloseTo(Math.PI / 2, 9);
+  });
+
+  it('3: si la operación también lo incluyó queda donde lo puso, aunque sea donde ya estaba', () => {
+    const scene = start(piece('a', [0, 0, 0]), hole('h', [18, 5, 0]));
+    const go = (h: SceneObject) => get(settle(scene, [moved(scene[0], [3, 0, 0]), h]), 'h').position;
+    expect(go(moved(scene[1], [18, 5, 0]))).toEqual([18, 5, 0]);
+    expect(go({ ...scene[1], name: 'otro' })).toEqual([21, 5, 0]);
+  });
+
+  it('3: lo que rehace la malla de la pieza en otro lugar se lleva los huecos que la perforan, solo en armado', () => {
+    const scene = start(piece('a', [0, 0, 0]), piece('b', [100, 0, 0]), hole('h', [5, 5, 0]), hole('k', [105, 5, 0]), hole('n', [5, 5, 90]));
+    const carried = (ids: string[], layout: SceneLayout) => carriedHoles(scene, new Set(ids), layout).map((o) => o.id);
+    expect(carried(['a'], 'assembly')).toEqual(['h']);
+    expect(carried(['a', 'b', 'k'], 'assembly')).toEqual(['h']);
+    expect(carried(['a'], 'print')).toEqual([]);
   });
 
   it('3: escalar no es mover: el hueco queda donde está, o donde lo deje el mismo cambio', () => {
@@ -107,6 +125,13 @@ describe('las siete reglas', () => {
     // Fuera de su pieza conserva la distancia.
     const out = settle(scene, scene.map((o) => (o.id === 'h' ? moved(o, [100, 5, 60]) : o)));
     expect(get(out, 'h').restPose).toEqual(at(0, 5, 60));
+  });
+
+  it('4: un lugar que ningún proyecto podría guardar no se anota', () => {
+    const scene = start(piece('a', [90_000, 0, 0], { restPose: at(-90_000, 0, 0) }), hole('h', [-90_000, 5, 0]));
+    const out = settle(scene, [scene[0], { ...scene[1], holeOf: 'a', position: [-90_000, 5, 1] }]);
+    expect(get(out, 'h').holeOf).toBe('a');
+    expect(get(out, 'h').restPose).toBeUndefined();
   });
 
   it('5: la copia de un hueco es de la copia de su pieza; copiado sin ella, de la copia que perfora o de la misma', () => {
@@ -218,6 +243,11 @@ describe('al abrir (`recoverOwners`)', () => {
     const out = open(...scene);
     expect(out).toEqual([scene[0], scene[1], { ...scene[2], holeOf: 'a', restPose: at(5, 5, 0) }]);
     expect(otherPlace(out, 'h')).toEqual([5, 5, 0]);
+  });
+
+  it('si al imprimir perfora varias, es de la que también perfora en armado', () => {
+    const [a, b] = [piece('a', [0, 0, 300], { restPose: at(0, 0, 0) }), piece('b', [31, 0, 0], { restPose: at(30, 0, 0) })];
+    expect(get(open(a, b, hole('h', [15, 5, 0])), 'h').holeOf).toBe('b');
   });
 
   it('separado en armado de la pieza que perfora al imprimir, lo sigue haciendo aunque la pieza se mueva, hasta juntarse', () => {

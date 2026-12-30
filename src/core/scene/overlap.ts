@@ -19,18 +19,32 @@ export function worldBox(obj: Pick<SceneObject, 'mesh' | 'position' | 'rotation'
   return placedBox(obj);
 }
 
+const cross = (a: THREE.Box3, b: THREE.Box3, eps: number) =>
+  a.min.x < b.max.x - eps && a.max.x > b.min.x + eps
+  && a.min.y < b.max.y - eps && a.max.y > b.min.y + eps
+  && a.min.z < b.max.z - eps && a.max.z > b.min.z + eps;
+const OVERLAP_EPS = 1e-4;
+
+/** Los de `list` que `boxesOverlap` da por cruzados con un objeto, en su orden. Las cajas se calculan una vez, al preguntar. */
+export function overlapFinder<T extends Pick<SceneObject, 'mesh' | 'position' | 'rotation' | 'scale'>>(list: readonly T[]) {
+  let boxes: (THREE.Box3 | null)[] | null = null;
+  return (o: Pick<SceneObject, 'mesh' | 'position' | 'rotation' | 'scale'>): T[] => {
+    const box = list.length > 0 ? worldBox(o) : null;
+    if (!box) return [];
+    const known = (boxes ??= list.map(worldBox));
+    return list.filter((_, i) => !!known[i] && cross(known[i], box, OVERLAP_EPS));
+  };
+}
+
 /** true si las cajas en mundo se cruzan con volumen (no basta con apoyarse cara con cara). */
 export function boxesOverlap(
   a: Pick<SceneObject, 'mesh' | 'position' | 'rotation' | 'scale'>,
   b: Pick<SceneObject, 'mesh' | 'position' | 'rotation' | 'scale'>,
-  eps = 1e-4,
+  eps = OVERLAP_EPS,
 ): boolean {
   const ba = worldBox(a);
   const bb = worldBox(b);
-  if (!ba || !bb) return false;
-  return ba.min.x < bb.max.x - eps && ba.max.x > bb.min.x + eps
-    && ba.min.y < bb.max.y - eps && ba.max.y > bb.min.y + eps
-    && ba.min.z < bb.max.z - eps && ba.max.z > bb.min.z + eps;
+  return !!ba && !!bb && cross(ba, bb, eps);
 }
 
 /** Volumen prácticamente igual (la resta no quitó material). */
