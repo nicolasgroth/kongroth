@@ -4727,3 +4727,5 @@ A la pregunta «¿Autorizas otra ronda corta para corregir el arrastre?», el au
 Se probaron tres formas de adivinar la pieza (la del mismo grupo, la nacida en Armado, y ninguna si hay duda): cambian qué secuencia falla, no cuántas.
 
 **Contra `main`, sin cerrar,** 700 secuencias del juego nuevo: la rama no pierde ningún hueco; `main` pierde 446 y saca 455 piezas enteras. El comparador deja 156 diferencias sin regla, todas con la misma causa: al pasar por Imprimir, en `main` el hueco se va con el grupo y en la rama sigue en su pieza.
+
+**Verificación sobre `6cf8f221`** (después solo cambiaron documentos): suite 8.610 en verde y 1 omitida; MCP 772 (con el equipo cargado, 3 pasaron de su tope de 5 s; con el equipo libre, todas en verde); compilación correcta. Las 8.000 secuencias dejan las mismas 10 excepciones aceptadas, y las 1.000 solo en Imprimir son idénticas a `main` `4d0984ea`. Recorridos con ventana de Armado, placas, Dividir y visor: 252 en verde y 6 omitidos; faltan los demás de los 327. **Sin evaluar:** falta decidir qué hacer con lo que el archivo no dice.
