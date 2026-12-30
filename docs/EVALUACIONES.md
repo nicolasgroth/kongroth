@@ -4568,3 +4568,70 @@ Estas repeticiones corrieron con otra corrida de recorridos abierta, no con el e
 Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo; sus tokens no se midieron. Partió a las 11:34. Guía pendiente: el ajuste nuevo en Apariencia.
 
 **Cierre del orquestador (29-dic, 23:10).** Unido en `a77aed07`, con el mismo contenido que la rama probada. Las seis primeras partes de la suite se repitieron con ventana sobre `225f2ba2`, de 22:38 a 23:08: 415 en verde, incluida `qa-simplificar-usabilidad:203`. Según Codex, con tarjeta el visor descansa a más tardar 520 ms después de que la cámara se detiene.
+
+## 30-dic-2026 · Lote 7b, segunda entrega: el hueco suelto sigue en su pieza (`docs/diseno/HUECO_SUELTO.md`), carril funcional: SIN UNIR
+
+Rama `fix/lote-7b-dueno`, desde `main` `4a104025` (0.6.9). Coordina una sesión de lote en Opus 5.6 (`claude-opus-5-6`) con esfuerzo `high`. Reemplaza a `fix/lote-7b-hueco`, que no se une.
+
+**Queda sin unir: código 82 y funcional 90 tras la única ronda de corrección, con un bloqueo duro según la definición del encargo.** Si en Armado arrastras una pieza con las flechas del visor y la devuelves justo a su punto de partida, su hueco no vuelve con ella: queda donde estaba en el cuadro anterior, y así se imprime. Medido por la sesión en el store, con un cubo de 20 mm y el hueco en x = 4: tras ir a 30 mm y volver a 0, el hueco queda en 34, fuera del cubo, que sale entero; en `main` sigue en 4. Si no vuelve al punto exacto, queda bien. El visor ajusta a 1 mm por defecto, así que volver al punto exacto es fácil. Se deshace con Ctrl+Z.
+
+- **Causa:** `followed` (`holeOwner.ts`) solo recoloca el hueco si la pieza está en otra pose que al empezar el arrastre.
+- **Por qué no se vio antes:** los arrastres de la comparación automática y de los recorridos nunca terminan donde empezaron, salvo con Escape.
+- **Arreglo propuesto, sin hacer:** en un arrastre, si la pieza se movió en este cuadro y el hueco no fue escrito, calcular su lugar siempre desde el inicio. Pruebas: ida y vuelta con movimiento y giro, con varias piezas y con el hueco bloqueado; un paso de ida y vuelta en la comparación automática, y un recorrido con las flechas.
+
+**La comparación automática se escribió antes que el cambio** (`src/store/__tests__/holeSequences.ts` y `holeSequencesCompare.ts`): secuencias de cinco pasos con semilla fija, las mismas en `main` y en la rama. Miden qué perfora cada hueco, el volumen de cada pieza y si el hueco sigue en el lugar que tenía en su pieza. La sonda lleva por su cuenta de quién es cada hueco, sin mirar lo que anota la app.
+
+| 8.000 secuencias, la mitad con pilas (semillas 60001–62000 y 70001–72000) | `main` | Rama |
+|---|---|---|
+| Huecos que al imprimir no cortan nada de lo que cortaban en Armado | 8.058 | **0** |
+| Huecos corridos de su lugar en su pieza | 10.144 | **0** |
+| Piezas con hueco propio que salen enteras | 6.193 | **0** |
+| Piezas perforadas en Armado / al imprimir | 14.586 / 8.567 | 15.275 / 14.994 |
+
+**Las 8.375 diferencias con `main`:** reunido 6.164, acompaña 1.300, cruza dos 467, ajeno 434 y **10 sin regla**:
+
+- Seis (60182, 60306, 60566, 60857, 61464 y 71468): un hueco cuya pieza se borró en Armado queda en el mismo lugar en las dos vistas (reglas 4 y 6) y al imprimir perfora otra pieza. En `main` la copia de un hueco conservaba su lugar aparte.
+- Cuatro (60011, 61841, 70637 y 71745): la pieza unida en Armado no tiene lugar propio al imprimir y se encima con otra; queda fuera del lote. En la 60011 la pieza sale casi entera (38.398 de 38.400 mm³; 36.864 en `main`): la cortaba un hueco que en Armado ya no la tocaba («ajeno»), y sin regla queda un roce de 2 mm³.
+
+**Los doce criterios:**
+
+| | Resultado |
+|---|---|
+| 1. Ningún hueco pierde lo que cortaba | Cumple: 0 en 8.000 |
+| 2. Ninguna pieza con hueco propio sale entera | 0 en 8.000, pero **no se cumple en el arrastre que vuelve a su inicio**, que las secuencias no prueban |
+| 3. Pilas de 2, 3 y 4 | Cumple por Patrón, sueltas y agrupadas, con y sin borrar la de abajo: el volumen de `main`. Por Duplicar sin agrupar `main` perdía el hueco y la rama no |
+| 4. Bloqueos de las rondas 1 y 2 | Cumple, con prueba |
+| 5. Ocultar, bloquear, cambiar de vista, deshacer, rehacer y cancelar | Cumple, cada uno con prueba; cancelar con Escape, también en pantalla |
+| 6. Guardar y abrir | Cumple: 150 proyectos guardados aquí se ven e imprimen igual en `main` y en la 0.6.6; el formato no cambia y abrir no marca modificado |
+| 7. 150 proyectos viejos | Cumple: 268 piezas perforadas pasan a 334 y no se pierde ninguna |
+| 8. Solo en Imprimir | Cumple: 1.000 secuencias idénticas a `main` |
+| 9. App y servidor MCP | Cumple: mover, girar, copiar, reflejar, restar, unir, borrar y convertir. Agrupar por MCP existe solo con la app |
+| 10. Cada diferencia con su regla | **No al pie de la letra:** 8.365 de 8.375 |
+| 11. Tiempo | Cumple: 300 pares, 10 a 16 ms (6 a 9 en `main`); primer movimiento con 1 millón de triángulos, 1,3 a 1,6 ms en cuatro mediciones y 17,6 en otra; arrastre de 300 pares, 6 ms por cuadro. `holeOwner.perf.test.ts` lo vigila |
+| 12. Una prueba que falla al quitar cada regla | Cumple para las siete reglas. De los cambios hechos al código, tres no los detecta ninguna prueba y no son reglas: `restore` (`holeKeeper.ts`, dos variantes) y `o.holeOf` en `layoutPoses.ts:199` |
+
+**Además de las cajas:** con 12 modelos reales de hasta 4,3 millones de triángulos el hueco no se corre y mover toma 1 ms. Al dividir en Armado una pieza con su hueco, sigue en la parte que perfora; en `main` se perdía.
+
+**Defectos propios corregidos antes de evaluar:** un proyecto viejo con el hueco separado en Armado perdía el corte al imprimir (17 de 150); el hueco de una copia no reservaba su lugar en la cama; y un proyecto guardado en Imprimir se veía distinto en Armado al abrirlo con una versión anterior (23 de 150).
+
+**Primera evaluación (código 80, funcional 91, sin bloqueos) y lo que se corrigió:** alinear por el borde una pieza con un hueco que sobresale corría el hueco, y más cada vez; reflejar solo la pieza en Armado dejaba atrás su hueco; saltar en el historial de un proyecto reabierto con 300 pares tomaba 4,4 s (ahora 0,27) y deshacer y rehacer lo marcaba como modificado; 600 objetos sin tocarse, 93 a 115 ms (ahora bajo 30). Se agregaron las pruebas del borrador de recuperación, de tiempos y de tres condiciones que no tenían.
+
+**Segunda evaluación (código 82, funcional 90), además del bloqueo:**
+
+- Un hueco creado en Armado que atraviesa la pieza de arriba y entra 2 mm en la de abajo puede quedar de la de abajo: la de arriba sale maciza, sin aviso. En `main` también sale maciza. Es la regla 1 al pie de la letra.
+- Una pila vieja ya dañada se corrige a medias al abrirla, por lo mismo.
+- Abrir un proyecto con 100 pares todos encimados toma 1 s y con 200, 3,6 s. Es un caso artificial.
+- Ya pasa en `main`: aplicar huecos en Imprimir también deja la pieza sin placa, y el corte plano y separar cuerpos dejan los huecos atrás.
+
+**Verificación tras la corrección (`7b3440a3`):** las 8.000 secuencias, las 1.000 solo en Imprimir y los 150 proyectos se repitieron con los mismos resultados. `npx vitest run --maxWorkers=4`, 8.482 en verde y 4 omitidas (las que usan modelos reales pasaron aparte, 30); `npm run mcp:test`, 772; `npm run build` y `docs:enlaces` (35 documentos, 0 rotos) correctos. Recorridos con ventana: 92 en verde (`placas-armado`, `placas-repartir`, `patrones`, `instrucciones-armado`); los 186 de la lista completa pasaron antes de la corrección y no se repitieron todos.
+
+| Agente | Modelo | Duración | Tokens | Nota |
+|---|---|---|---|---|
+| `eval-codigo`, primera | Opus | 12 min | 224 mil | 80 |
+| `eval-funcional`, primera | Opus | 17 min | 236 mil | 91 |
+| `eval-codigo`, segunda | Opus | 13 min | 186 mil | 82 |
+| `eval-funcional`, segunda | Opus | 14 min | 222 mil | 90 |
+
+Sesión del lote sin agentes de desarrollo; sus tokens no se midieron. Partió a las 23:12 del 29-dic. Guía pendiente: capturas nuevas en Placas.
+
+**La app se cerró dos veces** (cerca de las 00:14 y las 00:21); solo se repitieron mediciones.
