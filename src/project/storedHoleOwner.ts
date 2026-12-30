@@ -12,14 +12,26 @@ import { DEFAULT_LAYOUT } from '../core/scene/layoutPoses';
 import { layoutContextOf } from '../store/sceneLayout';
 import type { ObjectMetadata, ProjectDocument, ProjectSceneSnapshot } from './projectSchema';
 
+type Bed = Pick<ProjectDocument, 'printerProfile' | 'customBedDimensions'>;
+type Scene = Pick<ProjectSceneSnapshot, 'objects' | 'plates' | 'layout'>;
+
 const NONE: ReadonlySet<string> = new Set();
+/** Por lista de objetos, que es inmutable: el borrador automático vuelve a pasar por los mismos pasos de deshacer. */
+const known = new WeakMap<readonly unknown[], Omit<Scene, 'objects'> & Bed & { holes: ReadonlySet<string> }>();
 
 /** Los huecos de una instantánea que llevan su pieza en el archivo. Se leerá con la cama del proyecto y sin placa activa. */
-export function holesWithOwner(
-  { objects, plates = [], layout = DEFAULT_LAYOUT }: ProjectSceneSnapshot,
-  { printerProfile, customBedDimensions }: Pick<ProjectDocument, 'printerProfile' | 'customBedDimensions'>,
-): ReadonlySet<string> {
-  if (!objects.some((o) => o?.holeOf)) return NONE;
+export function holesWithOwner(scene: Scene, bed: Bed): ReadonlySet<string> {
+  if (!scene.objects.some((o) => o?.holeOf)) return NONE;
+  const last = known.get(scene.objects);
+  if (last && last.plates === scene.plates && last.layout === scene.layout
+    && last.printerProfile === bed.printerProfile && last.customBedDimensions === bed.customBedDimensions) return last.holes;
+  const holes = decide(scene, bed);
+  const { printerProfile, customBedDimensions } = bed;
+  known.set(scene.objects, { plates: scene.plates, layout: scene.layout, printerProfile, customBedDimensions, holes });
+  return holes;
+}
+
+function decide({ objects, plates = [], layout = DEFAULT_LAYOUT }: Scene, { printerProfile, customBedDimensions }: Bed): ReadonlySet<string> {
   return unclearHoles(objects, layout, layoutContextOf({ plates, activePlateId: null, printerProfile, customBedDimensions }));
 }
 

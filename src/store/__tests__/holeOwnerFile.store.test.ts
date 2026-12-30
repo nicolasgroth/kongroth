@@ -15,6 +15,7 @@ import type { ProjectDocument } from '../../project/projectSchema';
 import { assembleDocument, splitDocument } from '../../project/recoveryDraftFormat';
 import { loadRecoveryDocument } from '../../project/recoveryDraftStore';
 import { kuraVersion } from '../../project/kuraEnvelope';
+import { holesWithOwner } from '../../project/storedHoleOwner';
 import type { Vec3 } from '../../types/kura';
 import { captureProject, hasProjectChanged } from '../projectDocument';
 import { cutVolume, runSequences } from './holeSequences';
@@ -82,10 +83,12 @@ describe('cuándo se escribe', () => {
   });
 
   it.each(['print', 'assembly'] as const)('si no hay duda, el archivo es idéntico byte a byte al que no sabe de quién es (%s)', async (layout) => {
-    const { below } = await stacked();
-    // Separada de la otra ya no cruza dos; el hueco apartado de todas tampoco lo lleva.
+    const { below, piece } = await stacked();
+    // Separada de la otra ya no cruza dos. Y uno apartado de todas, aunque sea de una pieza, tampoco lo lleva.
     shift([200, 0, 0], below);
-    await store().createPrimitive('box', { width: 10, height: 10, depth: 10 }, { position: [-90, 0, 0], role: 'negative' });
+    const apart = (await store().createPrimitive('box', { width: 10, height: 60, depth: 10 }, { position: [12, 30, 12], role: 'negative' }))!.id;
+    shift([-90, 0, -90], apart);
+    expect(byId(apart)!.holeOf).toBe(piece);
     store().setLayout(layout);
     const doc = { ...document(), past: [], future: [] };
     expect(doc.objects.some((o) => o.holeOf)).toBe(true);
@@ -111,6 +114,16 @@ describe('cuándo se escribe', () => {
     expect(noted(image)).toEqual([]);
     expect(kuraVersion(image)).toBe(HOLE_OWNER_FORMAT_VERSION);
     expect(decodeProject(image).past.some((s) => s.objects.some((o) => o.id === hole && o.holeOf))).toBe(true);
+  });
+
+  it('lo decidido para un paso se recuerda, y se decide otra vez si cambia la cama o el modo', async () => {
+    const { hole } = await stacked();
+    const doc = document();
+    const first = holesWithOwner(doc, doc);
+    expect([...first]).toEqual([hole]);
+    expect(holesWithOwner({ ...doc }, doc)).toBe(first);
+    expect(holesWithOwner(doc, { ...doc, customBedDimensions: { width: 300, depth: 300, height: 300 } })).not.toBe(first);
+    expect(holesWithOwner({ ...doc, layout: 'assembly' }, doc)).not.toBe(first);
   });
 
   it('abrir y volver a guardar da el mismo archivo', async () => {
