@@ -1,10 +1,15 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 29 de diciembre de 2026, 23:15 (lotes 3 a 12 y Foco 30 y 33 a 35 de Codex unidos, salvo el 7b, que tiene diseño nuevo aprobado; 0.6.7 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 30 de diciembre de 2026, 03:30 (lotes 3 a 12 y Foco 30 y 33 a 35 de Codex unidos, salvo el 7b, que tiene diseño nuevo aprobado; 0.6.9 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
-- **29-dic, 23:15, visor unido y parte el hueco suelto (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+- **30-dic, 03:30, hueco suelto sin unir y cola detenida (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6). Nada corre.
+  - **0.6.9 publicada** el 29-dic a las 23:56 (etiqueta en `4a104025`).
+  - **7b:** `fix/lote-7b-dueno` en `bf16dd09`, código 82, funcional 90 y un bloqueo ubicado en `followed` de `src/core/scene/holeOwner.ts`. Con el sí del autor (consulta 78), la ronda la hace `local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`: arreglo, pruebas de ida y vuelta (movimiento, giro, varias piezas, hueco bloqueado), ese paso en las secuencias, un recorrido con las flechas y evaluadores nuevos. No se une sin la 60011 aceptada (consulta 77). Al unir habrá choque en `DECISIONES.md`: las dos partes agregan filas al final.
+  - **Cola, si el autor la reanuda (consulta 79):** placas del 3MF (`placas-3mf.md`, «Parte placas 3MF»), Foco 36 a 38 (`foco-36-38.md`, «Parte Foco 36 a 38») y lote 13 (`lote-13.md`, «Parte el lote 13»), en `.eval-tmp/encargos/`, de a uno y en esa misma sesión.
+  - **Informe único al autor** antes de las 12:00 del 30-dic.
+- **29-dic, 23:15, visor unido y parte el hueco suelto (ver arriba lo que cambió).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
   - **0.6.8 publicada** a las 11:55. **Visor unido** (`a77aed07`), código 91 y funcional 90, prueba de Codex en verde.
   - **0.6.9:** solo el visor. Número puesto, sin etiqueta ni publicar: consulta 75. La etiqueta va en el commit del número, no más adelante, para que salga sola.
   - **Hueco suelto (7b):** parte en `local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`, encargo `.eval-tmp/encargos/lote-7b-dueno.md`. Esa sesión manda su cierre con `SendMessage`: su aviso automático le llega a `local_7e3c91a5`.
