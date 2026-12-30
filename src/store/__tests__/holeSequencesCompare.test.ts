@@ -42,6 +42,14 @@ describe('esta versión', () => {
     expect(found.filter((d) => d.rule === 'reunido').length).toBeGreaterThan(20);
   }, 60_000);
 
+  it('con arrastres, ningún hueco deja su pieza, y volver al inicio deja la escena como estaba', async () => {
+    const now = await runSequences(1, 60, 'drags');
+    expect(lostHoles(now)).toEqual([]);
+    const returned = now.flatMap(({ seed, steps, seen }) => steps.flatMap((step, i) => (step.endsWith('y volver') ? [{ seed, i, before: seen[i], after: seen[i + 1] }] : [])));
+    expect(returned.length).toBeGreaterThan(30);
+    expect(returned.filter((r) => JSON.stringify(r.before) !== JSON.stringify(r.after))).toEqual([]);
+  }, 60_000);
+
   it('solo en imprimir queda exactamente como en la 0.6.9', async () => {
     expect(await runSequences(1, reference.print.length, 'print')).toEqual(reference.print);
   }, 60_000);

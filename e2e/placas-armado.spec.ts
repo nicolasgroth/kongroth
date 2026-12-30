@@ -248,6 +248,7 @@ test.describe('un hueco suelto en Armado sigue en su cubo', () => {
     await page.mouse.move(de.x, de.y);
     await page.mouse.down();
     await page.mouse.move(de.x + dx, de.y, { steps: 8 });
+    return de;
   }
 
   test('movido con su cubo con las flechas, vuelve a Imprimir en su lugar', async ({ page }) => {
@@ -257,6 +258,21 @@ test.describe('un hueco suelto en Armado sigue en su cubo', () => {
     await page.locator('canvas').first().focus();
     for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowRight');
     await expect.poll(() => cubo(page)).not.toEqual(inicio);
+    expect(await entre(page)).toEqual(antes);
+    await modo(page, 'Imprimir').click();
+    expect(await cubo(page)).toEqual(inicio);
+    expect(await entre(page)).toEqual(antes);
+  });
+
+  test('arrastrar el cubo y devolverlo a su inicio antes de soltar devuelve también su hueco', async ({ page }) => {
+    await cuboConHueco(page);
+    const [antes, inicio] = [await entre(page), await cubo(page)];
+    const de = await arrastrarCubo(page, 80);
+    expect((await cubo(page))[0]).toBeGreaterThan(inicio[0] + 5);
+    await page.mouse.move(de.x, de.y, { steps: 8 });
+    expect(await cubo(page)).toEqual(inicio);
+    expect(await entre(page)).toEqual(antes);
+    await page.mouse.up();
     expect(await entre(page)).toEqual(antes);
     await modo(page, 'Imprimir').click();
     expect(await cubo(page)).toEqual(inicio);

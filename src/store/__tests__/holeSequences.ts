@@ -20,8 +20,8 @@ import { captureProject } from '../projectDocument';
 import { useKuraStore } from '../useKuraStore';
 import { byId, resetStore, store } from './storeTestUtils';
 
-/** `base`: operaciones sueltas; `stacks`: además apila copias; `print`: solo en imprimir, sin pasar por armado. */
-export type SequenceMode = 'base' | 'stacks' | 'print';
+/** `base`: operaciones sueltas; `stacks`: además apila copias; `print`: solo en imprimir, sin pasar por armado; `drags`: además arrastra cuadro a cuadro. */
+export type SequenceMode = 'base' | 'stacks' | 'print' | 'drags';
 
 /** Un objeto tal como se ve: rol y pose (posición, giro, escala). */
 export type Seen = [role: string, ...pose: number[]];
@@ -196,9 +196,29 @@ const STACKS: Record<string, Step> = {
   'borrar pieza y huecos': (_r, piece, mine) => pieces().length > 1 && store().deleteObjects([piece, ...mine]),
 };
 
+/** Un arrastre como el del manipulador: cada cuadro escribe la pose completa de lo que lleva, uno por uno, desde el inicio. */
+function drag(r: Random, ids: readonly string[], back: boolean) {
+  const from = ids.map((id) => byId(id)!);
+  const frames = Array.from({ length: 3 }, (): [Vec3, number] => [[r.between(-60, 60), 0, r.between(-60, 60)], r.chance(0.3) ? r.between(-1, 1) : 0]);
+  // De vuelta justo donde empezó, para soltar ahí o para seguir de largo.
+  frames.splice(back ? frames.length : 1, 0, [[0, 0, 0], 0]);
+  for (const [d, turn] of frames) {
+    for (const o of from) {
+      store().setObjectTransform(o.id, { position: o.position.map((v, i) => v + d[i]) as Vec3, rotation: [o.rotation[0], o.rotation[1] + turn, o.rotation[2]] });
+    }
+  }
+  store().commitTransformSnapshot();
+}
+
+const DRAGS: Record<string, Step> = {
+  'arrastrar la pieza': (r, piece) => drag(r, [piece], false),
+  'arrastrar la pieza y volver': (r, piece) => drag(r, [piece], true),
+  'arrastrar el hueco y volver': (r) => holes().length && drag(r, [r.pick(holes()).id], true),
+};
+
 const HISTORY = new Set(['deshacer', 'rehacer']);
 const { 'ir a imprimir y volver': _visit, ...PRINT } = BASE;
-const OPERATIONS: Record<SequenceMode, Record<string, Step>> = { base: BASE, stacks: { ...BASE, ...STACKS }, print: { ...PRINT, ...STACKS } };
+const OPERATIONS: Record<SequenceMode, Record<string, Step>> = { base: BASE, stacks: { ...BASE, ...STACKS }, drags: { ...BASE, ...DRAGS }, print: { ...PRINT, ...STACKS } };
 
 /** Corre las secuencias `from`..`to` (cinco pasos sobre dos cajas con su hueco) y mide cada una. */
 export async function runSequences(from: number, to: number, mode: SequenceMode): Promise<SequenceResult[]> {
@@ -227,7 +247,8 @@ export async function runSequences(from: number, to: number, mode: SequenceMode)
     for (let n = 0; n < 5; n++) {
       const piece = r.pick(pieces()).id;
       const mine = holes().filter((h) => cutBy(h).includes(piece)).map((h) => h.id);
-      const step = n === 0 ? 'juntos' : mode === 'stacks' && n === 1 ? r.pick(Object.keys(STACKS)) : r.pick(Object.keys(operations));
+      const own = n !== 1 ? null : mode === 'stacks' ? STACKS : mode === 'drags' ? DRAGS : null;
+      const step = n === 0 ? 'juntos' : r.pick(Object.keys(own ?? operations));
       await operations[step](r, piece, mine, () => owners.note());
       owners.note(HISTORY.has(step));
       steps.push(step);

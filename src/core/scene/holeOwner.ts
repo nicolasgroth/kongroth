@@ -78,8 +78,11 @@ function withoutOwner(o: SceneObject): SceneObject {
 export interface SettleHoles {
   layout: SceneLayout;
   ctx: LayoutContext;
-  /** Durante un arrastre (`before` es la escena de cuando empezó) los huecos van con su pieza; de quién son se decide al soltar. */
-  dragging?: boolean;
+  /**
+   * Durante un arrastre, la escena del cuadro anterior (`before` es la de cuando empezó): los huecos van con su pieza y de
+   * quién son se decide al soltar.
+   */
+  lastFrame?: readonly SceneObject[];
 }
 
 /** Las piezas de una lista y cómo buscar entre ellas las que se cruzan por cajas con un hueco. */
@@ -92,6 +95,8 @@ const piecesOf = (list: readonly SceneObject[]): Pieces => ({ list, near: overla
 /** El cambio que se está resolviendo, para todos los huecos. */
 interface Change extends SettleHoles {
   was: ReadonlyMap<string, SceneObject>;
+  /** `lastFrame`, por id. */
+  last?: ReadonlyMap<string, SceneObject>;
   now: ReadonlyMap<string, SceneObject>;
   pieces: Pieces;
   /** Piezas nuevas o que cambiaron de forma o de lugar: las únicas que pueden llegar a un hueco que no se movió. */
@@ -109,6 +114,7 @@ interface HoleStep {
   ownerMoved: boolean;
 }
 
+const byIdOf = (objects: readonly SceneObject[]): ReadonlyMap<string, SceneObject> => new Map(objects.map((o) => [o.id, o]));
 const pieceIn = (scene: ReadonlyMap<string, SceneObject>, id: string | null | undefined) => {
   const p = id ? scene.get(id) : undefined;
   return isPiece(p) ? p : undefined;
@@ -122,11 +128,12 @@ const otherPoseOf = (p: SceneObject, change: SettleHoles) => ownTarget(p, otherL
  */
 export function settleHoles(before: readonly SceneObject[], after: SceneObject[], opt: SettleHoles): SceneObject[] {
   if (!after.some((o) => isPlainHole(o) || o.holeOf !== undefined)) return after;
-  const was = new Map(before.map((o) => [o.id, o]));
+  const was = byIdOf(before);
   const pieces = after.filter(isPiece);
   const change: Change = {
     ...opt, was,
-    now: new Map(after.map((o) => [o.id, o])),
+    last: opt.lastFrame && byIdOf(opt.lastFrame),
+    now: byIdOf(after),
     pieces: piecesOf(pieces),
     arrived: piecesOf(pieces.filter((p) => { const p0 = was.get(p.id); return !p0 || !sameShape(p0, p); })),
     born: piecesOf(pieces.filter((p) => !was.has(p.id))),
@@ -145,16 +152,27 @@ function settleHole(o: SceneObject, change: Change): SceneObject {
     holeMoved: !h0 || !sameShape(h0, hole),
     ownerMoved: !!kept && (!p0 || !sameShape(p0, kept)),
   };
-  const owned = change.dragging ? hole : withOwner(hole, step, change);
+  const owned = change.lastFrame ? hole : withOwner(hole, step, change);
   const moved = step.holeMoved || step.ownerMoved || owned.holeOf !== o.holeOf || !sameRest(h0!, o) || (!!kept && !!p0 && !sameRest(p0, kept));
   return moved ? placedWithOwner(owned, step, change) : owned;
 }
 
 /** Regla 3: va con su pieza si la perforaba y la operación no lo incluyó. Un arrastre mueve igual todo lo que lleva. */
 function followed(o: SceneObject, h0: SceneObject | undefined, p0: SceneObject | undefined, kept: SceneObject | undefined, change: Change): SceneObject {
-  if (change.layout !== 'assembly' || !h0 || !p0 || !kept || !isJustMoved(p0, kept)) return o;
-  if (!change.dragging && !isUntouched(h0, o)) return o;
-  return subtractContact(p0, h0) === 'none' ? o : { ...o, ...carriedPose(h0, p0, kept) };
+  if (change.layout !== 'assembly' || !h0 || !p0 || !kept) return o;
+  const isBack = cameBack(p0, kept, change);
+  if (!isBack && !isJustMoved(p0, kept)) return o;
+  if (!change.lastFrame && !isUntouched(h0, o)) return o;
+  if (subtractContact(p0, h0) === 'none') return o;
+  // De vuelta donde empezó, el hueco también, tal cual: no queda donde lo dejó el cuadro anterior.
+  if (isBack) return withRest({ ...o, position: h0.position, rotation: h0.rotation }, h0.restPose ?? null);
+  return { ...o, ...carriedPose(h0, p0, kept) };
+}
+
+/** En este cuadro del arrastre la pieza volvió justo a donde empezó. Si ya estaba ahí, lo que se mueve es el hueco. */
+function cameBack(p0: SceneObject, kept: SceneObject, change: Change): boolean {
+  const last = change.last?.get(kept.id);
+  return !!last && sameShape(p0, kept) && !sameShape(last, kept);
 }
 
 /** Reglas 1, 2, 5 y 6: anota de qué pieza es, si algo pudo cambiarlo. */

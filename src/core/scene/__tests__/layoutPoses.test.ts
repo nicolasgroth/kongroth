@@ -12,9 +12,10 @@ import { describe, expect, it } from 'vitest';
 import { computeMeshStats } from '../../../engine';
 import type { MeshData, SceneObject, SplitPartMetadata, Vec3 } from '../../../types/kura';
 import {
-  applyLayoutPatches, layoutPoseOf, posedObjects, switchLayoutPatches, type LayoutContext,
+  applyLayoutPatches, layoutPoseOf, posedObjects, separateCopiedPrintPoses, switchLayoutPatches, type LayoutContext,
 } from '../layoutPoses';
 import { plateOffset } from '../splitGroups';
+import { cube as cubeAt } from './copyFixtures';
 
 function cube(size = 10): MeshData {
   const h = size / 2;
@@ -181,4 +182,19 @@ describe('posedObjects y layoutPoseOf', () => {
     expect(layoutPoseOf(scene, scene[0], 'print', 'assembly', CTX).position).toEqual([0, 50, 0]);
     expect(layoutPoseOf(scene, scene[1], 'print', 'assembly', CTX).position).toEqual([1, 0, 1]);
   });
+});
+
+it('la copia girada de una pieza reserva al imprimir el lugar de su hueco sin girar, no donde se ve en armado', () => {
+  const at = (...position: Vec3) => ({ position, rotation: [0, 0, 0] as Vec3 });
+  const quarter: Vec3 = [0, Math.PI / 2, 0];
+  const piece = cubeAt('p', 40, [0, 0, 50], { restPose: at(0, 0, 0) });
+  const hole = cubeAt('h', 10, [24, 5, 50], { role: 'negative', holeOf: 'p', restPose: at(24, 5, 0) });
+  // En armado el hueco de la copia girada asoma hacia -z, donde al imprimir hay otra pieza; ahí asoma hacia +x.
+  const other = cubeAt('o', 20, [60, 0, -34]);
+  const copies = [{ ...piece, id: 'p2', position: [60, 0, 50] as Vec3, rotation: quarter }, { ...hole, id: 'h2', holeOf: 'p2', position: [60, 5, 26] as Vec3, rotation: quarter }];
+  const before = [piece, hole, other];
+  const next = separateCopiedPrintPoses(before, [...before, ...copies], () => ({ bed: { width: 400, depth: 400 }, unlimited: false }))!;
+  const rest = (id: string) => next.find((o) => o.id === id)!.restPose!.position;
+  expect(rest('p2')).toEqual([60, 0, 0]);
+  rest('h2').forEach((v, i) => expect(v).toBeCloseTo([84, 5, 0][i], 9));
 });

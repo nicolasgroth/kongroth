@@ -40,7 +40,7 @@ export function createHoleKeeper(dragStart: () => SceneSnapshot | null): HoleKee
       const start = dragStart();
       const rule = { layout: layoutOf(state), ctx: layoutContextOf(state) };
       const next = start
-        ? settleHoles(start.objects, state.objects, { ...rule, dragging: true })
+        ? settleHoles(start.objects, state.objects, { ...rule, lastFrame: prev.objects })
         : settleHoles(prev.objects, state.objects, rule);
       return next === state.objects ? null : next;
     },
