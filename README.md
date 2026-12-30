@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versi%C3%B3n-0.6.9--beta-7c3aed?style=for-the-badge" alt="Versión 0.6.8 beta" />
+  <img src="https://img.shields.io/badge/versi%C3%B3n-0.6.9--beta-7c3aed?style=for-the-badge" alt="Versión 0.6.9 beta" />
   <img src="https://img.shields.io/badge/licencia-AGPL--3.0--or--later-0d9488?style=for-the-badge" alt="Licencia AGPL-3.0-or-later" />
   <img src="https://img.shields.io/badge/web_%2B_escritorio-Tauri_v2-0284c7?style=for-the-badge" alt="Web y escritorio" />
   <img src="https://img.shields.io/badge/motor-Manifold_WASM-f97316?style=for-the-badge" alt="Motor Manifold" />
@@ -111,7 +111,7 @@ Pantalla mínima: **1024 px** de ancho; bajo eso la app avisa y sigue funcionand
 - **Patrón** (en revisión): **Acciones › Posición y tipo › Patrón…** repite una pieza en fila, rejilla o alrededor de un eje (con vista previa fantasma en el visor) o la refleja con copia; las copias quedan en un grupo con nombre y en un solo paso de deshacer. También en la vista Armado: al volver a Imprimir cada copia queda apoyada en la cama, y si alguna no cabe se avisa cuántas ([guía](docs/guia/patrones.md)).
 - **Repartir en placas** (en revisión): reparte las piezas entre placas con vista previa: compacto, una placa por color, por grupo o por objeto; cada pieza queda apoyada en la cama y sin pisar a otra. Las partes de una misma pieza de un 3MF (por ejemplo, la base y el logo de un llavero de dos colores) se mueven juntas, sin separarse; si imprimes un color por placa, desmarca «Mantener juntas las partes de cada pieza» y cada parte se reparte por su cuenta.
 - **Exportar por placa** (en revisión): con piezas en varias placas, un 3MF con todas las placas o un archivo por placa en un ZIP (STL siempre en ZIP).
-- **3MF para el laminador** (en revisión): en **Exportar › 3MF**, la sección **Laminador** carga una vez un proyecto guardado desde tu laminador; con él, el 3MF abre con sus bandejas, nombres, filamento por pieza y colores (hay que elegir cargar el archivo completo). De ese proyecto solo se toman la versión y los nombres de perfil. Probado en Elegoo Slicer con 1, 3 y 5 placas, y abierto bien en OrcaSlicer; aún no en Bambu Studio.
+- **3MF para el laminador** (en revisión): en **Exportar › 3MF**, la sección **Laminador** carga una vez un proyecto guardado desde tu laminador; con él, el 3MF abre con sus bandejas, nombres, filamento por pieza y colores (hay que elegir cargar el archivo completo). Las placas se ubican según la cama de esa impresora. Con varias placas y sin perfil, la app avisa que el laminador abrirá todo en una sola y ofrece un archivo por placa; si importaste un proyecto del laminador, ofrece usar el suyo. De ese proyecto solo se toman la versión, los nombres de perfil y el tamaño de la cama. Probado en Elegoo Slicer con 1, 3 y 5 placas, y abierto bien en OrcaSlicer. Para Bambu Studio, un archivo por placa.
 - **Placas de laminador** (en revisión): al importar un 3MF de Bambu Studio u OrcaSlicer con placas, se pueden convertir en placas reales. Si el proyecto ya tiene placas, cada bandeja queda entera en una de ellas y la que no cabe se avisa.
 - **Piezas con sus partes en el 3MF:** al exportar a 3MF, las partes de una misma pieza (por ejemplo, la base y el logo de un llavero de dos colores importado de un 3MF) llegan al laminador como un solo objeto con sus partes, cada una con su filamento. La casilla «Exportar cada pieza como un objeto con sus partes» de **Exportar › 3MF**, marcada por defecto, permite sacarlas sueltas como antes. Un 3MF de laminador con varias bandejas, importado y exportado sin convertirlo en placas, vuelve a tener cada bandeja en su lugar de la cama, también si exportas solo una; y si algo queda fuera de la cama, un aviso lo nombra.
 - **Barra flotante** (en revisión) junto al objeto seleccionado, fuera de la pieza, con las acciones más usadas a un clic, una paleta de colores y **Alt+.** para llegar a ella con el teclado; se oculta mientras hay un panel de operación abierto.
@@ -144,7 +144,7 @@ Lo que falta, en el orden del [roadmap](docs/ROADMAP.md). El detalle está en el
 **Lo siguiente**
 1. Cerrar la revisión de lo marcado «(en revisión)» arriba.
 2. Deslizadores también en las formas básicas del inspector.
-3. **3MF con bandejas** verificado en Bambu Studio, y **multimaterial** en los cinco laminadores.
+3. **Multimaterial** verificado en los cinco laminadores.
 4. **Dividir por zonas**, que hoy es un módulo experimental apagado: pulir la interfaz (foco, teclado y disposición) antes de encenderlo por defecto.
 
 **Más adelante**

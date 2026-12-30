@@ -10,10 +10,17 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Aviso cuando el laminador va a juntar tus placas.** Si exportas varias placas en un solo 3MF sin el perfil de tu impresora, el diálogo dice «El laminador abrirá todo en una sola placa» y ofrece cargar el perfil o exportar un archivo por placa. El mismo aviso sale al terminar, y por MCP con `EXPORT_PLATES_NEED_PROFILE`.
+- **El perfil de un proyecto importado se ofrece al exportar,** con el nombre de su impresora. No se usa ni se guarda hasta que lo aceptas, y de él solo se toman los nombres de perfil y el tamaño de la cama.
+
 ### Corregido
 
 - **Un hueco suelto sigue en su pieza al volver a Imprimir.** Si movías en Armado una pieza con su hueco sin agruparlos, el hueco quedaba lejos y la pieza se imprimía entera, sin aviso. Ahora cada hueco recuerda qué pieza perfora y se imprime en ella, también en las copias de Patrón, Duplicar y Espejo, y con el servidor MCP.
 - Un proyecto guardado con una versión anterior que tenía ese problema se corrige al abrirlo, solo si al imprimir el hueco no cortaba nada. Lo que ya salía perforado no cambia.
+- **Cada pieza llega a su placa aunque tu impresora tenga otra cama.** Las placas del 3MF se ubican según la cama del perfil cargado, que es la que usa el laminador para separarlas; antes se usaba la del proyecto y, si eran distintas, una pieza podía caer en otra placa. El aviso de piezas fuera de la cama también se mide contra ella. Un perfil cargado en una versión anterior sigue sirviendo con la ubicación de antes: vuelve a cargarlo para que se lea su cama.
+- La aplicación, la guía y el servidor MCP ya no dicen que Bambu Studio abre cada placa por separado: ahí conviene un archivo por placa.
 
 ### Cambiado
 

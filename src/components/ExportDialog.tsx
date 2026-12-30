@@ -6,7 +6,8 @@
  * (ZIP) o un 3MF en disposición de impresión (`split/SplitExportOptions`). Con piezas en dos o más placas, un
  * 3MF con todas las placas o un archivo por placa en ZIP (`dialogs/PlateExportOptions`). En 3MF con piezas de dos o más
  * partes, la casilla de cada pieza como un objeto con sus partes (`dialogs/PieceExportOption`). En OBJ, el eje hacia
- * arriba (`dialogs/ObjAxisOption`), que se recuerda en este equipo.
+ * arriba (`dialogs/ObjAxisOption`), que se recuerda en este equipo. En 3MF, la sección del laminador
+ * (`dialogs/SlicerProjectSection`) avisa si las placas del archivo se abrirían en una sola.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -14,7 +15,7 @@
 
 import { isPrintable } from '../core/scene/objectRole';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, TriangleAlert } from 'lucide-react';
 import { t, type TranslationKey } from '../i18n';
 import { useKuraStore } from '../store/useKuraStore';
 import { loadObjUpAxis, readStorage, STORAGE_OBJ_UP_AXIS_KEY, writeStorage } from '../store/preferencesStorage';
@@ -29,12 +30,14 @@ import { SplitExportOptions } from './split/SplitExportOptions';
 import { GroupExportOptions } from './dialogs/GroupExportOptions';
 import { PlateExportOptions } from './dialogs/PlateExportOptions';
 import { SlicerProjectSection } from './dialogs/SlicerProjectSection';
+import { useSlicerProfile } from './dialogs/useSlicerProfile';
 import { PieceExportOption } from './dialogs/PieceExportOption';
 import { ObjAxisOption } from './dialogs/ObjAxisOption';
-import { piecesInExport } from '../store/pieceExportPreview';
+import { previewThreeMf } from '../store/pieceExportPreview';
 import { planPlateExport } from '../core/scene/plateExport';
-import type { PlateExportMode } from '../store/plateExportFlow';
+import { slicerBedOf, type PlateExportMode } from '../store/plateExportFlow';
 import { selectedGroup } from '../core/scene/groups';
+import { platesNeedProfile } from '../core/scene/threeMfReport';
 import { hasSplitParts, type SplitExportMode } from '../store/splitExport';
 import { isAskingToCancel } from '../store/cancelPrompt';
 import '../styles/modelIo.css';
@@ -86,6 +89,11 @@ export const ExportDialog: React.FC<{ open: boolean; onClose: () => void; initia
   const printerProfile = useKuraStore((s) => s.printerProfile);
   const exportModel = useKuraStore((s) => s.exportModel);
   const plates = useKuraStore((s) => s.plates);
+  const groups = useKuraStore((s) => s.groups);
+  const customBedDimensions = useKuraStore((s) => s.customBedDimensions);
+  const importedProfile = useKuraStore((s) => s.importedSlicerProfile);
+  const slicer = useSlicerProfile(language, open);
+  const perPlateRef = useRef<HTMLInputElement>(null);
   const formId = useId();
   const nameId = useId();
 
@@ -151,12 +159,19 @@ export const ExportDialog: React.FC<{ open: boolean; onClose: () => void; initia
   const showPlates = (platePlan?.buckets.length ?? 0) >= 2 && !effectiveSplit && !groupPerObject;
   const perPlateZip = showPlates && (format !== '3mf' || plateMode === 'perPlate');
   const extension = effectiveSplit === 'perPiece' || groupPerObject || perPlateZip ? 'zip' : format;
-  // Piezas de dos o más partes que saldrían juntas en lo que se exporta: solo entonces aparece la casilla.
-  const pieceCount = useMemo(
-    () => (open ? piecesInExport(useKuraStore.getState(), { format, scope, splitMode: effectiveSplit ?? undefined, perObject: groupPerObject, ...(showPlates ? { plateMode } : {}) }) : 0),
-    [open, objects, selectedIds, plates, format, scope, effectiveSplit, groupPerObject, showPlates, plateMode],
+  // Lo que traería el archivo: piezas de dos o más partes que salen juntas (solo entonces aparece la casilla) y placas.
+  const preview = useMemo(
+    () => (open ? previewThreeMf(useKuraStore.getState(), { format, scope, splitMode: effectiveSplit ?? undefined, perObject: groupPerObject, ...(showPlates ? { plateMode } : {}) }, slicer.profile) : null),
+    [open, objects, selectedIds, groups, plates, printerProfile, customBedDimensions, format, scope, effectiveSplit, groupPerObject, showPlates, plateMode, slicer.profile],
   );
-  const showPieces = pieceCount > 0;
+  const showPieces = (preview?.pieces ?? 0) > 0;
+  // El aviso completo y sus salidas están en la sección del laminador, que puede quedar bajo el pliegue: el pie lo dice.
+  const onePlate = platesNeedProfile(preview?.plateCount ?? 1, slicer.profile);
+  const choosePerPlate = () => {
+    setPlateMode('perPlate');
+    // La sección del laminador desaparece con esta opción: el foco pasa a la que quedó elegida.
+    perPlateRef.current?.focus();
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -207,6 +222,12 @@ export const ExportDialog: React.FC<{ open: boolean; onClose: () => void; initia
       initialFocus='.kura-export-options input[type="radio"]:checked'
       footer={
         <>
+          {onePlate && (
+            <p className="kura-export-foot-note" data-testid="export-one-plate-foot">
+              <TriangleAlert size={14} aria-hidden="true" />
+              {t(language, 'dialog.export.slicer.onePlate')}
+            </p>
+          )}
           <button type="button" className="kura-btn" onClick={cancelDialog}>
             {t(language, 'dialog.cancel')}
           </button>
@@ -293,12 +314,22 @@ export const ExportDialog: React.FC<{ open: boolean; onClose: () => void; initia
             excluded={platePlan.excluded}
             mode={plateMode}
             onChange={setPlateMode}
+            perPlateRef={perPlateRef}
+          />
+        )}
+
+        {format === '3mf' && !(showPlates && plateMode === 'perPlate') && (
+          <SlicerProjectSection
+            language={language}
+            slicer={slicer}
+            offer={importedProfile}
+            projectBed={slicerBedOf({ printerProfile, customBedDimensions })}
+            plateCount={preview?.plateCount ?? 1}
+            {...(showPlates ? { onPerPlate: choosePerPlate } : {})}
           />
         )}
 
         {showPieces && <PieceExportOption language={language} checked={piecesAsObjects} onChange={setPiecesAsObjects} />}
-
-        {format === '3mf' && !(showPlates && plateMode === 'perPlate') && <SlicerProjectSection language={language} />}
 
         {splitTargets && (
           <SplitExportOptions

@@ -290,7 +290,6 @@ El lote 8 no cambia el comportamiento de la app. El lote O (23-dic) corrigió la
 
 - **Modelos recientes:** solo guarda lo importado estando en Foco (`ioSlice.ts`); lo importado en Clásico no aparece al cambiar. La guía lo dice; el autor decide si es lo que quiere.
 - **Tecla O:** no hace nada con el foco en la casilla «Aplicar automáticamente» de Foco.
-- **Exportar:** el diálogo dice que Bambu Studio abre cada placa por separado; no se comprobó con el programa.
 - **Foco:** la cama se ve cortada de golpe a los lados porque el lienzo no llega bajo los paneles flotantes. Para Codex, si no es a propósito.
 - **Capturas:** `capturas-exportar-placas` se omite sin el 3MF de ejemplo (`KURA_SLICER_SAMPLE`), así que `exportar-04-laminador.png` no se regenera con el resto.
 
@@ -479,9 +478,24 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 - **`SPLIT_PART_LESS_MATERIAL` sin un modelo que lo dispare:** su prueba usa un cierre inyectado. Falta probar directamente el último recurso de `closeSplitMesh`, declarar el código también en `kura_split_zones`, y decidir qué se dice si la malla sale con material de más (hoy solo se informa el volumen real).
 - **Código:** `pinchedShells.ts` y `partsByEdges.ts` reparten caras por aristas con reglas distintas; `countMeshBodies` ronda las 90 líneas; `splitDisconnectedParts` solo la usan pruebas; `rebuildParts` no retira los avisos viejos de pieza abierta o reparada (igual en `main`).
 
+### Placas del 3MF y el laminador, lo que quedó fuera (30-dic)
+
+- **Exportar «Selección» con varias placas no se reabre igual (media; ya pasaba).** Las piezas vuelven juntas por placa, con nombre y color, pero cada placa queda recentrada, una placa vacía se pierde y los números se corren. Aceptado por el autor el 30-dic y dicho en la guía. Con un perfil de otra cama y 10 placas, los grupos sin convertir pueden quedar en otro orden sobre la mesa que en la 0.6.9. La selección no lleva los datos de escena de Kurra Studio; agregarlos cambia el archivo, que en ese lote debía salir byte a byte igual.
+- **Perfil con una cama más chica que la del proyecto:** una pieza lejos del centro puede quedar entera en la celda de otra placa (cama de 300, perfil de 180, pieza a 140 mm). Se avisa que está fuera de la cama, no que saldrá en otra placa.
+- **Con un perfil ya cargado,** un proyecto importado que trae otro distinto no lo ofrece ni lo dice.
+- **El ZIP con un archivo por placa** no lleva el perfil aunque esté cargado, y pone el centro de la cama en el origen del archivo, no la esquina como el 3MF único. Es la salida que se recomienda para Bambu Studio y Cura: probarla en un laminador real.
+- **Un 3MF exportado por Kurra Studio con perfil no dice la cama,** así que al reabrirlo no se ofrece ese perfil. Se podría guardar en los datos de escena propios.
+- **El perfil ofrecido sigue disponible después de deshacer la importación** que lo trajo; se quita al abrir o crear un proyecto.
+- **Por MCP con la app y con perfil, una placa con cama propia más chica no da señal:** «fuera de la cama» se mide contra la del perfil y `export_3mf` no devuelve `otherBedPlates`, que sí da el servidor sin app.
+- **Al exportar solo se ven dos mensajes:** el aviso de una sola placa puede dejar «Exportado correctamente» y el de cama propia solo en Mensajes, y su texto no dice que el archivo sí se guardó.
+- **Un archivo por pieza** no lleva perfil, pero la sección Laminador sigue a la vista y dice que las placas se ubican con su cama.
+- **`t()` interpreta `$&` y `$'` en los valores** (ya pasaba): un nombre de impresora con esos signos deforma el texto; no ejecuta ni filtra nada.
+- **Código:** `exportModel` y `export_3mf` repiten la secuencia perfil, escena, informe, opciones y avisos; conviene una función común. Sin prueba propia: el ancho de «Disposición de impresión» con la cama del perfil, el tope de tamaño del perfil al importar y la vista previa del diálogo con perfil.
+- **Mensajes con dos o tres botones en la esquina del visor:** se corrigió el texto de una letra por línea solo dentro de los diálogos.
+
 ### Lote 5, lo que quedó fuera (26-dic)
 
-- **Las placas no llegan al laminador del autor (media; causa hallada el 29-dic, diseño aprobado ese día en [PLACAS_3MF.md](diseno/PLACAS_3MF.md)).** La muestra se exportó sin el perfil del laminador, igual que las del 16-dic, y sin él Elegoo Slicer descarta las placas; el defecto es que Kurra no avisa. Lo que sigue es lo anotado antes de saberlo: El autor abrió el 27-dic `.eval-tmp/lote-5-entrega/2-dos-placas-con-colores.3mf` en Elegoo Slicer (derivado de OrcaSlicer): carga, las figuras se ven bien y separadas, pero hay **una sola placa**. Es el primer dato de un programa real. La selección de la bandeja 2 de `llaveros.3mf` abrió perfecto. Los colores llegaron bien (lo confirmó el 29-dic). Antes de escribir el encargo: mirar en el código de OrcaSlicer (abierto, AGPL-3.0) qué archivo del paquete define las placas y qué pieza va en cada una, y comparar con lo que escribe Kurra y con el `llaveros.3mf` original, que es de Elegoo y sí trae varias bandejas. Sin comprobar.
+- **Las placas no llegan al laminador del autor: resuelto el 30-dic** (código 89, funcional 93). La causa era exportar sin el perfil del laminador; ahora se avisa y se ofrece. Lo que quedó fuera, en «Placas del 3MF y el laminador, lo que quedó fuera».
 - **El archivo repite mallas (punto 5, sacado con evidencia).** `llaveros.3mf`: 1,1 MB el original, 27,6 MB el nuestro. El original de Elegoo comparte mallas con la extensión de producción (`p:path`, `requiredextensions="p"`, un archivo por malla, 60 ítems y 95 componentes). Hacerlo aquí pide `transform` en cada `<component>`, repetir ids de `<part>` entre objetos de `model_settings.config` y cambiar `kura_scene.json`, donde cada entrada nombra un `<object>` con malla propia. La forma verificada en laminadores es otra: un objeto con su malla en mundo por parte y componentes sin `transform`. Se retoma cuando alguien pueda abrir un prototipo en Bambu Studio, Orca, PrusaSlicer y Cura.
 - **Cama propia de una placa más chica que la del proyecto:** no cuenta para decidir si se centra, solo para avisar. Cama de 180 en un proyecto de 256 y una bandeja de 100 × 40 corrida hasta X 125: cabe, no se centra y avisa. El comentario de `slicerPlatesOf` dice «su cama» y ahí compara con la del proyecto.
 - **Parte sin grupo muy lejos de su pieza, en la escena completa con varias bandejas:** ensancha la caja de su bandeja y saca de la cama piezas que antes cabían, con aviso (4 de 500 escenas al azar).

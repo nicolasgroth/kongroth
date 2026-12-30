@@ -168,6 +168,53 @@
   gap: 6px;
 }
 
+.kura-export-one-plate {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--accent-amber);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.kura-export-one-plate svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent-amber);
+}
+
+.kura-export-one-plate p {
+  margin: 0;
+}
+
+.kura-export-foot-note {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kura-export-foot-note svg {
+  flex: none;
+  color: var(--accent-amber);
+}
+
+.kura-export-one-plate strong {
+  display: block;
+}
+
+/* El nombre de una impresora ajena puede ser largo: el botón baja de línea en vez de salirse. */
+.kura-export-slicer-actions .kura-btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .kura-export-info.kura-export-error {
   color: var(--accent-red);
 }

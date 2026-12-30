@@ -2,7 +2,7 @@
  * @file src/store/slicerProjectPreference.ts
  * @description Proyecto de ejemplo del laminador guardado como preferencia local (`kura3d-slicer-project-sample`): solo
  * los seis identificadores de perfil de la lista blanca (`slicerProjectSample.ts`), que son nombres de perfil y no
- * secretos. Se valida al leer (un valor dañado o ajeno se ignora) y se puede quitar.
+ * secretos, y el tamaño de la cama. Se valida al leer (un valor dañado o ajeno se ignora) y se puede quitar.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -10,6 +10,12 @@
 
 import { parseSlicerProjectSample, type SlicerProjectSample } from '../engine/io/slicerProjectSample';
 import { readStorage, writeStorage } from './preferencesStorage';
+
+/** Perfil que traía un 3MF importado y de qué archivo salió: se ofrece al exportar, nunca se toma solo. */
+export interface ImportedSlicerProfile {
+  fileName: string;
+  profile: SlicerProjectSample;
+}
 
 export const STORAGE_SLICER_PROJECT_KEY = 'kura3d-slicer-project-sample';
 
@@ -24,7 +30,7 @@ export function loadSlicerProjectSample(): SlicerProjectSample | null {
   }
 }
 
-/** Guarda el ejemplo (vuelve a validarlo: solo viajan las seis claves). false si no se pudo guardar. */
+/** Guarda el ejemplo (vuelve a validarlo: solo viajan las seis claves y la cama). false si no se pudo guardar. */
 export function saveSlicerProjectSample(sample: SlicerProjectSample): boolean {
   const clean = parseSlicerProjectSample(sample);
   return clean ? writeStorage(STORAGE_SLICER_PROJECT_KEY, JSON.stringify(clean)) : false;

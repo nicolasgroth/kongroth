@@ -13,7 +13,7 @@
  * @license AGPL-3.0-or-later
  */
 
-/** Cama que el laminador supone para todas las placas (la del proyecto), en mm. */
+/** Cama que el laminador supone para todas las placas (la de su perfil o, si no se sabe, la del proyecto), en mm. */
 export interface SlicerBed {
   widthMm: number;
   depthMm: number;

@@ -135,7 +135,7 @@ Cada placa se compara con su propia cama. Si una pieza se sale del volumen de im
 
 ## Exportar por placa
 
-El diálogo **Exportar** sabe de placas: con piezas en dos o más, ofrece un 3MF con todas las placas o un archivo por placa. Está explicado en [Exportar con varias placas](exportar.md#exportar-con-varias-placas). Para que el laminador lo abra con una bandeja por placa, carga antes un proyecto de ejemplo en la sección **Laminador** (explicado en [Exportar](exportar.md#abrir-el-3mf-con-sus-bandejas-en-el-laminador)); está probado en Elegoo Slicer y en OrcaSlicer, no aún en Bambu Studio. Si necesitas la opción más segura, elige un archivo por placa (ZIP).
+El diálogo **Exportar** sabe de placas: con piezas en dos o más, ofrece un 3MF con todas las placas o un archivo por placa. Está explicado en [Exportar con varias placas](exportar.md#exportar-con-varias-placas). Para que el laminador lo abra con una bandeja por placa, carga antes un proyecto de ejemplo en la sección **Laminador** (explicado en [Exportar](exportar.md#abrir-el-3mf-con-sus-bandejas-en-el-laminador)); está probado en Elegoo Slicer y en OrcaSlicer. Sin ese perfil el laminador abre todo en una sola placa, y el diálogo lo avisa. Para Bambu Studio, PrusaSlicer y Cura, elige un archivo por placa (ZIP).
 
 ## Guardar
 
@@ -144,7 +144,7 @@ Las placas se guardan dentro del proyecto `.kura` y en el borrador de recuperaci
 ## Qué todavía no existe
 
 - **Repartir con reglas propias:** Repartir no sabe de tiempos de impresión ni de colores por capa; solo de tamaño, color y grupo.
-- **Comprobar las placas en más laminadores:** el 3MF con varias placas se probó en Elegoo Slicer (1, 3 y 5 placas) y en OrcaSlicer; falta Bambu Studio.
+- **Comprobar las placas en más laminadores:** el 3MF con varias placas se probó en Elegoo Slicer (1, 3 y 5 placas) y en OrcaSlicer. Bambu Studio no separa las placas de un archivo que no guardó él: ahí se usa un archivo por placa.
 
 ## Problemas frecuentes
 
