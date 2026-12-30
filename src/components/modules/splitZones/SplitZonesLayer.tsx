@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { worldMeshOf } from '../../../engine/measure/objectMeasure';
 import { zonesMeshFingerprint } from '../../../engine/zones/zoneFingerprint';
 import { useKuraStore } from '../../../store/useKuraStore';
+import { wakeViewport } from '../../../store/viewportWake';
 import { forgetDetectedZones, useSplitZonesPanel } from '../../../store/modules/splitZones/splitZonesPanel';
 import { zoneBaseBuffers, zoneColorValues } from './zoneColorGeometry';
 
@@ -61,7 +62,10 @@ export const SplitZonesLayer: React.FC = () => {
     }
     const attribute = geometry.getAttribute('color') as THREE.BufferAttribute;
     const colors = zoneColorValues(mesh.indices.length / 3, result.labels, result.report.zones.map((z) => z.color), attribute.array as Float32Array);
-    if (colors) attribute.needsUpdate = true;
+    if (colors) {
+      attribute.needsUpdate = true;
+      wakeViewport();
+    }
     setPaintedGeometry(colors ? geometry : null);
   }, [geometry, mesh, result, fingerprint]);
   if (!geometry || paintedGeometry !== geometry || !obj) return null;

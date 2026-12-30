@@ -11,7 +11,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import { discParams } from '../core/scene/pieceSizing';
 import { t, type TranslationKey } from '../i18n';
 import type { PrimitiveType } from '../types/kura';

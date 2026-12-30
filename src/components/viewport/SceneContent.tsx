@@ -31,6 +31,7 @@ import { PaintBrushCursor } from './PaintBrushCursor';
 import { ViewportCaptureRegistrar } from './ViewportCaptureRegistrar';
 import { ViewportCanvasA11y } from './ViewportCanvasA11y';
 import { CameraController } from './CameraController';
+import { ViewportWake } from './ViewportWake';
 import { overhangFacesFor } from '../../store/printReportSelectors';
 import { PlateBeds } from './PlateBeds';
 import { resolveActivePlate } from '../../core/scene/plates';
@@ -357,6 +358,7 @@ export const SceneContent: React.FC<{
         />
       </GizmoHelper>
 
+      <ViewportWake />
       <CameraController orbitRef={orbitRef} />
       <GroupEnterOnDoubleClick />
       <ViewportCaptureRegistrar />

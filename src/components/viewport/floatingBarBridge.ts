@@ -8,6 +8,8 @@
  * @license AGPL-3.0-or-later
  */
 
+import { wakeViewport } from '../../store/viewportWake';
+
 export interface FloatingBarBridge {
   /** Elemento de la barra (null si no está montada). */
   el: HTMLElement | null;
@@ -21,24 +23,30 @@ export interface FloatingBarBridge {
 
 export const floatingBarBridge: FloatingBarBridge = { el: null, width: 0, height: 0, bottomInset: 0, version: 0 };
 
+/** La barra se coloca en el próximo dibujo del visor. */
+function changed(): void {
+  floatingBarBridge.version += 1;
+  wakeViewport();
+}
+
 export function registerFloatingBar(el: HTMLElement | null): void {
   floatingBarBridge.el = el;
   if (!el) {
     floatingBarBridge.width = 0;
     floatingBarBridge.height = 0;
   }
-  floatingBarBridge.version += 1;
+  changed();
 }
 
 export function reserveFloatingBarFooter(height: number): void {
   if (floatingBarBridge.bottomInset === height) return;
   floatingBarBridge.bottomInset = height;
-  floatingBarBridge.version += 1;
+  changed();
 }
 
 export function measureFloatingBar(width: number, height: number): void {
   if (width === floatingBarBridge.width && height === floatingBarBridge.height) return;
   floatingBarBridge.width = width;
   floatingBarBridge.height = height;
-  floatingBarBridge.version += 1;
+  changed();
 }

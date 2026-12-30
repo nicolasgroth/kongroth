@@ -9,7 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import type { ActiveTool, UiDensityMode } from '../types/kura';
 import { readStorage, writeStorage } from './preferencesStorage';
 

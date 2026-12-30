@@ -8,22 +8,36 @@
  * @license AGPL-3.0-or-later
  */
 
-import { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { isBoxOutOfView } from '../../core/scene/boxOutOfView';
 import { isNegative } from '../../core/scene/objectRole';
 import { worldBox } from '../../core/scene/overlap';
 import { publishOffscreenPieces } from '../../store/offscreenPieces';
 import { useKuraStore } from '../../store/useKuraStore';
+import { wakeViewport } from '../../store/viewportWake';
+import type { ViewInsets } from '../../core/scene/cameraFraming';
 import { measureViewportInsets } from './viewportInsets';
 
 /** Cada cuánto se vuelve a medir lo que tapan las barras con la cámara quieta (abrir un panel no avisa por otro lado). */
 const INSETS_RECHECK_MS = 250;
 
+const keyOf = (i: ViewInsets): string => `${i.top}|${i.bottom}|${i.left}|${i.right}`;
+
 export const OffscreenPiecesTracker = () => {
+  const canvas = useThree((s) => s.gl.domElement);
   const scratch = useMemo(() => ({ vp: new THREE.Matrix4() }), []);
   const last = useRef({ objects: null as unknown, two: false, w: 0, h: 0, insets: '', at: 0, vp: new THREE.Matrix4() });
+
+  // El visor descansa cuando nada cambia: abrir o cerrar un panel lo despierta solo si tapa otra parte del lienzo.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const l = last.current;
+      if (l.objects && keyOf(measureViewportInsets(canvas)) !== l.insets) wakeViewport();
+    }, INSETS_RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [canvas]);
 
   useFrame(({ camera, size, gl }) => {
     const { objects, selectedIds } = useKuraStore.getState();
@@ -41,7 +55,7 @@ export const OffscreenPiecesTracker = () => {
     if (still && now - l.at < INSETS_RECHECK_MS) return;
     l.at = now;
     const insets = measureViewportInsets(gl.domElement);
-    const insetsKey = `${insets.top}|${insets.bottom}|${insets.left}|${insets.right}`;
+    const insetsKey = keyOf(insets);
     if (still && l.insets === insetsKey) return;
     l.insets = insetsKey;
     l.objects = objects;

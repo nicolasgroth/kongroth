@@ -8,7 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from '../store/viewportWake';
 
 /** Clics seguidos que lo disparan. */
 export const EGG_CLICKS = 10;

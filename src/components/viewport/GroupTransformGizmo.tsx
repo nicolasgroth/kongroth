@@ -10,7 +10,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { TransformControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { gizmoRigidDelta, selectionPivot } from '../../core/scene/groupTransform';
@@ -35,14 +35,15 @@ export const GroupTransformGizmo: React.FC<{
   const [proxy, setProxy] = useState<THREE.Group | null>(null);
   const drag = useRef<{ baseline: Baseline; start: Vec3 } | null>(null);
 
-  // Un arrastre cancelado (Escape) remonta el manipulador: se olvida la base del arrastre.
-  useEffect(() => {
-    drag.current = null;
-  }, [epoch]);
-
   const members = useMemo(() => objects.filter((o) => selectedIds.includes(o.id)), [objects, selectedIds]);
   // El nodo auxiliar vuelve al centro del conjunto cuando no se arrastra.
   const pivot = useMemo(() => selectionPivot(members), [members]);
+  // Un arrastre cancelado (Escape) remonta el manipulador: se olvida la base del arrastre antes de recolocar el nodo.
+  const lastEpoch = useRef(epoch);
+  if (lastEpoch.current !== epoch) {
+    lastEpoch.current = epoch;
+    drag.current = null;
+  }
   if (proxy && !drag.current) {
     proxy.position.set(pivot[0], pivot[1], pivot[2]);
     proxy.rotation.set(0, 0, 0);

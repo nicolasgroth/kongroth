@@ -4462,3 +4462,107 @@ Criterio 3: las dos (5104 y 5331) están en la tabla del 2. Exceptuadas por el c
 | `eval-funcional` | Opus | 13 min | 176 mil |
 
 Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo; sus tokens no se midieron. Partió a las 08:02. Guía pendiente: `docs/guia/generadores.md` está al día en el texto y su captura del diálogo sigue siendo cierta; falta una de los avisos nuevos.
+
+## 29-dic-2026 · El visor dibuja solo cuando algo cambia (`docs/diseno/VISOR_BAJO_DEMANDA.md`), carril funcional
+
+Rama `perf/visor-bajo-demanda`, desde `main` `b0c7ee6a` (0.6.8). Coordina una sesión de lote en Opus 5.6 con esfuerzo `high`.
+
+### Primer paso: `main` medido antes de cambiar nada
+
+Edge sin ventana, 1024 × 768, tarjeta GTX 1080 Ti o dibujo por software (SwiftShader). Se repite con `e2e/visor-medir.spec.ts`.
+
+**1. ¿Dos dibujos seguidos dan la misma imagen?** Por software sí, idéntica (36 comparaciones). Con tarjeta no: varían los bordes suavizados.
+
+| Escena (con tarjeta, Clásico y Foco, 48 comparaciones) | Puntos distintos, máximo | Diferencia máxima de un canal (de 255) |
+|---|---|---|
+| Vacía | 16 | 1 |
+| Tres piezas | 18 | 3 |
+| `llaveros.3mf`, 95 piezas | 100 | 16 |
+
+**Margen fijado antes de empezar:** sin tarjeta, ninguno. Con tarjeta, un punto cuenta si algún canal cambia más de 24, y la pantalla está atrasada con más de 20 puntos así. La barra flotante, los rótulos y el aviso de piezas fuera de vista se comparan exactos.
+
+**2. ¿Qué datos cambian solos en 60 s de reposo?** De los 33 almacenes de la app: el reloj de tiempo trabajado (4 veces) y los avisos emergentes al cerrarse (1). Mover el ratón cambia solo la línea de ayuda del control apuntado (`useStatusHelp`), que se suma a las excepciones; abrir y cerrar Importar, lo mismo. Las animaciones de paneles duran hasta 0,35 s: medio segundo alcanza.
+
+**3. Tiempos de `main` con las 95 piezas:**
+
+| Medida (mediana de cuatro; mín.–máx.) | Clásico | Foco |
+|---|---|---|
+| Abrir Importar, de `beforetoggle` al segundo cuadro, con tarjeta | 19,8 ms (15,1–24,4) | 20,6 ms (13,3–21,4) |
+| Lo mismo, sin tarjeta | 3.128 ms (2.699–3.163) | 2.810 ms (447–2.850) |
+| Clic a menú visible, con tarjeta | 22,5 ms (18–26) | 14 ms (12–25) |
+| Clic a menú visible, sin tarjeta | 17 ms (15–25) | 15,5 ms (15–27) |
+| Girar 2 s con tarjeta | 75 dibujos por segundo, todos los cuadros | 75, todos |
+| Reposo con tarjeta / sin ella | unos 75 dibujos por segundo / 3 a 6 en 5,5 s | igual / 3 a 4 en 5,5 s |
+
+### El cambio, contra `main` del mismo día
+
+**Tiempos** (95 piezas, 1024 × 768, `main` y la rama por turnos en el mismo puerto; había otro proyecto compilando, con entre 3 y 10 procesos, así que cada versión se midió dos o tres veces). Medianas:
+
+| Medida | `main` | Rama |
+|---|---|---|
+| Abrir Importar sin tarjeta y en reposo, Clásico / Foco | 3.358 / 3.068 ms | 9,5 / 7,9 ms (24 aperturas; la más lenta, 14,2) |
+| Abrir Importar con tarjeta, Clásico / Foco | 20,6 / 20,0 ms | 8,9 / 6,7 ms |
+| Clic a menú visible con tarjeta, Clásico / Foco | 23 / 17,5 ms | 16,5 / 16 ms |
+| Importar `llaveros.3mf`, con tarjeta / sin ella | 3,71 / 11,4 s | 3,70 / 11,6 s |
+| Girar 2 s con tarjeta, Clásico / Foco | 75,0 / 75,3 dibujos por segundo | 75,5 / 75,6; todos los cuadros |
+| Dibujos en reposo, 1,2 s con tarjeta / 5,5 s sin ella | 91 / 3 | 0 / 0 |
+
+Una primera tanda sin tarjeta dio una apertura de 2,66 s: la prueba daba por quieto el visor tras 1,5 s sin dibujos, y un dibujo ahí dura 1,8 s. Ahora espera 6 s.
+
+**Los diez criterios:**
+
+| | Resultado |
+|---|---|
+| 1. Reposo con cero dibujos | Cumple: 1,2 s con tarjeta, 5,5 s sin ella y 60 s con el reloj corriendo, en Clásico y Foco (`e2e/visor-reposo.spec.ts`) |
+| 2. Descansa pronto | Cumple: con tarjeta, menos de 1 s tras la última animación; sin ella, con las 95 piezas, tres dibujos o menos. Con una escena liviana y sin tarjeta caben unos 15 dibujos en el medio segundo que pide la regla 1: el tope de tres vale donde un dibujo tarda más que eso |
+| 3. Nada congelado | Cumple: la lista entera, 18 pruebas por pasada, con tarjeta en cuatro combinaciones de tema y ancho y sin tarjeta en una; ninguna pantalla atrasada |
+| 4. La prueba detecta los casos 1 a 10 | Cumple en bajo demanda puro: los once casos en Clásico y Foco sobre `main`, y otra vez en Clásico sobre la rama (9 de 9, corrida por el evaluador de código) |
+| 5. Abrir Importar sin tarjeta | Cumple: medianas de 4 a 12 ms, ninguna sobre 15 |
+| 6. Con tarjeta nada empeora | Cumple: ver la tabla |
+| 7. Misma imagen que `main` | Cumple, con tres diferencias explicadas abajo |
+| 8. Prueba de Codex | Pendiente: la corre Codex sobre la rama |
+| 9. Interruptor | Cumple: vuelve al dibujo continuo y al reposo sin recargar |
+| 10. Recorridos existentes | Cumple, salvo dos casos que no son del cambio: ver la suite. Consola sin errores en las pruebas de reposo y en los recorridos de los evaluadores |
+
+**Imagen contra `main`** (criterio 7): 174 imágenes por combinación, Clásico y Foco, claro y oscuro, 1024 y 1440 px. Son iguales salvo:
+
+1. **Cancelar con Escape el arrastre de un grupo.** En `main` las flechas quedan corridas cerca de 1,6 s y después vuelven solas; en la rama vuelven de inmediato. Un rato después las dos imágenes son iguales.
+2. **Detener la animación de separar piezas.** Queda donde la pilla el clic, distinto en cada corrida. Fijando la separación después, son iguales.
+3. **El cubo de vistas** se detuvo a menos de medio grado de la cara en 1 de 8 corridas. Es la tolerancia de la librería (`GizmoHelper`); con dibujo continuo pasa igual, 1 de 14 al partir de ángulos distintos.
+
+**Defectos propios corregidos antes de evaluar:** la inercia de la cámara seguía avanzando micras después del último dibujo y la imagen no quedaba igual; el primer cuadro tras un rato quieto avanzaba un tiempo arbitrario; y la primera corrección de eso dejaba la cámara casi detenida con el interruptor encendido (ahora lo mira `visor-reposo`).
+
+### Evaluación
+
+Una sola ronda, a ciegas, sobre `cca200e6`: **código 91 y funcional 90, sin bloqueos.**
+
+- **Código 91.** 70 pruebas del área en verde, las del visor en Clásico y parte de Foco, y un cambio a propósito que la prueba detecta. Comparar las 398 claves del almacén toma 0,07 ms por cambio y revisar lo tapado, 0,18 ms cada 250 ms.
+- **Funcional 90.** 291 acciones propias (234 con tarjeta, 57 sin ella), en Clásico y Foco: ninguna pantalla atrasada. 57 repetidas con dibujo continuo: 52 iguales y 5 que parten de una rueda en plena animación, que varía también entre dos corridas continuas. Abrir Importar sin tarjeta con 95 piezas: de 3 a 12 ms.
+
+**Corregido después de las notas, sin evaluar otra vez** (`62145751`, cada una con su prueba): si se pierde el «soltar» del ratón, moverlo ya no sigue despertando el visor; y escribir en «Buscar objeto…» no lo despierta (sin tarjeta y con 95 piezas costaba 1,4 a 1,7 s por letra).
+
+**Quedó fuera**, en el [anexo](ANEXO_DESPUES_DEL_24.md): escribir en «Nombre» y abrir Proyecto, la paleta, Atajos o el menú de la lista todavía despiertan el visor medio segundo; `ViewportWake.tsx` no tiene prueba unitaria propia; y `focoLayout.ts` se vigila aparte.
+
+**No se verificó:** el programa instalado en Windows (WebView2), la pestaña oculta que vuelve, otra tarjeta gráfica que la GTX 1080 Ti ni un equipo real sin tarjeta (se usó el dibujo por software).
+
+**Suites** (`62145751`): `npm test` 8.359 en verde y 1 omitida; `mcp:test` 756 y 1 que agotó sus 5 s con el equipo cargado (`mcpScrewFit`, ya anotada; sola pasa); `build` y `docs:enlaces` correctos. `cargo check` no se corrió (Rust sin cambios).
+
+**Suite completa de recorridos, con ventana** (254 archivos, 1.636 casos): 1.605 en verde, 25 omitidos y 6 en rojo. Las seis primeras partes (415 casos) corrieron antes de las dos correcciones de `62145751` y no se repitieron.
+
+| En rojo | Repetido solo en la rama | En `main` |
+|---|---|---|
+| `qa25h-repartir:172`: el cálculo terminó antes de poder cancelarlo | Pasa 2 de 2 | No se repitió |
+| `qa26-formas:197`, cono | Pasa 2 de 2 | No se repitió |
+| `qa29-foco-dialogos:151`: Corte por plano no cerró con Escape | Pasa 2 de 2 | No se repitió |
+| `qa29-corte-pesado:88`: 3,06 s contra 3 | Pasa 2 de 2 | Ya anotada: falla a veces |
+| `qa-simplificar-usabilidad:203`: el foco tras «Reparar malla» | 1 de 2 la primera vez; después, 14 de 14 | Pasa 6 de 6; ya había fallado una vez en un lote anterior. Sin causa aclarada |
+| `qa23-arrastrar-asistentes:411`: fluidez, en segundos | Falla 2 de 2 (6,9 y 7,0) | Falla 2 de 2 (7,6 y 7,2) |
+
+Estas repeticiones corrieron con otra corrida de recorridos abierta, no con el equipo libre. Esa otra corrida era la parte 21, repetida por error de la sesión: dio 7 rojos en `visor-reposo` porque el servidor de 5189 pasó a servir `main`, que nunca descansa, entre las 16:54 y las 16:58. El último pudo partir ya con la rama de vuelta; ese caso y los dos vecinos se repitieron en las mismas condiciones y pasaron 6 de 6, y las pruebas de reposo completas pasaron a las 17:16.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 15 min | 181 mil |
+| `eval-funcional` | Opus | 47 min | 243 mil |
+
+Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo; sus tokens no se midieron. Partió a las 11:34. Guía pendiente: el ajuste nuevo en Apariencia.

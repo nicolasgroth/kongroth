@@ -12,7 +12,7 @@
  */
 
 import { useEffect } from 'react';
-import { create } from 'zustand';
+import { create } from '../store/viewportWake';
 import { isKnownCommand, isReadCommand } from '../core/commands/commandPolicy';
 import { localizeEngineError } from '../engine/engineErrors';
 import type {

@@ -10,7 +10,8 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create, type StoreApi, type UseBoundStore } from 'zustand';
+import type { StoreApi, UseBoundStore } from 'zustand';
+import { create } from './viewportWake';
 import { t, type TranslationKey } from '../i18n';
 import type { LanguageCode, SceneObject, Vec3 } from '../types/kura';
 import { createHoverChannel, type AddonHover } from './addonHover';

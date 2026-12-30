@@ -9,7 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 import { t } from '../i18n';
 import { internalAxisOfUser, internalIndexOfUser, type AxisName } from '../core/scene/displayAxes';
 import { groupBoxOf, PATTERN_RANGES, type CircularSpec, type LinearSpec, type MirrorSpec, type PatternCenterMode, type PatternDistanceMode, type MirrorBase } from '../core/scene/patterns';

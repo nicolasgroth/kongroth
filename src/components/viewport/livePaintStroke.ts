@@ -15,6 +15,7 @@ import type { BrushQuery } from '../../engine/paint/brushSelect';
 import { PaintStrokeSession } from '../../engine/paint/strokeSession';
 import { updateGeometryFaceColorsAt } from '../../engine/paintColorAttribute';
 import { useKuraStore } from '../../store/useKuraStore';
+import { wakeViewport } from '../../store/viewportWake';
 
 interface LiveStroke {
   objectId: string;
@@ -47,6 +48,7 @@ function flush(stroke: LiveStroke): void {
   const geometry = stroke.getGeometry();
   if (geometry && updateGeometryFaceColorsAt(geometry, stroke.pending, stroke.session.colors, stroke.baseHex)) {
     stroke.pending = [];
+    wakeViewport();
   } else if (!stroke.frame) {
     // La geometría con colores aún no está lista: se reintenta en el próximo frame.
     stroke.frame = raf(() => flush(stroke));

@@ -19,7 +19,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from '../../viewportWake';
 import { panelJointParams, type SplitJointPanelOptions } from '../../../core/bus/splitJointPanelParams';
 import type { DetectZonesReport, SplitByZonesQuestion, SplitByZonesResponse } from '../../../core/bus/splitZonesSchema';
 import { OPERATION_DEFAULTS } from '../../../engine/operationLimits';

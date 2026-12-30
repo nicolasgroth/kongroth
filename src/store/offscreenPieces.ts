@@ -7,7 +7,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { create } from 'zustand';
+import { create } from './viewportWake';
 
 export const useOffscreenPieces = create<{ ids: ReadonlySet<string> }>(() => ({ ids: new Set<string>() }));
 

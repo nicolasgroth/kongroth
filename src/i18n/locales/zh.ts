@@ -92,6 +92,7 @@ import { REDISENO3B_ZH } from './rediseno3b';
 import { UX8_MENU_ZH } from './ux8Menu';
 import { IMANES_UNION_ZH } from './imanesUnion';
 import { BARRA_FLOTANTE_ZH } from './barraFlotante';
+import { VISOR_DIBUJO_ZH } from './visorDibujo';
 import { COLGAR_MURO_ZH } from './colgarMuro';
 import { PASO_CABLE_ZH } from './pasoCable';
 
@@ -1468,6 +1469,7 @@ export const TRANSLATIONS_ZH: Record<TranslationKey, string> = {
   ...IMANES_UNION_ZH,
   ...ACERCA_ZH,
   ...BARRA_FLOTANTE_ZH,
+  ...VISOR_DIBUJO_ZH,
   ...COLGAR_MURO_ZH,
   ...PASO_CABLE_ZH,
 };

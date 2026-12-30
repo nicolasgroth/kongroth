@@ -12,6 +12,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useKuraStore } from '../../store/useKuraStore';
+import { wakeViewport } from '../../store/viewportWake';
 
 const cursor = {
   visible: false,
@@ -32,10 +33,13 @@ export function updatePaintCursor(e: ThreeEvent<PointerEvent>): void {
     cursor.normal.copy(e.face.normal).applyMatrix3(normalMatrix).normalize();
   }
   cursor.visible = true;
+  wakeViewport();
 }
 
 export function hidePaintCursor(): void {
+  if (!cursor.visible) return;
   cursor.visible = false;
+  wakeViewport();
 }
 
 export const PaintBrushCursor: React.FC = () => {

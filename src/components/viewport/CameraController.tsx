@@ -29,6 +29,7 @@ import {
 } from '../../core/scene/cameraFraming';
 import { CameraReturn, type CameraPose } from './cameraReturn';
 import { measureViewportInsets } from './viewportInsets';
+import { wakeViewport } from '../../store/viewportWake';
 import { clipPlanesFor, isViewPreset, minFrameDistance, VIEW_PRESET_DIRS } from '../../core/scene/viewPresets';
 import { explodedSplitPositions, splitGroupOf } from '../../core/scene/splitGroups';
 import { plateBedsBox, unionBox } from '../../core/scene/plateView';
@@ -117,6 +118,7 @@ export const CameraController: React.FC<{
       toTarget,
       start: performance.now(),
     };
+    wakeViewport();
   };
 
   /**
@@ -168,6 +170,7 @@ export const CameraController: React.FC<{
   useFrame(() => {
     const tr = transition.current;
     if (!tr) return;
+    wakeViewport();
     const k = Math.min(1, (performance.now() - tr.start) / TRANSITION_MS);
     const e = 1 - Math.pow(1 - k, 3);
     camera.position.lerpVectors(tr.fromPos, tr.toPos, e);
