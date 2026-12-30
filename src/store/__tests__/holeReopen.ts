@@ -8,6 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { subtractContact } from '../../core/scene/subtractContact';
 import { encodeProjectImage } from '../../project/projectCodec';
 import type { Vec3 } from '../../types/kura';
 import type { SceneLayout } from '../../types/plates';
@@ -21,11 +22,20 @@ export interface ReopenLoss {
   what: 'verlo' | 'imprimirlo' | 'mover una pieza e imprimir' | 'deshacer e imprimir' | 'queda modificado';
   /** Objetos que quedan en otro lugar. */
   at: number[];
+  /** Piezas que quedaban perforadas y ya no. */
+  whole: number[];
 }
 
 type Poses = number[][];
+/** Dónde queda cada objeto y qué piezas están perforadas. */
+interface End { poses: Poses; drilled: number[] }
 const MOVED: Vec3 = [0, 0, 37];
 const poses = (): Poses => store().objects.map((o) => [...o.position, ...o.rotation, ...o.scale]);
+const drilled = () => {
+  const { objects } = store();
+  const holes = objects.filter((o) => o.role === 'negative');
+  return objects.flatMap((p, i) => (p.role === 'solid' && holes.some((h) => subtractContact(p, h) === 'cuts') ? [i] : []));
+};
 const differ = (a: Poses, b: Poses) => (a.length !== b.length ? [-1] : a.flatMap((o, i) => (o.some((v, k) => Math.abs(v - b[i][k]) > 2e-3) ? [i] : [])));
 
 function sceneNow() {
@@ -35,11 +45,11 @@ function sceneNow() {
 type Scene = ReturnType<typeof sceneNow>;
 
 /** Qué pasa con `scene` según lo que se haga con ella. */
-function futures(scene: Scene): Record<Exclude<ReopenLoss['what'], 'queda modificado'>, Poses[]> {
-  const from = (act: () => void): Poses => {
+function futures(scene: Scene): Record<Exclude<ReopenLoss['what'], 'queda modificado'>, End[]> {
+  const from = (act: () => void): End => {
     useKuraStore.setState(scene);
     act();
-    return poses();
+    return { poses: poses(), drilled: drilled() };
   };
   const pieces = scene.objects.filter((o) => o.role === 'solid');
   return {
@@ -66,11 +76,12 @@ export async function reopenLosses(): Promise<ReopenLoss[]> {
     const bytes = encodeProjectImage(captureProject(store()));
     const expected = futures(kept);
     if (!(await store().openProject(async () => ({ name: 'x.kura', bytes })))) throw new Error('no abre');
-    if (hasProjectChanged(store().savedProject!, store())) out.push({ savedIn, what: 'queda modificado', at: [] });
+    if (hasProjectChanged(store().savedProject!, store())) out.push({ savedIn, what: 'queda modificado', at: [], whole: [] });
     const found = futures(sceneNow());
     for (const what of Object.keys(expected) as (keyof typeof expected)[]) {
-      const at = [...new Set(expected[what].flatMap((p, i) => differ(p, found[what][i] ?? [])))];
-      if (at.length > 0) out.push({ savedIn, what, at });
+      const at = [...new Set(expected[what].flatMap((p, i) => differ(p.poses, found[what][i]?.poses ?? [])))];
+      const whole = [...new Set(expected[what].flatMap((p, i) => p.drilled.filter((k) => !found[what][i]?.drilled.includes(k))))];
+      if (at.length > 0) out.push({ savedIn, what, at, whole });
     }
   }
   useKuraStore.setState(live);

@@ -50,6 +50,13 @@ describe('esta versión', () => {
     expect(returned.filter((r) => JSON.stringify(r.before) !== JSON.stringify(r.after))).toEqual([]);
   }, 60_000);
 
+  it.each(['base', 'stacks', 'groups'] as const)('%s: guardar y abrir no cambia lo que se imprime, tampoco después de deshacer', async (mode) => {
+    const lost = (await runSequences(1, 60, mode, { reopen: true })).flatMap(({ seed, reopened }) => reopened!.map((l) => ({ seed, ...l })));
+    // De quién era un hueco que cruza dos piezas igual en los dos modos, o que no toca ninguna, no está en el archivo: eso se
+    // nota recién al mover una pieza después de abrir.
+    expect(lost.filter((l) => l.what !== 'mover una pieza e imprimir')).toEqual([]);
+  }, 60_000);
+
   it('solo en imprimir queda exactamente como en la 0.6.9', async () => {
     expect(await runSequences(1, reference.print.length, 'print')).toEqual(reference.print);
   }, 60_000);

@@ -494,6 +494,30 @@ describe('hueco suelto movido en armado', () => {
     expect(byId(piece)!.position).toEqual([0, 0, 0]);
   });
 
+  describe('guardar y abrir un hueco agrupado con una pieza que no es la suya', () => {
+    /** El hueco es de `piece` y está agrupado con `other`, que en armado se junta hasta que él cruza las dos. */
+    async function mixed(groupIn: 'print' | 'assembly') {
+      const { piece, hole } = await drilled();
+      const other = (await addBox(40, [150, 0, 0])).id;
+      if (groupIn === 'print') store().groupObjects([hole, other]);
+      store().setLayout('assembly');
+      if (groupIn === 'assembly') store().groupObjects([hole, other]);
+      move([-125, 0, 0], other);
+      return { piece, hole, other, place: placeOn(piece, hole) };
+    }
+    it.each(['print', 'assembly'] as const)('agrupado en %s: se imprime en la suya, no en la otra', async (groupIn) => {
+      const { piece, hole, other, place } = await mixed(groupIn);
+      const bytes = encodeProjectImage(captureProject(store()));
+      await resetStore();
+      expect(await store().openProject(async () => ({ name: 'x.kura', bytes }))).toBe(true);
+      expect(hasProjectChanged(store().savedProject!, store())).toBe(false);
+      expect(byId(hole)!.holeOf).toBe(piece);
+      store().setLayout('print');
+      expectPlace(piece, hole, place);
+      expect(await cutVolume(byId(other)!)).toBeCloseTo(40 ** 3, 0);
+    });
+  });
+
   it('un proyecto viejo guardado en armado, con el hueco lejos de su pieza al imprimir, se abre con él en su lugar', async () => {
     const { piece, hole } = await drilled();
     const place = placeOn(piece, hole);
@@ -542,7 +566,8 @@ describe('hueco suelto movido en armado', () => {
       const { hole } = await drilled();
       store().setLayout('assembly');
       move([90, 0, 0], hole);
-      expect(byId(hole)!.restPose).toBeUndefined();
+      const { position, rotation, restPose } = byId(hole)!;
+      expect(restPose).toEqual({ position, rotation });
     });
 
     it('al borrar en armado la pieza que perforaba, el hueco queda igual en los dos modos', async () => {

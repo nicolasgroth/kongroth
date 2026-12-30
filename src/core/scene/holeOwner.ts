@@ -202,7 +202,8 @@ function placedWithOwner(hole: SceneObject, { h0, p0, holeMoved }: HoleStep, cha
   // Una pieza de Dividir que nunca se armó deriva su pose, y su hueco también (`layoutPoses.ts`).
   if (change.layout === 'print' && !owner.restPose) return withRest(hole, null);
   const rest = carriedPose(hole, owner, otherPoseOf(owner, change));
-  if (samePlace(rest, hole)) return withRest(hole, null);
+  // En armado queda anotado aunque sea el mismo: del archivo, sin su pieza, se leería el de su grupo.
+  if (change.layout === 'print' && samePlace(rest, hole)) return withRest(hole, null);
   return hole.restPose && samePlace(rest, hole.restPose) ? hole : withRest(hole, rest);
 }
 
