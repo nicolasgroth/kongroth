@@ -545,7 +545,9 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 
 Lote 7b, rehecho según [HUECO_SUELTO.md](diseno/HUECO_SUELTO.md) en la rama `fix/lote-7b-dueno`. Reemplaza a `fix/lote-7b-hueco`, que no se une; lo que se encontró en ella está en `EVALUACIONES.md` (27-dic). La rama está sin unir (30-dic). Lo trae el cambio:
 
-- **Al reabrir, un hueco que no toca ninguna pieza puede quedarse atrás o irse con otra** cuando muevas una en Armado (aceptado por el autor el 30-dic, consulta 83). No deja piezas enteras. Cifras en `EVALUACIONES.md` (30-dic).
+- **Al reabrir, un hueco que no toca ninguna pieza puede quedarse atrás o irse con otra** cuando muevas una en Armado (el autor lo aceptó el 30-dic, consulta 83, si no deja piezas enteras; la evaluación encontró 1 en 1.400 reaperturas con huecos lejos y placas). Cifras en `EVALUACIONES.md` (30-dic).
+- **Reabrir cambia lo impreso si un hueco sin pieza se ve en Armado cortando una (por decidir):** sin cerrar no la corta al imprimir; guardado en Armado y reabierto, sí. No marca el proyecto como modificado.
+- **La copia sola de un hueco que cruza dos piezas sigue siendo de la misma,** aunque la pongas para perforar la otra, y esa sale maciza sin aviso. Si la copia pasa antes por donde toca solo la otra, funciona; así lo dice la guía.
 - **Un proyecto con un hueco que cruza dos piezas y cuyo lugar no aclara de cuál es usa la versión 9 del `.kura`:** la 0.6.9 y las anteriores no lo abren (aceptado por el autor, consulta 83). Su mensaje dice que requiere una versión compatible, sin decir cuál. Un borrador de recuperación con ese dato tampoco se recupera en ellas.
 - **Una pieza convertida en hueco que no perfora ninguna conserva dos lugares,** el de Imprimir y el de Armado.
 - **Abrir muchas piezas y huecos todos encimados es lento:** 100 pares, 1 s; 200 pares, 3,6 s.

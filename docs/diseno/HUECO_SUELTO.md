@@ -37,7 +37,7 @@ Kurra no sabe de qué pieza es un hueco. Las tres rondas lo adivinaban en cada p
 
 - **Cuándo se escribe:** el hueco perfora dos piezas o más y, sin el dato, se abriría con otra. Vale también para los pasos de Deshacer y Rehacer. Ese archivo usa la versión 9; los demás salen idénticos, byte a byte.
 - **Al leer,** el dato manda. Si nombra algo que no es una pieza de esa misma escena, o viene en una versión anterior a la 9, el archivo se rechaza y la escena abierta no cambia.
-- **Lo que no cubre:** un hueco que no toca ninguna pieza todavía puede quedarse atrás o irse con otra después de reabrir. No deja piezas enteras.
+- **Lo que no cubre:** un hueco que no toca ninguna pieza todavía puede quedarse atrás o irse con otra después de reabrir; en un caso raro deja una pieza entera. Y un hueco sin pieza que en Armado se ve cortando una, al reabrir, pasa a ser de ella y se imprime cortándola. Las dos cosas están sin decidir (30-dic).
 
 El prototipo tiene 110 líneas, más unas 35 donde se conecta con el resto. No hay librería que buscar: usa la prueba de contacto que Kurra ya tiene.
 

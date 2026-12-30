@@ -4772,3 +4772,25 @@ En Imprimir sale tanto porque la sonda apila piezas en la cama con huecos que cr
 - **Seis roturas a propósito,** todas detectadas.
 
 **Verificación sobre `553f2eb9`** (`main` `cbd60df4` ya unido): suite 8.638 en verde y 1 omitida; MCP 772; compilación, enlaces y tiempos correctos. Las 8.000 secuencias dan las mismas 42 sin regla de arriba (10 aceptadas, 31 piezas enteras y 1 sin las mismas piezas), y las 1.000 solo en Imprimir, idénticas a `main`. Los 150 proyectos viejos, 268 → 334 piezas perforadas y ninguna perdida. Recorridos con ventana: los 327 y otros 23 de guardar, abrir y recuperar; 340 en verde, 9 omitidos y 1 en rojo que también falla en `main` (`qa23-arrastrar-asistentes`, modelo pesado).
+
+**Evaluación a ciegas sobre `15dad959`: código 88, funcional 92.** Ninguno de los dos marcó bloqueos. **No se une:** el encargo cuenta como bloqueo un proyecto que imprime distinto, y hay uno.
+
+- **Reabrir cambia lo impreso (`eval-codigo`, reproducido por la sesión).** Cubo de 40 en el origen y hueco en el aire en `80,-10,50`; en Armado, el cubo a X 80; en Imprimir, el hueco a `80,-10,0`; volver a Armado, donde se ve cortando el cubo sin ser de él. Sin cerrar, el cubo se imprime entero (64.000 mm³), como en `main`; guardado en Armado y reabierto, cortado (60.000). El archivo no distingue «sin pieza» de «no se sabe».
+- **Una pieza entera al reabrir (`eval-funcional`, no repetido por la sesión):** 1 en 1.400 reaperturas con placas y huecos dejados lejos a propósito. La cortaba por casualidad un hueco apartado.
+- **Duplicar el pasador (`eval-funcional`, reproducido):** la copia sola sigue siendo de la misma pieza y la otra sale maciza sin aviso, salvo que la copia pase por donde toque solo la otra. Guía e historial corregidos.
+- **Menores:** tres condiciones sin prueba (`storedHoleOwner.ts:26`, placas; `holeOwner.ts:266` y `:287`); con un panel de 400 huecos, pasar a Armado toma 87 ms (1,8 en `main`); el códec importa de `src/store`; y una prueba de 774 líneas.
+
+**Opción medida, sin aplicar: guardar el dato siempre que se leería otra cosa,** también «sin pieza», aunque no cruce dos. El primer caso queda corregido y no cambia ninguna de las 2.100 secuencias al reabrir. El costo es que más proyectos no se abren en versiones anteriores:
+
+| Proyectos con el campo | Solo si cruza dos (hoy) | Siempre que se leería otra |
+|---|---|---|
+| 2.100 secuencias que trabajan en Armado | 21 | 124 |
+| 1.000 solo en Imprimir | 312 | 480 |
+| 150 proyectos viejos | 0 | 0 |
+
+| Agente | Modelo | Duración | Tokens | Nota |
+|---|---|---|---|---|
+| `eval-codigo` | Opus | 22 min | 221 mil | 88 |
+| `eval-funcional` | Opus | 29 min | 220 mil | 92 |
+
+Sesión de lote: Opus 5.6, sin otros agentes en esta parte.
