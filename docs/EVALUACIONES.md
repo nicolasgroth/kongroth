@@ -4568,3 +4568,32 @@ Estas repeticiones corrieron con otra corrida de recorridos abierta, no con el e
 Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo; sus tokens no se midieron. Partió a las 11:34. Guía pendiente: el ajuste nuevo en Apariencia.
 
 **Cierre del orquestador (29-dic, 23:10).** Unido en `a77aed07`, con el mismo contenido que la rama probada. Las seis primeras partes de la suite se repitieron con ventana sobre `225f2ba2`, de 22:38 a 23:08: 415 en verde, incluida `qa-simplificar-usabilidad:203`. Según Codex, con tarjeta el visor descansa a más tardar 520 ms después de que la cámara se detiene.
+
+## 30-dic-2026 · Placas del 3MF y el laminador (`fix/placas-3mf`)
+
+| Fecha | Alcance | Usabilidad | Código | Funcional | Bloqueos | Resultado |
+|---|---|---|---|---|---|---|
+| 30-dic | 3MF con varias placas: cama del perfil, avisos y perfil ofrecido | No corre (carril funcional) | 87, luego 89 | 90, luego 93 | Ninguno | Unido a `main` local, sin publicar |
+
+**Primera evaluación, sobre `fa7efffd`. Código, 87.** App y comando leen el perfil una vez y lo pasan a todo; la lista blanca es estricta y las huellas «byte a byte» pasan también sobre `fa969500`. Baja porque un 3MF propio ofrecía un perfil sin cama y las piezas volvían a caer en otra placa sin aviso, y porque `export_3mf` con perfil no tenía pruebas de ubicación.
+
+**Funcional, 90.** Con perfil, cada pieza quedó en su placa con error 0 en las 20 combinaciones de camas y cantidades, leído con un lector propio; 144 archivos sin perfil o con camas iguales salieron idénticos a los de `fa969500`; ninguna clave ajena pasó. Baja por el aviso previo bajo el pliegue del diálogo, el perfil sin cama y la selección que no se reabre igual.
+
+**Ronda de corrección** (`05a19f2e`): con dos o más placas, un perfil que no dice su cama se avisa al terminar y por MCP; un 3MF propio no ofrece su perfil; el perfil importado se ofrece también si el cargado no dice su cama; el pie del diálogo dice que se abrirá todo en una sola placa; no se aceptan camas de menos de 1 cm ni nombres con cambio de dirección del texto; y `export_3mf` con perfil tiene pruebas de ubicación y de bytes iguales a los de la app.
+
+**Segunda evaluación, con evaluadores nuevos, sobre `05a19f2e`.** Código 89: sin aviso para una placa con cama propia más chica por MCP con la app y perfil, avisos que se tapan entre sí y dos ramas sin prueba. Funcional 93. 152 piezas con cuatro camas y perfil de 256, ninguna mal ubicada; 103 salidas sin perfil o con cama igual idénticas a `fa969500`; `llaveros.3mf` y los casos de 3, 5 y 10 placas vuelven con error 0. Baja porque una pieza que no cabe en la cama del perfil puede caer en la celda de otra placa sin que el aviso lo diga, y porque el aviso final reemplaza a «Exportado correctamente».
+
+**Criterios del diseño.** 1 a 7, 9 y 10: cumplidos. **8: cumplido para la escena completa; no para la selección con varias placas,** que ya pasaba y que el criterio 4 (mismos bytes) impide cambiar. El autor lo aceptó el 30-dic, solo como se le describió y si con un perfil de otra cama no salía peor: en 48 combinaciones de cama, perfil y cantidad de placas, las piezas vuelven igual que sin perfil una vez convertidas en placas. Con 10 placas y según la cama, los grupos sin convertir se acomodan en otro lugar de la mesa, igual que hoy al cambiar la cama del proyecto. 11: lo comprueba el autor con `.eval-tmp/placas-3mf-entrega/llaveros-dos-placas.3mf`, hecho con la app y con el perfil de `llaveros.3mf`.
+
+**Quedó fuera,** en el [anexo](ANEXO_DESPUES_DEL_24.md). **No se verificó:** ningún laminador real, el programa instalado ni otros navegadores.
+
+**Suites sobre `05a19f2e`.** `npm test` 8.439, `mcp:test` 757, compilación correcta y enlaces sin rotos. Recorridos con ventana: 319 en verde y 3 omitidos por sus propias condiciones, en los archivos que exportan o tocan placas; no se corrió la suite completa de `e2e`.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, primera | Opus | 23 min | 239 mil |
+| `eval-funcional`, primera | Opus | 28 min | 227 mil |
+| `eval-codigo`, segunda | Opus | 14 min | 205 mil |
+| `eval-funcional`, segunda | Opus | 23 min | 246 mil |
+
+Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo; sus tokens no se midieron. Partió cerca de las 08:00. Guía pendiente: las capturas de Exportar.

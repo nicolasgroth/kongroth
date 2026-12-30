@@ -61,8 +61,15 @@ describe.each(MODES)('exportar a 3MF, %s', (mode) => {
     const two = await exported(side);
     expect(two.plateCount).toBe(2);
     expect(filePlates(two.bytes)).toBe(2);
-    expect(two.warnings).toEqual([]);
-    expect((await exported(side, { objectIds: [ids[1]] })).plateCount).toBe(1);
+    // Sin el perfil del laminador, las dos placas se abrirían en una: se avisa. Con una sola, no.
+    expect(two.warnings).toEqual([{
+      code: 'EXPORT_PLATES_NEED_PROFILE', params: { count: 2 },
+      message: 'The slicer will open everything on a single plate: the 3MF carries 2 plates but not your printer profile. Load it in Export › 3MF › Slicer and export again, or export one file per plate.',
+    }]);
+    const one = await exported(side, { objectIds: [ids[1]] });
+    expect(one).toMatchObject({ plateCount: 1, warnings: [] });
+    const { plates } = (await side.call('kura_list_plates', {})).result;
+    expect((await exported(side, { plateId: plates[0].id })).warnings).toEqual([]);
   });
 
   it.each([['sphere', { radius: 20 }], ['box', { width: 30, height: 30, depth: 30 }]] as const)('%s vaciada: se reabre sin aviso y con el volumen de su STL', async (primitiveType, params) => {

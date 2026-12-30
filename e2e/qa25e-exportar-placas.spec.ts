@@ -71,7 +71,7 @@ test('dos placas: el diálogo ofrece las dos salidas con ayuda, y el ZIP de STL 
   await expect(dlg.getByText(/Piezas en 2 placas/)).toBeVisible();
   await dlg.getByRole('radio', { name: /^3MF/ }).check();
   await expect(dlg.getByRole('radio', { name: /Un 3MF con todas las placas/ })).toBeChecked();
-  await expect(dlg.getByText(/Bambu Studio y OrcaSlicer abren cada placa/)).toBeVisible();
+  await expect(dlg.getByText(/OrcaSlicer abren cada placa por separado si el archivo lleva el perfil/)).toBeVisible();
   await expect(dlg.getByText(/Sirve en cualquier laminador/).first()).toBeVisible();
   await expect(dlg.getByRole('button', { name: /\.3mf$/ })).toBeVisible();
   await page.screenshot({ path: `${EV}/export-3mf-claro.png` });

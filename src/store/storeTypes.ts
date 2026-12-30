@@ -91,6 +91,7 @@ import type { KeyholeSliceState } from './slices/keyholeSlice';
 import type { ScrewFitSliceState } from './slices/screwFitSlice';
 import type { CablePassSliceState } from './slices/cablePassSlice';
 import type { ImportedPose } from './straightenImport';
+import type { ImportedSlicerProfile } from './slicerProjectPreference';
 
 export type ActiveDialogType =
   | 'svg'
@@ -272,6 +273,11 @@ export interface KuraStoreState {
   past: HistoryStep[];
   future: HistoryStep[];
   projectName: string | null;
+  /**
+   * Perfil del laminador que traía el último 3MF importado en este proyecto, para ofrecerlo al exportar (null = ninguno).
+   * Vive solo en memoria: no va en el `.kura` ni en las preferencias hasta que la persona lo acepta.
+   */
+  importedSlicerProfile: ImportedSlicerProfile | null;
   projectLocation?: string;
   projectDraftId: string;
   projectRecovered: boolean;

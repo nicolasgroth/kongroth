@@ -14,6 +14,7 @@ import { unzipBounded } from './boundedUnzip';
 import { ModelImportError, type ModelImportLimits } from './importErrors';
 import { normalizeHexColor } from './meshBuffers';
 import { KURA_SCENE_MAX_BYTES, KURA_SCENE_PATH } from './kuraSceneMeta';
+import { MAX_SAMPLE_SETTINGS_BYTES, slicerProfileOfSettings, type SlicerProjectSample } from './slicerProjectSample';
 import { parseXmlAttrs } from './xmlAttrs';
 import { forEachElement, forEachLeaf } from './xmlScan';
 
@@ -51,6 +52,8 @@ export interface ThreeMfPackage {
     filamentColors: string[];
     /** XML de `Metadata/model_settings.config` (placas, ver `threeMfPlates.ts`), o null si falta. */
     settingsXml: string | null;
+    /** Perfil del laminador que trae el proyecto (lista blanca de `slicerProjectSample.ts`), o null. */
+    profile: SlicerProjectSample | null;
   };
   /** Texto de `Metadata/kura_scene.json` (escena exportada por Kurra Studio), o null si falta o excede su tope. */
   kuraSceneText: string | null;
@@ -114,6 +117,7 @@ function readSlicerConfig(
   const parts = new Map<string, SlicerPartConfig>();
   const filamentColors: string[] = [];
   let settingsXml: string | null = null;
+  let profile: SlicerProjectSample | null = null;
 
   const settingsKey = find('Metadata/model_settings.config');
   if (settingsKey) {
@@ -140,6 +144,7 @@ function readSlicerConfig(
   if (projectKey) {
     try {
       const json = JSON.parse(strFromU8(archive[projectKey])) as { filament_colour?: unknown };
+      if (archive[projectKey].length <= MAX_SAMPLE_SETTINGS_BYTES) profile = slicerProfileOfSettings(json);
       if (Array.isArray(json.filament_colour)) {
         for (const c of json.filament_colour) filamentColors.push(normalizeHexColor(String(c), '#38bdf8'));
       }
@@ -147,7 +152,7 @@ function readSlicerConfig(
       // Configuración ilegible: se ignora (los colores son opcionales).
     }
   }
-  return { objects, parts, filamentColors, settingsXml };
+  return { objects, parts, filamentColors, settingsXml, profile };
 }
 
 function readMetadata(body: string): SlicerPartConfig {

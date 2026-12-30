@@ -12,6 +12,7 @@ import type { EngineWarning } from '../engineErrors';
 import type { ImportCluster } from './importClusters';
 import type { ModelImportLimits } from './importErrors';
 import type { KuraSceneGroupMeta, KuraSceneObjectMeta, KuraScenePlateMeta } from './kuraSceneMeta';
+import type { SlicerProjectSample } from './slicerProjectSample';
 import type { UnitHint } from './unitHint';
 import type { ImportedMeshAnalysis } from './importAnalysis';
 
@@ -64,6 +65,8 @@ export interface ImportedModel {
   hasPlacement: boolean;
   /** Placas del laminador, solo si el archivo trae dos o más con piezas. */
   plates?: ImportedPlate[];
+  /** Perfil del laminador que trae un 3MF de proyecto (solo los nombres y la cama): la app lo ofrece, nunca lo toma sola. */
+  slicerProfile?: SlicerProjectSample;
   /** Conjuntos (placas, montajes) calculados al leer, en el Worker (`importClusters.ts`). */
   clusters?: ImportCluster[];
   /** Ajustes hechos al leer (p. ej. normales invertidas reorientadas), con el nombre del archivo. */

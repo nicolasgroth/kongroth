@@ -22,7 +22,7 @@ import { isEngineCancelled } from '../core/operations/engineClient';
 import { tCount } from '../utils/plural';
 import { exportFileBase, sanitizeFileBase } from '../utils/exportNaming';
 import { selectExportTargets, type ExportSelection } from './exportTargets';
-import { outsideBedWarnings } from '../core/scene/threeMfReport';
+import { outsideBedWarnings, slicerFileWarnings } from '../core/scene/threeMfReport';
 import { unappliedNegatives } from '../core/scene/unappliedNegatives';
 import { printPosedObjects } from './sceneLayout';
 import { placeGroupInFreeSpot, type BedSize } from '../core/scene/freeSpot';
@@ -35,7 +35,7 @@ import { groupImported, importedPieceRefs } from './importGrouping';
 import type { CopyBedSource } from '../core/scene/activePlateBed';
 import { inTray, settleImportedTrays } from './importTrays';
 import { exportNotices, importErrorMessage } from './modelImportNotices';
-import { fullSceneObjects, onlyPlate, otherBedNotice, singleFilePlan, slicerBedOf, slicerOptionsOf, threeMfReportOf, threeMfSceneOf, zipPerPlate, type PlateExportMode } from './plateExportFlow';
+import { fullSceneObjects, onlyPlate, otherBedNotice, plateGridBedOf, singleFilePlan, slicerBedOf, slicerOptionsOf, threeMfReportOf, threeMfSceneOf, zipPerPlate, type PlateExportMode } from './plateExportFlow';
 import { planPlateExport } from '../core/scene/plateExport';
 import { readModelBatch } from './modelImportBatch';
 import { isKuraScene, kuraWorldPosition, restoreKuraScene } from './kuraSceneRestore';
@@ -48,6 +48,8 @@ import { primeCreasedMesh } from '../utils/creasedNormals';
 import { meshLocalBox3 } from '../core/scene/meshBox';
 import { primeMeshBodies } from '../core/scene/meshBodies';
 import type { HistoryStep } from './historySteps';
+import { loadSlicerProjectSample } from './slicerProjectPreference';
+import type { SlicerProjectSample } from '../engine/io/slicerProjectSample';
 import type { KuraStoreState } from './storeTypes';
 
 /** Escena previa a una importación (para su paso de deshacer). */
@@ -138,6 +140,8 @@ interface IoState {
 export interface ExportCall extends ExportRun {
   /** Avisos de lo que trae esta exportación (vacío si no hay): reemplazan en pantalla a los de la anterior. */
   reportWarnings: (warnings: readonly engine.EngineWarning[]) => void;
+  /** Avisos con el archivo ya guardado: se suman a los de `reportWarnings`. */
+  reportSavedWarnings: (warnings: readonly engine.EngineWarning[]) => void;
 }
 
 export interface ModelIoDeps extends Pick<ActionOutcome, 'refuse' | 'noteCancelled'> {
@@ -334,6 +338,10 @@ export function createModelIoActions(deps: ModelIoDeps) {
       return false;
     }
     const step = pushHistory(before);
+    // El perfil del laminador que traía el archivo queda a mano para ofrecerlo al exportar; no se usa ni se guarda solo.
+    // Sin la cama no se ofrece (un 3MF exportado por la app no la dice): las placas podrían quedar en la celda de otra.
+    const withProfile = models.findLast((m) => m.slicerProfile && m.slicerProfile.bed !== undefined);
+    if (withProfile?.slicerProfile) set(() => ({ importedSlicerProfile: { fileName: withProfile.fileName, profile: withProfile.slicerProfile } }));
     if (wasEmpty || placement === 'original') get().requestCameraPreset('fit', createdIds);
     else get().requestCameraPreset('ensure', createdIds);
 
@@ -406,13 +414,15 @@ export function createModelIoActions(deps: ModelIoDeps) {
 
   /**
    * Antes de generar el archivo: qué piezas salen sin el hueco de un negativo, cuántos otros negativos se omiten y, en
-   * 3MF, qué piezas quedan fuera de su cama (`outside`).
+   * 3MF, qué piezas quedan fuera de su cama (`outside`; con `profile`, la del perfil del laminador).
    */
-  function reportExport(run: Partial<ExportCall>, exported: readonly SceneObject[], holes: readonly SceneObject[], outside: readonly SceneObject[] = []) {
+  function reportExport(
+    run: Partial<ExportCall>, exported: readonly SceneObject[], holes: readonly SceneObject[], outside: readonly SceneObject[] = [], profile: SlicerProjectSample | null = null,
+  ) {
     const { warnings, holeIds } = unappliedNegatives(printPosedObjects(get()), exported.map((o) => o.id), { short: true });
     const rest = holes.filter((o) => !holeIds.has(o.id)).length;
     if (rest > 0) get().addToast(tCount(get().language, { one: 'export.holesSkipped.one', other: 'export.holesSkipped.other' }, rest), 'info');
-    run.reportWarnings?.([...warnings, ...outsideBedWarnings(outside, { short: true })]);
+    run.reportWarnings?.([...warnings, ...outsideBedWarnings(outside, { short: true, profile })]);
   }
 
   /**
@@ -481,17 +491,19 @@ export function createModelIoActions(deps: ModelIoDeps) {
         if (saved) get().addToast(tr('export.plates.zipDone', { count: names.length, name: zipName }), 'success');
         return saved;
       }
-      const bedWidth = state.customBedDimensions?.width ?? state.printerProfile.bedWidthMm ?? 256;
-      const layoutTargets = splitMode === 'printLayout' && is3mf ? printLayoutTargets(targets, bedWidth) : targets;
+      const profile = is3mf ? loadSlicerProjectSample() : null;
+      const gridBed = plateGridBedOf(state, profile);
+      const layoutTargets = splitMode === 'printLayout' && is3mf ? printLayoutTargets(targets, gridBed.widthMm) : targets;
       const filters = [EXPORT_FILTERS[request.format]];
       // 3MF de la escena completa: viajan los objetos (ocultos y negativos sin ítem de build) y los grupos,
       // para que Kurra Studio la restaure tal cual al volver a abrirla. Las referencias nunca: solo en el `.kura`.
       const fullScene = is3mf && request.scope === 'scene' && !splitMode && !request.plateId;
       const single = byPlate ? singleFilePlan(targets, plates, fullScene ? fullSceneObjects(state) : undefined) : null;
       const fileTargets = single ? single.targets : layoutTargets;
-      const scene = single ? threeMfSceneOf(state, single.plateLayout, fullScene) : { bed: slicerBedOf(state) };
-      // Sin plan de placas («Disposición de impresión») las piezas van acomodadas en la cama del proyecto, no en su placa.
-      reportExport(run, exported, holes, is3mf ? threeMfReportOf(fileTargets, scene, single ? state : { ...state, plates: [] }).outside : []);
+      const scene = single ? threeMfSceneOf(state, single.plateLayout, fullScene, profile) : { bed: gridBed };
+      // Sin plan de placas («Disposición de impresión») las piezas van acomodadas en una sola cama (`gridBed`), no en su placa.
+      const report = is3mf ? threeMfReportOf(fileTargets, scene, single ? state : { ...state, plates: [] }, profile) : null;
+      reportExport(run, exported, holes, report?.outside, profile);
       const { files } = await exportFiles({
         format: request.format,
         targets: fileTargets,
@@ -499,7 +511,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
         unitSystem: state.unitSystem,
         ...(fullScene ? { sceneGroups: state.groups ?? [] } : {}),
         ...(single?.plateLayout && is3mf ? { plateLayout: single.plateLayout } : {}),
-        ...(is3mf ? { projectMeta: projectMetaOf(state), slicer: slicerOptionsOf(scene) } : {}),
+        ...(is3mf ? { projectMeta: projectMetaOf(state), slicer: slicerOptionsOf(scene, profile) } : {}),
         ...formatOptions,
       });
       const entries: SaveSetEntry[] = files.map((f) => ({
@@ -514,8 +526,9 @@ export function createModelIoActions(deps: ModelIoDeps) {
         const triangles = layoutTargets.reduce((acc, o) => acc + Math.floor(o.mesh.indices.length / 3), 0);
         const sized = entries.filter((e) => !e.name.endsWith('.mtl')).map((e) => ({ name: e.name, bytes: e.data.byteLength }));
         for (const notice of exportNotices(sized, triangles, tr, get().language)) get().addToast(notice, 'info');
-        const bedNotice = is3mf ? otherBedNotice(single, plates, slicerBedOf(state), tr) : null;
+        const bedNotice = is3mf ? otherBedNotice(single, plates, gridBed, tr) : null;
         if (bedNotice) get().addToast(bedNotice, 'info');
+        if (report) run.reportSavedWarnings?.(slicerFileWarnings(report.plateCount, profile, slicerBedOf(state)));
       }
       return saved;
     } catch (error) {

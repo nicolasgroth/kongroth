@@ -27,7 +27,7 @@ import { placedOutsideWarnings } from '../../src/core/scene/copiesOutside';
 import { MOLD_GAP_MM, placePartsInFreeSpot } from '../../src/core/scene/freeSpot';
 import { hasPaintedFaces, parametricStateOf } from '../../src/core/scene/parametric';
 import { HEADLESS_BUILD_POLICY } from '../../src/core/scene/sceneObjects';
-import { outsideBedWarnings } from '../../src/core/scene/threeMfReport';
+import { outsideBedWarnings, slicerFileWarnings } from '../../src/core/scene/threeMfReport';
 import { unappliedNegatives } from '../../src/core/scene/unappliedNegatives';
 import { clampReferenceOpacity, isPrintable, isReference, readRoleInput, type ObjectRole } from '../../src/core/scene/objectRole';
 import * as engine from '../../src/engine/index';
@@ -774,7 +774,7 @@ export class KuraHeadlessEngine {
     const plan = this.plates.exportPlan(targets, '3mf', input.plateId);
     const exported = plan?.targets ?? targets;
     const { plateCount, outside } = this.plates.threeMfReport(exported, plan);
-    const notices = this.exportWarnings(exported, outsideBedWarnings(outside));
+    const notices = this.exportWarnings(exported, [...outsideBedWarnings(outside), ...slicerFileWarnings(plateCount, null, this.plates.projectBed())]);
     const written = await write3mfFile(input.outputPath, exported, this.units, plan?.plateLayout, projectMetaOf(this.projectInfo.snapshot()), this.plates.projectBed(), input.piecesAsObjects);
     const otherBed = this.plates.otherBedPlates(plan);
     return { ...written, plateCount, skippedUnplaced: plan?.excluded ?? 0, ...(otherBed.length ? { otherBedPlates: otherBed } : {}), ...notices };

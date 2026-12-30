@@ -3,7 +3,7 @@
  * @description Escritor 3MF multicolor (ZIP + XML) compatible con Elegoo Slicer, OrcaSlicer,
  * Bambu Studio, Snapmaker Orca, FlashForge y PrusaSlicer. Cada objeto declara su color base
  * (`pid`/`pindex`) y los triángulos pintados su propio `p1`; el XML se genera por bloques
- * codificados directamente a bytes para no construir una cadena única gigante. Con la cama del proyecto, cada ítem
+ * codificados directamente a bytes para no construir una cadena única gigante. Con una cama (`slicer.bed`), cada ítem
  * va en la celda de su placa de la rejilla de Bambu Studio / OrcaSlicer (`slicerPlateGrid.ts`). Las partes de una misma
  * pieza que salen juntas van como un objeto con sus partes (`threeMfPieces.ts`), salvo `piecesAsObjects: false`.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -26,7 +26,7 @@ import { centerTrays } from './threeMfTrayCentering';
 import { containerObjectXml, containerSettingsXml, piecePartGroups, principalIndex, type ContainerPart } from './threeMfPieces';
 
 /**
- * Opciones para los laminadores derivados de Bambu Studio / OrcaSlicer. `bed`: cama del proyecto (rejilla de placas).
+ * Opciones para los laminadores derivados de Bambu Studio / OrcaSlicer. `bed`: cama de la rejilla de placas (la del perfil o la del proyecto).
  * `trays`: grupos de la escena cuando sale solo una parte (selección u objetos pedidos); si algo queda fuera de la cama,
  * sus grupos raíz se centran como bandejas (`threeMfPlateAssign.ts`).
  * `project`: proyecto de ejemplo del laminador; con él se escribe `Metadata/project_settings.config` (9 claves) y el
@@ -159,7 +159,7 @@ export const num = (n: number) => {
  * laminador (Bambu Studio / OrcaSlicer) y manda sobre los grupos. `projectMeta` (nombre, descripción y autor del
  * proyecto) va como metadatos estándar `Title` / `Description` / `Designer`; los vacíos se omiten.
  *
- * `slicer.bed` (la cama del proyecto) coloca el archivo para Bambu Studio / OrcaSlicer y derivados: cada `<item>` lleva
+ * `slicer.bed` (la cama del perfil del laminador o la del proyecto) coloca el archivo para Bambu Studio / OrcaSlicer y derivados: cada `<item>` lleva
  * un `transform` que traslada la pieza, medida desde el centro de su cama, a la celda de su placa en la rejilla del
  * laminador (`slicerPlateGrid.ts`; los vértices no cambian), y el modelo declara `BambuStudio:3mfVersion`. Sin ella el
  * archivo queda como antes, sin transformaciones. Con cama y placas del laminador salidas de los grupos raíz (sin

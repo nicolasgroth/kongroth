@@ -146,8 +146,13 @@ export const ENGINE_WARNING_CODES = [
   // `pieceCount`, `pieces`); con `reason: 'unsure'`, solo se sabe al aplicar la resta.
   'EXPORT_NEGATIVE_NOT_APPLIED',
   // Exportar a 3MF con piezas que quedan fuera del ancho o del fondo de su cama (`count`, `names`, `ids`): el archivo se
-  // escribe igual.
+  // escribe igual. Con `reason: 'profile'`, medidas contra la cama del perfil del laminador (`printer`, `w`, `d`).
   'EXPORT_OUTSIDE_BED',
+  // 3MF de un solo archivo con dos o más placas (`count`) y sin perfil del laminador: lo abre todo en una sola placa.
+  'EXPORT_PLATES_NEED_PROFILE',
+  // La cama del perfil (`printer`) no es un rectángulo con origen en cero: se usó la del proyecto (`w`, `d`). Con
+  // `reason: 'unknown'`, el perfil no dice su cama y el archivo lleva dos o más placas.
+  'EXPORT_PROFILE_BED_UNUSED',
   'SPLIT_PLANE_THIN_SECTION',
   'SPLIT_JOINT_GLUE_ONLY',
   'SPLIT_GLUE_SUMMARY',

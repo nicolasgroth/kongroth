@@ -48,7 +48,7 @@ export interface ExportFileResult {
    * que van centradas en una celda de ese tamaño; revisa que sus piezas quepan.
    */
   otherBedPlates?: string[];
-  /** Piezas sin el hueco de un negativo sin aplicar (`EXPORT_NEGATIVE_NOT_APPLIED`) o fuera de su cama (`EXPORT_OUTSIDE_BED`). */
+  /** Piezas sin el hueco de un negativo sin aplicar (`EXPORT_NEGATIVE_NOT_APPLIED`) o fuera de su cama (`EXPORT_OUTSIDE_BED`), o varias placas sin perfil del laminador. */
   warnings?: UserWarning[];
 }
 
@@ -120,7 +120,7 @@ export async function write3mfFile(
   /** Cada pieza de dos o más partes como un objeto con sus partes (por defecto true, como la app). */
   piecesAsObjects?: boolean,
 ): Promise<ExportFileResult> {
-  // Sin interfaz no hay proyecto de ejemplo del laminador: sin `project_settings.config` (carga genérica).
+  // Sin interfaz no hay perfil del laminador: con varias placas las abriría en una sola (`EXPORT_PLATES_NEED_PROFILE`).
 
   const solids = exportableObjects(targets);
   const slicer = { bed: slicerBed, ...(piecesAsObjects === false ? { piecesAsObjects } : {}) };
