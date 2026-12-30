@@ -531,7 +531,8 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 
 Lote 7b, rehecho según [HUECO_SUELTO.md](diseno/HUECO_SUELTO.md) en la rama `fix/lote-7b-dueno`. Reemplaza a `fix/lote-7b-hueco`, que no se une; lo que se encontró en ella está en `EVALUACIONES.md` (27-dic). La rama está sin unir (30-dic). Lo trae el cambio:
 
-- **Bloqueo, por corregir antes de unir:** arrastrar una pieza en Armado y devolverla a su punto de partida deja su hueco corrido. Detalle y arreglo en `EVALUACIONES.md` (30-dic).
+- **Bloqueo, por corregir antes de unir:** con un hueco agrupado con una pieza que no es la suya, guardar en Armado y reabrir puede cambiar qué pieza sale perforada. Detalle y arreglo en `EVALUACIONES.md` (30-dic). El del arrastre que vuelve a su inicio ya está corregido.
+- **Espejar por eje no lleva el hueco** (igual que en `main`), y la guía de Placas dice que sí: corregir una de las dos cosas.
 - **Abrir muchas piezas y huecos todos encimados es lento:** 100 pares, 1 s; 200 pares, 3,6 s.
 - **Un hueco que perdió su pieza puede perforar otra al imprimir (media-baja, sin aviso).** Si en Armado borras la pieza y dejas su hueco, queda donde se ve en las dos vistas; si ahí hay otra pieza en la cama, la perfora. En `main` la copia de un hueco conservaba su lugar aparte. Seis casos en 8.000 secuencias: semillas 60182, 60306, 60566, 60857, 61464 y 71468. En los seis el hueco se ve sobre la otra pieza al volver a Imprimir, antes de aplicar la resta.
 - **Un hueco que cruza dos piezas armadas se imprime solo en la suya,** sin aviso (decisión 2A). Está en la guía de Placas.
@@ -548,6 +549,7 @@ Ya pasaba en `main`, o quedó fuera del lote:
 - Mostrar en el árbol de quién es cada hueco.
 - Aplicar huecos en Imprimir también deja la pieza sin placa. El corte plano y separar cuerpos dejan los huecos donde estaban.
 - Un hueco hecho para la pieza de encima que entra 1 mm en la de abajo puede quedar como de la de abajo (en `main` se imprime igual).
+- El recorrido del modelo pesado (`qa23-arrastrar-asistentes`) falla también en `main`: arrastrarlo toma más de 7 s y el tope sale de comparar con orbitar, que ahora toma 0,6 s. Falta ver si el arrastre es lento o el tope quedó mal.
 - Alt y arrastrar copia solo la pieza elegida, nunca su hueco.
 - Cancelar una importación por tandas (`importInsertion.ts`) no usa la reposición de escena del historial.
 

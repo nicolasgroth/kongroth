@@ -4573,11 +4573,11 @@ Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo; s
 
 Rama `fix/lote-7b-dueno`, desde `main` `4a104025` (0.6.9). Coordina una sesión de lote en Opus 5.6 (`claude-opus-5-6`) con esfuerzo `high`. Reemplaza a `fix/lote-7b-hueco`, que no se une.
 
-**Queda sin unir: código 82 y funcional 90 tras la única ronda de corrección, con un bloqueo duro según la definición del encargo.** Si en Armado arrastras una pieza con las flechas del visor y la devuelves justo a su punto de partida, su hueco no vuelve con ella: queda donde estaba en el cuadro anterior, y así se imprime. Medido por la sesión en el store, con un cubo de 20 mm y el hueco en x = 4: tras ir a 30 mm y volver a 0, el hueco queda en 34, fuera del cubo, que sale entero; en `main` sigue en 4. Si no vuelve al punto exacto, queda bien. El visor ajusta a 1 mm por defecto, así que volver al punto exacto es fácil. Se deshace con Ctrl+Z.
+**Queda sin unir: código 78 y un bloqueo duro en la tercera evaluación (sección «Ronda autorizada», al final).** Antes, tras la primera ronda, código 82 y funcional 90, con otro bloqueo, ya corregido. Si en Armado arrastras una pieza con las flechas del visor y la devuelves justo a su punto de partida, su hueco no vuelve con ella: queda donde estaba en el cuadro anterior, y así se imprime. Medido por la sesión en el store, con un cubo de 20 mm y el hueco en x = 4: tras ir a 30 mm y volver a 0, el hueco queda en 34, fuera del cubo, que sale entero; en `main` sigue en 4. Si no vuelve al punto exacto, queda bien. El visor ajusta a 1 mm por defecto, así que volver al punto exacto es fácil. Se deshace con Ctrl+Z.
 
 - **Causa:** `followed` (`holeOwner.ts`) solo recoloca el hueco si la pieza está en otra pose que al empezar el arrastre.
 - **Por qué no se vio antes:** los arrastres de la comparación automática y de los recorridos nunca terminan donde empezaron, salvo con Escape.
-- **Arreglo propuesto, sin hacer:** en un arrastre, si la pieza se movió en este cuadro y el hueco no fue escrito, calcular su lugar siempre desde el inicio. Pruebas: ida y vuelta con movimiento y giro, con varias piezas y con el hueco bloqueado; un paso de ida y vuelta en la comparación automática, y un recorrido con las flechas.
+- **Corregido** en la ronda autorizada (`6c2bf2e9`).
 
 **La comparación automática se escribió antes que el cambio** (`src/store/__tests__/holeSequences.ts` y `holeSequencesCompare.ts`): secuencias de cinco pasos con semilla fija, las mismas en `main` y en la rama. Miden qué perfora cada hueco, el volumen de cada pieza y si el hueco sigue en el lugar que tenía en su pieza. La sonda lleva por su cuenta de quién es cada hueco, sin mirar lo que anota la app.
 
@@ -4635,3 +4635,33 @@ Rama `fix/lote-7b-dueno`, desde `main` `4a104025` (0.6.9). Coordina una sesión 
 Sesión del lote sin agentes de desarrollo; sus tokens no se midieron. Partió a las 23:12 del 29-dic. Guía pendiente: capturas nuevas en Placas.
 
 **La app se cerró dos veces** (cerca de las 00:14 y las 00:21); solo se repitieron mediciones.
+
+### Ronda autorizada por el autor (30-dic, 06:51 a 08:00): SIN UNIR, código 78 con un bloqueo
+
+A la pregunta «¿Autorizas otra ronda corta para corregir el arrastre?», el autor respondió «Si» en la conversación de esta sesión.
+
+**Corregido (`6c2bf2e9`):** cuando la pieza vuelve justo a donde empezó el arrastre, su hueco también, tal cual estaba. Pasaba al llevar solo la pieza y también al llevar los dos juntos. La prueba nueva (`looseHoleDrag.store.test.ts`) fallaba en 8 de 14 casos antes del arreglo. La comparación automática suma un modo con arrastres: 2.000 secuencias (80001–82000), 2.263 vueltas al inicio, todas con la escena igual que antes. Hay un recorrido con la flecha del visor. También quedaron con prueba `restore` y `layoutPoses.ts:199`; ocho roturas a propósito, ocho detectadas.
+
+**Bloqueo nuevo, sin corregir: guardar en Armado y reabrir puede cambiar qué pieza sale perforada.** Lo encontró `eval-codigo` y la sesión lo reprodujo. Un hueco perfora A y está agrupado con B; en Armado mueves B hasta que el hueco cruza las dos:
+
+| Volumen al imprimir (mm³; cada cubo entero, 64.000) | A | B |
+|---|---|---|
+| Rama, sin cerrar el proyecto | 61.440, perforada | 64.000 |
+| Rama, guardado en Armado y reabierto | **64.000, entera** | 63.360 |
+| Rama, guardado en Imprimir y reabierto | 61.440 | 64.000 |
+| `main`, antes y después de guardar | 64.000 | 63.360 |
+
+- **Causa:** el hueco está en el mismo lugar en las dos vistas, así que no se anota su lugar propio al imprimir. El archivo no dice de quién es, y al leerlo se deduce por el grupo: se va con B. Una versión anterior lo lee igual.
+- **No pasa** si el hueco no está agrupado o está agrupado con su pieza.
+- **Por qué no se vio antes:** la comparación revisa que las poses se guarden iguales, pero no reabre e imprime; y en los 150 proyectos no salió este caso. Según el evaluador, reabrir cambió la impresión en 2 de 600 secuencias suyas.
+- **Arreglo propuesto, sin hacer:** en Armado, anotar siempre el lugar al imprimir de un hueco agrupado con una pieza que no es la suya. Falta comprobar que no cambie nada solo en Imprimir ni al abrir en la 0.6.6. La comparación debe reabrir cada secuencia e imprimirla, también con `main` y la 0.6.6.
+
+**Otros hallazgos de esa evaluación:** el botón Espejar por eje no lleva el hueco (igual que en `main`), pero la guía de Placas dice que reflejar sí lo lleva; una pieza convertida en hueco y sin dueña conserva dos lugares, con prueba pero sin declararlo; nada vigila que lo no tocado conserve sus arreglos; y `settleHole` y `sameShape` se leen mal.
+
+**La funcional no se repitió:** con un bloqueo no se puede unir. La última, 90, es anterior a este arreglo.
+
+**Verificación sobre `6c2bf2e9`:** las 9.000 secuencias y los 150 proyectos dan lo mismo que antes, con las mismas diez semillas sin regla; suite 8.498 en verde y 4 omitidas; MCP 772; tiempos, build y enlaces correctos. Recorridos con ventana: 318 en verde, 8 omitidos y 1 en rojo que también falla en `main` (`qa23-arrastrar-asistentes`, modelo pesado: arrastrar toma de 7,4 a 8,1 s con un tope de 4,1 a 4,7).
+
+| Agente | Modelo | Duración | Tokens | Nota |
+|---|---|---|---|---|
+| `eval-codigo`, tercera | Opus | 20 min | 255 mil | 78, un bloqueo |
