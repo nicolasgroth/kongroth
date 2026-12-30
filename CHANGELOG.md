@@ -24,7 +24,7 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ### Cambiado
 
-- **En Armado, al mover una pieza su hueco va con ella,** aunque el hueco esté bloqueado: el candado protege su lugar en la pieza. También al reflejarla sin conservar la original. En Imprimir, mover una pieza sigue como antes.
+- **En Armado, al mover una pieza su hueco va con ella,** aunque el hueco esté bloqueado: el candado protege su lugar en la pieza. También al reflejarla con Patrón › Espejo sin conservar la original. En Imprimir, mover una pieza sigue como antes.
 - **Un hueco que atraviesa dos piezas armadas se imprime en una sola, la suya.** Para perforar las dos, aplica la resta en Armado o duplica el hueco.
 
 ## [0.6.9] — 2026-12-29

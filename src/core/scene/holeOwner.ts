@@ -7,13 +7,15 @@
  *    dos modos; si no se distingue, la de su grupo.
  * 2. La conserva mientras la perfore. Cambia solo si deja de perforarla y perfora otra.
  * 3. En armado, al mover la pieza su hueco va con ella si la está perforando. En imprimir, no.
- * 4. Su lugar respecto de la pieza es el mismo en los dos modos. Sin pieza, está en el mismo lugar en ambos.
+ * 4. Su lugar respecto de la pieza es el mismo en los dos modos. Sin pieza, está en el mismo lugar en ambos, salvo una pieza
+ *    convertida en hueco: conserva los dos lugares que ya tenía hasta que sea de alguna.
  * 5. La copia de un hueco es de la copia de su pieza (`remapAddonHosts`, en `addonFollow.ts`).
  * 6. Si la pieza desaparece, pasa al resultado que la reemplaza o a otra que perfore; si no hay, queda sin pieza.
  * 7. Ocultar, bloquear, agrupar, cambiar de modo o deshacer no cambian de quién es.
  *
  * `holeOf` vive solo en la escena abierta: no se guarda en el `.kura`, y al abrir se recupera de los dos lugares de cada
- * objeto (`recoverOwners`). Funciones puras, las mismas en la app y en el MCP sin interfaz.
+ * objeto (`recoverOwners`). Alcanzan para imprimir lo mismo, no siempre para saber cuál era: si cruza dos piezas igual en los
+ * dos modos, o no toca ninguna, puede quedar con otra. Funciones puras, las mismas en la app y en el MCP sin interfaz.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -37,8 +39,8 @@ const isPiece = (o: SceneObject | undefined): o is SceneObject => !!o && isSolid
 const sameNumbers = (a: readonly number[], b: readonly number[]) => a.every((v, i) => v === b[i]);
 const exactPose = (a: RestPose, b: RestPose) => sameNumbers(a.position, b.position) && sameNumbers(a.rotation, b.rotation);
 const sameRest = (a: SceneObject, b: SceneObject) => a.restPose === b.restPose || (!!a.restPose && !!b.restPose && exactPose(a.restPose, b.restPose));
-/** Lo que decide un contacto no cambió (nombre, color, candado, ojo o grupo no cuentan). */
-const sameShape = (a: SceneObject, b: SceneObject) =>
+/** Sigue igual para un contacto: misma forma, rol y lugar (nombre, color, candado, ojo o grupo no cuentan). */
+const isUnchanged = (a: SceneObject, b: SceneObject) =>
   a === b || (a.mesh === b.mesh && a.role === b.role && exactPose(a, b) && sameNumbers(a.scale, b.scale));
 /** Se movió o giró, sin cambiar de tamaño ni de forma. */
 const isJustMoved = (a: SceneObject, b: SceneObject) => a.mesh === b.mesh && sameNumbers(a.scale, b.scale) && !exactPose(a, b);
@@ -135,7 +137,7 @@ export function settleHoles(before: readonly SceneObject[], after: SceneObject[]
     last: opt.lastFrame && byIdOf(opt.lastFrame),
     now: byIdOf(after),
     pieces: piecesOf(pieces),
-    arrived: piecesOf(pieces.filter((p) => { const p0 = was.get(p.id); return !p0 || !sameShape(p0, p); })),
+    arrived: piecesOf(pieces.filter((p) => { const p0 = was.get(p.id); return !p0 || !isUnchanged(p0, p); })),
     born: piecesOf(pieces.filter((p) => !was.has(p.id))),
   };
   const next = after.map((o) => (isPlainHole(o) ? settleHole(o, change) : withoutOwner(o)));
@@ -146,19 +148,22 @@ function settleHole(o: SceneObject, change: Change): SceneObject {
   const h0 = change.was.get(o.id);
   const p0 = o.holeOf ? change.was.get(o.holeOf) : undefined;
   const kept = pieceIn(change.now, o.holeOf);
-  const hole = followed(o, h0, p0, kept, change);
+  const hole = followed(o, { h0, p0, kept }, change);
   const step: HoleStep = {
     h0, p0, kept,
-    holeMoved: !h0 || !sameShape(h0, hole),
-    ownerMoved: !!kept && (!p0 || !sameShape(p0, kept)),
+    holeMoved: !h0 || !isUnchanged(h0, hole),
+    ownerMoved: !!kept && (!p0 || !isUnchanged(p0, kept)),
   };
   const owned = change.lastFrame ? hole : withOwner(hole, step, change);
-  const moved = step.holeMoved || step.ownerMoved || owned.holeOf !== o.holeOf || !sameRest(h0!, o) || (!!kept && !!p0 && !sameRest(p0, kept));
-  return moved ? placedWithOwner(owned, step, change) : owned;
+  return isPlaceStale(o, owned, step) ? placedWithOwner(owned, step, change) : owned;
 }
 
+/** Cambió algo de lo que depende su lugar en el otro modo: él, su pieza, de quién es o el lugar guardado de uno de los dos. */
+const isPlaceStale = (o: SceneObject, owned: SceneObject, { h0, p0, kept, holeMoved, ownerMoved }: HoleStep) =>
+  holeMoved || ownerMoved || owned.holeOf !== o.holeOf || !sameRest(h0!, o) || (!!kept && !!p0 && !sameRest(p0, kept));
+
 /** Regla 3: va con su pieza si la perforaba y la operación no lo incluyó. Un arrastre mueve igual todo lo que lleva. */
-function followed(o: SceneObject, h0: SceneObject | undefined, p0: SceneObject | undefined, kept: SceneObject | undefined, change: Change): SceneObject {
+function followed(o: SceneObject, { h0, p0, kept }: Pick<HoleStep, 'h0' | 'p0' | 'kept'>, change: Change): SceneObject {
   if (change.layout !== 'assembly' || !h0 || !p0 || !kept) return o;
   const isBack = cameBack(p0, kept, change);
   if (!isBack && !isJustMoved(p0, kept)) return o;
@@ -172,7 +177,7 @@ function followed(o: SceneObject, h0: SceneObject | undefined, p0: SceneObject |
 /** En este cuadro del arrastre la pieza volvió justo a donde empezó. Si ya estaba ahí, lo que se mueve es el hueco. */
 function cameBack(p0: SceneObject, kept: SceneObject, change: Change): boolean {
   const last = change.last?.get(kept.id);
-  return !!last && sameShape(p0, kept) && !sameShape(last, kept);
+  return !!last && isUnchanged(p0, kept) && !isUnchanged(last, kept);
 }
 
 /** Reglas 1, 2, 5 y 6: anota de qué pieza es, si algo pudo cambiarlo. */
