@@ -190,12 +190,12 @@ const PLATES_EXPORT_TABLE = {
     '此 3MF 包含 {count} 块打印板，每组一块，但没有你的打印机配置，切片软件不会将它们分开。请载入从切片软件保存的项目。若要每块打印板导出一个文件，请先将组转换为打印板。',
   ],
   'dialog.export.slicer.onePlate.perPlate': [
-    'Exportar un archivo por placa',
-    'Export one file per plate',
-    'Eine Datei je Platte exportieren',
-    'Exporter un fichier par plateau',
-    'हर प्लेट की एक फ़ाइल निर्यात करें',
-    '每块打印板导出一个文件',
+    'Cambiar a un archivo por placa',
+    'Switch to one file per plate',
+    'Zu einer Datei je Platte wechseln',
+    'Passer à un fichier par plateau',
+    'हर प्लेट की एक फ़ाइल पर बदलें',
+    '改为每块打印板一个文件',
   ],
   'dialog.export.slicer.offer': [
     '«{name}», que importaste, trae el perfil de {printer}. Úsalo solo si es tu impresora.',

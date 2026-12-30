@@ -43,7 +43,7 @@ test('dos placas sin perfil: avisa antes y al terminar; un archivo por placa lo 
 
   let dlg = await abrirExportar3mf(page);
   await expect(dlg.getByTestId('export-one-plate')).toContainText(AVISO);
-  for (const boton of [/Cargar proyecto del laminador/, /Exportar un archivo por placa/, /^Exportar \S+\.3mf$/]) {
+  for (const boton of [/Cargar proyecto del laminador/, /Cambiar a un archivo por placa/, /^Exportar \S+\.3mf$/]) {
     const b = dlg.getByRole('button', { name: boton });
     await b.scrollIntoViewIfNeeded();
     await expect(b).toBeInViewport();
@@ -52,7 +52,7 @@ test('dos placas sin perfil: avisa antes y al terminar; un archivo por placa lo 
   await expect(avisoFinal(page).first()).toBeVisible();
 
   dlg = await abrirExportar3mf(page);
-  await dlg.getByRole('button', { name: /Exportar un archivo por placa/ }).click();
+  await dlg.getByRole('button', { name: /Cambiar a un archivo por placa/ }).click();
   await expect(dlg.getByTestId('export-one-plate')).toHaveCount(0);
   await expect(dlg.getByRole('radio', { name: /Un archivo por placa/ })).toBeFocused();
   expect((await exportar(page, dlg)).nombre).toMatch(/\.zip$/);
