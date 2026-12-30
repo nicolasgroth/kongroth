@@ -545,8 +545,8 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 
 Lote 7b, rehecho según [HUECO_SUELTO.md](diseno/HUECO_SUELTO.md) en la rama `fix/lote-7b-dueno`. Reemplaza a `fix/lote-7b-hueco`, que no se une; lo que se encontró en ella está en `EVALUACIONES.md` (27-dic). La rama está sin unir (30-dic). Lo trae el cambio:
 
-- **Bloquea la unión: dividir en Armado y después crear, borrar o cambiar una placa** deja el hueco en su lugar viejo al imprimir. Arreglo medido, sin aplicar (ver `EVALUACIONES.md`, 30-dic).
-- **Mover una pieza hasta casi el límite de coordenadas (100 m)** puede llevar su hueco fuera de él, y el proyecto no se guarda.
+- **Una parte de Dividir convertida en hueco** conserva sus dos lugares y no sigue a ninguna pieza: al imprimir puede cortar otra. Igual en `main` (semilla 20278). El diseño la deja fuera de las siete reglas.
+- **Más allá de los 100 m:** el espejo, un patrón, cortar, dividir o duplicar algo que ya está casi en el límite de coordenadas puede dejar una pieza fuera, y el proyecto no se guarda (el error dice cuál). Igual en `main`: en 1.500 secuencias al límite, 41 aquí y 55 allá. El hueco ya no: queda en el borde. Falta decidir si la operación se rechaza o la pieza queda en el borde.
 - **Mallas abiertas:** un hueco fuera de su pieza puede pasar a otra que solo cruza por cajas.
 - **La copia sola de un hueco que cruza dos piezas sigue siendo de la misma,** aunque la pongas para perforar la otra, y esa sale maciza sin aviso. Si la copia pasa antes por donde toca solo la otra, funciona; así lo dice la guía.
 - **Un proyecto con huecos sueltos usa la versión 9 del `.kura`:** la 0.6.9 y las anteriores no lo abren (decidido por el autor el 30-dic: guardar siempre de qué pieza es). Su mensaje dice que requiere una versión compatible, sin decir cuál. Un borrador de recuperación con ese dato tampoco se recupera en ellas.

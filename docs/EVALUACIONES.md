@@ -4860,3 +4860,38 @@ El dato va en todo hueco suelto, también cuando no es de ninguna pieza, en la e
 | `eval-funcional` | Opus | 25 min | 234 mil | 82, un bloqueo |
 
 Sesión de lote: Opus 5.6, sin otros agentes en esta parte.
+
+
+#### Ronda Â«dividir y placasÂ» (30-dic, autorizada por el autor: Â«Otra rondaÂ»)
+
+**Primero la bÃºsqueda, despuÃ©s el arreglo.** Se listÃ³ todo lo que cambia el lugar, la forma, el rol, la placa o la existencia de una pieza o un hueco (54 acciones del store, los comandos del bus y las herramientas `kura_*`, que llaman a las mismas acciones) y se marcÃ³ quÃ© lo cubre.
+
+| Operaciones | Antes de esta ronda | Ahora |
+|---|---|---|
+| Mover, girar, escalar, arrastrar, agrupar, desagrupar, sacar del grupo, restar, unir, PatrÃ³n, duplicar, espejo con copia, borrar, deshacer, rehacer, cambiar de vista, mover a otra placa | Secuencias | Secuencias |
+| Dividir, cortar, separar cuerpos, ordenar lo dividido | Nada | Secuencias y `looseHoleDivided` |
+| Crear, borrar y quitar placas, cambiar su cama, asignar, una placa por pieza, repartir, grupos en placas, cambiar de impresora | Nada en Armado | Secuencias y `looseHoleDivided` |
+| Convertir en hueco o en pieza, hueco nuevo, duplicar solo el hueco o la pieza, borrar un hueco, copiar con Alt, mover como bloque | Prueba propia o nada | Secuencias |
+| Ahuecar, espejo sin conservar, alinear, centrar, apoyar, quitar el giro, orientar, reescalar, cambiar medidas, restar todos | Prueba propia o nada | Secuencias |
+| Detallar, simplificar, suavizar, textura, pintar, reparar (rehacen la malla en su lugar) | Sin secuencia | Igual: el hueco compara la malla nueva como en Â«cambiar medidasÂ» |
+| Imanes, torretas, ojales, pasos de cable, roscas, moldes, envolvente, SVG, importar, recetas | Sus pruebas | Igual: los agregados tienen su propio seguimiento, y lo demÃ¡s crea piezas por el mismo camino |
+| Reordenar placas | No existe esa operaciÃ³n | No existe |
+
+Cada operaciÃ³n nueva se hace en Armado o, 3 de cada 10 veces, en Imprimir. Se revisa lo impreso tras cada uno de los cinco pasos, no solo al final.
+
+**Lo que encontraron solas.** Con el código anterior, 2.000 secuencias dieron el bloqueo sin que se les dijera dónde mirar: dividir y después crear o quitar una placa, repartir o cambiar de impresora. Las versiones anteriores de la sonda no lo veían.
+
+| 8.000 secuencias nuevas (10001 a 14000 y 20001 a 24000) | `main` | Rama |
+|---|---|---|
+| Huecos que pierden todas las piezas que cortaban en Armado | 6.987 | **1,** igual en `main` |
+| Piezas con hueco propio que salen enteras | 7.422 | **0** |
+| Diferencias con `main` sin regla | — | 21, revisadas a mano |
+
+- **Arreglo 1 (`6c7495b6`), el bloqueo:** el hueco no guarda lugar propio al imprimir mientras su pieza no lo tenga. Seis cambios de placas, cama o impresora con prueba fija, suelto y agrupado, con reapertura.
+- **Arreglo 2 (`cd02bb2d`), un defecto nuevo:** un hueco que cruza dos piezas y se mueve con la segunda quedaba de una vecina quieta que también perforaba al llegar; al cambiar de vista volvía con la vecina y la otra salía entera. Era la regla 1 mal aplicada, no falta una regla.
+- **Arreglo 3 (`bd654c2c`), el límite de coordenadas:** un hueco que pasaría los 100 m queda en el borde. En 1.500 secuencias al límite, no se guardan 41 proyectos contra 55 en `main`; los 41 también fallan ahí, y en todos se sale una pieza (espejo, patrón, cortar, dividir, duplicar). **El criterio «ninguna operación deja un proyecto que no se puede guardar» no se cumple para esas piezas;** es un defecto anterior al lote y queda en el anexo.
+- **El hueco perdido (20278)** es una parte de Dividir convertida en hueco, que el diseño deja fuera de las siete reglas. En `main` pasa lo mismo.
+- **Las 21 sin regla:** en 20, el hueco no estaba en su pieza en `main` y el paso siguiente (restar, unir, alinear, repartir, dividir) partió desde ahí. En la otra (10359), un hueco cruza dos piezas encimadas y cada versión lo imprime en una.
+- **Menores de código corregidos:** un objeto nulo da el error de proyecto dañado, la versión 9 se escribe solo si queda un dato que guardar, y están las dos pruebas que faltaban.
+
+**Reabrir en las dos vistas:** 0 diferencias y 0 rechazos en 5.000 (4.000 nuevas y 1.000 de los otros juegos). **Las 9.000 de antes, sin cerrar:** solo las 10 excepciones aceptadas; las 1.000 solo en Imprimir, idénticas a `main`. **150 proyectos viejos:** 268 → 334 piezas perforadas, ninguna perdida, ninguno modificado al abrir. **Sin huecos:** 150 archivos y 150 borradores iguales a los de `main`, byte a byte. **Guardar** 300 pares con 40 pasos: 382 a 394 ms contra 366 a 385 en `main`; la primera vez, 490 contra 474 a 478.

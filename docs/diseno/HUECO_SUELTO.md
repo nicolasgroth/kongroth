@@ -31,6 +31,8 @@ Kurra no sabe de qué pieza es un hueco. Las tres rondas lo adivinaban en cada p
 6. **Si la pieza desaparece,** el hueco pasa al resultado que la reemplaza (restar, unir) o a otra que perfore. Si no hay, queda sin pieza.
 7. **Ocultar, bloquear, agrupar, cambiar de vista o deshacer no cambian de quién es el hueco.**
 
+Dos precisiones del 30-dic, sin cambiar las reglas. **Regla 1:** si el hueco llega junto con una pieza y ahí perfora también a una vecina quieta, es de la que se movió con él: es la que lo acompaña en las dos vistas. **Regla 4:** una parte recién dividida o cortada no tiene lugar guardado al imprimir, se calcula según las placas; el de su hueco tampoco se guarda, y sale de ella al cambiar de vista. Así sigue bien aunque después se creen, borren o cambien placas o la impresora.
+
 **Por qué no repite la falla.** Una copia apilada cruza tres piezas, pero su hueco nació con ella y la sigue perforando: no hay nada que resolver. Y como el lugar es uno solo, los pasos en otro orden no pueden dejar dos versiones distintas.
 
 **El archivo guarda siempre de qué pieza es cada hueco** (30-dic-2026). El `.kura` guardaba solo el lugar de cada objeto en las dos vistas, y de ahí se deducía la pieza al abrir. No alcanza: un hueco que cruza dos piezas, uno apartado o uno sin pieza podían volver distintos. Primero se guardó solo cuando había duda (consulta 83); quedaban casos en que abrir cambiaba algo. A la propuesta de guardarlo siempre, el autor respondió: «Sí, guárdalo siempre» (30-dic, en la conversación del orquestador, que lo reenvió). Sobre las versiones anteriores: «no tenemos problemas con que hayan versiones antiguas que no lo soporten […] Eso no es un factor hasta que saquemos una versión ya oficial como tal».
