@@ -18,10 +18,12 @@ import { decodeProject, encodeProjectImage } from '../../project/projectCodec';
 import type { SceneObject, Vec3 } from '../../types/kura';
 import { captureProject } from '../projectDocument';
 import { useKuraStore } from '../useKuraStore';
+import { reopenLosses, type ReopenLoss } from './holeReopen';
 import { byId, resetStore, store } from './storeTestUtils';
 
-/** `base`: operaciones sueltas; `stacks`: además apila copias; `print`: solo en imprimir, sin pasar por armado; `drags`: además arrastra cuadro a cuadro. */
-export type SequenceMode = 'base' | 'stacks' | 'print' | 'drags';
+/** `base`: operaciones sueltas; `stacks`: además apila copias; `print`: solo en imprimir, sin pasar por armado; `drags`: además arrastra cuadro a cuadro;
+ * `groups`: además agrupa huecos con piezas que no son la suya y las junta. */
+export type SequenceMode = 'base' | 'stacks' | 'print' | 'drags' | 'groups';
 
 /** Un objeto tal como se ve: rol y pose (posición, giro, escala). */
 export type Seen = [role: string, ...pose: number[]];
@@ -49,6 +51,8 @@ export interface SequenceResult {
   saved: boolean;
   holes: HoleResult[];
   pieces: PieceResult[];
+  /** Solo si se pide: lo que cambia por guardar y abrir la escena final. */
+  reopened?: ReopenLoss[];
 }
 
 const matrixOf = (o: SceneObject) => new THREE.Matrix4().compose(
@@ -216,12 +220,28 @@ const DRAGS: Record<string, Step> = {
   'arrastrar el hueco y volver': (r) => holes().length && drag(r, [r.pick(holes()).id], true),
 };
 
+/** Un hueco agrupado con una pieza que no es la suya, y las dos piezas que se juntan. */
+const mixed = (r: Random, piece: string, mine: readonly string[]) => {
+  const others = pieces().filter((p) => p.id !== piece);
+  if (others.length > 0 && mine.length > 0) store().groupObjects([mine[0], r.pick(others).id]);
+};
+const GROUPS: Record<string, Step> = {
+  'agrupar el hueco con otra': (r, piece, mine) => mixed(r, piece, mine),
+  'agruparlo en imprimir': (r, piece, mine) => { store().setLayout('print'); mixed(r, piece, mine); store().setLayout('assembly'); },
+  'juntar otra': (r, piece) => {
+    const others = pieces().filter((p) => p.id !== piece);
+    if (others.length === 0) return;
+    const [other, to] = [r.pick(others), byId(piece)!.position];
+    shift([other.id], [to[0] - other.position[0], to[1] + 24 - other.position[1], to[2] - other.position[2]]);
+  },
+};
+
 const HISTORY = new Set(['deshacer', 'rehacer']);
 const { 'ir a imprimir y volver': _visit, ...PRINT } = BASE;
-const OPERATIONS: Record<SequenceMode, Record<string, Step>> = { base: BASE, stacks: { ...BASE, ...STACKS }, drags: { ...BASE, ...DRAGS }, print: { ...PRINT, ...STACKS } };
+const OPERATIONS: Record<SequenceMode, Record<string, Step>> = { base: BASE, stacks: { ...BASE, ...STACKS }, drags: { ...BASE, ...DRAGS }, groups: { ...BASE, ...GROUPS }, print: { ...PRINT, ...STACKS } };
 
 /** Corre las secuencias `from`..`to` (cinco pasos sobre dos cajas con su hueco) y mide cada una. */
-export async function runSequences(from: number, to: number, mode: SequenceMode): Promise<SequenceResult[]> {
+export async function runSequences(from: number, to: number, mode: SequenceMode, { reopen = false } = {}): Promise<SequenceResult[]> {
   await resetStore();
   const make = (role: 'solid' | 'negative', width: number, height: number) =>
     store().createPrimitive('box', { width, height, depth: width }, { position: [0, 0, 0], role });
@@ -247,7 +267,7 @@ export async function runSequences(from: number, to: number, mode: SequenceMode)
     for (let n = 0; n < 5; n++) {
       const piece = r.pick(pieces()).id;
       const mine = holes().filter((h) => cutBy(h).includes(piece)).map((h) => h.id);
-      const own = n !== 1 ? null : mode === 'stacks' ? STACKS : mode === 'drags' ? DRAGS : null;
+      const own = n === 1 ? { stacks: STACKS, drags: DRAGS, groups: GROUPS, base: null, print: null }[mode] : n === 2 && mode === 'groups' ? GROUPS : null;
       const step = n === 0 ? 'juntos' : r.pick(Object.keys(own ?? operations));
       await operations[step](r, piece, mine, () => owners.note());
       owners.note(HISTORY.has(step));
@@ -256,6 +276,7 @@ export async function runSequences(from: number, to: number, mode: SequenceMode)
     }
 
     const saved = poses(decodeProject(encodeProjectImage(captureProject(store()))).objects) === poses(store().objects);
+    const reopened = reopen ? await reopenLosses() : undefined;
     const at = new Map(store().objects.map((o, i) => [o.id, i]));
     const inAssembly = holes().map((h) => ({ id: h.id, cuts: cutBy(h), own: owners.of(h.id).map((p) => ({ p, place: placeOn(byId(p)!, h) })) }));
     const volumes = new Map<string, [own: number, all: number]>();
@@ -270,7 +291,7 @@ export async function runSequences(from: number, to: number, mode: SequenceMode)
       results.push({ piece: at.get(p.id)!, full: Math.round(volumeOf(p)), own, assembly, print: Math.round(await cutVolume(p)) });
     }
     out.push({
-      seed, steps, seen, saved, pieces: results,
+      seed, steps, seen, saved, ...(reopened ? { reopened } : {}), pieces: results,
       holes: inAssembly.map(({ id, cuts, own }) => ({
         hole: at.get(id)!, own: own.map(({ p }) => at.get(p)!), assembly: cuts.map((p) => at.get(p)!),
         print: cutBy(byId(id)!).map((p) => at.get(p)!), kept: own.some(({ p, place }) => near(place, placeOn(byId(p)!, byId(id)!))),

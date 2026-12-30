@@ -1,0 +1,78 @@
+/**
+ * @file src/store/__tests__/holeReopen.ts
+ * @description Guarda la escena actual y la abre, desde armado y desde imprimir, y compara lo que sigue con la escena sin
+ * cerrar: cómo se ve en los dos modos, dónde queda todo al imprimir después de mover cada pieza en armado, y después de
+ * deshacer. Es la parte de `holeSequences.ts` que cubre los caminos en que se pierde de quién es un hueco.
+ * @author Nicolás Groth <ngroth@gmail.com>
+ * @organization ISGROTH — Innovación y Soluciones GROTH
+ * @license AGPL-3.0-or-later
+ */
+
+import { encodeProjectImage } from '../../project/projectCodec';
+import type { Vec3 } from '../../types/kura';
+import type { SceneLayout } from '../../types/plates';
+import { captureProject, hasProjectChanged } from '../projectDocument';
+import { useKuraStore } from '../useKuraStore';
+import { store } from './storeTestUtils';
+
+/** Lo que cambió por cerrar y abrir. `verlo` e `imprimirlo`: sin tocar nada más. */
+export interface ReopenLoss {
+  savedIn: SceneLayout;
+  what: 'verlo' | 'imprimirlo' | 'mover una pieza e imprimir' | 'deshacer e imprimir' | 'queda modificado';
+  /** Objetos que quedan en otro lugar. */
+  at: number[];
+}
+
+type Poses = number[][];
+const MOVED: Vec3 = [0, 0, 37];
+const poses = (): Poses => store().objects.map((o) => [...o.position, ...o.rotation, ...o.scale]);
+const differ = (a: Poses, b: Poses) => (a.length !== b.length ? [-1] : a.flatMap((o, i) => (o.some((v, k) => Math.abs(v - b[i][k]) > 2e-3) ? [i] : [])));
+
+function sceneNow() {
+  const { objects, groups, plates, activePlateId, layout, selectedIds, past, future } = store();
+  return { objects, groups, plates, activePlateId, layout, selectedIds, past, future };
+}
+type Scene = ReturnType<typeof sceneNow>;
+
+/** Qué pasa con `scene` según lo que se haga con ella. */
+function futures(scene: Scene): Record<Exclude<ReopenLoss['what'], 'queda modificado'>, Poses[]> {
+  const from = (act: () => void): Poses => {
+    useKuraStore.setState(scene);
+    act();
+    return poses();
+  };
+  const pieces = scene.objects.filter((o) => o.role === 'solid');
+  return {
+    verlo: [from(() => { store().setLayout('assembly'); })],
+    imprimirlo: [from(() => { store().setLayout('print'); })],
+    'mover una pieza e imprimir': pieces.map(({ id }) => from(() => {
+      store().setLayout('assembly');
+      const o = store().objects.find((x) => x.id === id)!;
+      store().setObjectTransforms(new Map([[o, { position: o.position.map((v, i) => v + MOVED[i]) as Vec3 }]]));
+      store().setLayout('print');
+    })),
+    'deshacer e imprimir': [from(() => { store().undo(); store().setLayout('print'); })],
+  };
+}
+
+/** Lo que se pierde al guardar y abrir la escena actual en cada modo. Deja la escena como estaba. */
+export async function reopenLosses(): Promise<ReopenLoss[]> {
+  const live = sceneNow();
+  const out: ReopenLoss[] = [];
+  for (const savedIn of ['assembly', 'print'] as const) {
+    useKuraStore.setState(live);
+    store().setLayout(savedIn);
+    const kept = sceneNow();
+    const bytes = encodeProjectImage(captureProject(store()));
+    const expected = futures(kept);
+    if (!(await store().openProject(async () => ({ name: 'x.kura', bytes })))) throw new Error('no abre');
+    if (hasProjectChanged(store().savedProject!, store())) out.push({ savedIn, what: 'queda modificado', at: [] });
+    const found = futures(sceneNow());
+    for (const what of Object.keys(expected) as (keyof typeof expected)[]) {
+      const at = [...new Set(expected[what].flatMap((p, i) => differ(p, found[what][i] ?? [])))];
+      if (at.length > 0) out.push({ savedIn, what, at });
+    }
+  }
+  useKuraStore.setState(live);
+  return out;
+}
