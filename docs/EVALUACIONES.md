@@ -4520,7 +4520,7 @@ Una primera tanda sin tarjeta dio una apertura de 2,66 s: la prueba daba por qui
 | 5. Abrir Importar sin tarjeta | Cumple: medianas de 4 a 12 ms, ninguna sobre 15 |
 | 6. Con tarjeta nada empeora | Cumple: ver la tabla |
 | 7. Misma imagen que `main` | Cumple, con tres diferencias explicadas abajo |
-| 8. Prueba de Codex | Pendiente: la corre Codex sobre la rama |
+| 8. Prueba de Codex | Cumple sobre `225f2ba2`: 20 vistas y 6 gestos, cero dibujos en reposo y en cuatro minutos con el reloj corriendo (`CODEX-019`) |
 | 9. Interruptor | Cumple: vuelve al dibujo continuo y al reposo sin recargar |
 | 10. Recorridos existentes | Cumple, salvo dos casos que no son del cambio: ver la suite. Consola sin errores en las pruebas de reposo y en los recorridos de los evaluadores |
 
@@ -4566,3 +4566,5 @@ Estas repeticiones corrieron con otra corrida de recorridos abierta, no con el e
 | `eval-funcional` | Opus | 47 min | 243 mil |
 
 Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo; sus tokens no se midieron. Partió a las 11:34. Guía pendiente: el ajuste nuevo en Apariencia.
+
+**Cierre del orquestador (29-dic, 23:10).** Unido en `a77aed07`, con el mismo contenido que la rama probada. Las seis primeras partes de la suite se repitieron con ventana sobre `225f2ba2`, de 22:38 a 23:08: 415 en verde, incluida `qa-simplificar-usabilidad:203`. Según Codex, con tarjeta el visor descansa a más tardar 520 ms después de que la cámara se detiene.

@@ -118,7 +118,7 @@ Decisión del autor del 16-dic-2026: no se implementan en el corto plazo.
 
 - **Imagen a modelo 3D:** ya hay muchos sistemas que lo hacen.
 - **Dictado por voz:** no es urgente.
-- **Resuelto en `perf/visor-bajo-demanda` (29-dic, sin unir).** Visor: dibujo continuo en reposo (diagnóstico de Codex, `CODEX-010`, 27-dic): en SwiftShader, con 95 piezas, el clic por coordenadas y la comprobación del menú pasan de 3,30 s a 16 ms al suspender el dibujo continuo cuando nada cambia. Detalle en `docs/FOCO_23.md` de la rama `codex/foco-23-perfil-recientes` (`f3237818`). Falta comprobarlo con GPU física antes de tocar el visor, que es compartido.
+- **Resuelto (29-dic, `a77aed07`).** Visor: dibujo continuo en reposo (diagnóstico de Codex, `CODEX-010`, 27-dic): en SwiftShader, con 95 piezas, el clic por coordenadas y la comprobación del menú pasan de 3,30 s a 16 ms al suspender el dibujo continuo cuando nada cambia. Detalle en `docs/FOCO_23.md` de la rama `codex/foco-23-perfil-recientes` (`f3237818`). Falta comprobarlo con GPU física antes de tocar el visor, que es compartido.
 
 ## Ideas sin evaluar
 
@@ -661,6 +661,8 @@ Ya pasa en `main`:
 - **`ViewportWake.tsx` no tiene prueba unitaria** de sus oyentes, el reloj y la inercia: lo cubren los recorridos `e2e/visor-reposo` y `e2e/visor-al-dia`.
 - **`src/store/focoLayout.ts` sigue con el `create` de zustand** y se vigila desde `ViewportWake`: es del diseño Foco. Cambiar su import elimina esa segunda vía.
 - **`connectViewport(null)` no comprueba quién estaba conectado:** con un solo lienzo no falla; con dos, el segundo podría quedar sin avisos.
+- **Al importar, el visor sigue dibujando un rato después de que la cámara se detiene** (Codex, Foco 32, con las 95 piezas): 1,6 s en Clásico y 3,0 s en Foco con tarjeta; dos y cuatro dibujos sin ella. Después descansa. Falta saber qué lo mantiene despierto.
+- **Aperturas seguidas del menú Importar sin tarjeta** (Codex): unos 0,12 s cada una, contra 0,01 s si el visor alcanzó a descansar; en `main` eran 3,3 s.
 - **`visor-al-dia` no exige por sí sola que el visor haya descansado** (lo hace `visor-reposo`), y su modo puro busca el paso por cuadro por el texto `settleInertia`.
 
 Ya pasa en `main`:
