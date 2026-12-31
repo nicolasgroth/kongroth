@@ -20,6 +20,7 @@ const ui = (conBoton: boolean) => (
   <>
     <HelpTooltipLayer />
     {conBoton && <button type="button" data-help-note="Nota del botón" data-help-heading="Botón">Botón</button>}
+    {conBoton && <button type="button" data-help-note="Nota del otro" data-help-heading="Otro">Otro</button>}
     <ul role="listbox" aria-label="Lista" tabIndex={0}><li role="option" aria-selected="true">Uno</li></ul>
   </>
 );
@@ -82,6 +83,13 @@ describe('ayuda bajo el cursor quieto tras un Escape', () => {
     act(() => void target.dispatchEvent(event));
   };
   const wait = () => act(async () => { await new Promise((r) => setTimeout(r, 450)); });
+  /** jsdom no resuelve `:focus-visible`: el control responde que sí. */
+  const tabTo = (button: HTMLElement) => {
+    fireEvent.keyDown(document, { key: 'Tab' });
+    const matches = button.matches.bind(button);
+    vi.spyOn(button, 'matches').mockImplementation(((selector: string) => selector === ':focus-visible' || matches(selector)) as never);
+    act(() => button.focus());
+  };
 
   it('un control que aparece bajo el cursor no abre su ayuda, y el siguiente Escape llega a su destino', async () => {
     mount();
@@ -133,11 +141,37 @@ describe('ayuda bajo el cursor quieto tras un Escape', () => {
     const button = screen.getByRole('button', { name: 'Botón' });
     pointer('pointermove', screen.getByRole('listbox'), 50, 50);
     escapeSeenByList();
-    fireEvent.keyDown(document, { key: 'Tab' });
-    const matches = button.matches.bind(button);
-    vi.spyOn(button, 'matches').mockImplementation(((selector: string) => selector === ':focus-visible' || matches(selector)) as never);
-    act(() => button.focus());
+    tabTo(button);
     await wait();
     expect(tip()).not.toBeNull();
+  });
+
+  it('que otro control pierda el foco no borra la espera: al mover el puntero la ayuda aparece', async () => {
+    mount();
+    const other = screen.getByRole('button', { name: 'Otro' });
+    const button = screen.getByRole('button', { name: 'Botón' });
+    act(() => other.focus());
+    pointer('pointermove', screen.getByRole('listbox'), 50, 50);
+    escapeSeenByList();
+    pointer('pointerover', button, 50, 50);
+    act(() => other.blur());
+    pointer('pointermove', button, 52, 50);
+    await wait();
+    expect(tip()?.textContent).toContain('Nota del botón');
+  });
+
+  it('un control que aparece bajo el cursor quieto no deja pegada la ayuda de otro que ya perdió el foco', async () => {
+    mount();
+    const other = screen.getByRole('button', { name: 'Otro' });
+    pointer('pointermove', screen.getByRole('listbox'), 50, 50);
+    escapeSeenByList();
+    tabTo(other);
+    await wait();
+    expect(tip()?.textContent).toContain('Nota del otro');
+    act(() => other.blur());
+    pointer('pointerover', screen.getByRole('button', { name: 'Botón' }), 50, 50);
+    await wait();
+    expect(tip()).toBeNull();
+    expect(escapeSeenByList().reached).toBe(true);
   });
 });
