@@ -14,6 +14,8 @@ import { footprintOf } from '../../core/scene/freeSpot';
 import { t } from '../../i18n';
 import { rotationFromUser, scaleFromUser } from '../../core/scene/userAxesContract';
 import type { SceneObject, Vec3 } from '../../types/kura';
+import { modelXml, pack3mf, translate } from '../../engine/__tests__/ioFixtures';
+import { exportSceneTo3MF } from '../../engine/ioFormats';
 import { useKuraStore } from '../useKuraStore';
 import { resetStore, store } from './storeTestUtils';
 
@@ -133,14 +135,81 @@ describe('importar', () => {
   };
   const importOne = (name: string, size: Size) => store().importModelFiles([obj(name, size)]);
 
-  it('más grande que la cama: la primera queda centrada; la segunda, junto a la cama, con aviso y sin pisarla', async () => {
+  /** Avisos de que lo primero que se importa no cabe en la cama. */
+  const tooBig = () => store().toastHistory.filter((n) => n.kind === 'warning' && n.text.includes('sobresale'));
+
+  it('más grande que la cama: la primera queda centrada, con un aviso; la segunda, junto a la cama, con el suyo y sin pisarla', async () => {
     await importOne('viga', [400, 40, 20]);
     const first = box(last());
     expect(first.minX + first.maxX).toBeCloseTo(0);
+    expect(first.minZ + first.maxZ).toBeCloseTo(0);
+    expect(tooBig().map((n) => n.text)).toEqual(['Lo importado mide 400 × 20 mm y no cabe en la cama (256 × 256 mm): sobresale por los bordes.']);
     expect(noticed()).toBe(0);
     await importOne('viga2', [400, 40, 20]);
     expect(noticed()).toBe(1);
+    expect(tooBig()).toHaveLength(1);
     expect(overlapXZ(first, box(last()))).toBe(false);
+  }, LIMIT);
+
+  it('la primera que cabe justo no avisa, y varias que juntas no caben avisan una sola vez', async () => {
+    await importOne('justa', [256, 20, 256]);
+    expect(tooBig()).toEqual([]);
+    await reset();
+    await store().importModelFiles([obj('a', [200, 5, 200]), obj('b', [200, 5, 200])]);
+    expect(tooBig()).toHaveLength(1);
+  }, LIMIT);
+
+  it('no avisa una referencia, ni sin una cama que medir, ni con la posición del archivo', async () => {
+    await store().importModelFiles([obj('viga', [400, 40, 20])], { asReference: true });
+    await reset();
+    await store().importModelFiles([obj('viga', [400, 40, 20])], { placement: 'original' });
+    await reset();
+    const { printerProfile } = store();
+    store().setPrinterProfile('free-studio');
+    await importOne('viga', [4000, 40, 20]);
+    useKuraStore.setState({ printerProfile });
+    expect(tooBig()).toEqual([]);
+  }, LIMIT);
+
+  it('un archivo con placas del laminador que juntas no caben lo dice una sola vez, en el aviso de sus placas', async () => {
+    const mesh = '<mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="200" y="0" z="0"/><vertex x="0" y="200" z="0"/><vertex x="0" y="0" z="200"/></vertices>' +
+      '<triangles><triangle v1="0" v2="2" v3="1"/><triangle v1="0" v2="1" v3="3"/><triangle v1="0" v2="3" v3="2"/><triangle v1="1" v2="2" v3="3"/></triangles></mesh>';
+    const plate = (n: number) => `<plate><metadata key="plater_id" value="${n}"/><model_instance><metadata key="object_id" value="${n}"/><metadata key="instance_id" value="0"/></model_instance></plate>`;
+    const file = pack3mf({
+      '3D/3dmodel.model': modelXml([1, 2].map((id) => `<object id="${id}" type="model">${mesh}</object>`).join(''),
+        [1, 2].map((id) => `<item objectid="${id}" transform="${translate(id * 300, 0, 0)}"/>`).join('')),
+      'Metadata/model_settings.config': `<?xml version="1.0"?><config>${plate(1)}${plate(2)}</config>`,
+    });
+    await store().importModelFiles([{ name: 'placas.3mf', read: async () => file }]);
+    expect(store().toastHistory.filter((n) => /no cabe/.test(n.text)).map((n) => n.text)).toEqual([expect.stringContaining('2 placas del laminador')]);
+  }, LIMIT);
+
+  it('un modelo y una escena a la vez: solo se mide el que queda centrado, no lo que buscó hueco y ya avisó', async () => {
+    await importOne('escena', [200, 5, 200]);
+    const bytes = exportSceneTo3MF(store().objects, 'mm', undefined, undefined, { groups: [] }).slice().buffer as ArrayBuffer;
+    const scene = { name: 'escena.3mf', read: async () => bytes };
+    await reset();
+    await store().importModelFiles([obj('a', [200, 5, 200]), scene]);
+    expect(store().objects).toHaveLength(2);
+    expect(noticed()).toBe(1);
+    expect(tooBig()).toEqual([]);
+    await reset();
+    await store().importModelFiles([obj('viga', [400, 5, 200]), scene]);
+    expect(tooBig().map((n) => n.text)).toEqual([expect.stringContaining('400 × 200 mm')]);
+  }, LIMIT);
+
+  it('una escena sola más grande que la cama también avisa', async () => {
+    await importOne('escena', [400, 5, 200]);
+    const bytes = exportSceneTo3MF(store().objects, 'mm', undefined, undefined, { groups: [] }).slice().buffer as ArrayBuffer;
+    await reset();
+    await store().importModelFiles([{ name: 'escena.3mf', read: async () => bytes }]);
+    expect(tooBig()).toHaveLength(1);
+  }, LIMIT);
+
+  it('al deshacer la importación, su aviso se va de Mensajes', async () => {
+    await importOne('viga', [400, 40, 20]);
+    store().undo();
+    expect(tooBig()).toEqual([]);
   }, LIMIT);
 
   /** Tamaños y orden repetibles (generador congruencial con semilla fija). */

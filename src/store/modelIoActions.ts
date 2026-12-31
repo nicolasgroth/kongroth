@@ -34,6 +34,7 @@ import { MAX_GROUP_NAME, objectAncestors, reconcileGroups } from '../core/scene/
 import { groupImported, importedPieceRefs } from './importGrouping';
 import type { CopyBedSource } from '../core/scene/activePlateBed';
 import { inTray, settleImportedTrays } from './importTrays';
+import { exceededBed, exceededBedText } from './importExceedsBed';
 import { exportNotices, importErrorMessage } from './modelImportNotices';
 import { fullSceneObjects, onlyPlate, otherBedNotice, plateGridBedOf, singleFilePlan, slicerBedOf, slicerOptionsOf, threeMfReportOf, threeMfSceneOf, zipPerPlate, type PlateExportMode } from './plateExportFlow';
 import { planPlateExport } from '../core/scene/plateExport';
@@ -297,6 +298,8 @@ export function createModelIoActions(deps: ModelIoDeps) {
     const newGroups = [...grouping.groups];
     const notices = [...grouping.notices];
     const restoredPlates: import('../types/plates').ScenePlate[] = [];
+    // Con la escena vacía lo primero queda centrado sin buscar hueco; lo que venga después en la misma importación sí lo busca.
+    let centered = wasEmpty ? grouping.objects : [];
     for (const model of sceneModels) {
       const others = [...state.objects, ...entries.map((e) => e.object)];
       // Con la escena ya ocupada (y colocación en cama), el bloque entero va a un hueco libre.
@@ -312,6 +315,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
       const withPlates = others.length === 0 && !(state.plates?.length) && !restoredPlates.length;
       const restored = restoreKuraScene(model, buildObject, offset, options.asReference, withPlates);
       restoredPlates.push(...restored.plates);
+      if (others.length === 0) centered = restored.objects;
       restored.objects.forEach((object, i) => entries.push({ object, part: model.parts[i], fileName: model.fileName }));
       newGroups.push(...restored.groups);
       notices.push(tr('realesMotor.sceneRestored', { name: model.fileName, count: restored.objects.length, groups: restored.groups.length }));
@@ -338,6 +342,10 @@ export function createModelIoActions(deps: ModelIoDeps) {
       return false;
     }
     const step = pushHistory(before);
+    // Lo centrado que no cabe se avisa aquí, salvo que ya lo diga el aviso de sus placas o de sus bandejas.
+    const saidByPlates = trays !== null || grouping.exceedsBed || restoredPlates.length > 0;
+    const exceeded = placement === 'bed' && !saidByPlates ? exceededBed(centered, bed, deps.plateBeds?.()) : null;
+    if (exceeded) get().addToast(exceededBedText(get().language, exceeded), 'warning', undefined, { objectIds: centered.map((o) => o.id) });
     // El perfil del laminador que traía el archivo queda a mano para ofrecerlo al exportar; no se usa ni se guarda solo.
     // Sin la cama no se ofrece (un 3MF exportado por la app no la dice): las placas podrían quedar en la celda de otra.
     const withProfile = models.findLast((m) => m.slicerProfile && m.slicerProfile.bed !== undefined);

@@ -3,7 +3,8 @@
  * @description Tooltips de las barras y línea de ayuda de la barra de estado, con un solo escucha delegado.
  * Al pasar el cursor o el foco por un control con `data-help` (registro de `controlHelp.ts`) muestra, tras un
  * retardo corto, un tooltip con nombre, qué hace y atajo, al lado del control sin taparlo; Esc lo cierra y el
- * cursor puede pasar sobre él. Además publica en `useStatusHelp` la línea que explica el control (también para
+ * cursor puede pasar sobre él. Tras un Esc, lo que aparezca bajo un cursor que nadie movió no abre su tooltip hasta que se
+ * mueva: así el Esc siguiente no se gasta en cerrarlo. Además publica en `useStatusHelp` la línea que explica el control (también para
  * los controles sin registro de las barras y de la barra lateral, con su `title` o nombre accesible). Mientras
  * el tooltip propio está a la vista, el `title` nativo del control se guarda para no duplicarlo.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -39,6 +40,19 @@ interface Shown {
 }
 
 const FOCO_ACTION = '.kura-app[data-foco] button:is(.foco-action, .foco-axis-reset)';
+
+/** Lo que hay que saber del puntero para no abrir una ayuda que nadie pidió tras un Esc. */
+interface PointerState {
+  /** Dónde está, y dónde estaba en el último Esc (`null` = ya se movió). */
+  at: string | null;
+  escapedAt: string | null;
+  /** Control bajo el puntero quieto: su tooltip espera a que se mueva. */
+  waiting: HTMLElement | null;
+  /** Control cuyo tooltip está por salir porque lo pidió el puntero, y no Tab. */
+  asked: HTMLElement | null;
+}
+
+const placeOf = (e: PointerEvent) => `${e.clientX},${e.clientY}`;
 
 /** Control con ayuda registrada o, si no, el control de una zona con barras (para la barra de estado). */
 function controlFrom(target: EventTarget | null): HTMLElement | null {
@@ -85,6 +99,7 @@ export const HelpTooltipLayer: React.FC = () => {
   const hideTimer = useRef<number | null>(null);
   const shownRef = useRef<Shown | null>(null);
   const lastNavKeyAt = useRef(-Infinity);
+  const pointer = useRef<PointerState>({ at: null, escapedAt: null, waiting: null, asked: null });
   shownRef.current = shown;
 
   useEffect(() => {
@@ -98,22 +113,30 @@ export const HelpTooltipLayer: React.FC = () => {
       clearTimers();
       setShown(null);
     };
-    const enter = (el: HTMLElement, delay: number) => {
+    /** Publica la línea de ayuda del control en la barra de estado. */
+    const publish = (el: HTMLElement) => {
       const lang = useKuraStore.getState().language;
       const id = el.dataset.help;
       const base = isHelpId(id) ? helpLine(lang, id) : fallbackLine(el);
       // Un control apagado dice por qué (`data-help-reason`), también en la barra de estado.
       const reason = el.dataset.helpReason;
       useStatusHelp.setState({ line: reason ? `${reason} · ${base ?? ''}` : base });
+    };
+    const enter = (el: HTMLElement, by: 'pointer' | 'focus') => {
+      const id = el.dataset.help;
+      publish(el);
       clearTimers();
+      if (pointer.current.waiting === el) pointer.current.waiting = null;
+      pointer.current.asked = by === 'pointer' ? el : null;
       if (!isHelpId(id) && !el.dataset.helpNote && !el.matches(FOCO_ACTION)) {
         setShown(null);
         return;
       }
       if (shownRef.current?.el === el) return;
       showTimer.current = window.setTimeout(() => {
+        showTimer.current = null;
         if (el.isConnected) setShown({ id: isHelpId(id) ? id : null, el });
-      }, shownRef.current ? 0 : delay);
+      }, shownRef.current ? 0 : by === 'pointer' ? SHOW_DELAY_HOVER_MS : SHOW_DELAY_FOCUS_MS);
     };
     const leave = (el: HTMLElement) => {
       if (showTimer.current !== null) window.clearTimeout(showTimer.current);
@@ -125,21 +148,42 @@ export const HelpTooltipLayer: React.FC = () => {
 
     const onOver = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
+      const p = pointer.current;
+      p.at = placeOf(e);
       const el = controlFrom(e.target);
-      if (el) enter(el, SHOW_DELAY_HOVER_MS);
+      if (!el) return;
+      if (p.at !== p.escapedAt) {
+        enter(el, 'pointer');
+        return;
+      }
+      // Nadie lo movió desde el Esc: solo la línea. La ayuda de otro control que se esté cerrando sigue su curso.
+      publish(el);
+      p.waiting = el;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const p = pointer.current;
+      p.at = placeOf(e);
+      // Al cambiar la pantalla el navegador puede repetir el evento en el mismo punto: eso no es moverlo.
+      if (p.escapedAt === null || p.at === p.escapedAt) return;
+      p.escapedAt = null;
+      const { waiting } = p;
+      p.waiting = null;
+      if (waiting?.isConnected) enter(waiting, 'pointer');
     };
     const onOut = (e: PointerEvent) => {
       const el = controlFrom(e.target);
       if (!el || (e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) return;
       // Pasar al propio tooltip lo mantiene (WCAG 1.4.13: se puede recorrer con el cursor).
       if (e.relatedTarget instanceof Node && tipRef.current?.contains(e.relatedTarget)) return;
+      pointer.current.waiting = null;
       leave(el);
     };
     const onFocusIn = (e: FocusEvent) => {
       const el = controlFrom(e.target);
       // Solo el foco de teclado muestra el tooltip (un clic con el ratón ya pasó por el cursor) y solo si la persona
       // lo movió con una tecla de navegación: el foco puesto por la app al abrir un panel o tras aplicar no lo abre.
-      if (el && !focusJustRestored() && el.matches(':focus-visible') && performance.now() - lastNavKeyAt.current < NAV_KEY_WINDOW_MS) enter(el, SHOW_DELAY_FOCUS_MS);
+      if (el && !focusJustRestored() && el.matches(':focus-visible') && performance.now() - lastNavKeyAt.current < NAV_KEY_WINDOW_MS) enter(el, 'focus');
     };
     const onNavKey = (e: KeyboardEvent) => {
       if (NAV_KEYS.has(e.key)) lastNavKeyAt.current = performance.now();
@@ -155,7 +199,17 @@ export const HelpTooltipLayer: React.FC = () => {
         useStatusHelp.setState({ line: null });
         return;
       }
-      if (e.key !== 'Escape' || !shownRef.current) return;
+      if (e.key !== 'Escape') return;
+      const p = pointer.current;
+      p.escapedAt = p.at;
+      if (!shownRef.current) {
+        // Uno que estaba por salir bajo el cursor tampoco sale hasta que se mueva; el de Tab sigue su curso.
+        if (showTimer.current !== null && p.asked) {
+          clearTimers();
+          p.waiting = p.asked;
+        }
+        return;
+      }
       // Un tooltip sin dueño vigente (su control ya perdió el foco o el cursor y el cierre está pendiente, o ya no está
       // en el documento) se cierra pero no consume el Esc: es de otro control (p. ej. la lista del Historial recién abierta).
       const stale = hideTimer.current !== null || !shownRef.current.el.isConnected;
@@ -172,6 +226,7 @@ export const HelpTooltipLayer: React.FC = () => {
 
     document.addEventListener('pointerover', onOver);
     document.addEventListener('pointerout', onOut);
+    document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('keydown', onNavKey, true);
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
@@ -181,6 +236,7 @@ export const HelpTooltipLayer: React.FC = () => {
       clearTimers();
       document.removeEventListener('pointerover', onOver);
       document.removeEventListener('pointerout', onOut);
+      document.removeEventListener('pointermove', onMove);
       document.removeEventListener('keydown', onNavKey, true);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);

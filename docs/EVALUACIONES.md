@@ -5096,3 +5096,41 @@ El signo se invirtió entre series y cada lado varía más de 1,7 s, así que no
 | `eval-funcional` | Opus | 14 min | 167 mil |
 
 Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto, la misma de Foco 37, 38 y 36.
+
+## 31-dic-2026 · Lote 13: avisos y ayuda dicen la verdad, carril funcional: código 88, funcional 90; unido a `main` local, sin subir
+
+**Unido después de la hora límite.** Cumplía a las 05:25, pero un corte por límite de uso detuvo la sesión antes de unir. Se unió pasadas las 07:52, cuando el orquestador pidió cerrarlo para la 0.6.10.
+
+**Qué se corrigió.** Los cuatro puntos del encargo; ninguno se sacó.
+
+1. **Lo primero que se importa y no cabe en la cama** queda centrado, donde siempre, y avisa una vez con sus medidas y las de la cama (`src/store/importExceedsBed.ts`). Vale por archivo, arrastre y paleta.
+2. **La pila de avisos conserva su desplazamiento.** Medirla le quitaba el alto máximo y el navegador la devolvía al inicio; además se medía en cada cuadro que dibujaba el visor. Se nota en Foco: en Clásico la pila no se desplaza por dentro.
+3. **La ayuda no reaparece bajo el cursor quieto tras un Esc,** y el Esc siguiente llega a su destino. Vuelve al mover el ratón. La de Tab no cambia.
+4. **Cada paso repetido conserva su «Deshacer» en Mensajes** mientras siga en el historial.
+
+| Evaluación | Código | Funcional | Bloqueos |
+|---|---|---|---|
+| Primera (`b2e47e02`) | 86 | — | Ninguno |
+| Segunda, evaluadores nuevos (`a2d8309e` código, `015a9b10` funcional) | 88 | 90 | Ninguno |
+
+**Por qué hubo dos de código.** La primera daba el mínimo, pero halló dos defectos nacidos en el lote y se corrigieron: si otro control perdía el foco, la ayuda no volvía al mover el ratón; y la ayuda de otro botón podía quedar pegada. La segunda halló un aviso doble al importar juntos un modelo y una escena de la app: se corrigió con su prueba (`af14acee`) antes de la evaluación funcional. **Ese último cambio de código no lo vio un evaluador de código.**
+
+**Motivo de las notas.** Funcional por punto: 93, 83, 95 y 95. El 83 es por la barra de desplazamiento de la pila en Foco, que se ve pero no responde, y porque Av Pág y las flechas mueven la pieza con el foco en un aviso; el evaluador los da por anteriores, leyendo el diff. Código descuenta pruebas unitarias que faltan en la pila y la política de repetidos dentro de una función larga. Lo que quedó fuera, en el [anexo](ANEXO_DESPUES_DEL_24.md).
+
+**Cada prueba nueva falla con el código anterior.** Se comprobó en los cuatro puntos: con pruebas de componente o de store, y en navegador los puntos 1, 2 y 3.
+
+**Pruebas nuevas:** `mensajesPorPaso`, `e2e/avisos-ayuda.spec.ts` (10 casos, en Clásico y Foco). **Ampliadas:** `createPlacement`, `helpTooltipEscape`, `toastBarRoom`. Se revisaron los recorridos que miran avisos, Mensajes, ayudas e importación: ninguno pedía el comportamiento anterior.
+
+**Suites, sobre el código final:** `npx vitest run` 8.695 en verde y 1 omitida, en dos mitades; `mcp:test` 772; `build` y `docs:enlaces` correctos.
+
+**Recorridos, con ventana, sobre el código final:** 485 en verde, ninguno en rojo y 1 omitido por su propia condición (`qa29-foco-dialogos`). Todos los `foco-*` (59, con `llaveros.3mf` corrido aparte), los de avisos (42), Mensajes (53), importar, cama y flujo principal (46), ayudas y barras (36), avisos de motor (56), diálogos de Foco (151) y placas (42). No se corrió la suite completa de recorridos.
+
+**Limitaciones conocidas que se dieron a los evaluadores:** F8 tras crear un texto con Intro; «Ya se aplicó» junto a un paso vigente; avisos con dos o tres botones muy angostos; la pila que tapa parte del objeto; dos filas de igual texto en Mensajes; solo dos avisos a la vista; una referencia, «Estudio 3D Libre» y la posición del archivo no avisan a propósito; la segunda pieza que no cabe, junto a la cama con su aviso.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo`, primera | Opus | 3 min | 154 mil |
+| `eval-codigo`, segunda | Opus | 4 min | 173 mil |
+| `eval-funcional` | Opus | 22 min | 174 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto, la misma de Foco 36 a 38 y 42) hizo el desarrollo y coordinó; sus tokens no se midieron. La evaluación funcional coincidió con la suite unitaria en el mismo equipo.

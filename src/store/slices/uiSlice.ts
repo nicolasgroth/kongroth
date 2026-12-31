@@ -32,7 +32,8 @@ import {
 import type { StoreContext } from '../storeContext';
 import { takeSecondaryAction } from '../toastEnhancers';
 import { findBedProfile, loadUserBedProfiles } from '../bedProfiles';
-import type { KuraStoreState, ToastAction, ToastMessage } from '../storeTypes';
+import type { KuraStoreState, ToastAction, ToastHistoryEntry, ToastMessage } from '../storeTypes';
+import { isStepKept } from '../historyStepIdentity';
 import { indexObjects, snapshotWatch, toastIsSticky, undoToastAction } from '../toastActionState';
 import { TOAST_HISTORY_MAX, toastBucket } from '../toastCenter';
 import { isProjectPinned, projectPanelPinOf } from '../panelContext';
@@ -255,11 +256,15 @@ export function createUiSlice(ctx: StoreContext): Partial<KuraStoreState> {
       const secondaryAction = rawSecondary ? snapshotWatch(rawSecondary, index) : undefined;
       const actions = [action, secondaryAction].filter((a): a is ToastAction => Boolean(a));
       // Histórico de la sesión (centro de mensajes): también lo que se mostró solo dentro de un diálogo, con sus
-      // acciones operables. Un mensaje repetido (mismo texto y tipo) sube al más reciente en vez de duplicarse.
+      // acciones operables. Un mensaje repetido (mismo texto y tipo) sube al más reciente en vez de duplicarse, salvo que
+      // traiga el «Deshacer» de otro paso que sigue en el historial: ese paso conserva el suyo. Al llegar al tope salen los
+      // más antiguos, sean del tipo que sean.
       const objectIds = options?.objectIds?.length ? options.objectIds : undefined;
+      const ownStep = actions.find((a) => a.undoes)?.undoes;
+      const keepsOtherStep = (x: ToastHistoryEntry) => x.actions?.some((a) => a.undoes && a.undoes !== ownStep && isStepKept(get(), a.undoes)) ?? false;
       set((state) => ({
         toastHistory: [
-          ...state.toastHistory.filter((x) => !(x.text === text && x.kind === kind && sameObjects(x.objectIds, objectIds))),
+          ...state.toastHistory.filter((x) => !(x.text === text && x.kind === kind && sameObjects(x.objectIds, objectIds)) || keepsOtherStep(x)),
           { id, text, kind, at: Date.now(), ...(actions.length > 0 ? { actions } : {}), ...(objectIds ? { objectIds } : {}) },
         ].slice(-TOAST_HISTORY_MAX),
       }));

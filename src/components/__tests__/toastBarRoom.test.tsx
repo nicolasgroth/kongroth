@@ -7,8 +7,9 @@
  * @license AGPL-3.0-or-later
  */
 
+import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BAR_ROOM_GAP_PX, placeStackAroundBar } from '../useToastBarRoom';
+import { BAR_ROOM_GAP_PX, placeStackAroundBar, useToastBarRoom } from '../useToastBarRoom';
 
 const rect = (left: number, top: number, right: number, bottom: number) =>
   ({ left, top, right, bottom, width: right - left, height: bottom - top, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
@@ -34,6 +35,7 @@ function escena({ barTop, normal, compact, foco = false }: { barTop: number; nor
 }
 
 afterEach(() => {
+  cleanup();
   document.body.innerHTML = '';
 });
 
@@ -88,5 +90,48 @@ describe('placeStackAroundBar', () => {
     expect(stack.dataset.barRoom).toBe('low');
     expect(stack.style.getPropertyValue('--foco-toast-height')).toBe('274px');
     expect(stack.getBoundingClientRect().bottom).toBe(526 - BAR_ROOM_GAP_PX);
+  });
+
+  it('en Foco volver a medir los mismos avisos conserva el desplazamiento de la pila', () => {
+    const { stack, zone } = escena({ barTop: 200, normal: 330, compact: 300, foco: true });
+    placeStackAroundBar(stack, zone);
+    // Como el navegador: sin altura reservada la pila cabe entera y el desplazamiento se pierde.
+    let scrolled = 0;
+    const room = () => Math.max(0, 300 - (parseFloat(stack.style.getPropertyValue('--foco-toast-height')) || 300));
+    Object.defineProperty(stack, 'scrollTop', {
+      get: () => (scrolled = Math.min(scrolled, room())),
+      set: (value: number) => { scrolled = Math.min(value, room()); },
+    });
+    const measure = stack.getBoundingClientRect.bind(stack);
+    stack.getBoundingClientRect = () => { void stack.scrollTop; return measure(); };
+    stack.scrollTop = 20;
+    placeStackAroundBar(stack, zone);
+    expect(stack.scrollTop).toBe(20);
+  });
+});
+
+describe('useToastBarRoom', () => {
+  const frame = () => new Promise((r) => setTimeout(r, 60));
+
+  it('vuelve a medir si la barra se mueve o cambia de estado, no si reescribe los mismos valores', async () => {
+    const { stack, bar } = escena({ barTop: 400, normal: 88, compact: 72 });
+    bar.style.transform = 'translate(10px, 20px)';
+    let measures = 0;
+    const measure = stack.getBoundingClientRect.bind(stack);
+    stack.getBoundingClientRect = () => { measures += 1; return measure(); };
+    renderHook(() => useToastBarRoom({ current: stack }, true));
+    await frame();
+    measures = 0;
+    // Lo que hace el seguidor de la barra en cada cuadro que dibuja el visor.
+    bar.style.transform = 'translate(10px, 20px)';
+    bar.dataset.offscreen = 'false';
+    await frame();
+    expect(measures).toBe(0);
+    bar.style.transform = 'translate(12px, 20px)';
+    await frame();
+    expect(measures).toBeGreaterThan(0);
+    bar.dataset.busy = 'true';
+    await frame();
+    expect(stack.dataset.barRoom).toBeUndefined();
   });
 });

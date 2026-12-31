@@ -16,6 +16,7 @@ import { importPieceRefs, PIECE_ID_PREFIX } from '../core/scene/pieceLinks';
 import { makeId } from '../core/scene/sceneObjects';
 import type { BedSize } from '../core/scene/freeSpot';
 import type { SceneGroup, SceneObject } from '../types/kura';
+import { isWiderThanBed } from './importExceedsBed';
 import type { Translate } from './modelImportNotices';
 
 export interface ImportGrouping {
@@ -23,6 +24,8 @@ export interface ImportGrouping {
   objects: SceneObject[];
   groups: SceneGroup[];
   notices: string[];
+  /** Algún aviso ya dice que lo importado no cabe en la cama. */
+  exceedsBed: boolean;
   /**
    * Archivos con placas de un laminador (P7): sus grupos «Placa N», para ofrecer «Convertir en placas» en el aviso.
    * `notice` es el índice en `notices` del aviso de ese archivo.
@@ -66,6 +69,7 @@ export function groupImported(
   const objects = [...created];
   const groups: SceneGroup[] = [];
   const notices: string[] = [];
+  let exceedsBed = false;
   const plateOffers: ImportGrouping['plateOffers'] = [];
   const indexOf = new Map<engine.ImportedPart, number>();
   placed.forEach((p, i) => indexOf.set(p.part, i));
@@ -96,7 +100,9 @@ export function groupImported(
     if (plateCount >= 2) {
       const mine = placed.filter((p) => model.parts.includes(p.part));
       const [w, d] = footprintSize(mine);
-      notices.push(bed && (w > bed.width || d > bed.depth)
+      const exceeds = bed !== null && isWiderThanBed(w, d, bed);
+      exceedsBed ||= exceeds;
+      notices.push(exceeds
         ? tr('importReal.platesExceedBed', { name: model.fileName, count: plateCount, w: Math.round(w), d: Math.round(d), bw: Math.round(bed.width), bd: Math.round(bed.depth) })
         : tr('importReal.plates', { name: model.fileName, count: plateCount }));
       if (plateGroups.length >= 2) plateOffers.push({ fileName: model.fileName, count: plateGroups.length, groupIds: plateGroups, notice: notices.length - 1 });
@@ -104,7 +110,7 @@ export function groupImported(
       notices.push(tr('importReal.assembled', { name: model.fileName }));
     }
   }
-  return { objects, groups, notices, plateOffers };
+  return { objects, groups, notices, exceedsBed, plateOffers };
 }
 
 /**
