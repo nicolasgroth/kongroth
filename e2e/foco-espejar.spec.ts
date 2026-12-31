@@ -18,7 +18,7 @@ async function snapshot(page: Page) {
     return {
       positions: Array.from(o.mesh.positions as Float32Array),
       indices: Array.from(o.mesh.indices as Uint32Array),
-      id: o.id, selectedIds: s.selectedIds, position: o.position, scale: o.scale, history: s.past.length,
+      id: o.id, selectedIds: s.selectedIds, position: o.position, rotation: o.rotation, scale: o.scale, history: s.past.length,
     };
   });
 }
@@ -73,8 +73,22 @@ for (const modo of ['Clásico', 'Foco']) test(`${modo} a 1024 px permite espejar
   }
 });
 
-test('F8 conserva el paso que puede deshacer cada mensaje de Espejar', async ({ page }) => {
-  const { panel, before } = await preparar(page, true);
+for (const inicio of ['Foco', 'Clásico']) test(`F8 desde ${inicio} conserva el paso de cada mensaje de Espejar`, async ({ page }) => {
+  const foco = inicio === 'Foco';
+  const otro = foco ? 'Clásico' : 'Foco';
+  const { panel } = await preparar(page, foco);
+  await page.evaluate(() => {
+    const s = (window as any).__s.getState();
+    s.setObjectTransform(s.objects[0].id, { rotation: [0, Math.PI / 6, 0] }, true);
+  });
+  const before = await snapshot(page);
+  expect(before.rotation[1]).toBeCloseTo(Math.PI / 6);
+  const aviso = (axis: string) => page.locator('.kura-toast').filter({ hasText: textoEje(axis) });
+  const vigente = async (axis: string) => {
+    const boton = aviso(axis).getByRole('button', deshacer);
+    await expect(boton).toBeVisible();
+    await expect(boton).toBeEnabled();
+  };
   const espacios = page.locator('.foco-spaces');
   const centro = page.getByTestId('toast-center');
   const mensajes = centro.locator('[data-bucket="info"]');
@@ -83,47 +97,57 @@ test('F8 conserva el paso que puede deshacer cada mensaje de Espejar', async ({ 
   await panel.getByTitle('Espejar X', { exact: true }).click();
   const trasX = await snapshot(page);
   expect(trasX.history).toBe(before.history + 1);
+  await vigente('X');
   await panel.getByTitle('Espejar Y', { exact: true }).click();
   const trasY = await snapshot(page);
   expect(trasY.history).toBe(before.history + 2);
 
-  await page.keyboard.press('F8');
-  await expect(page.getByTestId('layout-announcement')).toHaveText('Modo Clásico activo.');
-  await expect(espacios).toBeHidden();
-  await mensajes.click();
-  await expect(paso('X')).toBeDisabled();
-  await expect(paso('Y')).toBeEnabled();
-  expect(await snapshot(page)).toEqual(trasY);
-  await paso('Y').click();
-  expect(await snapshot(page)).toEqual(trasX);
-
-  await page.keyboard.press('F8');
-  await expect(page.getByTestId('layout-announcement')).toHaveText('Modo Foco activo.');
-  await expect(espacios).toBeVisible();
-  await mensajes.click();
-  await expect(paso('Y')).toBeDisabled();
-  await expect(paso('X')).toBeEnabled();
-  await paso('X').click();
-  expect(await snapshot(page)).toEqual(before);
-  await page.keyboard.press('Control+Shift+Z');
-  expect(await snapshot(page)).toEqual(trasX);
-  await page.keyboard.press('Control+Shift+Z');
-  expect(await snapshot(page)).toEqual(trasY);
-
-  // Tras rehacer, el mismo paso vuelve a estar disponible. Sustituirlo por Z
-  // ocupa el mismo lugar en el historial, pero no debe reactivar el aviso de Y.
-  await mensajes.click();
-  await expect(paso('Y')).toBeEnabled();
-  await paso('Y').click();
-  expect(await snapshot(page)).toEqual(trasX);
-  await page.keyboard.press('s');
-  await panel.getByTitle('Espejar Z', { exact: true }).click({ timeout: 5000 });
-  const trasZ = await snapshot(page);
-  expect(trasZ.history).toBe(trasY.history);
-  expect(trasZ.positions).not.toEqual(trasY.positions);
-  await mensajes.click();
-  await expect(paso('Y')).toBeDisabled();
-  await expect(paso('Z')).toBeEnabled();
-  await paso('Z').click();
-  expect(await snapshot(page)).toEqual(trasX);
+  await test.step("Solo Y permite deshacer tras F8", async () => {
+    await page.keyboard.press('F8');
+    await expect(page.getByTestId('layout-announcement')).toHaveText(`Modo ${otro} activo.`);
+    await expect(espacios).toBeVisible({ visible: !foco });
+    await vigente('Y');
+    // El aviso anterior sale de la pila. Su entrada sigue en Mensajes, sin acción.
+    await expect(aviso('X')).toHaveCount(0);
+    await mensajes.click();
+    await expect(paso('X')).toBeDisabled();
+    await expect(paso('Y')).toBeEnabled();
+    expect(await snapshot(page)).toEqual(trasY);
+    await paso('Y').click();
+    expect(await snapshot(page)).toEqual(trasX);
+  });
+  await test.step("Recuperar X, deshacer y rehacer ambos pasos", async () => {
+    await page.keyboard.press('F8');
+    await expect(page.getByTestId('layout-announcement')).toHaveText(`Modo ${inicio} activo.`);
+    await expect(espacios).toBeVisible({ visible: foco });
+    await mensajes.click();
+    await expect(paso('Y')).toBeDisabled();
+    await expect(paso('X')).toBeEnabled();
+    await paso('X').click();
+    expect(await snapshot(page)).toEqual(before);
+    await page.keyboard.press('Control+Shift+Z');
+    expect(await snapshot(page)).toEqual(trasX);
+    await page.keyboard.press('Control+Shift+Z');
+    expect(await snapshot(page)).toEqual(trasY);
+  });
+  await test.step("Sustituir Y por Z en la misma posición del historial", async () => {
+    // Tras rehacer, el mismo paso vuelve a estar disponible. Sustituirlo por Z
+    // ocupa el mismo lugar en el historial, pero no debe reactivar el aviso de Y.
+    await mensajes.click();
+    await expect(paso('Y')).toBeEnabled();
+    await paso('Y').click();
+    expect(await snapshot(page)).toEqual(trasX);
+    await page.keyboard.press('s');
+    await panel.getByTitle('Espejar Z', { exact: true }).click({ timeout: 5000 });
+    const trasZ = await snapshot(page);
+    expect(trasZ.history).toBe(trasY.history);
+    expect(trasZ.positions).not.toEqual(trasY.positions);
+    await vigente('Z');
+    await expect(aviso('Y')).toHaveCount(0);
+    await mensajes.click();
+    await expect(paso('Y')).toBeDisabled();
+    await expect(paso('Z')).toBeEnabled();
+    await paso('Z').click();
+    expect(await snapshot(page)).toEqual(trasX);
+  });
 });
