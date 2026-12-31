@@ -3,7 +3,7 @@
  * @description `split_by_zones` en la app (lote 2 de «Dividir por zonas»). Nace apagado (`module-disabled`). Criterio
  * 8, lado de la app: con zonas en ciclo responde `ZONES_CYCLE` y la escena y el historial no cambian. Criterio 9: con
  * la app en inglés, el comando y el motor sin app (`KuraHeadlessEngine.splitByZones`, el camino de
- * `kura_split_by_zones`) dan las mismas piezas (nombres, zonas, volúmenes en 1e-6) y las mismas uniones; `dryRun` no
+ * `kongroth_split_by_zones`) dan las mismas piezas (nombres, zonas, volúmenes en 1e-6) y las mismas uniones; `dryRun` no
  * cambia la escena ni el historial y da el mismo plan que `detect_zones` (y apagar el módulo lo cancela, como a
  * `detect_zones`); y un solo deshacer devuelve la escena.
  * @author Nicolás Groth <ngroth@gmail.com>

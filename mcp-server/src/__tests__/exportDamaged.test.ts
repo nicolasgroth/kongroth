@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/exportDamaged.test.ts
- * @description Un archivo dañado que entrega la app no reemplaza al que había: `kura_export_3mf` y `kura_export_stl` por
+ * @description Un archivo dañado que entrega la app no reemplaza al que había: `kongroth_export_3mf` y `kongroth_export_stl` por
  * el puente real, con la exportación de una escena de verdad (varias piezas, una oculta y un negativo) alterada en el
  * camino. La misma sin alterar se escribe igual. STL y 3MF se escriben enteros o no se tocan, y sin temporales; y el
  * `.mtl` de un OBJ ajeno no se pisa aunque lo nombre al final del archivo.
@@ -37,7 +37,7 @@ async function openAltered(alter: (bytes: Buffer) => Buffer): Promise<Side> {
   await side.box(20, { name: 'Tapa & "caja" <1>' });
   await side.box(10, { position: [40, 0, 5], color: '#22c55e' });
   const hidden = await side.box(10, { position: [80, 0, 5] });
-  await side.call('kura_transform_object', { objectId: hidden, visible: false });
+  await side.call('kongroth_transform_object', { objectId: hidden, visible: false });
   await side.box(5, { position: [-40, 0, 5], role: 'negative', isHole: true });
   return side;
 }
@@ -102,7 +102,7 @@ describe('un 3MF dañado que entrega la app no reemplaza al bueno', () => {
   ])('%s', async (_what, alter, reason) => {
     const side = await openAltered(alter);
     await writeFile(join(side.exportDir, 'a.3mf'), 'PREVIO');
-    const res = await side.call('kura_export_3mf', { outputPath: 'a.3mf' });
+    const res = await side.call('kongroth_export_3mf', { outputPath: 'a.3mf' });
     expect(res.isError, res.text).toBe(true);
     expect(res.text).toMatch(reason);
     expect(res.text).toMatch(/not a valid 3MF file \(.+\); nothing was written/);
@@ -113,7 +113,7 @@ describe('un 3MF dañado que entrega la app no reemplaza al bueno', () => {
   it('ningún bit cambiado entra con el modelo distinto', async () => {
     let packed = Buffer.alloc(0);
     const side = await openAltered((bytes) => (packed = Buffer.from(bytes)));
-    await side.call('kura_export_3mf', { outputPath: 'a.3mf' });
+    await side.call('kongroth_export_3mf', { outputPath: 'a.3mf' });
     const model = Buffer.from(unzipSync(packed)[MODEL]);
     for (let at = 0; at < packed.length; at += 13) {
       const altered = Buffer.from(packed);
@@ -127,7 +127,7 @@ describe('un 3MF dañado que entrega la app no reemplaza al bueno', () => {
     let sent = Buffer.alloc(0);
     const side = await openAltered((bytes) => (sent = Buffer.from(bytes)));
     await writeFile(join(side.exportDir, 'a.3mf'), 'PREVIO');
-    const res = await side.call('kura_export_3mf', { outputPath: 'a.3mf' });
+    const res = await side.call('kongroth_export_3mf', { outputPath: 'a.3mf' });
     expect(res.isError, res.text).toBe(false);
     const written = await readFile(join(side.exportDir, 'a.3mf'));
     expect(written.equals(sent)).toBe(true);
@@ -152,7 +152,7 @@ describe('STL', () => {
       const side = await openAltered(flattened(from, corner));
       await writeFile(join(side.exportDir, 'a.stl'), 'PREVIO');
       for (const binary of [true, false]) {
-        const res = await side.call('kura_export_stl', { outputPath: 'a.stl', binary });
+        const res = await side.call('kongroth_export_stl', { outputPath: 'a.stl', binary });
         expect(res.isError, res.text).toBe(!valid);
         if (valid) continue;
         expect(res.text).toMatch(/not a valid STL file \(none of its triangles has any area\); nothing was written/);
@@ -167,11 +167,11 @@ describe.each(MODES)('escritura en disco, %s', (mode) => {
     const side = await openSide(mode);
     await side.box();
     const target = join(side.exportDir, `a.${kind}`);
-    expect((await side.call(`kura_export_${kind}`, { outputPath: `a.${kind}` })).isError).toBe(false);
+    expect((await side.call(`kongroth_export_${kind}`, { outputPath: `a.${kind}` })).isError).toBe(false);
     expect(await readdir(side.exportDir)).toEqual([`a.${kind}`]);
     const good = await readFile(target);
     // Reemplazarlo deja solo el archivo nuevo, completo.
-    expect((await side.call(`kura_export_${kind}`, { outputPath: `a.${kind}` })).isError).toBe(false);
+    expect((await side.call(`kongroth_export_${kind}`, { outputPath: `a.${kind}` })).isError).toBe(false);
     expect((await readFile(target)).equals(good)).toBe(true);
     expect(await readdir(side.exportDir)).toEqual([`a.${kind}`]);
   });
@@ -181,7 +181,7 @@ describe.each(MODES)('escritura en disco, %s', (mode) => {
     await side.box();
     await writeFile(join(side.exportDir, 'ajeno.obj'), `${'v 0 0 0\n'.repeat(700_000)}mtllib pieza.mtl\nf 1 2 3\n`);
     await writeFile(join(side.exportDir, 'pieza.mtl'), 'ROJO');
-    const res = await side.call('kura_export_obj', { outputPath: 'pieza.obj' });
+    const res = await side.call('kongroth_export_obj', { outputPath: 'pieza.obj' });
     expect(res.isError, res.text).toBe(false);
     expect(await readFile(join(side.exportDir, 'pieza.mtl'), 'utf8')).toBe('ROJO');
     expect((await readdir(side.exportDir)).sort()).toEqual(['ajeno.obj', 'pieza-2.mtl', 'pieza.mtl', 'pieza.obj']);
@@ -219,11 +219,11 @@ describe('un OBJ y su MTL se comprueban juntos', () => {
   it('sin la app, un OBJ que saldría dañado no reemplaza al que había, ni a su MTL', async () => {
     const side = await openSide('sin la app');
     const id = await side.box();
-    expect((await side.call('kura_export_obj', { outputPath: 'a.obj' })).isError).toBe(false);
+    expect((await side.call('kongroth_export_obj', { outputPath: 'a.obj' })).isError).toBe(false);
     const files = async () => Promise.all((await readdir(side.exportDir)).sort().map(async (f) => [f, await readFile(join(side.exportDir, f), 'utf8')]));
     const before = await files();
     side.objects().find((o) => o.id === id)!.mesh.positions[4] = NaN;
-    const res = await side.call('kura_export_obj', { outputPath: 'a.obj' });
+    const res = await side.call('kongroth_export_obj', { outputPath: 'a.obj' });
     expect(res.isError, res.text).toBe(true);
     expect(res.text).toMatch(/nothing was written/);
     expect(await files()).toEqual(before);

@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/liveExportStlAscii.test.ts
- * @description `kura_export_stl` con la app conectada (puente simulado): `objectIds` llega por el puente, a la app se le
+ * @description `kongroth_export_stl` con la app conectada (puente simulado): `objectIds` llega por el puente, a la app se le
  * pide siempre el STL binario (el texto ocupa unas 5 veces más y pasaría el tope de mensaje del puente con modelos
  * grandes) y, con `binary: false`, el servidor lo transcribe a texto: el archivo es idéntico al que escribe el MCP sin
  * la app con los mismos objetos.
@@ -27,7 +27,7 @@ afterEach(async () => {
 
 const json = (res: unknown) => JSON.parse(((res as { content: Array<{ text: string }> }).content[0]).text);
 
-describe('kura_export_stl con la app conectada', () => {
+describe('kongroth_export_stl con la app conectada', () => {
   it('pide el binario a la app y escribe el texto en el servidor, igual que sin la app', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'kura-live-ascii-'));
     const { server, bridge } = createKuraMcpServer({ bridgePort: 0, authToken: TOKEN, exportDir: dir });
@@ -47,14 +47,14 @@ describe('kura_export_stl con la app conectada', () => {
     const ids: string[] = [];
     for (const [i, width] of [10, 20, 30].entries()) {
       const res = await client.callTool({
-        name: 'kura_create_primitive',
+        name: 'kongroth_create_primitive',
         arguments: { primitiveType: 'box', params: { width, height: width, depth: width }, position: [i * 50, 0, 0] },
       });
       ids.push(json(res).id);
     }
     const wanted = [ids[0], ids[2]];
-    const binHeadless = json(await client.callTool({ name: 'kura_export_stl', arguments: { outputPath: 'sin-app.stl', objectIds: wanted } }));
-    const txtHeadless = json(await client.callTool({ name: 'kura_export_stl', arguments: { outputPath: 'sin-app-texto.stl', objectIds: wanted, binary: false } }));
+    const binHeadless = json(await client.callTool({ name: 'kongroth_export_stl', arguments: { outputPath: 'sin-app.stl', objectIds: wanted } }));
+    const txtHeadless = json(await client.callTool({ name: 'kongroth_export_stl', arguments: { outputPath: 'sin-app-texto.stl', objectIds: wanted, binary: false } }));
     expect(txtHeadless.format).toBe('stl-ascii');
     const binaryBytes = await readFile(binHeadless.path);
 
@@ -74,7 +74,7 @@ describe('kura_export_stl con la app conectada', () => {
       ws!.send(JSON.stringify(resp));
     });
 
-    const live = json(await client.callTool({ name: 'kura_export_stl', arguments: { outputPath: 'con-app-texto.stl', objectIds: wanted, binary: false } }));
+    const live = json(await client.callTool({ name: 'kongroth_export_stl', arguments: { outputPath: 'con-app-texto.stl', objectIds: wanted, binary: false } }));
     expect(live.mode).toBe('live-bridge');
     expect(received).toHaveLength(1);
     expect(received[0].command).toBe('export_stl');
@@ -86,7 +86,7 @@ describe('kura_export_stl con la app conectada', () => {
     expect(liveText).toBe(await readFile(txtHeadless.path, 'utf8'));
 
     // En binario, el archivo es el binario tal cual.
-    const liveBin = json(await client.callTool({ name: 'kura_export_stl', arguments: { outputPath: 'con-app.stl', objectIds: wanted } }));
+    const liveBin = json(await client.callTool({ name: 'kongroth_export_stl', arguments: { outputPath: 'con-app.stl', objectIds: wanted } }));
     expect(liveBin.mode).toBe('live-bridge');
     expect(received[1].params.binary).toBe(true);
     expect(Buffer.compare(await readFile(join(dir, 'con-app.stl')), binaryBytes)).toBe(0);

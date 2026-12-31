@@ -1,8 +1,8 @@
 /**
  * @file mcp-server/src/faceNegativeTools.ts
- * @description Herramientas MCP `kura_add_keyhole` (ojo de cerradura para colgar en el muro) y `kura_add_cable_pass`
+ * @description Herramientas MCP `kongroth_add_keyhole` (ojo de cerradura para colgar en el muro) y `kongroth_add_cable_pass`
  * (paso de cable): un negativo pendiente sobre una cara, con el mismo lugar (punto + normal o cara por nombre) que
- * `kura_add_magnet_pocket`. Con la app conectada van por el Command Bus (`add_keyhole`, `add_cable_pass`); sin
+ * `kongroth_add_magnet_pocket`. Con la app conectada van por el Command Bus (`add_keyhole`, `add_cable_pass`); sin
  * interfaz, por los mismos esquemas (`src/store/faceNegativeCommandSchemas`) y operaciones del motor. Un bloqueo es
  * el error tipado `addon-blocked` con su motivo.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -25,7 +25,7 @@ const presetSizes = BUILTIN_KEYHOLE_PRESETS.map((p) => p.values.screwMm).join(',
 
 export function registerFaceNegativeTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_add_keyhole',
+    'kongroth_add_keyhole',
     {
       title: 'Add wall-hanging keyhole',
       description:
@@ -55,7 +55,7 @@ export function registerFaceNegativeTools(server: Pick<McpServer, 'registerTool'
   );
 
   server.registerTool(
-    'kura_add_cable_pass',
+    'kongroth_add_cable_pass',
     {
       title: 'Add cable pass',
       description:

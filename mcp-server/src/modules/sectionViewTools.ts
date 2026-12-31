@@ -1,9 +1,9 @@
 /**
  * @file mcp-server/src/modules/sectionViewTools.ts
- * @description Herramientas MCP del módulo Vista de corte (`kura.section-view`). `kura_set_section_view` cambia la
+ * @description Herramientas MCP del módulo Vista de corte (`kura.section-view`). `kongroth_set_section_view` cambia la
  * vista de corte de la app conectada (encender, orientación, posición, inclinación, giro, lado y relleno; `heightMm`
  * sigue siendo el plano horizontal a esa altura) por el comando `set_section_view`; sin la app no hay visor, así que
- * responde un error claro (mismo criterio que `kura_capture_viewport`). `kura_measure_section` es de lectura: área
+ * responde un error claro (mismo criterio que `kongroth_capture_viewport`). `kongroth_measure_section` es de lectura: área
  * neta, perímetro, contornos y si cierra la sección de cada pieza con un plano, por el bus con la app o con el mismo
  * cálculo (`src/engine/section`) sin ella. Ninguna cambia la geometría ni el historial.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -26,7 +26,7 @@ const ORIENTATION_HELP =
 
 export function registerSectionViewTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): Record<string, RegisteredTool> {
   const setSectionView = server.registerTool(
-    'kura_set_section_view',
+    'kongroth_set_section_view',
     {
       title: 'Set section view',
       description:
@@ -55,7 +55,7 @@ export function registerSectionViewTools(server: Pick<McpServer, 'registerTool'>
   );
 
   const measure = server.registerTool(
-    'kura_measure_section',
+    'kongroth_measure_section',
     {
       title: 'Measure section',
       description:
@@ -85,5 +85,5 @@ export function registerSectionViewTools(server: Pick<McpServer, 'registerTool'>
         });
       }),
   );
-  return { kura_set_section_view: setSectionView, kura_measure_section: measure };
+  return { kongroth_set_section_view: setSectionView, kongroth_measure_section: measure };
 }

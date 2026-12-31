@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/splitNaturalTool.test.ts
- * @description `kura_split_for_bed` con `strategy: 'natural'` («Por las partes de la figura») en el
+ * @description `kongroth_split_for_bed` con `strategy: 'natural'` («Por las partes de la figura») en el
  * motor sin interfaz: el resumen dice cuántos cortes cayeron en estrechamientos y cuántos son rectos;
  * una estrategia desconocida es error; y el plan pasa sus estrechamientos a ejes del usuario.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -32,18 +32,18 @@ async function session() {
   };
 }
 
-describe('kura_split_for_bed con strategy natural', () => {
+describe('kongroth_split_for_bed con strategy natural', () => {
   it('caja lisa: el resumen dice 0 cortes por partes y 1 recto; strategy inválida es error', async () => {
     const call = await session();
-    const box = (await call('kura_create_primitive', { primitiveType: 'box', params: { width: 40, depth: 40, height: 300 }, placement: 'origin' })).json as { id: string };
-    const res = await call('kura_split_for_bed', {
+    const box = (await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 40, depth: 40, height: 300 }, placement: 'origin' })).json as { id: string };
+    const res = await call('kongroth_split_for_bed', {
       objectId: box.id, dryRun: true, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200, connectorType: 'none', axes: ['z'], strategy: 'natural',
     });
     expect(res.isError).toBe(false);
     expect(res.json!.strategy).toEqual({ kind: 'natural', naturalCuts: 0, straightCuts: 1, narrowings: [] });
-    const grid = await call('kura_split_for_bed', { objectId: box.id, dryRun: true, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200, connectorType: 'none', axes: ['z'] });
+    const grid = await call('kongroth_split_for_bed', { objectId: box.id, dryRun: true, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200, connectorType: 'none', axes: ['z'] });
     expect(grid.json!.strategy).toBeUndefined();
-    const bad = await call('kura_split_for_bed', { objectId: box.id, dryRun: true, strategy: 'ai' });
+    const bad = await call('kongroth_split_for_bed', { objectId: box.id, dryRun: true, strategy: 'ai' });
     expect(bad.isError).toBe(true);
   }, 60_000);
 

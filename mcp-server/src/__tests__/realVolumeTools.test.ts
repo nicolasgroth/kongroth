@@ -1,10 +1,10 @@
 /**
  * @file mcp-server/src/__tests__/realVolumeTools.test.ts
  * @description Volumen real por MCP (`docs/diseno/VOLUMEN_REAL_INSPECTOR.md`, criterios 1 y 7): dos cubos de 10 mm
- * cruzados en un objeto dan 1 640 mm³ en `kura_measure_object` sin la app y con la app conectada (el Command Bus
+ * cruzados en un objeto dan 1 640 mm³ en `kongroth_measure_object` sin la app y con la app conectada (el Command Bus
  * real de la app, por el WebSocket del puente), con el mismo resultado por los dos caminos; separar cuerpos avisa
  * `PARTS_OVERLAP` sin la app (en el resultado) y con la app (en el sobre, al lado del arreglo de piezas, que no cambia).
- * El inspector, `kura_measure_object` y `kura_analyze_printability` dan el mismo volumen con la misma nota, también con la
+ * El inspector, `kongroth_measure_object` y `kongroth_analyze_printability` dan el mismo volumen con la misma nota, también con la
  * malla abierta y las estadísticas que dejó la importación.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -58,9 +58,9 @@ async function liveSession(offset?: Vec3, mesh?: MeshData) {
   return s;
 }
 
-const measure = (s: Awaited<ReturnType<typeof session>>) => s.client.callTool({ name: 'kura_measure_object', arguments: { objectId: 'cubos' } });
+const measure = (s: Awaited<ReturnType<typeof session>>) => s.client.callTool({ name: 'kongroth_measure_object', arguments: { objectId: 'cubos' } });
 
-describe('kura_measure_object con partes que se cruzan', () => {
+describe('kongroth_measure_object con partes que se cruzan', () => {
   it('sin la app: 1 640 mm³, la suma y la línea', async () => {
     const r = body(await measure(await headlessSession()));
     expect(r).toMatchObject({
@@ -131,7 +131,7 @@ describe('El mismo volumen en el inspector, en measure_object y en el informe de
       expect(measured.volumeNote).toBe(note);
       expect(body(await measure(live)).result).toEqual(measured);
 
-      const printed = async (s: typeof h) => body(await s.client.callTool({ name: 'kura_analyze_printability', arguments: { objectId: 'cubos' } }));
+      const printed = async (s: typeof h) => body(await s.client.callTool({ name: 'kongroth_analyze_printability', arguments: { objectId: 'cubos' } }));
       for (const report of [await printed(h), (await printed(live)).result]) {
         expect(report.volumeCm3).toBeCloseTo(volumeMm3 / 1000, 3);
         expect(report.volumeApproximate).toBe(approximate);
@@ -145,7 +145,7 @@ describe('El mismo volumen en el inspector, en measure_object y en el informe de
 describe('Separar cuerpos avisa si las partes se cruzan', () => {
   const OVERLAP = { code: 'PARTS_OVERLAP', params: { count: 2, extraMm3: 360 }, message: '2 parts intersect: together they add up to 360 mm³ more than the model.' };
 
-  for (const tool of ['kura_separate_bodies', 'kura_split_disconnected']) {
+  for (const tool of ['kongroth_separate_bodies', 'kongroth_split_disconnected']) {
     it(`${tool} sin la app: el aviso en el resultado`, async () => {
       const s = await headlessSession();
       const r = body(await s.client.callTool({ name: tool, arguments: { objectId: 'cubos' } }));
@@ -171,7 +171,7 @@ describe('Separar cuerpos avisa si las partes se cruzan', () => {
       expect(stats.isManifold).toBe(true);
       return [Math.round(stats.volumeMm3), ...o.position.map(Math.round)].join(' ');
     }).sort();
-    const separate = (s: Awaited<ReturnType<typeof session>>) => s.client.callTool({ name: 'kura_separate_bodies', arguments: { objectId: 'cubos' } });
+    const separate = (s: Awaited<ReturnType<typeof session>>) => s.client.callTool({ name: 'kongroth_separate_bodies', arguments: { objectId: 'cubos' } });
 
     const h = await headlessSession(undefined, mesh);
     body(await separate(h));
@@ -193,7 +193,7 @@ describe('Separar cuerpos avisa si las partes se cruzan', () => {
   it('huecos que se cruzan: PARTS_UNDECIDED por los dos caminos, con las mismas piezas', async () => {
     const box = (min: Vec3, side: number) => boxTriangles([[min, [side, side, side]]]);
     const mesh = weldedMesh([...box([0, 0, 0], 40), ...box([60, 0, 0], 10), ...insideOut(box([5, 5, 5], 20)), ...insideOut(box([15, 15, 15], 20))]);
-    const separate = async (s: Awaited<ReturnType<typeof session>>) => body(await s.client.callTool({ name: 'kura_separate_bodies', arguments: { objectId: 'cubos' } }));
+    const separate = async (s: Awaited<ReturnType<typeof session>>) => body(await s.client.callTool({ name: 'kongroth_separate_bodies', arguments: { objectId: 'cubos' } }));
     const h = await separate(await headlessSession(undefined, mesh));
     const l = await separate(await liveSession(undefined, { ...mesh }));
     const warning = expect.objectContaining({ code: 'PARTS_UNDECIDED', message: expect.stringContaining('may not add up to the original') });
@@ -204,9 +204,9 @@ describe('Separar cuerpos avisa si las partes se cruzan', () => {
   });
 
   it('partes separadas: sin aviso por los dos caminos', async () => {
-    const h = body(await (await headlessSession([30, 0, 0])).client.callTool({ name: 'kura_separate_bodies', arguments: { objectId: 'cubos' } }));
+    const h = body(await (await headlessSession([30, 0, 0])).client.callTool({ name: 'kongroth_separate_bodies', arguments: { objectId: 'cubos' } }));
     expect(h).not.toHaveProperty('warnings');
-    const l = body(await (await liveSession([30, 0, 0])).client.callTool({ name: 'kura_separate_bodies', arguments: { objectId: 'cubos' } }));
+    const l = body(await (await liveSession([30, 0, 0])).client.callTool({ name: 'kongroth_separate_bodies', arguments: { objectId: 'cubos' } }));
     expect(l).not.toHaveProperty('warnings');
     expect(l.result).toHaveLength(2);
   });

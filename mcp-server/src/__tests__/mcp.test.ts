@@ -21,85 +21,85 @@ import { createKuraMcpServer } from '../index.js';
 import type { KuraCommandRequest, KuraCommandResponse } from '../types.js';
 
 const EXPECTED_TOOLS = [
-  'kura_get_scene_state',
-  'kura_create_primitive',
-  'kura_update_primitive_params',
-  'kura_transform_object',
-  'kura_delete_object',
-  'kura_boolean_operation',
-  'kura_hollow_object',
-  'kura_plane_cut',
-  'kura_split_for_bed',
-  'kura_fit_to_bed',
-  'kura_split_disconnected',
-  'kura_group_objects',
-  'kura_ungroup',
-  'kura_combine_objects',
-  'kura_separate_bodies',
-  'kura_split_by_color',
-  'kura_apply_texture',
-  'kura_paint_object',
-  'kura_import_svg',
-  'kura_set_units',
-  'kura_set_printer_profile',
-  'kura_export_stl',
-  'kura_export_3mf',
-  'kura_export_obj',
-  'kura_capture_viewport',
-  'kura_generate_mold',
-  'kura_project_on_surface',
-  'kura_analyze_printability',
-  'kura_diagnose_mesh',
-  'kura_set_object_role',
-  'kura_list_recipes',
-  'kura_describe_recipe',
-  'kura_validate_recipe',
-  'kura_run_recipe',
-  'kura_repair_mesh',
-  'kura_simplify_mesh',
-  'kura_refine_mesh',
-  'kura_create_thread',
-  'kura_convex_hull',
-  'kura_align_objects',
-  'kura_set_material',
-  'kura_detect_structures',
-  'kura_colorize_structures',
-  'kura_extract_structure',
-  'kura_mirror_object',
-  'kura_validate_assembly',
-  'kura_get_assembly_instructions',
-  'kura_measure_distance',
-  'kura_measure_object',
-  'kura_measure_capacity',
-  'kura_check_fit',
-  'kura_create_screw_container',
-  'kura_create_pipe_coupling',
-  'kura_create_thread_pair',
-  'kura_check_screw_fit',
-  'kura_smooth_mesh',
-  'kura_orient_for_print',
-  'kura_apply_orientation',
-  'kura_add_magnet_pocket',
-  'kura_add_screw_boss',
-  'kura_add_keyhole',
-  'kura_add_cable_pass',
-  'kura_list_plates',
-  'kura_create_plate',
-  'kura_rename_plate',
-  'kura_delete_plate',
-  'kura_set_active_plate',
-  'kura_move_to_plate',
-  'kura_spread_one_plate_per_object',
-  'kura_arrange_on_plates',
-  'kura_pattern_linear',
-  'kura_pattern_circular',
-  'kura_set_plate_bed',
-  'kura_set_layout',
-  'kura_get_project_info',
-  'kura_set_project_info',
+  'kongroth_get_scene_state',
+  'kongroth_create_primitive',
+  'kongroth_update_primitive_params',
+  'kongroth_transform_object',
+  'kongroth_delete_object',
+  'kongroth_boolean_operation',
+  'kongroth_hollow_object',
+  'kongroth_plane_cut',
+  'kongroth_split_for_bed',
+  'kongroth_fit_to_bed',
+  'kongroth_split_disconnected',
+  'kongroth_group_objects',
+  'kongroth_ungroup',
+  'kongroth_combine_objects',
+  'kongroth_separate_bodies',
+  'kongroth_split_by_color',
+  'kongroth_apply_texture',
+  'kongroth_paint_object',
+  'kongroth_import_svg',
+  'kongroth_set_units',
+  'kongroth_set_printer_profile',
+  'kongroth_export_stl',
+  'kongroth_export_3mf',
+  'kongroth_export_obj',
+  'kongroth_capture_viewport',
+  'kongroth_generate_mold',
+  'kongroth_project_on_surface',
+  'kongroth_analyze_printability',
+  'kongroth_diagnose_mesh',
+  'kongroth_set_object_role',
+  'kongroth_list_recipes',
+  'kongroth_describe_recipe',
+  'kongroth_validate_recipe',
+  'kongroth_run_recipe',
+  'kongroth_repair_mesh',
+  'kongroth_simplify_mesh',
+  'kongroth_refine_mesh',
+  'kongroth_create_thread',
+  'kongroth_convex_hull',
+  'kongroth_align_objects',
+  'kongroth_set_material',
+  'kongroth_detect_structures',
+  'kongroth_colorize_structures',
+  'kongroth_extract_structure',
+  'kongroth_mirror_object',
+  'kongroth_validate_assembly',
+  'kongroth_get_assembly_instructions',
+  'kongroth_measure_distance',
+  'kongroth_measure_object',
+  'kongroth_measure_capacity',
+  'kongroth_check_fit',
+  'kongroth_create_screw_container',
+  'kongroth_create_pipe_coupling',
+  'kongroth_create_thread_pair',
+  'kongroth_check_screw_fit',
+  'kongroth_smooth_mesh',
+  'kongroth_orient_for_print',
+  'kongroth_apply_orientation',
+  'kongroth_add_magnet_pocket',
+  'kongroth_add_screw_boss',
+  'kongroth_add_keyhole',
+  'kongroth_add_cable_pass',
+  'kongroth_list_plates',
+  'kongroth_create_plate',
+  'kongroth_rename_plate',
+  'kongroth_delete_plate',
+  'kongroth_set_active_plate',
+  'kongroth_move_to_plate',
+  'kongroth_spread_one_plate_per_object',
+  'kongroth_arrange_on_plates',
+  'kongroth_pattern_linear',
+  'kongroth_pattern_circular',
+  'kongroth_set_plate_bed',
+  'kongroth_set_layout',
+  'kongroth_get_project_info',
+  'kongroth_set_project_info',
   // Módulo Vista de corte (kura.section-view), activo por defecto.
-  'kura_set_section_view',
-  'kura_measure_section',
+  'kongroth_set_section_view',
+  'kongroth_measure_section',
 ];
 
 /** Token de prueba con longitud suficiente para habilitar el puente (mínimo 16). */
@@ -156,8 +156,8 @@ describe('Kongroth MCP Server', () => {
 
     const resourceList = await client.listResources();
     const uris = resourceList.resources.map((r) => r.uri);
-    expect(uris).toContain('kura://scene/state');
-    expect(uris).toContain('kura://info/about');
+    expect(uris).toContain('kongroth://scene/state');
+    expect(uris).toContain('kongroth://info/about');
   });
 
   it('crea primitivas en modo headless, transforma, ahueca y exporta STL binario y 3MF válidos', async () => {
@@ -172,7 +172,7 @@ describe('Kongroth MCP Server', () => {
 
     // 1. Crear caja base
     const boxRes = await client.callTool({
-      name: 'kura_create_primitive',
+      name: 'kongroth_create_primitive',
       arguments: {
         primitiveType: 'box',
         name: 'BaseSoporte',
@@ -186,7 +186,7 @@ describe('Kongroth MCP Server', () => {
 
     // 2. Crear tubo y transformarlo
     const tubeRes = await client.callTool({
-      name: 'kura_create_primitive',
+      name: 'kongroth_create_primitive',
       arguments: {
         primitiveType: 'tube',
         name: 'Anillo',
@@ -197,7 +197,7 @@ describe('Kongroth MCP Server', () => {
     expect(tubeJson.stats.triangles).toBe(24 * 8);
 
     await client.callTool({
-      name: 'kura_transform_object',
+      name: 'kongroth_transform_object',
       arguments: {
         objectId: tubeJson.id,
         position: [0, 0, 10], // ejes del usuario: Z = altura
@@ -207,7 +207,7 @@ describe('Kongroth MCP Server', () => {
 
     // 3. Ahuecar la caja: cavidad real 36×6×26 mm (pared 2 mm) restada por el motor Manifold
     const hollowRes = await client.callTool({
-      name: 'kura_hollow_object',
+      name: 'kongroth_hollow_object',
       arguments: {
         objectId: boxJson.id,
         wallThickness: 2,
@@ -222,13 +222,13 @@ describe('Kongroth MCP Server', () => {
     expect(hollowJson.stats.volumeMm3).toBeGreaterThan(12000 - 5616 - 100);
 
     // 4. Configurar unidades y perfil de impresora
-    await client.callTool({ name: 'kura_set_units', arguments: { units: 'cm' } });
+    await client.callTool({ name: 'kongroth_set_units', arguments: { units: 'cm' } });
     await client.callTool({
-      name: 'kura_set_printer_profile',
+      name: 'kongroth_set_printer_profile',
       arguments: { profileId: 'elegoo-centauri-carbon-2' },
     });
 
-    const stateRes = await client.callTool({ name: 'kura_get_scene_state', arguments: {} });
+    const stateRes = await client.callTool({ name: 'kongroth_get_scene_state', arguments: {} });
     const stateJson = JSON.parse((stateRes.content[0] as { text: string }).text);
     expect(stateJson.mode).toBe('headless');
     expect(stateJson.units).toBe('cm');
@@ -237,7 +237,7 @@ describe('Kongroth MCP Server', () => {
     // 5. Exportar STL binario y validar cabecera de 80 bytes + conteo de triángulos + tamaño exacto
     const stlPath = join(tempDir, 'modelo_prueba.stl');
     const exportStlRes = await client.callTool({
-      name: 'kura_export_stl',
+      name: 'kongroth_export_stl',
       arguments: { outputPath: stlPath, binary: true },
     });
     const exportStlJson = JSON.parse((exportStlRes.content[0] as { text: string }).text);
@@ -262,7 +262,7 @@ describe('Kongroth MCP Server', () => {
     // 6. Exportar el 3MF único: `slicerTarget` (obsoleto) se ignora sin error
     const threeMfPath = join(tempDir, 'modelo_prueba.3mf');
     const exportMfRes = await client.callTool({
-      name: 'kura_export_3mf',
+      name: 'kongroth_export_3mf',
       arguments: { outputPath: threeMfPath, slicerTarget: 'bambu' },
     });
     const exportMfJson = JSON.parse((exportMfRes.content[0] as { text: string }).text);
@@ -364,7 +364,7 @@ describe('Kongroth MCP Server', () => {
     });
 
     const createRes = await client.callTool({
-      name: 'kura_create_primitive',
+      name: 'kongroth_create_primitive',
       arguments: { primitiveType: 'cylinder', params: { radius: 12, height: 30 } },
     });
     const createJson = JSON.parse((createRes.content[0] as { text: string }).text);
@@ -372,17 +372,17 @@ describe('Kongroth MCP Server', () => {
     expect(createJson.result.id).toBe('live-obj-1');
 
     await client.callTool({
-      name: 'kura_transform_object',
+      name: 'kongroth_transform_object',
       arguments: { objectId: 'live-obj-1', position: [10, 0, 5] },
     });
-    await client.callTool({ name: 'kura_set_units', arguments: { units: 'mm' } });
+    await client.callTool({ name: 'kongroth_set_units', arguments: { units: 'mm' } });
     await client.callTool({
-      name: 'kura_export_stl',
+      name: 'kongroth_export_stl',
       arguments: { outputPath: 'unused.stl', binary: true },
     });
 
     const captureRes = await client.callTool({
-      name: 'kura_capture_viewport',
+      name: 'kongroth_capture_viewport',
       arguments: { width: 800, height: 600 },
     });
     const imageBlock = captureRes.content.find((c) => c.type === 'image') as
@@ -407,7 +407,7 @@ describe('Kongroth MCP Server', () => {
     expect(receivedRequests[3].params.returnBytes).toBe(true);
   });
 
-  it('exige token Bearer o ?token= cuando KURA_BRIDGE_TOKEN está configurado y rechaza con 401', async () => {
+  it('exige token Bearer o ?token= cuando KONGROTH_BRIDGE_TOKEN está configurado y rechaza con 401', async () => {
     const secret = 'kura-secret-token-2026';
     const { client, server, bridge } = await setupInMemoryPair({
       bridgePort: 0,
@@ -460,7 +460,7 @@ describe('Kongroth MCP Server', () => {
     expect(validBearer.ok).toBe(true);
   });
 
-  it('bloquea mutaciones en modo Solo Lectura, permite analyze_printability y expone postura de seguridad en kura://info/about', async () => {
+  it('bloquea mutaciones en modo Solo Lectura, permite analyze_printability y expone postura de seguridad en kongroth://info/about', async () => {
     const { client, server, bridge, headless } = await setupInMemoryPair({
       bridgePort: 0,
       authToken: 'token-ro-0123456789abcdef',
@@ -482,11 +482,11 @@ describe('Kongroth MCP Server', () => {
     });
 
     // Lectura e inspección de imprimibilidad permitidas
-    const stateRes = await client.callTool({ name: 'kura_get_scene_state', arguments: {} });
+    const stateRes = await client.callTool({ name: 'kongroth_get_scene_state', arguments: {} });
     expect(stateRes.isError).not.toBe(true);
 
     const printRes = await client.callTool({
-      name: 'kura_analyze_printability',
+      name: 'kongroth_analyze_printability',
       arguments: { objectId: seeded.id, materialPreset: 'pla_matte', infillPercent: 25 },
     });
     expect(printRes.isError).not.toBe(true);
@@ -497,7 +497,7 @@ describe('Kongroth MCP Server', () => {
 
     // Detección estructural también permitida en modo Solo Lectura (no mutante)
     const detectRes = await client.callTool({
-      name: 'kura_detect_structures',
+      name: 'kongroth_detect_structures',
       arguments: { objectId: seeded.id, creaseAngleDeg: 28 },
     });
     expect(detectRes.isError).not.toBe(true);
@@ -507,21 +507,21 @@ describe('Kongroth MCP Server', () => {
 
     // Mutación bloqueada (incluyendo mirror_object y generación de moldes Pro)
     const mirrorRes = await client.callTool({
-      name: 'kura_mirror_object',
+      name: 'kongroth_mirror_object',
       arguments: { objectId: seeded.id, axis: 'x' },
     });
     expect(mirrorRes.isError).toBe(true);
     expect((mirrorRes.content[0] as { text: string }).text).toContain('Read-only mode');
 
     const createRes = await client.callTool({
-      name: 'kura_create_primitive',
+      name: 'kongroth_create_primitive',
       arguments: { primitiveType: 'box' },
     });
     expect(createRes.isError).toBe(true);
     expect((createRes.content[0] as { text: string }).text).toContain('Read-only mode');
 
     const moldRes = await client.callTool({
-      name: 'kura_generate_mold',
+      name: 'kongroth_generate_mold',
       arguments: {
         objectId: seeded.id,
         mode: 'direct_2part',
@@ -538,13 +538,13 @@ describe('Kongroth MCP Server', () => {
 
     // Exportación también bloqueada en modo Solo Lectura
     const exportRes = await client.callTool({
-      name: 'kura_export_stl',
+      name: 'kongroth_export_stl',
       arguments: { outputPath: 'blocked.stl' },
     });
     expect(exportRes.isError).toBe(true);
 
-    // Recurso kura://info/about refleja organización y postura de seguridad
-    const aboutRes = await client.readResource({ uri: 'kura://info/about' });
+    // Recurso kongroth://info/about refleja organización y postura de seguridad
+    const aboutRes = await client.readResource({ uri: 'kongroth://info/about' });
     const aboutJson = JSON.parse((aboutRes.contents[0] as { text: string }).text);
     expect(aboutJson.organization).toBe('ISGROTH — Innovación y Soluciones GROTH');
     expect(aboutJson.authEnabled).toBe(true);
@@ -562,7 +562,7 @@ describe('Kongroth MCP Server', () => {
 
     // Perfil multi-marca Bambu Lab H2D y FlashForge AD5X
     const profileRes = await client.callTool({
-      name: 'kura_set_printer_profile',
+      name: 'kongroth_set_printer_profile',
       arguments: { profileId: 'bambu-h2d' },
     });
     const profileJson = JSON.parse((profileRes.content[0] as { text: string }).text);
@@ -571,7 +571,7 @@ describe('Kongroth MCP Server', () => {
 
     // Crear rosca M8 y asignar material PBR
     const boltRes = await client.callTool({
-      name: 'kura_create_thread',
+      name: 'kongroth_create_thread',
       arguments: {
         kind: 'bolt',
         diameterMm: 8,
@@ -584,7 +584,7 @@ describe('Kongroth MCP Server', () => {
     expect(boltJson.source).toBe('thread');
 
     const matRes = await client.callTool({
-      name: 'kura_set_material',
+      name: 'kongroth_set_material',
       arguments: { objectId: boltJson.id, materialPreset: 'carbon_fiber' },
     });
     const matJson = JSON.parse((matRes.content[0] as { text: string }).text);
@@ -592,27 +592,27 @@ describe('Kongroth MCP Server', () => {
 
     // Crear segunda pieza, alinear en grilla, proyectar texto y generar molde
     const boxRes = await client.callTool({
-      name: 'kura_create_primitive',
+      name: 'kongroth_create_primitive',
       arguments: { primitiveType: 'box', params: { width: 30, height: 12, depth: 30 } },
     });
     const boxJson = JSON.parse((boxRes.content[0] as { text: string }).text);
 
     const alignRes = await client.callTool({
-      name: 'kura_align_objects',
+      name: 'kongroth_align_objects',
       arguments: { objectIds: [boltJson.id, boxJson.id], mode: 'arrange_grid' },
     });
     const alignJson = JSON.parse((alignRes.content[0] as { text: string }).text);
     expect(alignJson.objects).toHaveLength(2);
 
     const hullRes = await client.callTool({
-      name: 'kura_convex_hull',
+      name: 'kongroth_convex_hull',
       arguments: { objectIds: [boltJson.id, boxJson.id] },
     });
     const hullJson = JSON.parse((hullRes.content[0] as { text: string }).text);
     expect(hullJson.object.source).toBe('hull');
 
     const projRes = await client.callTool({
-      name: 'kura_project_on_surface',
+      name: 'kongroth_project_on_surface',
       arguments: {
         objectId: boxJson.id,
         kind: 'text',
@@ -628,7 +628,7 @@ describe('Kongroth MCP Server', () => {
     expect(projJson.object.source).toBe('projected');
 
     const moldRes = await client.callTool({
-      name: 'kura_generate_mold',
+      name: 'kongroth_generate_mold',
       arguments: {
         objectId: boxJson.id,
         mode: 'direct_2part',
@@ -644,7 +644,7 @@ describe('Kongroth MCP Server', () => {
     expect(moldJson.parts).toHaveLength(2);
 
     const printReportRes = await client.callTool({
-      name: 'kura_analyze_printability',
+      name: 'kongroth_analyze_printability',
       arguments: { objectId: boltJson.id, materialPreset: 'carbon_fiber', infillPercent: 40 },
     });
     const printReport = JSON.parse((printReportRes.content[0] as { text: string }).text);
@@ -662,11 +662,11 @@ describe('Kongroth MCP Server', () => {
     });
     const analyze = async (params: Record<string, number>) => {
       const created = await client.callTool({
-        name: 'kura_create_primitive',
+        name: 'kongroth_create_primitive',
         arguments: { primitiveType: 'box', params, position: [0, 0, 0] },
       });
       const obj = JSON.parse((created.content[0] as { text: string }).text);
-      const res = await client.callTool({ name: 'kura_analyze_printability', arguments: { objectId: obj.id } });
+      const res = await client.callTool({ name: 'kongroth_analyze_printability', arguments: { objectId: obj.id } });
       return JSON.parse((res.content[0] as { text: string }).text);
     };
 
@@ -694,7 +694,7 @@ describe('Kongroth MCP Server', () => {
 
     // Crear dos primitivas separadas y unirlas para formar un modelo compuesto de 2 islas
     const bodyRes = await client.callTool({
-      name: 'kura_create_primitive',
+      name: 'kongroth_create_primitive',
       arguments: {
         primitiveType: 'box',
         name: 'Chasis',
@@ -705,7 +705,7 @@ describe('Kongroth MCP Server', () => {
     const bodyJson = JSON.parse((bodyRes.content[0] as { text: string }).text);
 
     const pipeRes = await client.callTool({
-      name: 'kura_create_primitive',
+      name: 'kongroth_create_primitive',
       arguments: {
         primitiveType: 'cylinder',
         name: 'TuboLateral',
@@ -716,7 +716,7 @@ describe('Kongroth MCP Server', () => {
     const pipeJson = JSON.parse((pipeRes.content[0] as { text: string }).text);
 
     const unionRes = await client.callTool({
-      name: 'kura_boolean_operation',
+      name: 'kongroth_boolean_operation',
       arguments: {
         targetId: bodyJson.id,
         toolIds: [pipeJson.id],
@@ -727,9 +727,9 @@ describe('Kongroth MCP Server', () => {
     const unionJson = JSON.parse((unionRes.content[0] as { text: string }).text);
     const compositeId = unionJson.object.id as string;
 
-    // 1. kura_detect_structures debe detectar las 2 sub-estructuras geométricas
+    // 1. kongroth_detect_structures debe detectar las 2 sub-estructuras geométricas
     const detectRes = await client.callTool({
-      name: 'kura_detect_structures',
+      name: 'kongroth_detect_structures',
       arguments: {
         objectId: compositeId,
         creaseAngleDeg: 28,
@@ -743,19 +743,19 @@ describe('Kongroth MCP Server', () => {
     expect(detectJson.regions).toHaveLength(2);
     expect(detectJson.regions[0].dimensionsMm).toHaveLength(3);
 
-    // 2. kura_colorize_structures colorea y reporta regiones
+    // 2. kongroth_colorize_structures colorea y reporta regiones
     const colorizeRes = await client.callTool({
-      name: 'kura_colorize_structures',
+      name: 'kongroth_colorize_structures',
       arguments: { objectId: compositeId, creaseAngleDeg: 25 },
     });
     expect(colorizeRes.isError).not.toBe(true);
     const colorizeJson = JSON.parse((colorizeRes.content[0] as { text: string }).text);
     expect(colorizeJson.regionCount).toBe(2);
 
-    // 3. kura_extract_structure extrae una sub-estructura y la remueve del origen
+    // 3. kongroth_extract_structure extrae una sub-estructura y la remueve del origen
     const targetRegionId = detectJson.regions[1].id as string;
     const extractRes = await client.callTool({
-      name: 'kura_extract_structure',
+      name: 'kongroth_extract_structure',
       arguments: {
         objectId: compositeId,
         regionId: targetRegionId,
@@ -768,7 +768,7 @@ describe('Kongroth MCP Server', () => {
     expect(extractJson.removedFromSource).toBe(true);
     expect(extractJson.sourceDeleted).toBe(false);
 
-    // 4. kura_mirror_object invierte vértices en el eje elegido y voltea el winding manteniendo volumen positivo
+    // 4. kongroth_mirror_object invierte vértices en el eje elegido y voltea el winding manteniendo volumen positivo
     const extractedId = extractJson.extractedObject.id as string;
     const beforeState = headless.getSceneState();
     const beforeObj = beforeState.objects.find((o) => o.id === extractedId)!;
@@ -776,7 +776,7 @@ describe('Kongroth MCP Server', () => {
     const beforeCenterX = beforeDetect.regions[0].centerMm[0];
 
     const mirrorRes = await client.callTool({
-      name: 'kura_mirror_object',
+      name: 'kongroth_mirror_object',
       arguments: { objectId: extractedId, axis: 'x' },
     });
     expect(mirrorRes.isError).not.toBe(true);
@@ -800,9 +800,9 @@ describe('Kongroth MCP Server', () => {
       await bridge.close();
     });
 
-    const r1 = await client.callTool({ name: 'kura_get_scene_state', arguments: {} });
-    const r2 = await client.callTool({ name: 'kura_get_scene_state', arguments: {} });
-    const r3 = await client.callTool({ name: 'kura_get_scene_state', arguments: {} });
+    const r1 = await client.callTool({ name: 'kongroth_get_scene_state', arguments: {} });
+    const r2 = await client.callTool({ name: 'kongroth_get_scene_state', arguments: {} });
+    const r3 = await client.callTool({ name: 'kongroth_get_scene_state', arguments: {} });
 
     expect(r1.isError).not.toBe(true);
     expect(r2.isError).not.toBe(true);

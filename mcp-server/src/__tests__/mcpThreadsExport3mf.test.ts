@@ -58,7 +58,7 @@ describe('rosca M3 / M64 válidas, M2 / M65 con error tipado en inglés', () => 
   it.each([[3, 0.5], [64, 6]])('M%i (paso %f) se crea con la rosca pedida', async (d, pitch) => {
     const { call } = await session();
     for (const kind of ['bolt', 'nut', 'hole']) {
-      const r = await call<{ id: string; stats: { dimensionsMm: number[] } }>('kura_create_thread', { kind, diameterMm: d, pitchMm: pitch, lengthMm: 12, placement: 'origin' });
+      const r = await call<{ id: string; stats: { dimensionsMm: number[] } }>('kongroth_create_thread', { kind, diameterMm: d, pitchMm: pitch, lengthMm: 12, placement: 'origin' });
       expect(r.id).toBeTruthy();
       expect(r.stats.dimensionsMm.every((v) => Number.isFinite(v) && v > 0)).toBe(true);
     }
@@ -68,7 +68,7 @@ describe('rosca M3 / M64 válidas, M2 / M65 con error tipado en inglés', () => 
     'M%s (%s) falla con isError y mensaje en inglés',
     async (d) => {
       const { raw, text } = await session();
-      const r = await raw('kura_create_thread', { kind: 'bolt', diameterMm: d, pitchMm: 0.5, lengthMm: 10 });
+      const r = await raw('kongroth_create_thread', { kind: 'bolt', diameterMm: d, pitchMm: 0.5, lengthMm: 10 });
       expect(r.isError).toBe(true);
       const msg = text(r);
       expect(msg.length).toBeGreaterThan(10);
@@ -78,7 +78,7 @@ describe('rosca M3 / M64 válidas, M2 / M65 con error tipado en inglés', () => 
 
   it('el error de rango del MCP es tipado: trae un código estable, no solo texto libre', async () => {
     const { raw, text } = await session();
-    const r = await raw('kura_create_thread', { kind: 'bolt', diameterMm: 2, pitchMm: 0.5, lengthMm: 10 });
+    const r = await raw('kongroth_create_thread', { kind: 'bolt', diameterMm: 2, pitchMm: 0.5, lengthMm: 10 });
     expect(r.isError).toBe(true);
     // Los errores del motor llegan como "[CODE] mensaje" más un bloque JSON { code, params }; los de validación del SDK
     // llegan como error JSON-RPC -32602 (código de protocolo, en inglés) sin código de Kongroth.
@@ -87,19 +87,19 @@ describe('rosca M3 / M64 válidas, M2 / M65 con error tipado en inglés', () => 
 
   it('el paso por defecto (1,25) en M3 se rechaza con mensaje claro o se ajusta; nunca queda a medias', async () => {
     const { raw, text } = await session();
-    const r = await raw('kura_create_thread', { kind: 'bolt', diameterMm: 3, lengthMm: 10 });
+    const r = await raw('kongroth_create_thread', { kind: 'bolt', diameterMm: 3, lengthMm: 10 });
     if (r.isError) expect(looksSpanish(text(r))).toBe(false);
     else expect(JSON.parse(text(r)).stats.dimensionsMm.every((v: number) => v > 0)).toBe(true);
   }, 60_000);
 });
 
 describe('slicerTarget ignorado y approximate', () => {
-  it('kura_export_3mf con slicerTarget (válido o no) no falla y produce el mismo archivo', async () => {
+  it('kongroth_export_3mf con slicerTarget (válido o no) no falla y produce el mismo archivo', async () => {
     const { call } = await session();
-    const box = await call<{ id: string }>('kura_create_primitive', { primitiveType: 'box', params: { width: 10, depth: 10, height: 10 }, placement: 'origin' });
-    const base = await call<{ path?: string; filePath?: string; bytes?: number }>('kura_export_3mf', { outputPath: 'qa6-base.3mf', objectIds: [box.id] });
-    const withTarget = await call<{ bytes?: number }>('kura_export_3mf', { outputPath: 'qa6-bambu.3mf', objectIds: [box.id], slicerTarget: 'bambu' });
-    const bogus = await call<{ bytes?: number }>('kura_export_3mf', { outputPath: 'qa6-bogus.3mf', objectIds: [box.id], slicerTarget: 'no-existe' });
+    const box = await call<{ id: string }>('kongroth_create_primitive', { primitiveType: 'box', params: { width: 10, depth: 10, height: 10 }, placement: 'origin' });
+    const base = await call<{ path?: string; filePath?: string; bytes?: number }>('kongroth_export_3mf', { outputPath: 'qa6-base.3mf', objectIds: [box.id] });
+    const withTarget = await call<{ bytes?: number }>('kongroth_export_3mf', { outputPath: 'qa6-bambu.3mf', objectIds: [box.id], slicerTarget: 'bambu' });
+    const bogus = await call<{ bytes?: number }>('kongroth_export_3mf', { outputPath: 'qa6-bogus.3mf', objectIds: [box.id], slicerTarget: 'no-existe' });
     expect(withTarget.bytes).toBe(base.bytes);
     expect(bogus.bytes).toBe(base.bytes);
     const files = (await readdir(tempDir)).filter((f) => f.startsWith('qa6-'));
@@ -109,17 +109,17 @@ describe('slicerTarget ignorado y approximate', () => {
     expect(c.length).toBe(a.length);
   }, 60_000);
 
-  it('el esquema de kura_export_3mf no declara slicerTarget y la descripción lo da por obsoleto', async () => {
+  it('el esquema de kongroth_export_3mf no declara slicerTarget y la descripción lo da por obsoleto', async () => {
     const { client } = await session();
-    const tool = (await client.listTools()).tools.find((t) => t.name === 'kura_export_3mf')!;
+    const tool = (await client.listTools()).tools.find((t) => t.name === 'kongroth_export_3mf')!;
     expect(Object.keys((tool.inputSchema as { properties: object }).properties)).not.toContain('slicerTarget');
     expect(tool.description).toMatch(/slicerTarget.*(obsolete|ignored)/i);
   });
 
-  it('kura_analyze_printability devuelve approximate: true y una nota', async () => {
+  it('kongroth_analyze_printability devuelve approximate: true y una nota', async () => {
     const { call } = await session();
-    const box = await call<{ id: string }>('kura_create_primitive', { primitiveType: 'box', params: { width: 20, depth: 20, height: 20 }, placement: 'origin' });
-    const r = await call<{ approximate: boolean; estimateNote: string; warnings: string[] }>('kura_analyze_printability', { objectId: box.id });
+    const box = await call<{ id: string }>('kongroth_create_primitive', { primitiveType: 'box', params: { width: 20, depth: 20, height: 20 }, placement: 'origin' });
+    const r = await call<{ approximate: boolean; estimateNote: string; warnings: string[] }>('kongroth_analyze_printability', { objectId: box.id });
     expect(r.approximate).toBe(true);
     expect(r.estimateNote.length).toBeGreaterThan(5);
     expect(looksSpanish(r.estimateNote), r.estimateNote).toBe(false);
@@ -207,25 +207,25 @@ describe('todos los textos visibles al cliente MCP están en inglés', () => {
   it('los errores de las herramientas (parámetros inválidos, objeto inexistente, bloqueos) están en inglés', async () => {
     const { raw, text } = await session();
     const attempts: Array<[string, Record<string, unknown>]> = [
-      ['kura_transform_object', { objectId: 'no-existe', position: [0, 0, 0] }],
-      ['kura_plane_cut', { objectId: 'no-existe', axis: 'z', offset: 0 }],
-      ['kura_split_for_bed', { objectId: 'no-existe' }],
-      ['kura_validate_assembly', { groupId: 'no-existe' }],
-      ['kura_validate_assembly', {}],
-      ['kura_align_objects', { objectIds: ['a', 'b'], mode: 'minZ' }],
-      ['kura_mirror_object', { objectId: 'no-existe', axis: 'z' }],
-      ['kura_generate_mold', { objectId: 'no-existe', mode: 'direct_2part' }],
-      ['kura_project_on_surface', { objectId: 'no-existe', kind: 'text', text: 'A' }],
-      ['kura_create_primitive', { primitiveType: 'box', params: { width: -5 } }],
-      ['kura_create_primitive', { primitiveType: 'box', params: { width: 1e9 } }],
-      ['kura_create_primitive', { primitiveType: 'nube' }],
-      ['kura_hollow_object', { objectId: 'no-existe', wallThickness: 2 }],
-      ['kura_export_stl', { outputPath: '../fuera.stl' }],
-      ['kura_export_stl', { outputPath: 'a:b.stl' }],
-      ['kura_analyze_printability', { objectId: 'no-existe' }],
-      ['kura_set_printer_profile', { profileId: 'no-existe' }],
-      ['kura_split_disconnected', { objectId: 'no-existe' }],
-      ['kura_boolean_operation', { operation: 'union', targetId: 'x', toolIds: ['y'] }],
+      ['kongroth_transform_object', { objectId: 'no-existe', position: [0, 0, 0] }],
+      ['kongroth_plane_cut', { objectId: 'no-existe', axis: 'z', offset: 0 }],
+      ['kongroth_split_for_bed', { objectId: 'no-existe' }],
+      ['kongroth_validate_assembly', { groupId: 'no-existe' }],
+      ['kongroth_validate_assembly', {}],
+      ['kongroth_align_objects', { objectIds: ['a', 'b'], mode: 'minZ' }],
+      ['kongroth_mirror_object', { objectId: 'no-existe', axis: 'z' }],
+      ['kongroth_generate_mold', { objectId: 'no-existe', mode: 'direct_2part' }],
+      ['kongroth_project_on_surface', { objectId: 'no-existe', kind: 'text', text: 'A' }],
+      ['kongroth_create_primitive', { primitiveType: 'box', params: { width: -5 } }],
+      ['kongroth_create_primitive', { primitiveType: 'box', params: { width: 1e9 } }],
+      ['kongroth_create_primitive', { primitiveType: 'nube' }],
+      ['kongroth_hollow_object', { objectId: 'no-existe', wallThickness: 2 }],
+      ['kongroth_export_stl', { outputPath: '../fuera.stl' }],
+      ['kongroth_export_stl', { outputPath: 'a:b.stl' }],
+      ['kongroth_analyze_printability', { objectId: 'no-existe' }],
+      ['kongroth_set_printer_profile', { profileId: 'no-existe' }],
+      ['kongroth_split_disconnected', { objectId: 'no-existe' }],
+      ['kongroth_boolean_operation', { operation: 'union', targetId: 'x', toolIds: ['y'] }],
     ];
     const bad: string[] = [];
     for (const [name, args] of attempts) {
@@ -238,15 +238,15 @@ describe('todos los textos visibles al cliente MCP están en inglés', () => {
 
   it('errores del motor tras una operación real (corte que no cruza, dividir con exceso de piezas, mold) en inglés', async () => {
     const { raw, text, call } = await session();
-    const box = await call<{ id: string }>('kura_create_primitive', { primitiveType: 'box', params: { width: 100, depth: 100, height: 100 }, placement: 'origin' });
+    const box = await call<{ id: string }>('kongroth_create_primitive', { primitiveType: 'box', params: { width: 100, depth: 100, height: 100 }, placement: 'origin' });
     const probes: Array<[string, Record<string, unknown>]> = [
-      ['kura_plane_cut', { objectId: box.id, axis: 'z', offset: 900 }],
-      ['kura_split_for_bed', { objectId: box.id, bedWidthMm: 20, bedDepthMm: 20, bedHeightMm: 20, maxPieces: 2 }],
-      ['kura_split_for_bed', { objectId: box.id, bedWidthMm: 30, bedDepthMm: 30, bedHeightMm: 30, axes: ['x'], connectorType: 'dowel' }],
-      ['kura_hollow_object', { objectId: box.id, wallThickness: 80 }],
-      ['kura_plane_cut', { objectId: box.id, axis: 'z', offset: 0, connectorType: 'dowel', connectorSize: 200 }],
-      ['kura_validate_assembly', { groupId: box.id }],
-      ['kura_create_thread', { kind: 'nut', diameterMm: 8, pitchMm: 5, lengthMm: 10 }],
+      ['kongroth_plane_cut', { objectId: box.id, axis: 'z', offset: 900 }],
+      ['kongroth_split_for_bed', { objectId: box.id, bedWidthMm: 20, bedDepthMm: 20, bedHeightMm: 20, maxPieces: 2 }],
+      ['kongroth_split_for_bed', { objectId: box.id, bedWidthMm: 30, bedDepthMm: 30, bedHeightMm: 30, axes: ['x'], connectorType: 'dowel' }],
+      ['kongroth_hollow_object', { objectId: box.id, wallThickness: 80 }],
+      ['kongroth_plane_cut', { objectId: box.id, axis: 'z', offset: 0, connectorType: 'dowel', connectorSize: 200 }],
+      ['kongroth_validate_assembly', { groupId: box.id }],
+      ['kongroth_create_thread', { kind: 'nut', diameterMm: 8, pitchMm: 5, lengthMm: 10 }],
     ];
     const bad: string[] = [];
     for (const [name, args] of probes) {

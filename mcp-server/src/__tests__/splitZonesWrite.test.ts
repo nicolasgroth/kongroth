@@ -1,9 +1,9 @@
 /**
  * @file mcp-server/src/__tests__/splitZonesWrite.test.ts
- * @description `kura_split_by_zones` sin la app (lote 2 de «Dividir por zonas»). Criterio 8: un cortador inyectado que
+ * @description `kongroth_split_by_zones` sin la app (lote 2 de «Dividir por zonas»). Criterio 8: un cortador inyectado que
  * devuelve un volumen erróneo da `ZONES_CUT_FAILED` y `get_scene_state` queda idéntico; con zonas en ciclo,
  * `ZONES_CYCLE` y la escena sin cambios. La herramienta nace apagada; encendida, `dryRun` devuelve solo el plan (el
- * mismo de `kura_detect_zones`) sin tocar la escena, y sin `dryRun` reemplaza el muñeco por sus 6 piezas con nombre
+ * mismo de `kongroth_detect_zones`) sin tocar la escena, y sin `dryRun` reemplaza el muñeco por sus 6 piezas con nombre
  * de zona (en inglés, como todo nombre sin app), en resumen o con `detail`. Con una pieza forzada abierta (gancho de
  * desarrollo `devOpenPiece`), el resumen trae la pregunta entera (`applied: false`) y la escena no cambia; con
  * `onOpenPieces: 'cut'` corta y avisa `SPLIT_PART_NOT_CLOSED`. Los objetos entran a la escena por el camino público
@@ -24,7 +24,7 @@ import type { MeshData, SceneObject } from '../../../src/types/kura';
 import { KuraHeadlessEngine } from '../headlessEngine.js';
 import { names, session, text } from './mcpSessionTestUtils.js';
 
-const TOOL = 'kura_split_by_zones';
+const TOOL = 'kongroth_split_by_zones';
 
 /** Pone `obj` en la escena del motor sin app (como lo dejaría una importación). */
 function place(headless: KuraHeadlessEngine, obj: SceneObject): void {
@@ -61,7 +61,7 @@ describe('addObject (camino público para poner un objeto en la escena sin app)'
   });
 });
 
-describe('kura_split_by_zones sin la app: fallos sin cambios (criterio 8)', () => {
+describe('kongroth_split_by_zones sin la app: fallos sin cambios (criterio 8)', () => {
   it('un corte con volumen erróneo da ZONES_CUT_FAILED y get_scene_state queda idéntico', async () => {
     const headless = new KuraHeadlessEngine();
     place(headless, object('muneco', await mannequinMesh(), 'Mannequin'));
@@ -81,20 +81,20 @@ describe('kura_split_by_zones sin la app: fallos sin cambios (criterio 8)', () =
   }, 60_000);
 });
 
-describe('kura_split_by_zones por el servidor MCP sin la app', () => {
+describe('kongroth_split_by_zones por el servidor MCP sin la app', () => {
   it('nace apagada: no se lista', async () => {
     const { client } = await session();
     expect(await names(client)).not.toContain(TOOL);
   });
 
-  it('dryRun devuelve el plan de kura_detect_zones sin tocar la escena; sin dryRun, 6 piezas con nombre de zona', async () => {
+  it('dryRun devuelve el plan de kongroth_detect_zones sin tocar la escena; sin dryRun, 6 piezas con nombre de zona', async () => {
     const { client, headless } = await session({ modules: 'kura.split-zones=on' });
     place(headless, object('muneco', await mannequinMesh(), 'Mannequin'));
     const before = JSON.stringify(headless.getSceneState());
     const args = { objectId: 'muneco', names: { z2: 'Head' } };
     const dry = await client.callTool({ name: TOOL, arguments: { ...args, dryRun: true, detail: true } });
     expect(dry.isError, text(dry)).toBeFalsy();
-    const detected = await client.callTool({ name: 'kura_detect_zones', arguments: args });
+    const detected = await client.callTool({ name: 'kongroth_detect_zones', arguments: args });
     const dryBody = JSON.parse(text(dry));
     expect(dryBody.dryRun).toBe(true);
     expect(dryBody.plan).toEqual(JSON.parse(text(detected)));
@@ -142,7 +142,7 @@ describe('kura_split_by_zones por el servidor MCP sin la app', () => {
   }, 120_000);
 });
 
-describe('kura_split_by_zones con una pieza abierta tras reparar (sin la app)', () => {
+describe('kongroth_split_by_zones con una pieza abierta tras reparar (sin la app)', () => {
   afterEach(() => setZoneCloseOverride(null));
 
   it("por omisión pregunta (applied false, la pieza y las respuestas) y la escena no cambia; con 'cut' corta y avisa", async () => {

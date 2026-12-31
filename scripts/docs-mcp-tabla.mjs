@@ -1,6 +1,6 @@
 /**
  * @file scripts/docs-mcp-tabla.mjs
- * @description Genera la tabla de herramientas `kura_*` de `docs/MCP.md` desde el servidor real: lo inicia
+ * @description Genera la tabla de herramientas `kongroth_*` de `docs/MCP.md` desde el servidor real: lo inicia
  * por stdio (`mcp-server/dist/index.js`, compilar antes con `npm run mcp:build`), pide `tools/list` y
  * reemplaza el bloque entre `<!-- TABLA-HERRAMIENTAS:INICIO -->` y `<!-- TABLA-HERRAMIENTAS:FIN -->`.
  * Así la tabla no se desactualiza. Con `--comprobar` no escribe: falla si el documento no coincide.
@@ -47,7 +47,7 @@ function resumenParametro(nombre, def, obligatorio) {
 const transport = new StdioClientTransport({
   command: process.execPath,
   args: [servidor],
-  env: { ...process.env, KURA_BRIDGE_TOKEN: '', KURA_BRIDGE_PORT: '17999' },
+  env: { ...process.env, KONGROTH_BRIDGE_TOKEN: '', KONGROTH_BRIDGE_PORT: '17999' },
   stderr: 'ignore',
 });
 const client = new Client({ name: 'docs-mcp-tabla', version: '1.0.0' });

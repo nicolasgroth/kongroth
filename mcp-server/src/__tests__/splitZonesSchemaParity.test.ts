@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/splitZonesSchemaParity.test.ts
- * @description Esquemas únicos de `kura_detect_zones` y `kura_split_by_zones`: cada herramienta MCP publica el mismo
+ * @description Esquemas únicos de `kongroth_detect_zones` y `kongroth_split_by_zones`: cada herramienta MCP publica el mismo
  * esquema zod con el que valida el bus (`DETECT_ZONES_SCHEMA`, `SPLIT_BY_ZONES_SCHEMA`), así que los dos aceptan y
  * rechazan lo mismo (casos válidos e inválidos de cada campo y de cada edición, también los que antes divergían: campo
  * extra arriba, `null` y la clave `__proto__`; y las opciones de unión de `split_by_zones`), y los errores del bus
@@ -72,9 +72,9 @@ const parserAccepts = (p: Record<string, unknown>) => {
   }
 };
 
-describe('kura_detect_zones: zod y parseDetectZones aceptan lo mismo', () => {
+describe('kongroth_detect_zones: zod y parseDetectZones aceptan lo mismo', () => {
   it('la herramienta MCP publica el mismo esquema con el que valida el bus', () => {
-    expect(registeredSchema('kura_detect_zones')).toBe(DETECT_ZONES_SCHEMA);
+    expect(registeredSchema('kongroth_detect_zones')).toBe(DETECT_ZONES_SCHEMA);
   });
 
   it.each(CASES)('%s', (_name, args, valid) => {
@@ -129,9 +129,9 @@ const splitParserAccepts = (p: Record<string, unknown>) => {
   }
 };
 
-describe('kura_split_by_zones: zod y parseSplitByZones aceptan lo mismo', () => {
+describe('kongroth_split_by_zones: zod y parseSplitByZones aceptan lo mismo', () => {
   it('la herramienta MCP publica el mismo esquema con el que valida el bus', () => {
-    expect(registeredSchema('kura_split_by_zones')).toBe(SPLIT_BY_ZONES_SCHEMA);
+    expect(registeredSchema('kongroth_split_by_zones')).toBe(SPLIT_BY_ZONES_SCHEMA);
   });
 
   it.each(SPLIT_CASES)('%s', (_name, args, valid) => {
@@ -139,7 +139,7 @@ describe('kura_split_by_zones: zod y parseSplitByZones aceptan lo mismo', () => 
     expect(splitParserAccepts(args)).toBe(valid);
   });
 
-  it('valores por defecto de kura_split_for_bed: espiga, sin marcas, fragmento de 2000 mm³', () => {
+  it('valores por defecto de kongroth_split_for_bed: espiga, sin marcas, fragmento de 2000 mm³', () => {
     const r = parseSplitByZones(base);
     expect(r.dryRun).toBe(false);
     expect(r.execute.connector).toMatchObject({ type: 'dowel', sizeAuto: true, depth: 6, tolerance: 0.25, count: 2 });

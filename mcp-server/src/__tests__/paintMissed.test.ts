@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/paintMissed.test.ts
- * @description `kura_paint_object` con un punto que no toca la pieza, con la app conectada y sin ella: responde el
+ * @description `kongroth_paint_object` con un punto que no toca la pieza, con la app conectada y sin ella: responde el
  * motivo y no cambia nada (ni la malla, ni el color elegido en la app, ni el historial). Sobre la superficie pinta.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -14,8 +14,8 @@ import { MODES, openSide, type Side } from './liveParityTestUtils.js';
 
 const RED = '#ff0000';
 const paint = (side: Side, objectId: string, extra: Record<string, unknown> = {}) =>
-  side.call('kura_paint_object', { objectId, color: RED, ...extra });
-const scene = async (side: Side) => (await side.call('kura_get_scene_state')).result.objects;
+  side.call('kongroth_paint_object', { objectId, color: RED, ...extra });
+const scene = async (side: Side) => (await side.call('kongroth_get_scene_state')).result.objects;
 /** Colores distintos en las caras de la única pieza (la escena que informa la app no los cuenta). */
 const paintedColors = async (side: Side) => (side.mode === 'con la app'
   ? new Set(useKuraStore.getState().objects[0].mesh.faceColors).size
@@ -75,7 +75,7 @@ describe.each(MODES)('%s', (mode) => {
   it('una referencia no se pinta: responde el motivo', async () => {
     const side = await openSide(mode);
     const id = await side.box();
-    await side.call('kura_set_object_role', { objectIds: [id], role: 'reference' });
+    await side.call('kongroth_set_object_role', { objectIds: [id], role: 'reference' });
     expect(await paint(side, id)).toMatchObject({ isError: true, code: 'precondition' });
   });
 });

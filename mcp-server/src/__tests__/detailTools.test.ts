@@ -1,8 +1,8 @@
 /**
  * @file mcp-server/src/__tests__/detailTools.test.ts
- * @description `kura_detail_mesh` sin la app (módulo `kura.detail`, lote 1 de «Detallar»). Nace apagada: no se lista y
+ * @description `kongroth_detail_mesh` sin la app (módulo `kura.detail`, lote 1 de «Detallar»). Nace apagada: no se lista y
  * llamarla da `module-disabled`. Encendida: la descripción y la respuesta traen el texto fijo; `dryRun` da el mismo
- * informe que la ejecución real y `kura_get_scene_state` queda idéntico; nada que detallar no cambia la escena; un
+ * informe que la ejecución real y `kongroth_get_scene_state` queda idéntico; nada que detallar no cambia la escena; un
  * valor fuera de rango es un error; una malla abierta, `MESH_INVALID`. Criterio 10: con el crecimiento de memoria
  * rechazado da `[ENGINE_OUT_OF_MEMORY]`, la escena queda igual y la llamada siguiente funciona.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -22,18 +22,18 @@ import { names, session, text } from './mcpSessionTestUtils.js';
 // Antes de que el motor envuelva `grow`: el rechazo llega como uno de la plataforma.
 installGrowRefusal();
 
-const TOOL = 'kura_detail_mesh';
+const TOOL = 'kongroth_detail_mesh';
 const INITIAL_HEAP = 16 * 1024 * 1024;
 
 async function sessionWith(mesh: MeshData) {
   const s = await session({ modules: 'kura.detail=on' });
   s.headless.addObject({ ...makeObject('pieza', mesh), name: 'Part' });
   const call = (args: Record<string, unknown>) => s.client.callTool({ name: TOOL, arguments: { objectId: 'pieza', ...args } });
-  const state = async () => JSON.parse(text(await s.client.callTool({ name: 'kura_get_scene_state', arguments: {} })));
+  const state = async () => JSON.parse(text(await s.client.callTool({ name: 'kongroth_get_scene_state', arguments: {} })));
   return { ...s, call, state };
 }
 
-describe('kura_detail_mesh sin la app', () => {
+describe('kongroth_detail_mesh sin la app', () => {
   afterEach(() => setGrowRefusal(null));
 
   it('nace apagada: no se lista y llamarla da module-disabled', async () => {

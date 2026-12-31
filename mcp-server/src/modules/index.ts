@@ -18,6 +18,7 @@ import { disabledOptionOwner, moduleOfTool, moduleToolCommands } from '../../../
 import type { KuraModuleId } from '../../../src/core/modules/registry';
 import type { ModuleManifest } from '../../../src/core/modules/moduleTypes';
 import { t } from '../../../src/i18n/index';
+import { renamedToolResult } from '../renamed.js';
 import { failError, type KuraToolContext } from '../toolDispatch.js';
 import type { ToolCallGate } from './moduleGateTransport.js';
 import type { ModuleStateChannel } from './moduleState.js';
@@ -34,7 +35,7 @@ export const MODULE_TOOL_REGISTRARS: Readonly<Record<KuraModuleId, Registrar>> =
   'kura.section-view': registerSectionViewTools,
   'kura.fit-check': registerFitCheckTools,
   'kura.split': registerSplitModuleTools,
-  // Formas de Dividir sin herramientas propias: cierran parámetros de `kura_split_for_bed` (`commandOptions`).
+  // Formas de Dividir sin herramientas propias: cierran parámetros de `kongroth_split_for_bed` (`commandOptions`).
   'kura.split-manual': () => ({}),
   'kura.split-natural': () => ({}),
   'kura.split-zones': registerSplitZonesTools,
@@ -51,10 +52,13 @@ const TOOL_COMMANDS = moduleToolCommands();
 /**
  * Compuerta del transporte (`ModuleGatedMcpServer`): responde `module-disabled` si la herramienta es de un módulo
  * apagado, o si sus argumentos usan un parámetro que cierra un módulo apagado (`commandOptions`, p. ej. `cuts` de
- * `kura_split_for_bed` con «Cortes a mano» apagado), igual que el bus de la app.
+ * `kongroth_split_for_bed` con «Cortes a mano» apagado), igual que el bus de la app. Un nombre de herramienta
+ * anterior a la 0.7.0 responde cuál es el nuevo.
  */
 export function moduleToolGate(modules: ModuleStateChannel): ToolCallGate {
   return (tool, args) => {
+    const renamed = renamedToolResult(tool);
+    if (renamed) return renamed;
     const disabled = modules.disabled();
     const owner = moduleOfTool(tool);
     if (owner && disabled.has(owner.id)) return moduleDisabledResult(owner, modules.source());

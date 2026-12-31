@@ -52,7 +52,7 @@ export interface KuraBridgeOptions extends BridgeConfigOverrides {
   defaultTimeoutMs?: number;
   /** Argumentos CLI a considerar (por defecto ninguno; `index.ts` pasa `process.argv`). */
   argv?: readonly string[];
-  /** Módulos sin la app (formato de `KURA_MODULES`); por defecto, la variable de entorno. */
+  /** Módulos sin la app (formato de `KONGROTH_MODULES`); por defecto, la variable de entorno. */
   modules?: string;
 }
 
@@ -141,7 +141,7 @@ export class KuraBridgeServer {
     if (this.authToken.length < MIN_TOKEN_LENGTH) {
       this.startupError =
         this.authToken.length === 0
-          ? 'Puente WebSocket deshabilitado: falta KURA_BRIDGE_TOKEN (o --token-file). Modo Headless disponible.'
+          ? 'Puente WebSocket deshabilitado: falta KONGROTH_BRIDGE_TOKEN (o --token-file). Modo Headless disponible.'
           : `WebSocket bridge disabled: the token must have at least ${MIN_TOKEN_LENGTH} characters.`;
       console.error(`${MCP_LOG_TAG} ${this.startupError}`);
       this.listening = false;

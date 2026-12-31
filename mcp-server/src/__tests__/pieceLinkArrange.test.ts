@@ -1,9 +1,9 @@
 /**
  * @file mcp-server/src/__tests__/pieceLinkArrange.test.ts
  * @description Vínculo de partes por MCP sin interfaz (criterio 11 del lote fix/repartir-partes-juntas): con la escena
- * que deja importar el 3MF fijo (3 objetos de 2 partes y 2 de 1), `kura_arrange_on_plates` mueve cada logo con su base
+ * que deja importar el 3MF fijo (3 objetos de 2 partes y 2 de 1), `kongroth_arrange_on_plates` mueve cada logo con su base
  * (3 de 3) y da exactamente el mismo resultado que la ruta de la app (`arrangeOnPlatesTask` + `applyArrangePlan`, las
- * mismas funciones del store); `kura_get_scene_state` devuelve `pieceId`. Con `keepPartsTogether: false` (lote
+ * mismas funciones del store); `kongroth_get_scene_state` devuelve `pieceId`. Con `keepPartsTogether: false` (lote
  * feat/repartir-separar-partes) cada parte se reparte suelta y pierde el vínculo; `dryRun` solo cuenta.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -37,7 +37,7 @@ function importedScene(): SceneObject[] {
   const placed = engine.placeImportedModels([model], 'bed', null);
   const refs = importedPieceRefs([model], placed);
   return placed.map((p, i) => {
-    const obj = buildSceneObject({ id: `kura_${i + 1}_part`, name: p.part.name, mesh: p.mesh, position: p.position, color: p.part.color ?? '#808080', role: 'solid' }, APP_BUILD_POLICY);
+    const obj = buildSceneObject({ id: `kongroth_${i + 1}_part`, name: p.part.name, mesh: p.mesh, position: p.position, color: p.part.color ?? '#808080', role: 'solid' }, APP_BUILD_POLICY);
     return refs[i] !== undefined ? { ...obj, pieceRef: refs[i] } : obj;
   });
 }
@@ -64,17 +64,17 @@ async function setup() {
 }
 
 describe('vínculo de partes por MCP', () => {
-  it('kura_arrange_on_plates mueve cada logo con su base y coincide con la ruta de la app', async () => {
+  it('kongroth_arrange_on_plates mueve cada logo con su base y coincide con la ruta de la app', async () => {
     const { headless, ok } = await setup();
     const scene = importedScene();
     expect(new Set(scene.map((o) => o.pieceRef).filter(Boolean)).size).toBe(3);
     for (const o of scene) headless.addObject(o);
-    const state = await ok('kura_get_scene_state');
+    const state = await ok('kongroth_get_scene_state');
     expect(state.objects.filter((o: { pieceId: string | null }) => o.pieceId !== null)).toHaveLength(6);
 
     const pairs = logoPairs(scene);
     const before = relativeOffsets(scene, pairs);
-    const applied = await ok('kura_arrange_on_plates', {});
+    const applied = await ok('kongroth_arrange_on_plates', {});
     expect(applied.placed).toHaveLength(5);
     const after = scene.map((o) => headless.getObject(o.id));
     expect(keptPairs(before, relativeOffsets(after, pairs))).toBe(3);
@@ -89,13 +89,13 @@ describe('vínculo de partes por MCP', () => {
     }
   });
 
-  it('kura_spread_one_plate_per_object: cada pieza de varias partes cuenta como una', async () => {
+  it('kongroth_spread_one_plate_per_object: cada pieza de varias partes cuenta como una', async () => {
     const { headless, ok } = await setup();
     const scene = importedScene();
     for (const o of scene) headless.addObject(o);
     const pairs = logoPairs(scene);
     const before = relativeOffsets(scene, pairs);
-    const spread = await ok('kura_spread_one_plate_per_object', {});
+    const spread = await ok('kongroth_spread_one_plate_per_object', {});
     expect(spread.pieces).toBe(5);
     const after = scene.map((o) => headless.getObject(o.id));
     expect(keptPairs(before, relativeOffsets(after, pairs))).toBe(3);
@@ -106,13 +106,13 @@ describe('vínculo de partes por MCP', () => {
     const { headless, ok } = await setup();
     const scene = importedScene();
     for (const o of scene) headless.addObject(o);
-    const linked = async () => (await ok('kura_get_scene_state')).objects.filter((o: { pieceId: string | null }) => o.pieceId !== null).length;
+    const linked = async () => (await ok('kongroth_get_scene_state')).objects.filter((o: { pieceId: string | null }) => o.pieceId !== null).length;
 
-    const dry = await ok('kura_arrange_on_plates', { criterion: 'byColor', keepPartsTogether: false, dryRun: true });
+    const dry = await ok('kongroth_arrange_on_plates', { criterion: 'byColor', keepPartsTogether: false, dryRun: true });
     expect(dry.separated).toBe(3);
     expect(await linked()).toBe(6);
 
-    const applied = await ok('kura_arrange_on_plates', { criterion: 'byColor', keepPartsTogether: false });
+    const applied = await ok('kongroth_arrange_on_plates', { criterion: 'byColor', keepPartsTogether: false });
     expect(applied.separated).toBe(3);
     expect(applied.placed).toHaveLength(8);
     expect(await linked()).toBe(0);
@@ -124,8 +124,8 @@ describe('vínculo de partes por MCP', () => {
   it('por defecto (y con true) separated es 0 y nada pierde el vínculo', async () => {
     const { headless, ok } = await setup();
     for (const o of importedScene()) headless.addObject(o);
-    expect((await ok('kura_arrange_on_plates', { keepPartsTogether: true, dryRun: true })).separated).toBe(0);
-    expect((await ok('kura_arrange_on_plates', {})).separated).toBe(0);
-    expect((await ok('kura_get_scene_state')).objects.filter((o: { pieceId: string | null }) => o.pieceId !== null)).toHaveLength(6);
+    expect((await ok('kongroth_arrange_on_plates', { keepPartsTogether: true, dryRun: true })).separated).toBe(0);
+    expect((await ok('kongroth_arrange_on_plates', {})).separated).toBe(0);
+    expect((await ok('kongroth_get_scene_state')).objects.filter((o: { pieceId: string | null }) => o.pieceId !== null)).toHaveLength(6);
   });
 });

@@ -172,4 +172,4 @@ El mismo `screw_fit` mide el **acople de tubería** (receta `kura.acople-tuberia
 }
 ```
 
-(Los comentarios `//` son solo para esta guía: el archivo real es JSON estricto.) Para probarla sin interfaz: `kura_validate_recipe` y luego `kura_run_recipe` con `recipe` en línea y `dryRun: true` (ver [docs/MCP.md](../MCP.md)).
+(Los comentarios `//` son solo para esta guía: el archivo real es JSON estricto.) Para probarla sin interfaz: `kongroth_validate_recipe` y luego `kongroth_run_recipe` con `recipe` en línea y `dryRun: true` (ver [docs/MCP.md](../MCP.md)).

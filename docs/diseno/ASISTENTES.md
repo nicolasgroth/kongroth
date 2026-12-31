@@ -9,7 +9,7 @@
 | RCP-01 Formato | Hecho | `src/core/recipes/{schema,validate,expression,resolve}` |
 | MOT-RB Caja redondeada | Hecho antes, como bordes de primitiva | `edgeStyle`/`edgeScope`/`edgeSize` |
 | RCP-02 Ejecutor | Hecho | `src/core/recipes/run/` (tarea `runRecipe` del Worker), comando `run_recipe` |
-| RCP-04 MCP | Hecho | `mcp-server/src/recipeTools.ts`: `kura_list_recipes`, `kura_describe_recipe`, `kura_validate_recipe`, `kura_run_recipe` |
+| RCP-04 MCP | Hecho | `mcp-server/src/recipeTools.ts`: `kongroth_list_recipes`, `kongroth_describe_recipe`, `kongroth_validate_recipe`, `kongroth_run_recipe` |
 | RCP-03 Persistencia | Parcial: `metadata.recipe` se guarda y valida en el `.kongroth`; falta `recipes[hash]`, regenerar, huella y F4 | `src/types/recipeProvenance.ts`, `projectSchema.ts` |
 | RCP-05, RCP-06, EXT-01a | Pendientes | — |
 
@@ -115,7 +115,7 @@ Cada objeto de salida guarda `metadata.recipe = { id, version, hash, answers, ou
 | Dañar la escena | Solo puede crear. Los objetos `object` se leen y nunca se modifican. El resultado es un `SceneChange` que pasa por `commitChange` y se valida como una importación (malla cerrada, valores finitos). |
 | Engañar al usuario | Textos planos y cortos. Autor, licencia, versión y origen siempre visibles, y procedencia en el objeto. Hash visible (firma: más adelante). |
 | JSON hostil en `.kongroth` o descargado | Mismo validador estricto, estilo `projectSchema.shape()` (campos declarados, longitudes y profundidad acotadas). |
-| IA vía MCP | La receta escrita por una IA pasa el mismo validador. `kura_run_recipe` es de escritura (respeta `readOnly`); `kura_validate_recipe` y `kura_describe_recipe` son de lectura. |
+| IA vía MCP | La receta escrita por una IA pasa el mismo validador. `kongroth_run_recipe` es de escritura (respeta `readOnly`); `kongroth_validate_recipe` y `kongroth_describe_recipe` son de lectura. |
 
 ## 6. Ejemplos
 
@@ -331,7 +331,7 @@ Variante de un tercero (solo datos):
 | MOT-RB Caja redondeada | Hecho antes de las recetas como bordes de primitiva (`edgeStyle`/`edgeScope`/`edgeSize`). |
 | RCP-02 Ejecutor | Escena de trabajo; whitelist de `op`; `@ref` y listas; `pattern`; `recipe.place`; topes de triángulos, instancias y tiempo; un `SceneChange`; prueba de la caja (a) con volumen y medidas. |
 | RCP-03 Persistencia | `metadata.recipe` y `recipes[hash]` en `.kongroth` (versión 3); regenerar conservando transformaciones; detección por huella; "Dejar fijo"; F4 `kind: 'recipe'`. |
-| RCP-04 MCP | `kura_list_recipes`, `kura_describe_recipe`, `kura_validate_recipe`, `kura_run_recipe` (puente y sin interfaz); política de solo lectura. |
+| RCP-04 MCP | `kongroth_list_recipes`, `kongroth_describe_recipe`, `kongroth_validate_recipe`, `kongroth_run_recipe` (puente y sin interfaz); política de solo lectura. |
 | RCP-05 Interfaz | Sección Asistentes; formulario por páginas; reglas en vivo; vista previa en el Worker con espera breve; presets "por verificar"; i18n en 6 idiomas; teclado y accesibilidad. |
 | RCP-06 Recetas propias | Caja (a), placa (b), llavero (c) con pruebas de referencia; paridad de textos. |
 | EXT-01a Paquetes | `contributes.recipes` en el manifiesto; instalar desde archivo; `extends`; procedencia visible; desinstalar sin residuos. |

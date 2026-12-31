@@ -2,7 +2,7 @@
  * @file src/core/bus/moduleErrors.ts
  * @description Error `module-disabled` del Command Bus y del servidor MCP, con los mismos parámetros en los dos:
  * `moduleId` (id del registro) y `module` (nombre traducido). El texto dice dónde se enciende: en la app (Ajustes ›
- * Módulos) o, si lo apagó el servidor MCP sin la app conectada, con `KURA_MODULES`.
+ * Módulos) o, si lo apagó el servidor MCP sin la app conectada, con `KONGROTH_MODULES`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/__tests__/splitZonesTools.test.ts
- * @description Criterio 10 de «Dividir por zonas» (lote 1), lado del servidor MCP: `kura_detect_zones` nace apagado
- * (`module-disabled`, como el bus); encendido con `KURA_MODULES`, sin la app da para el muñeco lo mismo que el camino
+ * @description Criterio 10 de «Dividir por zonas» (lote 1), lado del servidor MCP: `kongroth_detect_zones` nace apagado
+ * (`module-disabled`, como el bus); encendido con `KONGROTH_MODULES`, sin la app da para el muñeco lo mismo que el camino
  * del bus (`detectZonesInProcess`, que la prueba del módulo en la app compara con el comando), también con dos cuerpos
  * sueltos (la base queda entera con `ZONES_BODIES_KEPT_WHOLE` hasta volver a dividirla), rechaza un valor
  * fuera de rango con un error tipado y una huella vieja con `ZONES_STALE`. Con la app conectada manda `detect_zones`
@@ -20,7 +20,7 @@ import { registerSplitZonesTools } from '../modules/splitZonesTools.js';
 import type { KuraToolContext } from '../toolDispatch.js';
 import { names, session, text } from './mcpSessionTestUtils.js';
 
-const TOOL = 'kura_detect_zones';
+const TOOL = 'kongroth_detect_zones';
 
 /** Sesión sin app con el muñeco en la escena (id `muneco`). */
 async function withMannequin(modules?: string) {
@@ -35,7 +35,7 @@ type ToolResult = Awaited<ReturnType<Awaited<ReturnType<typeof session>>['client
 /** Código del error tipado (segundo bloque: `{ code, params }`). */
 const codeOf = (res: ToolResult) => JSON.parse((res.content as Array<{ text: string }>)[1].text).code as string;
 
-describe('kura_detect_zones sin la app', () => {
+describe('kongroth_detect_zones sin la app', () => {
   it('nace apagado (experimental): no se lista y responde module-disabled', async () => {
     const { client } = await withMannequin();
     expect(await names(client)).not.toContain(TOOL);
@@ -94,7 +94,7 @@ describe('kura_detect_zones sin la app', () => {
   }, 60_000);
 });
 
-describe('kura_detect_zones con la app', () => {
+describe('kongroth_detect_zones con la app', () => {
   it('manda detect_zones al bus con los mismos parámetros', async () => {
     const tools: Record<string, (args: Record<string, unknown>) => Promise<{ content: Array<{ text: string }> }>> = {};
     const server = { registerTool: (name: string, _def: unknown, handler: (args: Record<string, unknown>) => Promise<never>) => { tools[name] = handler; } };

@@ -36,46 +36,46 @@ async function connect() {
 type Warnings = { warnings?: Array<{ code: string; params: Record<string, unknown>; message: string }> };
 const lost = (r: Warnings) => r.warnings?.filter((w) => w.code === 'PARAMETERS_LOST') ?? [];
 const box = (call: Awaited<ReturnType<typeof connect>>, name: string, position: number[]) =>
-  call('kura_create_primitive', { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 }, name, position });
+  call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 }, name, position });
 
 describe('MCP sin interfaz: PARAMETERS_LOST', () => {
   it('unir nombra todas las piezas; restar, solo la base', async () => {
     const call = await connect();
     const a = await box(call, 'A', [0, 0, 0]), b = await box(call, 'B', [10, 0, 0]);
-    const union = await call('kura_boolean_operation', { operation: 'union', targetId: a.id, toolIds: [b.id] });
+    const union = await call('kongroth_boolean_operation', { operation: 'union', targetId: a.id, toolIds: [b.id] });
     expect(lost(union)).toEqual([{
       code: 'PARAMETERS_LOST', params: { count: 2, names: 'A, B', ids: `${a.id}, ${b.id}` },
       message: '2 parts are no longer editable by parameters: A, B.',
     }]);
     const c = await box(call, 'C', [100, 0, 0]), d = await box(call, 'D', [110, 0, 0]);
-    expect(lost(await call('kura_boolean_operation', { operation: 'subtract', targetId: c.id, toolIds: [d.id] }))[0].params).toEqual({ count: 1, names: 'C', ids: c.id });
+    expect(lost(await call('kongroth_boolean_operation', { operation: 'subtract', targetId: c.id, toolIds: [d.id] }))[0].params).toEqual({ count: 1, names: 'C', ids: c.id });
   });
 
   it('ahuecar y espejar lo traen una vez; repetir sobre la pieza ya modificada, no', async () => {
     const call = await connect();
     const a = await box(call, 'A', [0, 0, 0]);
-    expect(lost(await call('kura_hollow_object', { objectId: a.id, wallThickness: 2 }))).toHaveLength(1);
-    expect(lost(await call('kura_mirror_object', { objectId: a.id, axis: 'x' }))).toHaveLength(0);
+    expect(lost(await call('kongroth_hollow_object', { objectId: a.id, wallThickness: 2 }))).toHaveLength(1);
+    expect(lost(await call('kongroth_mirror_object', { objectId: a.id, axis: 'x' }))).toHaveLength(0);
   });
 
   it('mover y la envolvente no lo traen', async () => {
     const call = await connect();
     const a = await box(call, 'A', [0, 0, 0]);
-    expect(lost(await call('kura_transform_object', { objectId: a.id, position: [5, 0, 0] }))).toHaveLength(0);
-    expect(lost(await call('kura_convex_hull', { objectIds: [a.id] }))).toHaveLength(0);
+    expect(lost(await call('kongroth_transform_object', { objectId: a.id, position: [5, 0, 0] }))).toHaveLength(0);
+    expect(lost(await call('kongroth_convex_hull', { objectIds: [a.id] }))).toHaveLength(0);
   });
 });
 
 describe('MCP sin interfaz: la resta solo gasta lo que corta', () => {
   it('un cilindro en el hueco de un tubo no cambia nada; con otra herramienta que sí corta, queda en la escena', async () => {
     const call = await connect();
-    const make = (primitiveType: string, params: Record<string, number>, position: number[]) => call('kura_create_primitive', { primitiveType, params, position });
+    const make = (primitiveType: string, params: Record<string, number>, position: number[]) => call('kongroth_create_primitive', { primitiveType, params, position });
     const tube = await make('tube', { outerRadius: 15, innerRadius: 10, height: 30 }, [0, 0, 0]);
     const plug = await make('cylinder', { radius: 5.5, height: 40 }, [0, 0, 0]);
-    await call('kura_boolean_operation', { operation: 'subtract', targetId: tube.id, toolIds: [plug.id] }, 'BOOLEAN_NO_EFFECT');
-    expect((await call('kura_get_scene_state', {})).objects.map((o: { id: string }) => o.id)).toEqual([tube.id, plug.id]);
+    await call('kongroth_boolean_operation', { operation: 'subtract', targetId: tube.id, toolIds: [plug.id] }, 'BOOLEAN_NO_EFFECT');
+    expect((await call('kongroth_get_scene_state', {})).objects.map((o: { id: string }) => o.id)).toEqual([tube.id, plug.id]);
     const cutter = await make('box', { width: 6, height: 6, depth: 6 }, [12, 0, 5]);
-    const cut = await call('kura_boolean_operation', { operation: 'subtract', targetId: tube.id, toolIds: [plug.id, cutter.id] });
+    const cut = await call('kongroth_boolean_operation', { operation: 'subtract', targetId: tube.id, toolIds: [plug.id, cutter.id] });
     expect(cut.consumedIds).toEqual([tube.id, cutter.id]);
   });
 });

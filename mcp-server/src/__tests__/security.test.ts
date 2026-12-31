@@ -91,7 +91,7 @@ describe('TRUST-02 · autenticación obligatoria del puente', () => {
     const { bridge } = await setup({ authToken: '' });
     expect(await bridge.start()).toBe(false);
     expect(bridge.isListening()).toBe(false);
-    expect(bridge.getStartupError()).toMatch(/KURA_BRIDGE_TOKEN/);
+    expect(bridge.getStartupError()).toMatch(/KONGROTH_BRIDGE_TOKEN/);
   });
 
   it('no habilita el puente con un token demasiado corto', async () => {
@@ -198,11 +198,11 @@ describe('TRUST-02 · rotación de token', () => {
       ui.ws!.send(JSON.stringify({ id: msg.id, ok: true, result: { objects: [] } }));
     });
 
-    const write = await client.callTool({ name: 'kura_create_primitive', arguments: { primitiveType: 'box' } });
+    const write = await client.callTool({ name: 'kongroth_create_primitive', arguments: { primitiveType: 'box' } });
     expect(write.isError).toBe(true);
     expect(textOf(write)).toContain('Read-only mode');
 
-    const read = await client.callTool({ name: 'kura_get_scene_state', arguments: {} });
+    const read = await client.callTool({ name: 'kongroth_get_scene_state', arguments: {} });
     expect(read.isError).not.toBe(true);
     expect(commands).toEqual(['get_scene_state']);
   });
@@ -226,13 +226,13 @@ describe('TRUST-02 · solo lectura como fuente única', () => {
   });
 
   it('interpreta solo lectura igual desde CLI y entorno (true/1/yes)', () => {
-    expect(resolveBridgeConfig({}, { KURA_BRIDGE_READ_ONLY: '1' }).readOnly).toBe(true);
-    expect(resolveBridgeConfig({}, { KURA_BRIDGE_READ_ONLY: 'true' }).readOnly).toBe(true);
+    expect(resolveBridgeConfig({}, { KONGROTH_BRIDGE_READ_ONLY: '1' }).readOnly).toBe(true);
+    expect(resolveBridgeConfig({}, { KONGROTH_BRIDGE_READ_ONLY: 'true' }).readOnly).toBe(true);
     // Límite de fallos por defecto: 10 por minuto (solo lo alimentan los 401; se aplica antes del token).
     expect(resolveBridgeConfig({}, {}).authFailureLimitPerMin).toBe(10);
-    expect(resolveBridgeConfig({}, { KURA_BRIDGE_READ_ONLY: 'false' }).readOnly).toBe(false);
+    expect(resolveBridgeConfig({}, { KONGROTH_BRIDGE_READ_ONLY: 'false' }).readOnly).toBe(false);
     expect(resolveBridgeConfig({}, {}, ['--read-only']).readOnly).toBe(true);
-    expect(resolveBridgeConfig({}, { KURA_BRIDGE_READ_ONLY: '1' }, ['--read-only=false']).readOnly).toBe(false);
+    expect(resolveBridgeConfig({}, { KONGROTH_BRIDGE_READ_ONLY: '1' }, ['--read-only=false']).readOnly).toBe(false);
     expect(parseCliArgs(['--export-dir', '/x', '--port=1234'])).toEqual({ 'export-dir': '/x', port: '1234' });
   });
 
@@ -243,12 +243,12 @@ describe('TRUST-02 · solo lectura como fuente única', () => {
     const hello = await waitFor(() => ui.messages.find((m) => m.type === 'hello'));
     expect(hello.readOnly).toBe(true);
     expect(hello.serverReadOnly).toBe(true);
-    const res = await client.callTool({ name: 'kura_delete_object', arguments: { objectId: 'x' } });
+    const res = await client.callTool({ name: 'kongroth_delete_object', arguments: { objectId: 'x' } });
     expect(res.isError).toBe(true);
     // dryRun no cambia la clasificación: las herramientas con vista previa son de escritura y se bloquean igual.
     for (const [name, args] of [
-      ['kura_arrange_on_plates', { dryRun: true }], ['kura_fit_to_bed', { objectIds: ['x'], dryRun: true }],
-      ['kura_split_for_bed', { objectId: 'x', dryRun: true }], ['kura_simplify_mesh', { objectId: 'x', dryRun: true }], ['kura_set_project_info', { author: 'x' }],
+      ['kongroth_arrange_on_plates', { dryRun: true }], ['kongroth_fit_to_bed', { objectIds: ['x'], dryRun: true }],
+      ['kongroth_split_for_bed', { objectId: 'x', dryRun: true }], ['kongroth_simplify_mesh', { objectId: 'x', dryRun: true }], ['kongroth_set_project_info', { author: 'x' }],
     ] as const) {
       const blocked = await client.callTool({ name, arguments: args });
       expect(blocked.isError, name).toBe(true);
@@ -266,7 +266,7 @@ describe('TRUST-02 · destinos de exportación', () => {
 
   it('escribe solo dentro del directorio permitido, incluidas subcarpetas relativas', async () => {
     const { client, exportDir } = await seeded();
-    const res = await client.callTool({ name: 'kura_export_stl', arguments: { outputPath: 'sub/pieza.stl' } });
+    const res = await client.callTool({ name: 'kongroth_export_stl', arguments: { outputPath: 'sub/pieza.stl' } });
     expect(res.isError).not.toBe(true);
     expect((await stat(join(exportDir, 'sub', 'pieza.stl'))).size).toBeGreaterThan(84);
   });
@@ -275,10 +275,10 @@ describe('TRUST-02 · destinos de exportación', () => {
     const { client, exportDir } = await seeded();
     const outside = join(tmpdir(), `kongroth-outside-${Date.now()}.stl`);
     for (const outputPath of ['../escape.stl', 'a/../../escape.stl', outside, 'pieza.exe', 'nul\u0000.stl']) {
-      const res = await client.callTool({ name: 'kura_export_stl', arguments: { outputPath } });
+      const res = await client.callTool({ name: 'kongroth_export_stl', arguments: { outputPath } });
       expect(res.isError, outputPath).toBe(true);
     }
-    const mf = await client.callTool({ name: 'kura_export_3mf', arguments: { outputPath: '../x.3mf' } });
+    const mf = await client.callTool({ name: 'kongroth_export_3mf', arguments: { outputPath: '../x.3mf' } });
     expect(mf.isError).toBe(true);
     await expect(stat(outside)).rejects.toThrow();
     await expect(stat(join(exportDir, '..', 'escape.stl'))).rejects.toThrow();
@@ -290,7 +290,7 @@ describe('TRUST-02 · destinos de exportación', () => {
     const { client, exportDir } = await seeded();
     await mkdir(exportDir, { recursive: true });
     await symlink(outsideDir, join(exportDir, 'link'), 'junction');
-    const res = await client.callTool({ name: 'kura_export_stl', arguments: { outputPath: 'link/fuga.stl' } });
+    const res = await client.callTool({ name: 'kongroth_export_stl', arguments: { outputPath: 'link/fuga.stl' } });
     expect(res.isError).toBe(true);
     expect(textOf(res)).toMatch(/link/);
     await expect(stat(join(outsideDir, 'fuga.stl'))).rejects.toThrow();
@@ -315,11 +315,11 @@ describe('TRUST-02 · límites y datos tratados como datos', () => {
       { primitiveType: 'box', color: 'red; drop' },
     ];
     for (const args of bad) {
-      const res = await client.callTool({ name: 'kura_create_primitive', arguments: args });
+      const res = await client.callTool({ name: 'kongroth_create_primitive', arguments: args });
       expect(res.isError, JSON.stringify(args)).toBe(true);
     }
     const ok = await client.callTool({
-      name: 'kura_create_primitive',
+      name: 'kongroth_create_primitive',
       arguments: { primitiveType: 'box', name: '<script>alert(1)</script>' },
     });
     expect(ok.isError).not.toBe(true);
@@ -334,7 +334,7 @@ describe('TRUST-02 · límites y datos tratados como datos', () => {
       const msg = JSON.parse(raw.toString()) as { id?: string; command?: string };
       if (msg.command) ui.ws!.send(JSON.stringify({ id: msg.id, ok: 'yes', error: 42 }));
     });
-    const res = await client.callTool({ name: 'kura_get_scene_state', arguments: {} });
+    const res = await client.callTool({ name: 'kongroth_get_scene_state', arguments: {} });
     expect(res.isError).toBe(true);
     expect(textOf(res)).toMatch(/Timed out/);
   });

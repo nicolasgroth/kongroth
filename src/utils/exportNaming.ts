@@ -7,7 +7,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { FALLBACK_FILE_BASE } from '../brand';
+import { BRAND_SLUG } from '../brand';
 
 /** Sanea un nombre de archivo (sin extensión): quita separadores y caracteres reservados. */
 export function sanitizeFileBase(raw: string): string {
@@ -37,7 +37,7 @@ export function exportFileBase(
     const clean = candidate ? sanitizeFileBase(candidate) : '';
     if (clean) return clean;
   }
-  return FALLBACK_FILE_BASE;
+  return BRAND_SLUG;
 }
 
 /**

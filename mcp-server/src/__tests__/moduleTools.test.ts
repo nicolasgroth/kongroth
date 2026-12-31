@@ -1,9 +1,9 @@
 /**
  * @file mcp-server/src/__tests__/moduleTools.test.ts
  * @description Herramientas MCP de los módulos: sin la app valen los `defaultEnabled` (estables activos,
- * experimentales apagados) y `KURA_MODULES` los cambia; con la app conectada manda la lista que envía la app, y la
+ * experimentales apagados) y `KONGROTH_MODULES` los cambia; con la app conectada manda la lista que envía la app, y la
  * herramienta sale y vuelve a la lista sin reiniciar (con aviso `list_changed`). Llamar una herramienta de un módulo
- * apagado da `module-disabled` (la compuerta va en el transporte); sin la app, `kura_set_section_view` responde un
+ * apagado da `module-disabled` (la compuerta va en el transporte); sin la app, `kongroth_set_section_view` responde un
  * error claro; otra app que reemplaza a la conectada no hereda su lista. Paridad entre los manifiestos y los
  * registradores del servidor.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -28,7 +28,7 @@ import type { KuraCommandRequest } from '../types.js';
 import { names, onCleanup, session, TEST_TOKEN, text } from './mcpSessionTestUtils.js';
 
 const TOKEN = TEST_TOKEN;
-const TOOL = 'kura_set_section_view';
+const TOOL = 'kongroth_set_section_view';
 
 /** UI simulada conectada al puente: responde a cada comando y puede enviar mensajes de control. */
 async function fakeUi(bridge: Awaited<ReturnType<typeof session>>['bridge']) {
@@ -58,7 +58,7 @@ const until = async (check: () => Promise<boolean>) => {
 };
 
 describe('estado de los módulos sin la app (criterio 10)', () => {
-  it('sin KURA_MODULES: estables activos y experimentales apagados', () => {
+  it('sin KONGROTH_MODULES: estables activos y experimentales apagados', () => {
     expect(parseModulesEnv(undefined).disabled).toEqual(defaultDisabledModules());
     expect(new ModuleStateChannel(undefined).disabled().has('kura.section-view')).toBe(false);
     for (const m of MODULES as readonly ModuleManifest[]) {
@@ -66,7 +66,7 @@ describe('estado de los módulos sin la app (criterio 10)', () => {
     }
   });
 
-  it('KURA_MODULES apaga o enciende por id e ignora entradas inválidas o de módulos desconocidos', () => {
+  it('KONGROTH_MODULES apaga o enciende por id e ignora entradas inválidas o de módulos desconocidos', () => {
     expect(parseModulesEnv('kura.section-view=off').disabled).toContain('kura.section-view');
     expect(parseModulesEnv('kura.section-view=off, kura.section-view=on').disabled).not.toContain('kura.section-view');
     const bad = parseModulesEnv('kura.nope=off,kura.section-view,=on,kura.section-view=quizas,../x=off');
@@ -90,10 +90,10 @@ describe('estado de los módulos sin la app (criterio 10)', () => {
     expect(text(res)).toContain('[module-disabled]');
     // Mismos parámetros que el bus (`moduleId` y el nombre), y el texto dice que lo apagó el servidor.
     expect(text(res)).toContain('{"code":"module-disabled","params":{"module":"Section view","moduleId":"kura.section-view"}}');
-    expect(text(res)).toContain('KURA_MODULES');
+    expect(text(res)).toContain('KONGROTH_MODULES');
     expect(text(res)).not.toContain('Settings › Modules');
     // Las demás herramientas siguen respondiendo.
-    const state = await client.callTool({ name: 'kura_get_scene_state', arguments: {} });
+    const state = await client.callTool({ name: 'kongroth_get_scene_state', arguments: {} });
     expect(state.isError).toBeFalsy();
   });
 });
@@ -157,7 +157,7 @@ describe('compuerta en el transporte (API pública del SDK)', () => {
     expect(client.getServerCapabilities()?.tools?.listChanged).toBe(true);
     const tool = (await client.listTools()).tools.find((t) => t.name === TOOL)!;
     expect(tool.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
-    const other = (await client.listTools()).tools.find((t) => t.name === 'kura_delete_object')!;
+    const other = (await client.listTools()).tools.find((t) => t.name === 'kongroth_delete_object')!;
     expect(other.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
   });
 
@@ -192,11 +192,11 @@ describe('paridad de herramientas de módulos (criterio 8)', () => {
     const fake: ModuleManifest = {
       id: 'test.fake', name: 'rediseno.view.xray', description: 'modules.sectionView.description', version: '1.0.0',
       status: 'stable', defaultEnabled: true,
-      contributes: { commands: [{ name: 'fake_cmd', access: 'read', sceneWrite: false }], mcpTools: [{ name: 'kura_fake', command: 'fake_cmd' }] },
+      contributes: { commands: [{ name: 'fake_cmd', access: 'read', sceneWrite: false }], mcpTools: [{ name: 'kongroth_fake', command: 'fake_cmd' }] },
     };
-    expect(moduleParityProblems([fake], { tools: { 'test.fake': [] } })).toEqual(['test.fake: tools «kura_fake» declarado sin enlace']);
-    expect(moduleParityProblems([fake], { tools: { 'test.fake': ['kura_fake', 'kura_extra'] } })).toEqual([
-      'test.fake: tools «kura_extra» enlazado sin declarar en el manifiesto',
+    expect(moduleParityProblems([fake], { tools: { 'test.fake': [] } })).toEqual(['test.fake: tools «kongroth_fake» declarado sin enlace']);
+    expect(moduleParityProblems([fake], { tools: { 'test.fake': ['kongroth_fake', 'kongroth_extra'] } })).toEqual([
+      'test.fake: tools «kongroth_extra» enlazado sin declarar en el manifiesto',
     ]);
   });
 });

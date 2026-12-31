@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/__tests__/fitCheckModuleTool.test.ts
- * @description `kura_check_fit` como herramienta del módulo `kura.fit-check`: sin la app se lista (estable, encendido
- * por defecto) con su anotación de solo lectura y calcula igual que antes; con el módulo apagado por `KURA_MODULES`
+ * @description `kongroth_check_fit` como herramienta del módulo `kura.fit-check`: sin la app se lista (estable, encendido
+ * por defecto) con su anotación de solo lectura y calcula igual que antes; con el módulo apagado por `KONGROTH_MODULES`
  * no se lista y una llamada directa recibe `module-disabled` con el nombre del módulo, sin afectar a las demás; con la
  * app conectada manda su lista: apagado en la app sale de la lista y encendido vuelve, sin reiniciar el servidor.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -16,7 +16,7 @@ import { WebSocket } from 'ws';
 import { createKuraMcpServer } from '../index.js';
 
 const TOKEN = 'kura-test-token-0123456789abcdef';
-const TOOL = 'kura_check_fit';
+const TOOL = 'kongroth_check_fit';
 const ID = 'kura.fit-check';
 
 const cleanup: Array<() => Promise<void> | void> = [];
@@ -50,22 +50,22 @@ describe('sin la app', () => {
     const tool = (await client.listTools()).tools.find((t) => t.name === TOOL);
     expect(tool?.annotations).toMatchObject({ readOnlyHint: true });
     const box = { primitiveType: 'box', params: { width: 10, height: 10, depth: 10 } };
-    const a = JSON.parse(text(await client.callTool({ name: 'kura_create_primitive', arguments: { ...box, position: [0, 0, 0] } })));
-    const b = JSON.parse(text(await client.callTool({ name: 'kura_create_primitive', arguments: { ...box, position: [8, 0, 0] } })));
+    const a = JSON.parse(text(await client.callTool({ name: 'kongroth_create_primitive', arguments: { ...box, position: [0, 0, 0] } })));
+    const b = JSON.parse(text(await client.callTool({ name: 'kongroth_create_primitive', arguments: { ...box, position: [8, 0, 0] } })));
     const res = await client.callTool({ name: TOOL, arguments: { objectIds: [a.id, b.id] } });
     expect(res.isError).toBeFalsy();
     expect(JSON.parse(text(res)).pairs[0].interference.volumeMm3).toBeCloseTo(200, 3);
   });
 
-  it('apagado por KURA_MODULES no se lista y llamarla da module-disabled; las demás siguen', async () => {
+  it('apagado por KONGROTH_MODULES no se lista y llamarla da module-disabled; las demás siguen', async () => {
     const { client } = await session({ modules: `${ID}=off` });
     expect(await names(client)).not.toContain(TOOL);
-    expect(await names(client)).toContain('kura_set_section_view');
+    expect(await names(client)).toContain('kongroth_set_section_view');
     const res = await client.callTool({ name: TOOL, arguments: {} });
     expect(res.isError).toBe(true);
     expect(text(res)).toContain(`{"code":"module-disabled","params":{"module":"Check fit","moduleId":"${ID}"}}`);
-    expect(text(res)).toContain('KURA_MODULES');
-    expect((await client.callTool({ name: 'kura_get_scene_state', arguments: {} })).isError).toBeFalsy();
+    expect(text(res)).toContain('KONGROTH_MODULES');
+    expect((await client.callTool({ name: 'kongroth_get_scene_state', arguments: {} })).isError).toBeFalsy();
   });
 });
 

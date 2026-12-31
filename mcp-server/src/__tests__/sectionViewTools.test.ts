@@ -1,8 +1,8 @@
 /**
  * @file mcp-server/src/__tests__/sectionViewTools.test.ts
  * @description Herramientas MCP de la Vista de corte (criterios 10 y 11 del lote 2). Sin la app,
- * `kura_measure_section` mide con el motor (cubo 400 mm² y 1 contorno, cubo ahuecado con pared de 2 mm 144 mm² y 2
- * contornos, esfera y cilindro a 45° dentro del 1 %) y `kura_set_section_view` responde un error claro; con la app,
+ * `kongroth_measure_section` mide con el motor (cubo 400 mm² y 1 contorno, cubo ahuecado con pared de 2 mm 144 mm² y 2
+ * contornos, esfera y cilindro a 45° dentro del 1 %) y `kongroth_set_section_view` responde un error claro; con la app,
  * las dos van por el puente con sus campos nuevos; con el módulo apagado ninguna se lista y llamarlas da
  * `module-disabled`.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -39,27 +39,27 @@ interface Box { min: [number, number, number]; max: [number, number, number] }
 interface Report { objects: Array<{ id: string; areaMm2: number; contours: number; closed: boolean }>; totalAreaMm2: number }
 
 async function create(client: Client, primitiveType: string, params: Record<string, number>, position: [number, number, number]) {
-  const res = await client.callTool({ name: 'kura_create_primitive', arguments: { primitiveType, params, position } });
+  const res = await client.callTool({ name: 'kongroth_create_primitive', arguments: { primitiveType, params, position } });
   expect(res.isError, text(res)).toBeFalsy();
   const out = json<{ result?: { id: string }; id?: string; object?: { id: string } }>(res);
   return (out.result?.id ?? out.object?.id ?? out.id)!;
 }
 
 async function center(client: Client, id: string): Promise<[number, number, number]> {
-  const res = await client.callTool({ name: 'kura_measure_object', arguments: { objectId: id } });
+  const res = await client.callTool({ name: 'kongroth_measure_object', arguments: { objectId: id } });
   const out = json<{ result?: { box: Box }; box?: Box }>(res);
   const box = (out.result?.box ?? out.box)!;
   return [(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2, (box.min[2] + box.max[2]) / 2];
 }
 
 const measure = async (client: Client, args: Record<string, unknown>) => {
-  const res = await client.callTool({ name: 'kura_measure_section', arguments: args });
+  const res = await client.callTool({ name: 'kongroth_measure_section', arguments: args });
   expect(res.isError, text(res)).toBeFalsy();
   const out = json<{ result?: Report } & Partial<Report>>(res);
   return (out.result ?? out) as Report;
 };
 
-describe('kura_measure_section sin la app (criterio 10)', () => {
+describe('kongroth_measure_section sin la app (criterio 10)', () => {
   it('devuelve los números del criterio 5', async () => {
     const { client } = await session();
     const cube = await create(client, 'box', { width: 20, height: 20, depth: 20 }, [0, 0, 0]);
@@ -69,7 +69,7 @@ describe('kura_measure_section sin la app (criterio 10)', () => {
     // Cubo de 20 menos un cubo de 16 metido dentro: cavidad cerrada con pared de 2 mm.
     const outer = await create(client, 'box', { width: 20, height: 20, depth: 20 }, [60, 0, 0]);
     const inner = await create(client, 'box', { width: 16, height: 16, depth: 16 }, [60, 0, 2]);
-    const sub = await client.callTool({ name: 'kura_boolean_operation', arguments: { targetId: outer, toolIds: [inner], operation: 'subtract' } });
+    const sub = await client.callTool({ name: 'kongroth_boolean_operation', arguments: { targetId: outer, toolIds: [inner], operation: 'subtract' } });
     expect(sub.isError, text(sub)).toBeFalsy();
     const hollow = await measure(client, { positionMm: 10 });
     const hollowRow = hollow.objects.find((o) => o.id !== cube)!;
@@ -86,9 +86,9 @@ describe('kura_measure_section sin la app (criterio 10)', () => {
     expect(Math.abs(c.areaMm2 - 444.29) / 444.29).toBeLessThan(0.01);
   });
 
-  it('kura_set_section_view sin la app responde un error claro', async () => {
+  it('kongroth_set_section_view sin la app responde un error claro', async () => {
     const { client } = await session();
-    const res = await client.callTool({ name: 'kura_set_section_view', arguments: { orientation: 'front', positionMm: 3 } });
+    const res = await client.callTool({ name: 'kongroth_set_section_view', arguments: { orientation: 'front', positionMm: 3 } });
     expect(res.isError).toBe(true);
     expect(text(res)).toMatch(/not supported in headless.*Kongroth UI/);
   });
@@ -110,9 +110,9 @@ describe('con la app conectada', () => {
         ws.send(JSON.stringify({ id: msg.id, ok: true, result: { echo: msg.params } }));
       });
     });
-    const set = await client.callTool({ name: 'kura_set_section_view', arguments: { enabled: true, orientation: 'tilted', tiltDeg: 30, turnDeg: 45, flipped: true, fill: false } });
+    const set = await client.callTool({ name: 'kongroth_set_section_view', arguments: { enabled: true, orientation: 'tilted', tiltDeg: 30, turnDeg: 45, flipped: true, fill: false } });
     expect(set.isError, text(set)).toBeFalsy();
-    const read = await client.callTool({ name: 'kura_measure_section', arguments: { positionMm: 10, orientation: 'side' } });
+    const read = await client.callTool({ name: 'kongroth_measure_section', arguments: { positionMm: 10, orientation: 'side' } });
     expect(read.isError, text(read)).toBeFalsy();
     expect(requests.map((r) => [r.command, r.params])).toEqual([
       ['set_section_view', { enabled: true, orientation: 'tilted', tiltDeg: 30, turnDeg: 45, flipped: true, fill: false }],
@@ -125,9 +125,9 @@ describe('módulo apagado (criterio 11)', () => {
   it('ninguna de las dos se lista y llamarlas da module-disabled', async () => {
     const { client } = await session({ modules: 'kura.section-view=off' });
     const names = (await client.listTools()).tools.map((t) => t.name);
-    expect(names).not.toContain('kura_measure_section');
-    expect(names).not.toContain('kura_set_section_view');
-    const res = await client.callTool({ name: 'kura_measure_section', arguments: { positionMm: 1 } });
+    expect(names).not.toContain('kongroth_measure_section');
+    expect(names).not.toContain('kongroth_set_section_view');
+    const res = await client.callTool({ name: 'kongroth_measure_section', arguments: { positionMm: 1 } });
     expect(res.isError).toBe(true);
     expect(text(res)).toContain('[module-disabled]');
   });

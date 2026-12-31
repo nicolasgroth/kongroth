@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/simplifyTools.ts
- * @description Herramienta MCP `kura_simplify_mesh` (Simplificar con verificación: modos «lossless», «tolerance» y
+ * @description Herramienta MCP `kongroth_simplify_mesh` (Simplificar con verificación: modos «lossless», «tolerance» y
  * «target»). Con la app conectada va por el Command Bus (`simplify_mesh`); sin interfaz usa el mismo esquema
  * (`src/core/bus/simplifySchema.ts`) y la misma operación del motor, y devuelve el mismo informe.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -27,7 +27,7 @@ import { dispatchWithFallback, type KuraToolContext } from './toolDispatch.js';
 
 export function registerSimplifyTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_simplify_mesh',
+    'kongroth_simplify_mesh',
     {
       title: 'Simplify 3D mesh',
       description:

@@ -69,7 +69,7 @@ export class HeadlessPlates {
 
   constructor(private readonly host: PlateHost) {}
 
-  private readonly makeId = () => `kura_plate_${++this.counter}`;
+  private readonly makeId = () => `kongroth_plate_${++this.counter}`;
 
   private source(): CopyBedSource {
     const p = this.host.profile();

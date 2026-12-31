@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/headlessRealVolume.test.ts
- * @description Volumen real sin la app recordado por malla (`../headlessRealVolume.ts`): repetir `kura_measure_object`
+ * @description Volumen real sin la app recordado por malla (`../headlessRealVolume.ts`): repetir `kongroth_measure_object`
  * sobre el mismo objeto no repite la unión; un objeto con otra malla sí se calcula; un `failed` no se recuerda.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -38,13 +38,13 @@ async function crossedCubes(): Promise<MeshData> {
   }
 }
 
-describe('kura_measure_object sin la app: recuerdo por malla', () => {
+describe('kongroth_measure_object sin la app: recuerdo por malla', () => {
   it('medir dos veces el mismo objeto calcula la unión una vez; otro objeto, otra', async () => {
     const s = await session();
     s.headless.addObject({ ...makeObject('a', await crossedCubes()), name: 'A' });
     s.headless.addObject({ ...makeObject('b', await crossedCubes()), name: 'B' });
     const measure = async (objectId: string) => {
-      const res = await s.client.callTool({ name: 'kura_measure_object', arguments: { objectId } });
+      const res = await s.client.callTool({ name: 'kongroth_measure_object', arguments: { objectId } });
       expect(Boolean(res.isError), text(res)).toBe(false);
       return JSON.parse(text(res)) as { volumeMm3: number };
     };
@@ -60,7 +60,7 @@ describe('kura_measure_object sin la app: recuerdo por malla', () => {
     const s = await session();
     s.headless.addObject({ ...makeObject('c', await crossedCubes()), name: 'C' });
     const measure = async () => {
-      const res = await s.client.callTool({ name: 'kura_measure_object', arguments: { objectId: 'c' } });
+      const res = await s.client.callTool({ name: 'kongroth_measure_object', arguments: { objectId: 'c' } });
       expect(Boolean(res.isError), text(res)).toBe(false);
       return JSON.parse(text(res)) as { volumeMm3: number; volumeApproximate: boolean };
     };

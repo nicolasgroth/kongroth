@@ -22,7 +22,7 @@ describe('validateToolCall: nombre de herramienta', () => {
   it.each([
     '__proto__', 'constructor', 'toString', 'hasOwnProperty', 'prototype', 'valueOf',
     'create_primitive ', ' create_primitive', 'CREATE_PRIMITIVE', 'create_primitıve', 'create_primitive\u0000',
-    'create​_primitive', 'ｃreate_primitive', '', 'kura_create_primitive', 'paint_object', 'import_svg', 'generate_mold',
+    'create​_primitive', 'ｃreate_primitive', '', 'kongroth_create_primitive', 'paint_object', 'import_svg', 'generate_mold',
   ])('rechaza el nombre %j', (name) => {
     expect(validateToolCall(name, {}).ok).toBe(false);
   });

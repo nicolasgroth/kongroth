@@ -845,7 +845,7 @@ export const TRANSLATIONS_ZH: Record<TranslationKey, string> = {
   'topbar.mcpWaiting': 'MCP 等待中',
   'topbar.mcpError': 'MCP 错误',
   'toast.mcpTokenRotated': '已在服务器上轮换令牌，旧令牌已吊销。',
-  'toast.mcpTokenRotatedVolatile': '令牌已轮换，但仅在服务器重启前有效：请在 MCP 客户端中更新 KURA_BRIDGE_TOKEN 或使用 --token-file。',
+  'toast.mcpTokenRotatedVolatile': '令牌已轮换，但仅在服务器重启前有效：请在 MCP 客户端中更新 KONGROTH_BRIDGE_TOKEN 或使用 --token-file。',
   'toast.mcpTokenOffline': '新令牌已保存。桥接未连接：请用此令牌配置服务器并重启。',
   'toast.mcpTokenRotateFailed': '服务器未确认轮换，保留当前令牌。',
   'dialog.settings.aiPrivacyExternal': '注意：使用 {provider} 且配置了 API 密钥时，对话消息将发送至 {provider} 外部服务。',

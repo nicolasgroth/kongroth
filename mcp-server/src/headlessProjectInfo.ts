@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/headlessProjectInfo.ts
- * @description Datos del proyecto en el modo sin interfaz (`kura_get_project_info` / `kura_set_project_info` sin la
+ * @description Datos del proyecto en el modo sin interfaz (`kongroth_get_project_info` / `kongroth_set_project_info` sin la
  * app): viven en memoria mientras corre el servidor, con el mismo esquema (`parseSetProjectInfo`), la misma limpieza
  * (`applyProjectInfoPatch`) y la misma respuesta (`projectInfoToUser`) que el Command Bus. No hay proyecto `.kongroth`
  * abierto: el nombre es null, sin fechas ni tiempo de trabajo. Al exportar un 3MF sin interfaz, la descripción y el

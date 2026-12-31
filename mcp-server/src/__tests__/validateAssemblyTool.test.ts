@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/validateAssemblyTool.test.ts
- * @description `kura_validate_assembly` en modo headless: tras `kura_split_for_bed` con tarugo suelto
+ * @description `kongroth_validate_assembly` en modo headless: tras `kongroth_split_for_bed` con tarugo suelto
  * (tarugos como objeto aparte con nombre en inglés) revalida el grupo por `groupId` sin cambiar la
  * escena, se anuncia como solo lectura y tipa los errores con códigos estables.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -27,7 +27,7 @@ async function connect() {
   return client;
 }
 
-describe('MCP: kura_validate_assembly', () => {
+describe('MCP: kongroth_validate_assembly', () => {
   it('revalida un grupo dividido con tarugos sueltos y tipa errores', async () => {
     const client = await connect();
     const raw = async (name: string, args: Record<string, unknown>) => {
@@ -40,26 +40,26 @@ describe('MCP: kura_validate_assembly', () => {
       return JSON.parse(r.text);
     };
     const tools = await client.listTools();
-    expect(tools.tools.find((t) => t.name === 'kura_validate_assembly')?.annotations?.readOnlyHint).toBe(true);
+    expect(tools.tools.find((t) => t.name === 'kongroth_validate_assembly')?.annotations?.readOnlyHint).toBe(true);
 
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 300, height: 40, depth: 40 } });
-    const done = await call('kura_split_for_bed', {
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 300, height: 40, depth: 40 } });
+    const done = await call('kongroth_split_for_bed', {
       objectId: box.id, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200, connectorType: 'loose-dowel', connectorSize: 3, connectorCount: 1,
     });
     expect(done.looseDowels).toHaveLength(1);
     expect(done.looseDowels[0].name).toMatch(/^Dowel Ø[\d.]+×[\d.]+ ×\d+$/);
-    const before = (await call('kura_get_scene_state', {})).objects.length;
-    const v = await call('kura_validate_assembly', { groupId: box.id });
+    const before = (await call('kongroth_get_scene_state', {})).objects.length;
+    const v = await call('kongroth_validate_assembly', { groupId: box.id });
     expect(v).toMatchObject({ groupId: box.id, ok: true, parts: 2, joints: 1, steps: 2 });
     // Sin el volumen original no hay error de volumen que informar: el campo no aparece (antes: null).
     expect('volumeErrorPct' in v).toBe(false);
     expect(typeof done.assembly.volumeErrorPct).toBe('number');
-    expect((await call('kura_get_scene_state', {})).objects.length).toBe(before);
+    expect((await call('kongroth_get_scene_state', {})).objects.length).toBe(before);
 
-    const missing = await raw('kura_validate_assembly', { groupId: 'nope' });
+    const missing = await raw('kongroth_validate_assembly', { groupId: 'nope' });
     expect(missing.error).toBe(true);
     expect(missing.text).toContain('[not-found]');
-    const notSplit = await raw('kura_validate_assembly', { ids: [done.looseDowels[0].id] });
+    const notSplit = await raw('kongroth_validate_assembly', { ids: [done.looseDowels[0].id] });
     expect(notSplit.text).toContain('[precondition]');
   }, 120_000);
 });

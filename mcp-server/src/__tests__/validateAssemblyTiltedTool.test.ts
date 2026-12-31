@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/validateAssemblyTiltedTool.test.ts
- * @description `kura_validate_assembly` en caras inclinadas: además del eje base (`direction`), cada paso trae el
+ * @description `kongroth_validate_assembly` en caras inclinadas: además del eje base (`direction`), cada paso trae el
  * vector de entrada real (`vector`, ejes del usuario, unitario): por la normal de la cara si la pieza entra por una
  * unión inclinada con conector, que es por donde arma sin chocar; el `direction` y lo guardado no cambian.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -35,14 +35,14 @@ async function connect() {
 describe('MCP: vector de entrada en caras inclinadas', () => {
   it('45/45: el paso que entra por la cara inclinada trae el vector de la normal (ejes del usuario)', async () => {
     const call = await connect();
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 200, height: 120, depth: 80 } });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 200, height: 120, depth: 80 } });
     const BED = { bedWidthMm: 220, bedDepthMm: 220, bedHeightMm: 250 };
     const cuts = [{ axis: 'x', positionMm: 0, tiltDeg: [45, 45] }];
-    const dry = await call('kura_split_for_bed', { objectId: box.id, ...BED, connectorType: 'dowel', cuts, dryRun: true, detail: true });
+    const dry = await call('kongroth_split_for_bed', { objectId: box.id, ...BED, connectorType: 'dowel', cuts, dryRun: true, detail: true });
     const n = dry.plan.planes[0].normal as number[];
     expect(n).toBeDefined();
-    await call('kura_split_for_bed', { objectId: box.id, ...BED, connectorType: 'dowel', cuts });
-    const r = await call('kura_validate_assembly', { groupId: box.id });
+    await call('kongroth_split_for_bed', { objectId: box.id, ...BED, connectorType: 'dowel', cuts });
+    const r = await call('kongroth_validate_assembly', { groupId: box.id });
     expect(r.ok).toBe(true);
     const step = (r.order as Array<{ step: number; direction: string; vector?: number[] }>).find((s) => s.step === 2)!;
     expect(step.direction).toMatch(/^[+-]x$/);

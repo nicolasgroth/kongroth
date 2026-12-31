@@ -130,7 +130,7 @@ Ejemplo real (torre de 300 × 120 × 300 mm en una cama de 200 mm, espigas de 6 
 
 ![Un paso enfocado: sus piezas quedan seleccionadas en el visor](img/dividir-para-imprimir-09-paso-resaltado.png)
 
-Límites de esta versión: las instrucciones no traen imágenes del visor (sigue los códigos grabados en las piezas) y se calculan al abrir el panel, no se guardan en el proyecto. Desde un agente externo, la herramienta MCP `kura_get_assembly_instructions` devuelve lo mismo en JSON ([Servidor MCP](../MCP.md)).
+Límites de esta versión: las instrucciones no traen imágenes del visor (sigue los códigos grabados en las piezas) y se calculan al abrir el panel, no se guardan en el proyecto. Desde un agente externo, la herramienta MCP `kongroth_get_assembly_instructions` devuelve lo mismo en JSON ([Servidor MCP](../MCP.md)).
 
 ## Problemas frecuentes
 

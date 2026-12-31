@@ -8,6 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { BRAND_SLUG } from '../brand';
 import type { McpConfig } from '../types/kura';
 
 export const MCP_REPO_PLACEHOLDER = '<REPO_PATH>';
@@ -30,8 +31,8 @@ export function mcpServerPath(repoPath: string): string {
 type SnippetConfig = Pick<McpConfig, 'port' | 'authToken' | 'readOnly'>;
 
 function envFor(config: SnippetConfig, token: string): Record<string, string> {
-  const env: Record<string, string> = { KURA_BRIDGE_PORT: String(config.port), KURA_BRIDGE_TOKEN: token };
-  if (config.readOnly) env.KURA_BRIDGE_READ_ONLY = 'true';
+  const env: Record<string, string> = { KONGROTH_BRIDGE_PORT: String(config.port), KONGROTH_BRIDGE_TOKEN: token };
+  if (config.readOnly) env.KONGROTH_BRIDGE_READ_ONLY = 'true';
   return env;
 }
 
@@ -40,7 +41,7 @@ export function buildMcpSnippet(config: SnippetConfig, repoPath: string, token: 
   return JSON.stringify(
     {
       mcpServers: {
-        kura3d: {
+        [BRAND_SLUG]: {
           command: 'node',
           args: [mcpServerPath(repoPath)],
           env: envFor(config, token),
@@ -55,7 +56,7 @@ export function buildMcpSnippet(config: SnippetConfig, repoPath: string, token: 
 /** Comando de Claude Code que registra el servidor (con `<TOKEN>` como marcador, nunca el token real). */
 export function buildClaudeAddCommand(config: SnippetConfig, repoPath: string): string {
   const envFlags = Object.entries(envFor(config, '<TOKEN>')).map(([key, value]) => `-e ${key}=${value}`);
-  return `claude mcp add kura3d ${envFlags.join(' ')} -- node "${mcpServerPath(repoPath)}"`;
+  return `claude mcp add ${BRAND_SLUG} ${envFlags.join(' ')} -- node "${mcpServerPath(repoPath)}"`;
 }
 
 export const MCP_BUILD_COMMAND = 'npm run mcp:build';

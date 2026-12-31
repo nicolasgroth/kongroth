@@ -103,7 +103,7 @@ export function keyholeResultToUser(made: { object: SceneObject; report: Keyhole
       retentionIdealMm3: rn(rep.retentionIdealMm3),
     },
     warnings: warningsOf(keyholeWarnings(rep, 'en'), 'KEYHOLE'),
-    note: 'The keyhole is a pending negative: subtract it (Apply subtractions in the app, or kura_boolean_operation) to cut it.',
+    note: 'The keyhole is a pending negative: subtract it (Apply subtractions in the app, or kongroth_boolean_operation) to cut it.',
   };
 }
 
@@ -125,6 +125,6 @@ export function cablePassResultToUser(made: { object: SceneObject; report: Cable
       nearAddon: rep.nearAddon,
     },
     warnings: warningsOf(cablePassWarnings(rep, 'en'), 'CABLE_PASS'),
-    note: 'The cable pass is a pending negative: subtract it (Apply subtractions in the app, or kura_boolean_operation) to cut it.',
+    note: 'The cable pass is a pending negative: subtract it (Apply subtractions in the app, or kongroth_boolean_operation) to cut it.',
   };
 }

@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/modules/splitTools.ts
- * @description Herramienta MCP del módulo Dividir (`kura.split`): `kura_split_for_bed` ("dividir para imprimir"),
+ * @description Herramienta MCP del módulo Dividir (`kura.split`): `kongroth_split_for_bed` ("dividir para imprimir"),
  * plan por cama y, salvo `dryRun`, ejecución con conectores por unión, nombres por rejilla y marcas de pareja
  * opcionales. Mismo comando `split_for_bed` que la app (puente vivo) o el motor headless. Sus parámetros `cuts` y
  * `strategy: 'natural'` son de los módulos «Cortes a mano» y «Por las partes de la figura»: con ellos apagados la
@@ -51,7 +51,7 @@ function withPlanWarnings(raw: unknown): unknown {
 export function registerSplitModuleTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): Record<string, RegisteredTool> {
   const d = OPERATION_DEFAULTS.split;
   const splitForBed = server.registerTool(
-    'kura_split_for_bed',
+    'kongroth_split_for_bed',
     {
       title: 'Split for printing',
       description:
@@ -114,5 +114,5 @@ export function registerSplitModuleTools(server: Pick<McpServer, 'registerTool'>
       );
     },
   );
-  return { kura_split_for_bed: splitForBed };
+  return { kongroth_split_for_bed: splitForBed };
 }

@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/hollowDrainTool.test.ts
- * @description `kura_hollow_object` sin la app: si el orificio de drenaje cortaría una parte maciza (un tallo), la pieza
+ * @description `kongroth_hollow_object` sin la app: si el orificio de drenaje cortaría una parte maciza (un tallo), la pieza
  * queda entera y la respuesta trae el aviso; en una caja el orificio se hace y no hay aviso, salvo que se lleve el piso.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -41,11 +41,11 @@ const hollow = { wallThickness: 2, drainHole: true, drainHoleRadius: 4 };
 describe('MCP sin la app: orificio de drenaje', () => {
   it('hongo de sombrero angosto: el tallo no se pierde y el aviso llega en la respuesta', async () => {
     const { call, created } = await connect();
-    const top = await call('kura_create_primitive', { primitiveType: 'cylinder', params: { radius: 10, height: 20, segments: 96 }, position: [0, 0, 25] });
-    const stem = await call('kura_create_primitive', { primitiveType: 'cylinder', params: { radius: 2, height: 25.5, segments: 48 }, position: [0, 0, 0] });
-    const { resultId } = await call('kura_boolean_operation', { targetId: top.id, toolIds: [stem.id], operation: 'union' });
+    const top = await call('kongroth_create_primitive', { primitiveType: 'cylinder', params: { radius: 10, height: 20, segments: 96 }, position: [0, 0, 25] });
+    const stem = await call('kongroth_create_primitive', { primitiveType: 'cylinder', params: { radius: 2, height: 25.5, segments: 48 }, position: [0, 0, 0] });
+    const { resultId } = await call('kongroth_boolean_operation', { targetId: top.id, toolIds: [stem.id], operation: 'union' });
     const before = created.headless.getObject(resultId).stats.dimensionsMm;
-    const res = await call('kura_hollow_object', { objectId: resultId, ...hollow });
+    const res = await call('kongroth_hollow_object', { objectId: resultId, ...hollow });
     expect(JSON.stringify(res.warnings)).toContain('HOLLOW_DRAIN_SKIPPED');
     const after = created.headless.getObject(resultId).stats.dimensionsMm;
     after.forEach((d: number, i: number) => expect(d).toBeCloseTo(before[i], 1));
@@ -53,15 +53,15 @@ describe('MCP sin la app: orificio de drenaje', () => {
 
   it('caja: con orificio y sin aviso', async () => {
     const { call } = await connect();
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 30, height: 30, depth: 30 } });
-    const res = await call('kura_hollow_object', { objectId: box.id, ...hollow });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 30, height: 30, depth: 30 } });
+    const res = await call('kongroth_hollow_object', { objectId: box.id, ...hollow });
     expect(JSON.stringify(res.warnings ?? [])).not.toContain('HOLLOW_DRAIN');
   });
 
   it('caja con un orificio de radio 25: el aviso habla del piso', async () => {
     const { call } = await connect();
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 60, height: 60, depth: 60 } });
-    const res = await call('kura_hollow_object', { objectId: box.id, ...hollow, drainHoleRadius: 25 });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 60, height: 60, depth: 60 } });
+    const res = await call('kongroth_hollow_object', { objectId: box.id, ...hollow, drainHoleRadius: 25 });
     expect(res.warnings.filter((w: { code: string }) => w.code.startsWith('HOLLOW'))).toEqual([{ code: 'HOLLOW_DRAIN_THINNED', params: { count: 1, left: expect.any(Number), reason: 'floor' }, message: expect.stringContaining('floor') }]);
   });
 });

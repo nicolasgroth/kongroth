@@ -69,7 +69,7 @@ function exportableObjects(targets: HeadlessSceneObject[]): HeadlessSceneObject[
 
 /**
  * STL en texto a partir de un STL binario del motor (el mismo transcriptor que la app, `src/engine/io/stlAscii.ts`). Lo
- * usan el modo sin la app y `kura_export_stl` con la app, que pide siempre el binario y transcribe aquí: así los dos
+ * usan el modo sin la app y `kongroth_export_stl` con la app, que pide siempre el binario y transcribe aquí: así los dos
  * escriben el mismo archivo. Rechaza bytes que no son un STL binario completo.
  */
 export function asciiStlFromBinary(bytes: Uint8Array): Buffer {

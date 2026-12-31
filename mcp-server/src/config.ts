@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { chmod, mkdir, rename, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { BRAND } from '../../src/brand';
 
 /** Longitud mínima aceptada para un token configurado por entorno o archivo. */
 export const MIN_TOKEN_LENGTH = 16;
@@ -121,8 +122,8 @@ export async function writeTokenFile(path: string, token: string): Promise<void>
 
 /**
  * Resuelve la configuración efectiva. Prioridad: opciones > CLI (`--read-only`, `--port`,
- * `--token-file`, `--export-dir`, `--rate-limit`, `--max-message-bytes`) > entorno (`KURA_*`).
- * El token se toma de opciones, luego del archivo de token y por último de `KURA_BRIDGE_TOKEN`.
+ * `--token-file`, `--export-dir`, `--rate-limit`, `--max-message-bytes`) > entorno (`KONGROTH_*`).
+ * El token se toma de opciones, luego del archivo de token y por último de `KONGROTH_BRIDGE_TOKEN`.
  */
 export function resolveBridgeConfig(
   overrides: BridgeConfigOverrides = {},
@@ -131,36 +132,36 @@ export function resolveBridgeConfig(
 ): ResolvedBridgeConfig {
   const cli = parseCliArgs(argv);
 
-  const tokenFileRaw = overrides.tokenFile ?? cli['token-file'] ?? env.KURA_BRIDGE_TOKEN_FILE;
+  const tokenFileRaw = overrides.tokenFile ?? cli['token-file'] ?? env.KONGROTH_BRIDGE_TOKEN_FILE;
   const tokenFile = tokenFileRaw && tokenFileRaw.trim() ? resolve(tokenFileRaw.trim()) : null;
   const fileToken = tokenFile ? readTokenFile(tokenFile) : '';
-  const authToken = (overrides.authToken ?? (fileToken || env.KURA_BRIDGE_TOKEN) ?? '').trim();
+  const authToken = (overrides.authToken ?? (fileToken || env.KONGROTH_BRIDGE_TOKEN) ?? '').trim();
 
   const readOnly =
     overrides.readOnly ??
     parseBooleanFlag(cli['read-only']) ??
-    parseBooleanFlag(env.KURA_BRIDGE_READ_ONLY) ??
+    parseBooleanFlag(env.KONGROTH_BRIDGE_READ_ONLY) ??
     false;
 
-  const exportDirRaw = overrides.exportDir ?? cli['export-dir'] ?? env.KURA_EXPORT_DIR;
+  const exportDirRaw = overrides.exportDir ?? cli['export-dir'] ?? env.KONGROTH_EXPORT_DIR;
   const exportDir = resolve(
-    exportDirRaw && exportDirRaw.trim() ? exportDirRaw.trim() : join(homedir(), 'Kura3D', 'exports')
+    exportDirRaw && exportDirRaw.trim() ? exportDirRaw.trim() : join(homedir(), BRAND.shortName, 'exports')
   );
 
   return {
-    port: overrides.port ?? parsePort(cli.port) ?? parsePort(env.KURA_BRIDGE_PORT) ?? DEFAULT_BRIDGE_PORT,
+    port: overrides.port ?? parsePort(cli.port) ?? parsePort(env.KONGROTH_BRIDGE_PORT) ?? DEFAULT_BRIDGE_PORT,
     authToken,
     tokenFile,
     readOnly,
     rateLimitPerMin:
       overrides.rateLimitPerMin ??
       parsePositiveInt(cli['rate-limit']) ??
-      parsePositiveInt(env.KURA_BRIDGE_RATE_LIMIT) ??
+      parsePositiveInt(env.KONGROTH_BRIDGE_RATE_LIMIT) ??
       120,
     maxMessageBytes:
       overrides.maxMessageBytes ??
       parsePositiveInt(cli['max-message-bytes']) ??
-      parsePositiveInt(env.KURA_BRIDGE_MAX_MESSAGE_BYTES) ??
+      parsePositiveInt(env.KONGROTH_BRIDGE_MAX_MESSAGE_BYTES) ??
       DEFAULT_MAX_MESSAGE_BYTES,
     exportDir,
     authFailureLimitPerMin: overrides.authFailureLimitPerMin ?? DEFAULT_AUTH_FAILURE_LIMIT_PER_MIN,

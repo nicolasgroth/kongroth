@@ -60,7 +60,7 @@ const close = (a: number[], b: number[], digits = 3) => a.forEach((v, i) => expe
 describe('MCP sin interfaz con ejes del usuario (paridad con el bus)', () => {
   it('cubo 10×20×30 → Z+10 → giro Z 90° → corte por Z → alinear abajo', async () => {
     const { call, headless } = await session();
-    const box = await call<Summary>('kura_create_primitive', {
+    const box = await call<Summary>('kongroth_create_primitive', {
       primitiveType: 'box', params: { width: 10, depth: 20, height: 30 }, placement: 'origin',
     });
     // Ancho = X, fondo = Y, alto = Z del usuario.
@@ -68,24 +68,24 @@ describe('MCP sin interfaz con ejes del usuario (paridad con el bus)', () => {
     // La posición devuelta es la del usuario: la interna es (x, z, −y).
     close(headless.getObject(box.id).position, fromUserVector(box.position));
 
-    const up = await call<Summary>('kura_transform_object', { objectId: box.id, position: [box.position[0], box.position[1], box.position[2] + 10] });
+    const up = await call<Summary>('kongroth_transform_object', { objectId: box.id, position: [box.position[0], box.position[1], box.position[2] + 10] });
     close(up.position, [box.position[0], box.position[1], box.position[2] + 10]);
     // Subir en Z del usuario es subir en Y interno.
     expect(headless.getObject(box.id).position[1]).toBeCloseTo(box.position[2] + 10, 6);
 
-    const turned = await call<Summary>('kura_transform_object', { objectId: box.id, rotation: [0, 0, Math.PI / 2] });
+    const turned = await call<Summary>('kongroth_transform_object', { objectId: box.id, rotation: [0, 0, Math.PI / 2] });
     close(turned.rotation, [0, 0, Math.PI / 2], 6);
     // Girar en Z (vertical) intercambia ancho y fondo; la altura no cambia.
     close(turned.stats.dimensionsMm, [20, 10, 30]);
-    const state = await call<{ objects: Summary[] }>('kura_get_scene_state', {});
+    const state = await call<{ objects: Summary[] }>('kongroth_get_scene_state', {});
     close(state.objects[0].stats.dimensionsMm, [20, 10, 30]);
 
     const beforeCut = userWorldBox(headless, box.id);
-    const cut = await call<{ parts: Summary[] }>('kura_plane_cut', { objectId: box.id, axis: 'z', offset: 0, keepMode: 'both' });
+    const cut = await call<{ parts: Summary[] }>('kongroth_plane_cut', { objectId: box.id, axis: 'z', offset: 0, keepMode: 'both' });
     expect(cut.parts).toHaveLength(2);
     for (const part of cut.parts) close(part.stats.dimensionsMm, [20, 10, 15]);
 
-    const aligned = await call<{ objects: Summary[]; mode: string }>('kura_align_objects', { objectIds: cut.parts.map((p) => p.id), mode: 'minZ' });
+    const aligned = await call<{ objects: Summary[]; mode: string }>('kongroth_align_objects', { objectIds: cut.parts.map((p) => p.id), mode: 'minZ' });
     expect(aligned.mode).toBe('minZ');
     const zMins = cut.parts.map((p) => userWorldBox(headless, p.id).min[2]);
     // "Abajo" = mismo Z mínimo para las dos mitades: el de la más baja, que es la de arriba, ya apoyada en la cama.
@@ -96,9 +96,9 @@ describe('MCP sin interfaz con ejes del usuario (paridad con el bus)', () => {
 
   it('corte por Y conserva la mitad del fondo con keepMode positive', async () => {
     const { call, headless } = await session();
-    const box = await call<Summary>('kura_create_primitive', { primitiveType: 'box', params: { width: 10, depth: 20, height: 10 }, placement: 'origin' });
+    const box = await call<Summary>('kongroth_create_primitive', { primitiveType: 'box', params: { width: 10, depth: 20, height: 10 }, placement: 'origin' });
     const full = userWorldBox(headless, box.id);
-    const cut = await call<{ parts: Summary[] }>('kura_plane_cut', { objectId: box.id, axis: 'y', offset: 5, keepMode: 'positive' });
+    const cut = await call<{ parts: Summary[] }>('kongroth_plane_cut', { objectId: box.id, axis: 'y', offset: 5, keepMode: 'positive' });
     expect(cut.parts).toHaveLength(1);
     // Plano en Y = centro + 5 (fondo): la mitad + mide 5 mm de fondo, no 15.
     close(cut.parts[0].stats.dimensionsMm, [10, 5, 10]);
@@ -107,12 +107,12 @@ describe('MCP sin interfaz con ejes del usuario (paridad con el bus)', () => {
 
   it('dividir para la cama: plano, uniones, piezas y direcciones de armado en Z', async () => {
     const { call } = await session();
-    const tall = await call<Summary>('kura_create_primitive', { primitiveType: 'box', params: { width: 40, depth: 40, height: 300 }, placement: 'origin' });
+    const tall = await call<Summary>('kongroth_create_primitive', { primitiveType: 'box', params: { width: 40, depth: 40, height: 300 }, placement: 'origin' });
     const res = await call<{
       plan: { planes: { axis: string }[]; counts: { x: number; y: number; z: number }; pieces: { sizeMm: Vec3 }[] };
       joints: { axis: string; a: { face?: string }; b: { face?: string } }[];
       parts: Summary[];
-    }>('kura_split_for_bed', {
+    }>('kongroth_split_for_bed', {
       objectId: tall.id, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200, connectorType: 'none', detail: true, axes: ['z'],
     });
     expect(res.plan.planes.map((p) => p.axis)).toEqual(['z']);
@@ -122,42 +122,42 @@ describe('MCP sin interfaz con ejes del usuario (paridad con el bus)', () => {
     expect([res.joints[0].a.face, res.joints[0].b.face].sort()).toEqual(['+z', '-z']);
     for (const part of res.parts) expect(part.stats.dimensionsMm[2]).toBeCloseTo(150, 0);
 
-    const v = await call<{ order: { direction: string }[] }>('kura_validate_assembly', { groupId: tall.id });
+    const v = await call<{ order: { direction: string }[] }>('kongroth_validate_assembly', { groupId: tall.id });
     expect(v.order).toHaveLength(2);
     expect(v.order[1].direction).toBe('-z');
   }, 60_000);
 
   it('detectar estructuras, espejo, proyección y posición explícita en ejes del usuario', async () => {
     const { call, headless } = await session();
-    const box = await call<Summary>('kura_create_primitive', {
+    const box = await call<Summary>('kongroth_create_primitive', {
       primitiveType: 'box', params: { width: 10, depth: 20, height: 30 }, position: [5, 7, 15],
     });
     close(box.position, [5, 7, 15]);
     close(headless.getObject(box.id).position, fromUserVector([5, 7, 15]));
-    const det = await call<{ regions: { dimensionsMm: Vec3; centerMm: Vec3 }[] }>('kura_detect_structures', { objectId: box.id });
+    const det = await call<{ regions: { dimensionsMm: Vec3; centerMm: Vec3 }[] }>('kongroth_detect_structures', { objectId: box.id });
     close(det.regions[0].dimensionsMm, [10, 20, 30], 1);
 
     // Proyección por defecto: cara frontal (−Y del usuario), igual que el bus.
     const before = userWorldBox(headless, box.id);
-    await call('kura_project_on_surface', { objectId: box.id, kind: 'text', text: 'A', mode: 'emboss', depthMm: 1, widthMm: 6 });
+    await call('kongroth_project_on_surface', { objectId: box.id, kind: 'text', text: 'A', mode: 'emboss', depthMm: 1, widthMm: 6 });
     const after = userWorldBox(headless, box.id);
     expect(after.min[1]).toBeLessThan(before.min[1] - 0.5);
     expect(after.max[2]).toBeCloseTo(before.max[2], 3);
 
     // Proyección '+z' = cara superior.
-    const top = await call<Summary>('kura_create_primitive', { primitiveType: 'box', params: { width: 20, depth: 20, height: 10 } });
+    const top = await call<Summary>('kongroth_create_primitive', { primitiveType: 'box', params: { width: 20, depth: 20, height: 10 } });
     const t0 = userWorldBox(headless, top.id);
-    await call('kura_project_on_surface', { objectId: top.id, kind: 'text', text: 'A', mode: 'emboss', depthMm: 1, widthMm: 6, axis: '+z' });
+    await call('kongroth_project_on_surface', { objectId: top.id, kind: 'text', text: 'A', mode: 'emboss', depthMm: 1, widthMm: 6, axis: '+z' });
     expect(userWorldBox(headless, top.id).max[2]).toBeGreaterThan(t0.max[2] + 0.5);
 
-    const mirrored = await call<{ id: string; stats: { dimensionsMm: Vec3 } }>('kura_mirror_object', { objectId: box.id, axis: 'z' });
+    const mirrored = await call<{ id: string; stats: { dimensionsMm: Vec3 } }>('kongroth_mirror_object', { objectId: box.id, axis: 'z' });
     expect(mirrored.id).toBe(box.id);
   }, 60_000);
 
   it('molde bivalvo: splitAxis y (fondo) separa las mitades en Y del usuario', async () => {
     const { call, headless } = await session();
-    const box = await call<Summary>('kura_create_primitive', { primitiveType: 'box', params: { width: 10, depth: 10, height: 10 } });
-    const mold = await call<{ parts: Summary[] }>('kura_generate_mold', { objectId: box.id, mode: 'direct_2part', splitAxis: 'y', placement: 'origin' });
+    const box = await call<Summary>('kongroth_create_primitive', { primitiveType: 'box', params: { width: 10, depth: 10, height: 10 } });
+    const mold = await call<{ parts: Summary[] }>('kongroth_generate_mold', { objectId: box.id, mode: 'direct_2part', splitAxis: 'y', placement: 'origin' });
     expect(mold.parts).toHaveLength(2);
     const [a, b] = mold.parts.map((p) => userWorldBox(headless, p.id));
     // Las mitades quedan una delante de la otra (Y), a la misma altura.

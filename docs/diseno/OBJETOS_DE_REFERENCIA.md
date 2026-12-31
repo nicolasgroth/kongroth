@@ -89,10 +89,10 @@ pairs: [{ referenceId, partId, interferes, interferenceMm3, approximate,
 - Es un resultado derivado: no se guarda en `.kongroth`.
 
 **MCP:**
-- `kura_check_fit({ referenceIds?, partIds?, searchMm?, minClearanceMm?, applyNegatives? })`, de solo lectura en `COMMAND_ACCESS`, con la misma operación en modo headless.
-- `kura_set_object_role` (o `role` en la herramienta de parches existente).
-- `role` en `kura_get_scene_state`.
-- Con esto la IA puede iterar: comprobar, mover o editar con `kura_transform_object`, volver a comprobar.
+- `kongroth_check_fit({ referenceIds?, partIds?, searchMm?, minClearanceMm?, applyNegatives? })`, de solo lectura en `COMMAND_ACCESS`, con la misma operación en modo headless.
+- `kongroth_set_object_role` (o `role` en la herramienta de parches existente).
+- `role` en `kongroth_get_scene_state`.
+- Con esto la IA puede iterar: comprobar, mover o editar con `kongroth_transform_object`, volver a comprobar.
 
 ## 5. Interfaz mínima
 
@@ -125,7 +125,7 @@ pairs: [{ referenceId, partId, interferes, interferenceMm3, approximate,
 | R3 Interfaz | dev-ui | Control de tres posiciones, menú, árbol, importar como referencia, material, conteos, i18n en 6 idiomas, glosario |
 | R4 Motor de encaje | dev-motor | `src/engine/fit/*`, worker, límites, caché, holgura por lado y sugerencia de desplazamiento |
 | R5 Encaje en el visor | dev-ui | Panel, resaltado de la zona, cota y encuadre |
-| R6 MCP | dev-motor | `kura_check_fit`, `role` en las herramientas y en headless |
+| R6 MCP | dev-motor | `kongroth_check_fit`, `role` en las herramientas y en headless |
 | R7 (después) | — | "Negativo desde referencia con holgura" (con `solidOffset.ts`); biblioteca |
 
 **Pruebas imprescindibles:**

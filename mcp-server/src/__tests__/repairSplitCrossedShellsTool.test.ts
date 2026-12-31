@@ -1,8 +1,8 @@
 /**
  * @file mcp-server/src/__tests__/repairSplitCrossedShellsTool.test.ts
  * @description Reparar y dividir por MCP un modelo con dos partes cerradas que se cruzan (consulta 39), sin la app:
- * `kura_diagnose_mesh` (diagnóstico de `repairMesh` con `dryRun`) no las marca invertidas, `kura_repair_mesh` no da
- * vuelta ninguna, y después `kura_split_for_bed` (cama de 40³) entrega piezas que suman el volumen real de la unión. Con
+ * `kongroth_diagnose_mesh` (diagnóstico de `repairMesh` con `dryRun`) no las marca invertidas, `kongroth_repair_mesh` no da
+ * vuelta ninguna, y después `kongroth_split_for_bed` (cama de 40³) entrega piezas que suman el volumen real de la unión. Con
  * un triángulo menos, reparar y dividir sigue dando el volumen real. Con una parte al revés, Dividir lo avisa
  * (`SPLIT_SHELLS_INVERTED`).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -44,13 +44,13 @@ describe('MCP sin la app: reparar y dividir dos partes que se cruzan', () => {
     const { mesh, real } = await spheres();
     const { client, headless } = await session();
     headless.addObject(makeObject('esferas', mesh));
-    const diag = await call(client, 'kura_diagnose_mesh', { objectId: 'esferas' });
+    const diag = await call(client, 'kongroth_diagnose_mesh', { objectId: 'esferas' });
     expect(diag.diagnosis.invertedShells).toBe(0);
     expect(diag.diagnosis.clean).toBe(true);
-    const repaired = await call(client, 'kura_repair_mesh', { objectId: 'esferas' });
+    const repaired = await call(client, 'kongroth_repair_mesh', { objectId: 'esferas' });
     expect(repaired.actions.reorientedShells).toBe(0);
     expect(repaired.after.invertedShells).toBe(0);
-    const body: Body = await call(client, 'kura_split_for_bed', splitArgs);
+    const body: Body = await call(client, 'kongroth_split_for_bed', splitArgs);
     expect(body.warnings.map((x) => x.code)).toContain('SPLIT_SHELLS_UNITED');
     expect(body.warnings.map((x) => x.code)).not.toContain('SPLIT_SHELLS_INVERTED');
     expect(rel(partsVolume(body), real)).toBeLessThan(0.005);
@@ -60,10 +60,10 @@ describe('MCP sin la app: reparar y dividir dos partes que se cruzan', () => {
     const { mesh, real } = await spheres();
     const { client, headless } = await session();
     headless.addObject(makeObject('esferas', { positions: mesh.positions, indices: mesh.indices.slice(3) }));
-    const repaired = await call(client, 'kura_repair_mesh', { objectId: 'esferas' });
+    const repaired = await call(client, 'kongroth_repair_mesh', { objectId: 'esferas' });
     expect(repaired.actions.reorientedShells).toBe(0);
     expect(repaired.after.closed).toBe(true);
-    const body: Body = await call(client, 'kura_split_for_bed', splitArgs);
+    const body: Body = await call(client, 'kongroth_split_for_bed', splitArgs);
     expect(rel(partsVolume(body), real)).toBeLessThan(0.01);
   }, 240_000);
 
@@ -71,7 +71,7 @@ describe('MCP sin la app: reparar y dividir dos partes que se cruzan', () => {
     const { damaged, one } = await spheres();
     const { client, headless } = await session();
     headless.addObject(makeObject('esferas', damaged));
-    const body: Body = await call(client, 'kura_split_for_bed', splitArgs);
+    const body: Body = await call(client, 'kongroth_split_for_bed', splitArgs);
     expect(body.warnings.find((x) => x.code === 'SPLIT_SHELLS_INVERTED')?.params.count).toBe(1);
     expect(body.warnings.map((x) => x.code)).not.toContain('ASSEMBLY_VOLUME_MISMATCH');
     expect(rel(partsVolume(body), one)).toBeLessThan(0.005);
@@ -86,11 +86,11 @@ describe('MCP sin la app: reparar y dividir dos partes que se cruzan', () => {
     inner.delete();
     const { client, headless } = await session();
     headless.addObject(makeObject('cubos', mesh));
-    const diag = await call(client, 'kura_diagnose_mesh', { objectId: 'cubos' });
+    const diag = await call(client, 'kongroth_diagnose_mesh', { objectId: 'cubos' });
     expect(diag.diagnosis.invertedShells).toBe(0);
-    const repaired = await call(client, 'kura_repair_mesh', { objectId: 'cubos' });
+    const repaired = await call(client, 'kongroth_repair_mesh', { objectId: 'cubos' });
     expect(repaired.actions.reorientedShells).toBe(0);
-    const body: Body = await call(client, 'kura_split_for_bed', { ...splitArgs, objectId: 'cubos', bedWidthMm: 30, bedDepthMm: 30, bedHeightMm: 30 });
+    const body: Body = await call(client, 'kongroth_split_for_bed', { ...splitArgs, objectId: 'cubos', bedWidthMm: 30, bedDepthMm: 30, bedHeightMm: 30 });
     expect(rel(partsVolume(body), 64_000)).toBeLessThan(0.005);
   }, 240_000);
 });

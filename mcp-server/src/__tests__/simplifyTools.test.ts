@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/simplifyTools.test.ts
- * @description `kura_simplify_mesh` sin interfaz con los modos nuevos y el motor real: «Sin pérdida» con informe,
+ * @description `kongroth_simplify_mesh` sin interfaz con los modos nuevos y el motor real: «Sin pérdida» con informe,
  * «Por cantidad» por porcentaje, sin reducción (`applied: false`, escena intacta), rangos del esquema y la misma
  * forma de informe que el Command Bus de la app (`simplifyReportToUser`); el piso de «Por tolerancia»
  * (`tolerance_floor` y `toleranceFloorMm`) y que pedir ese piso aplica; la desviación de un hilo finísimo eliminado (la
@@ -48,21 +48,21 @@ const REPORT_KEYS = [
   'volumeChangePct', 'genusBefore', 'genusAfter', 'maxDeviationMm', 'deviationSamples', 'checks', 'rejectedBy',
 ];
 
-describe('MCP: kura_simplify_mesh con modos', () => {
+describe('MCP: kongroth_simplify_mesh con modos', () => {
   it('rechaza valores fuera de los rangos compartidos', async () => {
     const { raw, call } = await connect();
-    const box = await call('kura_create_primitive', { primitiveType: 'box', placement: 'origin' });
-    expect((await raw('kura_simplify_mesh', { objectId: box.id, mode: 'otro' })).error).toBe(true);
-    expect((await raw('kura_simplify_mesh', { objectId: box.id, targetPercent: 0 })).error).toBe(true);
-    expect((await raw('kura_simplify_mesh', { objectId: box.id, targetTriangles: 2.5 })).error).toBe(true);
-    expect((await raw('kura_simplify_mesh', { objectId: box.id, toleranceMm: 0.001 })).error).toBe(true);
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', placement: 'origin' });
+    expect((await raw('kongroth_simplify_mesh', { objectId: box.id, mode: 'otro' })).error).toBe(true);
+    expect((await raw('kongroth_simplify_mesh', { objectId: box.id, targetPercent: 0 })).error).toBe(true);
+    expect((await raw('kongroth_simplify_mesh', { objectId: box.id, targetTriangles: 2.5 })).error).toBe(true);
+    expect((await raw('kongroth_simplify_mesh', { objectId: box.id, toleranceMm: 0.001 })).error).toBe(true);
   });
 
   it('«Sin pérdida» sobre un cubo refinado: aplica, conserva género y volumen, informe completo', async () => {
     const { call, headless } = await connect();
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 }, placement: 'origin' });
-    await call('kura_refine_mesh', { objectId: box.id, targetEdgeLengthMm: 2, smooth: false });
-    const res = await call('kura_simplify_mesh', { objectId: box.id, mode: 'lossless' });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 }, placement: 'origin' });
+    await call('kongroth_refine_mesh', { objectId: box.id, targetEdgeLengthMm: 2, smooth: false });
+    const res = await call('kongroth_simplify_mesh', { objectId: box.id, mode: 'lossless' });
     for (const k of REPORT_KEYS) expect(res).toHaveProperty(k);
     expect(res).toMatchObject({ id: box.id, mode: 'lossless', applied: true, rejectedBy: [] });
     expect(res.trianglesAfter).toBeLessThan(res.trianglesBefore / 4);
@@ -75,8 +75,8 @@ describe('MCP: kura_simplify_mesh con modos', () => {
 
   it('«Por cantidad» al 25 %: queda en el objetivo o apenas debajo', async () => {
     const { call } = await connect();
-    const sphere = await call('kura_create_primitive', { primitiveType: 'sphere', params: { radius: 15, segments: 64 }, placement: 'origin' });
-    const res = await call('kura_simplify_mesh', { objectId: sphere.id, targetPercent: 25 });
+    const sphere = await call('kongroth_create_primitive', { primitiveType: 'sphere', params: { radius: 15, segments: 64 }, placement: 'origin' });
+    const res = await call('kongroth_simplify_mesh', { objectId: sphere.id, targetPercent: 25 });
     expect(res.mode).toBe('target');
     expect(res.applied).toBe(true);
     expect(res.trianglesAfter).toBeLessThanOrEqual(res.target.triangles);
@@ -85,30 +85,30 @@ describe('MCP: kura_simplify_mesh con modos', () => {
 
   it('destructivo con onDestructive block: no aplica, trae safe y allowDestructive lo fuerza', async () => {
     const { call, headless } = await connect();
-    const torus = await call('kura_create_primitive', { primitiveType: 'torus', params: { outerRadius: 14, tubeRadius: 4, segments: 48 }, placement: 'origin' });
+    const torus = await call('kongroth_create_primitive', { primitiveType: 'torus', params: { outerRadius: 14, tubeRadius: 4, segments: 48 }, placement: 'origin' });
     const positions = Array.from(headless.getObject(torus.id).mesh.positions);
-    const res = await call('kura_simplify_mesh', { objectId: torus.id, targetPercent: 2, onDestructive: 'block' });
+    const res = await call('kongroth_simplify_mesh', { objectId: torus.id, targetPercent: 2, onDestructive: 'block' });
     expect(res.applied).toBe(false);
     expect(res.appliedVariant).toBe('none');
     expect(res.destructive.length).toBeGreaterThan(0);
     expect(res.safe).toMatchObject({ triangles: expect.any(Number), toleranceMm: expect.any(Number), maxDeviationMm: expect.any(Number) });
     expect(Array.from(headless.getObject(torus.id).mesh.positions)).toEqual(positions);
     // La alternativa segura se aplica con «tolerance» y su tolerancia.
-    const safe = await call('kura_simplify_mesh', { objectId: torus.id, mode: 'tolerance', toleranceMm: res.safe.toleranceMm });
+    const safe = await call('kongroth_simplify_mesh', { objectId: torus.id, mode: 'tolerance', toleranceMm: res.safe.toleranceMm });
     expect(safe).toMatchObject({ applied: true, destructive: [], trianglesAfter: res.safe.triangles });
-    const again = await call('kura_create_primitive', { primitiveType: 'torus', params: { outerRadius: 14, tubeRadius: 4, segments: 48 }, placement: 'origin' });
-    const forced = await call('kura_simplify_mesh', { objectId: again.id, targetPercent: 2, allowDestructive: true });
+    const again = await call('kongroth_create_primitive', { primitiveType: 'torus', params: { outerRadius: 14, tubeRadius: 4, segments: 48 }, placement: 'origin' });
+    const forced = await call('kongroth_simplify_mesh', { objectId: again.id, targetPercent: 2, allowDestructive: true });
     expect(forced).toMatchObject({ applied: true, forced: true });
   }, 20_000);
 
   it('por defecto aplica la versión segura; dryRun da el mismo informe sin tocar la escena', async () => {
     const { call, headless } = await connect();
-    const torus = await call('kura_create_primitive', { primitiveType: 'torus', params: { outerRadius: 14, tubeRadius: 4, segments: 48 }, placement: 'origin' });
+    const torus = await call('kongroth_create_primitive', { primitiveType: 'torus', params: { outerRadius: 14, tubeRadius: 4, segments: 48 }, placement: 'origin' });
     const positions = Array.from(headless.getObject(torus.id).mesh.positions);
-    const dry = await call('kura_simplify_mesh', { objectId: torus.id, targetPercent: 2, dryRun: true });
+    const dry = await call('kongroth_simplify_mesh', { objectId: torus.id, targetPercent: 2, dryRun: true });
     expect(dry).toMatchObject({ dryRun: true, applied: true, appliedVariant: 'safe' });
     expect(Array.from(headless.getObject(torus.id).mesh.positions)).toEqual(positions);
-    const res = await call('kura_simplify_mesh', { objectId: torus.id, targetPercent: 2 });
+    const res = await call('kongroth_simplify_mesh', { objectId: torus.id, targetPercent: 2 });
     expect(res).toMatchObject({ applied: true, appliedVariant: 'safe', trianglesAfter: dry.trianglesAfter });
     expect(res.dryRun).toBeUndefined();
     // Lo pedido queda aparte; Manifold no es monótono y la segura puede tener menos triángulos que lo pedido.
@@ -121,12 +121,12 @@ describe('MCP: kura_simplify_mesh con modos', () => {
   it('«Por tolerancia» bajo el piso de la malla: tolerance_floor con la tolerancia mínima, y pedirla aplica', async () => {
     const { call, headless } = await connect();
     headless.addObject({ ...makeObject('pliegues', foldedBox()), name: 'Folds' });
-    const res = await call('kura_simplify_mesh', { objectId: 'pliegues', mode: 'tolerance', toleranceMm: 0.05 });
+    const res = await call('kongroth_simplify_mesh', { objectId: 'pliegues', mode: 'tolerance', toleranceMm: 0.05 });
     expect(res.applied).toBe(false);
     expect(res.checks).toEqual(expect.arrayContaining(['no_reduction', 'tolerance_floor']));
     expect(res.checks).not.toContain('tolerance_stalled');
     expect(res.toleranceFloorMm).toBe(0.1);
-    const again = await call('kura_simplify_mesh', { objectId: 'pliegues', mode: 'tolerance', toleranceMm: res.toleranceFloorMm });
+    const again = await call('kongroth_simplify_mesh', { objectId: 'pliegues', mode: 'tolerance', toleranceMm: res.toleranceFloorMm });
     expect(again.applied).toBe(true);
     expect(again.maxDeviationMm).toBeLessThanOrEqual(res.toleranceFloorMm);
     expect(again.toleranceFloorMm).toBeUndefined();
@@ -136,18 +136,18 @@ describe('MCP: kura_simplify_mesh con modos', () => {
     const { call, headless } = await connect();
     const mesh = await threadedCubes(0.6, 0.001);
     headless.addObject({ ...makeObject('hilo', mesh), name: 'Thread' });
-    const removed = await call('kura_simplify_mesh', { objectId: 'hilo', targetPercent: 55, onDestructive: 'force', dryRun: true });
+    const removed = await call('kongroth_simplify_mesh', { objectId: 'hilo', targetPercent: 55, onDestructive: 'force', dryRun: true });
     expect(removed.maxDeviationMm).toBeCloseTo(0.3, 3);
-    const kept = await call('kura_simplify_mesh', { objectId: 'hilo', mode: 'tolerance', toleranceMm: 0.21 });
+    const kept = await call('kongroth_simplify_mesh', { objectId: 'hilo', mode: 'tolerance', toleranceMm: 0.21 });
     expect(kept.applied).toBe(true);
     expect(kept.maxDeviationMm).toBeLessThan(0.01);
   }, 30_000);
 
   it('sin reducción: applied false y la malla no cambia', async () => {
     const { call, headless } = await connect();
-    const box = await call('kura_create_primitive', { primitiveType: 'box', placement: 'origin' });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', placement: 'origin' });
     const positions = Array.from(headless.getObject(box.id).mesh.positions);
-    const res = await call('kura_simplify_mesh', { objectId: box.id, mode: 'lossless' });
+    const res = await call('kongroth_simplify_mesh', { objectId: box.id, mode: 'lossless' });
     expect(res.applied).toBe(false);
     expect(res.checks).toContain('no_reduction');
     expect(Array.from(headless.getObject(box.id).mesh.positions)).toEqual(positions);

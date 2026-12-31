@@ -141,7 +141,7 @@ Criterios de aceptación:
 2. Ajustes tiene la pestaña nueva con el módulo: nombre, descripción, estado e interruptor.
 3. Al apagarlo desaparecen su botón y su entrada de la paleta, la tecla X no hace nada y, si la vista estaba activa, se apaga.
 4. Apagado, `set_section_view` responde `ok: false` con `errorCode: 'module-disabled'` y un mensaje que nombra el módulo; los demás comandos siguen respondiendo.
-5. Apagado, `kura_set_section_view` no está en la lista de herramientas y llamarla da `module-disabled`; al encenderlo vuelve a la lista sin reiniciar el servidor.
+5. Apagado, `kongroth_set_section_view` no está en la lista de herramientas y llamarla da `module-disabled`; al encenderlo vuelve a la lista sin reiniciar el servidor.
 6. El estado sobrevive a recargar la página, no aparece en el `.kongroth`, y abrir un proyecto con el módulo apagado no falla ni cambia el interruptor.
 7. «Ver interior» de Ahuecar funciona con el módulo apagado.
 8. La prueba de paridad falla si un manifiesto declara un comando, herramienta, acción o panel sin su enlace, o al revés.
@@ -163,7 +163,7 @@ Criterios de aceptación:
 7. Varias piezas visibles: se cortan todas y cada una informa su sección.
 8. No cambia la geometría: tras activar, mover, inclinar y apagar, `get_scene_state` es idéntico, no hay pasos nuevos en deshacer y el STL exportado con la vista activa es igual al exportado sin ella.
 9. Con el modelo de 2,4 millones de triángulos, el recorte sigue al deslizador y la tapa aparece en menos de 2 s tras soltar (prueba en `npm run test:perf`; el dev confirma el umbral en su primer commit y avisa antes de evaluar si no se sostiene).
-10. `kura_measure_section` devuelve los números del criterio 5 con y sin la app; `kura_set_section_view` cambia la vista con la app conectada y sin ella responde un error claro.
+10. `kongroth_measure_section` devuelve los números del criterio 5 con y sin la app; `kongroth_set_section_view` cambia la vista con la app conectada y sin ella responde un error claro.
 11. Apagar el módulo cumple los criterios 3 a 5 del lote 1 para los dos comandos y las dos herramientas.
 12. Textos en los 6 idiomas y panel básico usable a 1024 px.
 

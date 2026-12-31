@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/modules/splitZonesTools.ts
- * @description Herramientas MCP del módulo Dividir por zonas (`kura.split-zones`): `kura_detect_zones` (solo lectura)
- * y `kura_split_by_zones` (escritura: reemplaza el objeto por sus piezas). Con la app conectada pasan por el bus
+ * @description Herramientas MCP del módulo Dividir por zonas (`kura.split-zones`): `kongroth_detect_zones` (solo lectura)
+ * y `kongroth_split_by_zones` (escritura: reemplaza el objeto por sus piezas). Con la app conectada pasan por el bus
  * (`detect_zones`, `split_by_zones`); sin app corren el mismo motor en el proceso, con un caché de la detección
  * compartido entre las dos. La entrada es el esquema zod único de `src/core/bus/splitZonesSchema.ts` (el mismo con el
  * que valida el bus; ejes del usuario: X derecha, Y fondo, Z arriba) y la respuesta, la misma que arma el bus; sin
@@ -86,7 +86,7 @@ export function registerSplitZonesTools(
   // Sin la app, la detección base se reusa entre ediciones de la misma malla y al dividir (acotado; ver `zoneBaseCache.ts`).
   const cache = createZonesBaseCache();
   const detect = server.registerTool(
-    'kura_detect_zones',
+    'kongroth_detect_zones',
     {
       title: 'Detect zones',
       description:
@@ -106,13 +106,13 @@ export function registerSplitZonesTools(
       dispatchWithFallback(ctx, 'detect_zones', args, () => detectZonesInProcess(args, (id) => readonlyObject(ctx, id), cache)),
   );
   const split = server.registerTool(
-    'kura_split_by_zones',
+    'kongroth_split_by_zones',
     {
       title: 'Split by zones',
       description:
         'Changes the scene (experimental module kura.split-zones, off by default). Splits one object by its zones: the same ' +
-        'recipe as kura_detect_zones (method, sensitivity, edits, names, bed, meshFingerprint) plus the joint, mark and fragment ' +
-        'options of kura_split_for_bed (connectorType, connectorSize, tolerance, labels, minFragmentMm3…, same defaults). ' +
+        'recipe as kongroth_detect_zones (method, sensitivity, edits, names, bed, meshFingerprint) plus the joint, mark and fragment ' +
+        'options of kongroth_split_for_bed (connectorType, connectorSize, tolerance, labels, minFragmentMm3…, same defaults). ' +
         'Cuts each boundary on its plan plane from the leaves to the core, adds the joint on each cut, and replaces the object ' +
         'with one piece per zone named "<object> · Zone N" (or the zone name), assembled in place, in one undo step. A zone whose ' +
         'piece would be under minFragmentMm3 stays with its neighbor (ZONES_PIECE_MERGED). A piece that comes out pinched or ' +
@@ -138,5 +138,5 @@ export function registerSplitZonesTools(
         return splitByZonesResponse(request, { plan: result.plan, split: result });
       }, args.detail ? (raw) => raw : summarizeZonesSplit),
   );
-  return { kura_detect_zones: detect, kura_split_by_zones: split };
+  return { kongroth_detect_zones: detect, kongroth_split_by_zones: split };
 }

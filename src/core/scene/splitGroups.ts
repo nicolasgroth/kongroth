@@ -10,7 +10,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { FALLBACK_FILE_BASE } from '../../brand';
+import { BRAND_SLUG } from '../../brand';
 import { explodedTransforms } from '../../engine/split/splitLayout';
 import type { SceneObject, SplitPartMetadata, Vec3 } from '../../types/kura';
 
@@ -151,7 +151,7 @@ export function splitPartFileName(project: string, code: string, ext: string): s
   // ASCII sin acentos: un ZIP sin la bandera UTF-8 muestra mal otros caracteres en algunos sistemas.
   const clean = (s: string) =>
     s.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/[^A-Za-z0-9.-]+/g, '_').replace(/^_+|_+$/g, '');
-  const base = clean(project) || FALLBACK_FILE_BASE;
+  const base = clean(project) || BRAND_SLUG;
   return `${base}_${clean(code) || 'pieza'}.${ext.replace(/^\./, '')}`;
 }
 

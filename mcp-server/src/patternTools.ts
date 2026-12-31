@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/patternTools.ts
- * @description Herramientas MCP del «Patrón»: `kura_pattern_linear` (fila o rejilla) y `kura_pattern_circular` (alrededor
+ * @description Herramientas MCP del «Patrón»: `kongroth_pattern_linear` (fila o rejilla) y `kongroth_pattern_circular` (alrededor
  * de un eje). Con la app conectada van por el Command Bus (copias en un grupo con nombre, un paso de deshacer); sin
  * interfaz, por los mismos esquemas y el mismo plan (`headlessPattern.ts`). Con `dryRun: true` devuelven las posiciones
  * sin crear nada. Ejes y puntos del usuario (X derecha, Y fondo, Z arriba), mm y grados. Errores tipados: `invalid-params`,
@@ -22,7 +22,7 @@ const vec3 = z.tuple([z.number().finite(), z.number().finite(), z.number().finit
 
 export function registerPatternTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_pattern_linear',
+    'kongroth_pattern_linear',
     {
       title: 'Repeat parts in a row or grid',
       description:
@@ -52,7 +52,7 @@ export function registerPatternTools(server: Pick<McpServer, 'registerTool'>, ct
   );
 
   server.registerTool(
-    'kura_pattern_circular',
+    'kongroth_pattern_circular',
     {
       title: 'Repeat parts around an axis',
       description:
@@ -60,7 +60,7 @@ export function registerPatternTools(server: Pick<McpServer, 'registerTool'>, ct
         'the selection center or a point [x, y, z] in mm. totalAngleDeg 360 (default) spreads count pieces over the full circle; ' +
         'less than 360 spreads them over an arc with the last at the end; negative reverses the direction. rotateCopies (default ' +
         'true) turns each copy with the pattern; false keeps every orientation. count includes the original (min 2, ' +
-        `max ${MAX_PATTERN_COPIES} new pieces). Same result, grouping, warnings, locking, union and dryRun rules as kura_pattern_linear. ` +
+        `max ${MAX_PATTERN_COPIES} new pieces). Same result, grouping, warnings, locking, union and dryRun rules as kongroth_pattern_linear. ` +
         'Fails with precondition when the center is the part itself and copies do not rotate (they would coincide).',
       inputSchema: {
         ids,

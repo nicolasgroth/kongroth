@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/splitMagnetTool.test.ts
- * @description `kura_split_for_bed` con `connectorType: 'magnet'` en modo headless: la unión lleva pares de imanes
+ * @description `kongroth_split_for_bed` con `connectorType: 'magnet'` en modo headless: la unión lleva pares de imanes
  * enfrentados, el resumen los cuenta con el texto de polaridad y los parámetros del imán se validan por rango.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -39,12 +39,12 @@ describe('MCP: dividir con imanes', () => {
       expect(r.error, r.text).toBe(false);
       return JSON.parse(r.text);
     };
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 300, height: 40, depth: 40 } });
-    const done = await call('kura_split_for_bed', { objectId: box.id, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200, connectorType: 'magnet' });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 300, height: 40, depth: 40 } });
+    const done = await call('kongroth_split_for_bed', { objectId: box.id, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200, connectorType: 'magnet' });
     expect(done.joints).toMatchObject({ total: 1, withConnector: 1 });
     expect(done.magnets).toMatchObject({ pairs: 2, polarity: MAGNET_POLARITY_TEXT });
     expect(done.magnets.perJoint[0]).toMatchObject({ pairs: 2, diameterMm: 5, heightMm: 2 });
-    const bad = await raw('kura_split_for_bed', { objectId: box.id, connectorType: 'magnet', magnetDiameterMm: 0.2 });
+    const bad = await raw('kongroth_split_for_bed', { objectId: box.id, connectorType: 'magnet', magnetDiameterMm: 0.2 });
     expect(bad.error).toBe(true);
   }, 120_000);
 });

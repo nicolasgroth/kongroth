@@ -3,7 +3,7 @@
  * @description Qué módulos de Kongroth están apagados para el servidor MCP. Con la app conectada manda la lista
  * que la app envía por el puente (al conectar y en cada cambio); sin la app valen los `defaultEnabled` del registro
  * (estables activos, experimentales apagados), que el operador puede cambiar con la variable de entorno
- * `KURA_MODULES` (`id=on|off` separados por comas, p. ej. `kura.section-view=off`). Entradas mal formadas o de
+ * `KONGROTH_MODULES` (`id=on|off` separados por comas, p. ej. `kura.section-view=off`). Entradas mal formadas o de
  * módulos desconocidos se ignoran con un aviso en stderr que las cita recortadas a 80 caracteres (la variable solo
  * lleva ids y on/off, no secretos).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -16,7 +16,7 @@ import { defaultDisabledModules, effectiveDisabled, moduleById } from '../../../
 import { MODULE_ID_PATTERN } from '../../../src/core/modules/moduleTypes';
 
 /** Variable de entorno con los módulos encendidos o apagados sin la app. */
-export const MODULES_ENV = 'KURA_MODULES';
+export const MODULES_ENV = 'KONGROTH_MODULES';
 
 const ON = new Set(['on', 'true', '1', 'yes']);
 const OFF = new Set(['off', 'false', '0', 'no']);
@@ -27,7 +27,7 @@ export interface ModulesEnvResult {
   ignored: string[];
 }
 
-/** Interpreta `KURA_MODULES`: parte de los apagados por defecto y aplica cada `id=on|off` válido. */
+/** Interpreta `KONGROTH_MODULES`: parte de los apagados por defecto y aplica cada `id=on|off` válido. */
 export function parseModulesEnv(value: string | undefined): ModulesEnvResult {
   const disabled = new Set(defaultDisabledModules());
   const ignored: string[] = [];

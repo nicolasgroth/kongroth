@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/__tests__/splitPaintTool.test.ts
  * @description «Dividir conserva la pintura por cara» por MCP, sin la app (`docs/diseno/DIVIDIR_CONSERVA_PINTURA.md`,
- * criterios 1, 3 y 4): `kura_split_for_bed` (por cama y con cortes a mano) y `kura_split_by_zones` dejan en la escena
+ * criterios 1, 3 y 4): `kongroth_split_for_bed` (por cama y con cortes a mano) y `kongroth_split_by_zones` dejan en la escena
  * piezas con el color base del objeto en `color` y la pintura de sus caras originales en `faceColors`; tapas y
  * conectores en el color base. Criterio 7: mismas piezas, volúmenes y «Comprobar encaje» que el mismo modelo sin pintar.
  * Usa los modelos generados de las pruebas del motor.
@@ -54,28 +54,28 @@ function expectPainted(mesh: MeshData, pieces: ReturnType<typeof scenePieces>, c
 }
 
 describe('MCP sin la app: Dividir conserva la pintura', () => {
-  it('kura_split_for_bed por cama de 40³ (con espigas)', async () => {
+  it('kongroth_split_for_bed por cama de 40³ (con espigas)', async () => {
     const w = await engine.initManifoldEngine();
     const mesh = paintedSphere(w);
-    const { pieces } = await splitThroughMcp(mesh, 'kura_split_for_bed', { bedWidthMm: 40, bedDepthMm: 40, bedHeightMm: 40, connectorType: 'dowel' });
+    const { pieces } = await splitThroughMcp(mesh, 'kongroth_split_for_bed', { bedWidthMm: 40, bedDepthMm: 40, bedHeightMm: 40, connectorType: 'dowel' });
     expect(pieces.length).toBeGreaterThan(1);
     expectPainted(mesh, pieces, [[0, 0, 0]], sphereColorAt, nearSphereBorder);
   }, 240_000);
 
-  it('kura_split_for_bed con un corte a mano', async () => {
+  it('kongroth_split_for_bed con un corte a mano', async () => {
     const w = await engine.initManifoldEngine();
     const mesh = paintedSphere(w);
-    const { pieces } = await splitThroughMcp(mesh, 'kura_split_for_bed', {
+    const { pieces } = await splitThroughMcp(mesh, 'kongroth_split_for_bed', {
       bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200, connectorType: 'none', cuts: [{ axis: 'x', positionMm: 5 }],
     }, 'kura.split-manual=on');
     expect(pieces).toHaveLength(2);
     expectPainted(mesh, pieces, [[0, 0, 0]], sphereColorAt, nearSphereBorder);
   }, 240_000);
 
-  it('kura_split_by_zones con la pesa', async () => {
+  it('kongroth_split_by_zones con la pesa', async () => {
     const w = await engine.initManifoldEngine();
     const mesh = paintedDumbbell(w);
-    const { pieces } = await splitThroughMcp(mesh, 'kura_split_by_zones', { connectorType: 'none' }, 'kura.split-zones=on');
+    const { pieces } = await splitThroughMcp(mesh, 'kongroth_split_by_zones', { connectorType: 'none' }, 'kura.split-zones=on');
     expect(pieces.length).toBeGreaterThanOrEqual(2);
     expectPainted(mesh, pieces, DUMBBELL_CENTERS, dumbbellColorAt, (c) => nearSphereBorder(c) || Math.abs(c[0]) < 6);
   }, 240_000);
@@ -86,9 +86,9 @@ describe('MCP sin la app: Dividir conserva la pintura', () => {
     const plain = { positions: painted.positions, indices: painted.indices };
     const args = { bedWidthMm: 40, bedDepthMm: 40, bedHeightMm: 40, connectorType: 'dowel' };
     const run = async (mesh: MeshData) => {
-      const out = await splitThroughMcp(mesh, 'kura_split_for_bed', args);
+      const out = await splitThroughMcp(mesh, 'kongroth_split_for_bed', args);
       const ids: string[] = out.body.parts.map((p: { id: string }) => p.id);
-      const fit = await out.client.callTool({ name: 'kura_check_fit', arguments: { objectIds: ids } });
+      const fit = await out.client.callTool({ name: 'kongroth_check_fit', arguments: { objectIds: ids } });
       expect(fit.isError, text(fit)).toBeFalsy();
       const r = JSON.parse(text(fit));
       const volumes = out.pieces.map((p) => engine.signedVolumeMm3(p.mesh));

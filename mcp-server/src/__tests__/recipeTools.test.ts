@@ -42,13 +42,13 @@ describe('MCP: recetas (headless)', () => {
     const { client } = await connect();
     const tools = (await client.listTools()).tools;
     const hint = (name: string) => tools.find((t) => t.name === name)?.annotations?.readOnlyHint;
-    expect(hint('kura_list_recipes')).toBe(true);
-    expect(hint('kura_describe_recipe')).toBe(true);
-    expect(hint('kura_validate_recipe')).toBe(true);
-    expect(hint('kura_run_recipe')).toBe(false);
-    const list = json(await client.callTool({ name: 'kura_list_recipes', arguments: { language: 'en' } }));
+    expect(hint('kongroth_list_recipes')).toBe(true);
+    expect(hint('kongroth_describe_recipe')).toBe(true);
+    expect(hint('kongroth_validate_recipe')).toBe(true);
+    expect(hint('kongroth_run_recipe')).toBe(false);
+    const list = json(await client.callTool({ name: 'kongroth_list_recipes', arguments: { language: 'en' } }));
     expect(list.recipes.map((r: { id: string }) => r.id)).toEqual(['kura.caja-tapa', 'kura.tapa-roscada', 'kura.llavero', 'kura.placa-enchufe', 'kura.acople-tuberia']);
-    const placa = json(await client.callTool({ name: 'kura_describe_recipe', arguments: { recipeId: 'kura.placa-enchufe', language: 'en' } }));
+    const placa = json(await client.callTool({ name: 'kongroth_describe_recipe', arguments: { recipeId: 'kura.placa-enchufe', language: 'en' } }));
     expect(placa.title).toBe('Outlet / switch plate');
     expect(placa.presets.map((p: { id: string; verified: boolean }) => [p.id, p.verified])).toContainEqual(['cl', false]);
     expect(placa.params.find((p: { id: string }) => p.id === 'modules')).toMatchObject({ min: 1, max: 3, default: 1 });
@@ -56,30 +56,30 @@ describe('MCP: recetas (headless)', () => {
 
   it('valida la receta de un agente y devuelve errores con ruta', async () => {
     const { client } = await connect();
-    const ok = json(await client.callTool({ name: 'kura_validate_recipe', arguments: { recipe: MINI } }));
+    const ok = json(await client.callTool({ name: 'kongroth_validate_recipe', arguments: { recipe: MINI } }));
     expect(ok).toEqual({ ok: true, errors: [] });
     const bad = { ...MINI, steps: [{ ...MINI.steps[0], op: 'export_stl' }] };
-    const res = json(await client.callTool({ name: 'kura_validate_recipe', arguments: { recipe: bad, language: 'en' } }));
+    const res = json(await client.callTool({ name: 'kongroth_validate_recipe', arguments: { recipe: bad, language: 'en' } }));
     expect(res.ok).toBe(false);
     expect(res.errors[0]).toMatchObject({ code: 'schema.invalid', path: 'steps[0].op' });
   });
 
   it('dryRun no cambia la escena; ejecutar agrega la caja y la tapa', { timeout: 60_000 }, async () => {
     const { client, headless } = await connect();
-    const dry = json(await client.callTool({ name: 'kura_run_recipe', arguments: { recipeId: 'kura.caja-tapa', dryRun: true } }));
+    const dry = json(await client.callTool({ name: 'kongroth_run_recipe', arguments: { recipeId: 'kura.caja-tapa', dryRun: true } }));
     expect(dry).toMatchObject({ dryRun: true, ok: true, estimate: { outputs: 2 } });
     expect(headless.getSceneState().objectCount).toBe(0);
-    const run = json(await client.callTool({ name: 'kura_run_recipe', arguments: { recipeId: 'kura.caja-tapa', answers: { w: 60 } } }));
+    const run = json(await client.callTool({ name: 'kongroth_run_recipe', arguments: { recipeId: 'kura.caja-tapa', answers: { w: 60 } } }));
     expect(run.objects.map((o: { name: string }) => o.name)).toEqual(['Caja', 'Tapa']);
     expect(run.objects[0].stats.dimensionsMm[0]).toBeCloseTo(64, 3);
     expect(headless.getSceneState().objectCount).toBe(2);
-    const inline = json(await client.callTool({ name: 'kura_run_recipe', arguments: { recipe: MINI, answers: { w: 10 } } }));
+    const inline = json(await client.callTool({ name: 'kongroth_run_recipe', arguments: { recipe: MINI, answers: { w: 10 } } }));
     expect(inline.objects[0].stats.dimensionsMm[0]).toBeCloseTo(10, 4);
   });
 
   it('una receta que falla no deja nada y responde con error', async () => {
     const { client, headless } = await connect();
-    const res = (await client.callTool({ name: 'kura_run_recipe', arguments: { recipe: MINI, answers: { w: 500 } } })) as ToolResult;
+    const res = (await client.callTool({ name: 'kongroth_run_recipe', arguments: { recipe: MINI, answers: { w: 500 } } })) as ToolResult;
     expect(res.isError).toBe(true);
     expect(res.content[0].text).toContain('param.outOfRange');
     expect(headless.getSceneState().objectCount).toBe(0);

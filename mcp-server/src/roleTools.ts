@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/roleTools.ts
- * @description Herramienta MCP `kura_set_object_role`: fija el rol de uno o varios objetos (sólido se
+ * @description Herramienta MCP `kongroth_set_object_role`: fija el rol de uno o varios objetos (sólido se
  * imprime; negativo se resta; referencia se ve y se mide pero nunca se imprime, exporta ni resta) y la
  * opacidad propia de una referencia. Con la app conectada va por el Command Bus; sin interfaz, por el
  * motor headless con el mismo resultado.
@@ -27,7 +27,7 @@ export const referenceOpacitySchema = rangeSchema(OR.reference.opacity)
 
 export function registerRoleTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_set_object_role',
+    'kongroth_set_object_role',
     {
       title: 'Set object role',
       description:

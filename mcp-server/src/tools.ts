@@ -186,11 +186,11 @@ function createAccessAwareRegistrar(server: McpServer): McpServer['registerTool'
   return register as unknown as McpServer['registerTool'];
 }
 
-/** Lo que acepta `kura_export_3mf`; `slicerTarget` es obsoleto y se ignora. */
+/** Lo que acepta `kongroth_export_3mf`; `slicerTarget` es obsoleto y se ignora. */
 const EXPORT_3MF_ARGS = new Set(['outputPath', 'objectIds', 'plateId', 'piecesAsObjects', 'slicerTarget']);
 
 /**
- * Registra el catálogo completo de herramientas MCP (`kura_*`) y recursos (`kura://*`)
+ * Registra el catálogo completo de herramientas MCP (`kongroth_*`) y recursos (`kongroth://*`)
  * sobre la instancia `McpServer` proporcionada.
  */
 export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): void {
@@ -198,7 +198,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 1. Estado actual de la escena
   server.registerTool(
-    'kura_get_scene_state',
+    'kongroth_get_scene_state',
     {
       title: 'Get 3D scene state',
       description:
@@ -213,7 +213,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 2. Creación de primitivas paramétricas
   server.registerTool(
-    'kura_create_primitive',
+    'kongroth_create_primitive',
     {
       title: 'Create parametric 3D primitive',
       description:
@@ -277,7 +277,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 3. Transformación de objetos
   server.registerTool(
-    'kura_transform_object',
+    'kongroth_transform_object',
     {
       title: 'Transform 3D object',
       description:
@@ -314,7 +314,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 4. Eliminación de objetos
   server.registerTool(
-    'kura_delete_object',
+    'kongroth_delete_object',
     {
       title: 'Delete 3D object',
       description: 'Permanently deletes an object from the scene by its identifier.',
@@ -333,7 +333,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 5. Operaciones booleanas CSG
   server.registerTool(
-    'kura_boolean_operation',
+    'kongroth_boolean_operation',
     {
       title: 'CSG boolean operation',
       description:
@@ -363,7 +363,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 6. Ahuecado paramétrico (Hollow)
   server.registerTool(
-    'kura_hollow_object',
+    'kongroth_hollow_object',
     {
       title: 'Hollow 3D model',
       description:
@@ -391,7 +391,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 7. Corte por plano con conectores para impresión 3D
   server.registerTool(
-    'kura_plane_cut',
+    'kongroth_plane_cut',
     {
       title: 'Cut model by plane',
       description:
@@ -436,7 +436,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 8. Separar islas desconectadas
   server.registerTool(
-    'kura_split_disconnected',
+    'kongroth_split_disconnected',
     {
       title: 'Split disconnected islands',
       description:
@@ -463,12 +463,12 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
     throw new ToolError('precondition', `${what} needs the ${BRAND.name} app connected through the local bridge (headless mode has no groups).`);
   };
   server.registerTool(
-    'kura_group_objects',
+    'kongroth_group_objects',
     {
       title: 'Group objects',
       description:
         'Groups objects so they are selected, moved, rotated and scaled together as one set. The objects stay ' +
-        'independent (nothing is merged). Groups can be nested. Use kura_ungroup to undo.',
+        'independent (nothing is merged). Groups can be nested. Use kongroth_ungroup to undo.',
       inputSchema: {
         objectIds: z.array(idSchema).max(256).min(1).describe('IDs of the objects to group.'),
         name: z.string().max(80).optional().describe('Group name (optional).'),
@@ -477,23 +477,23 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
     async (args) => dispatchWithFallback(ctx, 'group_objects', { ids: args.objectIds, name: args.name }, needsApp('Grouping'))
   );
   server.registerTool(
-    'kura_ungroup',
+    'kongroth_ungroup',
     {
       title: 'Ungroup',
       description: 'Removes a group; its objects (and subgroups) move to the parent group. The objects are not changed.',
-      inputSchema: { groupId: idSchema.describe('ID of the group (from kura_get_scene_state.groups).') },
+      inputSchema: { groupId: idSchema.describe('ID of the group (from kongroth_get_scene_state.groups).') },
     },
     async (args) => dispatchWithFallback(ctx, 'ungroup', { groupId: args.groupId }, needsApp('Ungrouping'))
   );
   server.registerTool(
-    'kura_combine_objects',
+    'kongroth_combine_objects',
     {
       title: 'Combine into one object',
       description:
         'Combines 2 or more objects into ONE object with several bodies, without boolean operations: the geometry ' +
-        'is not merged and the stored volume is the sum (kura_measure_object reports the volume of their union if the bodies ' +
-        'intersect). Exports as a single STL. Use kura_separate_bodies to split it ' +
-        'again, or kura_boolean_operation (union) to really merge geometry.',
+        'is not merged and the stored volume is the sum (kongroth_measure_object reports the volume of their union if the bodies ' +
+        'intersect). Exports as a single STL. Use kongroth_separate_bodies to split it ' +
+        'again, or kongroth_boolean_operation (union) to really merge geometry.',
       inputSchema: {
         objectIds: z.array(idSchema).max(256).min(2).describe('IDs of the objects to combine.'),
         name: z.string().max(80).optional().describe('Name of the combined object (optional).'),
@@ -502,7 +502,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
     async (args) => dispatchWithFallback(ctx, 'combine_objects', { ids: args.objectIds, name: args.name }, needsApp('Combining'))
   );
   server.registerTool(
-    'kura_separate_bodies',
+    'kongroth_separate_bodies',
     {
       title: 'Separate bodies',
       description:
@@ -520,7 +520,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 9. Separar por colores pintados
   server.registerTool(
-    'kura_split_by_color',
+    'kongroth_split_by_color',
     {
       title: 'Split by color',
       description:
@@ -549,7 +549,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 10. Aplicar textura procedural
   server.registerTool(
-    'kura_apply_texture',
+    'kongroth_apply_texture',
     {
       title: 'Apply procedural surface texture',
       description:
@@ -577,7 +577,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 11. Pintar objeto
   server.registerTool(
-    'kura_paint_object',
+    'kongroth_paint_object',
     {
       title: 'Paint 3D object',
       description:
@@ -602,7 +602,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 12. Importar y extruir SVG
   server.registerTool(
-    'kura_import_svg',
+    'kongroth_import_svg',
     {
       title: 'Import and extrude SVG to 3D',
       description: 'Converts SVG vector strokes into an extruded 3D solid.',
@@ -630,7 +630,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 13. Configurar sistema de unidades
   server.registerTool(
-    'kura_set_units',
+    'kongroth_set_units',
     {
       title: 'Set unit system',
       description: `Changes the ${BRAND.name} display unit (mm, cm, m, in, ft).`,
@@ -649,7 +649,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 14. Configurar perfil de impresora 3D
   server.registerTool(
-    'kura_set_printer_profile',
+    'kongroth_set_printer_profile',
     {
       title: 'Select 3D printer profile',
       description:
@@ -666,14 +666,14 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 15. Exportar STL
   server.registerTool(
-    'kura_export_stl',
+    'kongroth_export_stl',
     {
       title: 'Export scene to STL file',
       description:
         'Exports the indicated objects (or the whole visible scene) as binary or ASCII STL directly to disk. With print ' +
         'plates, each part is written relative to the bed of its own plate; parts without a plate are skipped ' +
         '(`skippedUnplaced`). An STL has no plates: when the parts are on two or more plates, pass `plateId` to export ' +
-        'one plate (call once per plate), or use kura_export_3mf for one file with all plates. ' +
+        'one plate (call once per plate), or use kongroth_export_3mf for one file with all plates. ' +
         '`objectIds` exports only those objects, in print pose, with or without the app connected: of them only visible ' +
         'solids (hidden objects, negatives and references are never exported); an unknown id is an error and no file is ' +
         'written; only non-exportable objects give a nothing-to-export error; an empty list is the whole visible scene; ' +
@@ -684,7 +684,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         objectIds: z.array(idSchema).max(256).optional()
           .describe('Only these objects (their visible solids); empty or omitted: the whole visible scene.'),
         binary: z.boolean().default(true).describe('true for binary STL (recommended), false for ASCII.'),
-        plateId: idSchema.optional().describe('Only the parts of this print plate, relative to its bed (from kura_list_plates).'),
+        plateId: idSchema.optional().describe('Only the parts of this print plate, relative to its bed (from kongroth_list_plates).'),
       },
     },
     async (args) => {
@@ -709,7 +709,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 16. Exportar 3MF (un único 3MF estándar)
   server.registerTool(
-    'kura_export_3mf',
+    'kongroth_export_3mf',
     {
       title: 'Export scene to 3MF file',
       description:
@@ -745,7 +745,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         outputPath: outputPathSchema.describe('Destination path of the .3mf file on disk.'),
         objectIds: z.array(idSchema).max(256).optional()
           .describe('Only these objects (their visible solids); empty or omitted: the whole visible scene.'),
-        plateId: idSchema.optional().describe('Only the parts of this print plate, relative to its bed (from kura_list_plates).'),
+        plateId: idSchema.optional().describe('Only the parts of this print plate, relative to its bed (from kongroth_list_plates).'),
         piecesAsObjects: z.boolean().default(true).describe(
           'Write each piece of two or more linked parts as one object with its parts (default). false: one object per part.',
         ),
@@ -772,7 +772,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // Exportar OBJ + MTL, con el eje hacia arriba elegido
   server.registerTool(
-    'kura_export_obj',
+    'kongroth_export_obj',
     {
       title: 'Export scene to OBJ file',
       description:
@@ -793,7 +793,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
           .describe("Axis that points up in the file: 'z' for slicers (default), 'y' for modeling and animation programs."),
         objectIds: z.array(idSchema).max(256).optional()
           .describe('Only these objects (their visible solids); empty or omitted: the whole visible scene.'),
-        plateId: idSchema.optional().describe('Only the parts of this print plate, relative to its bed (from kura_list_plates).'),
+        plateId: idSchema.optional().describe('Only the parts of this print plate, relative to its bed (from kongroth_list_plates).'),
       },
     },
     async (args) => {
@@ -815,7 +815,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 17. Capturar captura PNG del viewport 3D vivo
   server.registerTool(
-    'kura_capture_viewport',
+    'kongroth_capture_viewport',
     {
       title: 'Capture 3D viewport view',
       description:
@@ -876,7 +876,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 18. Generador automático de moldes y contra-moldes
   server.registerTool(
-    'kura_generate_mold',
+    'kongroth_generate_mold',
     {
       title: 'Generate 3D mold or counter-mold',
       description:
@@ -934,7 +934,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 19. Proyección conformal de texto o SVG sobre superficie 3D
   server.registerTool(
-    'kura_project_on_surface',
+    'kongroth_project_on_surface',
     {
       title: 'Project text or SVG onto 3D surface',
       description:
@@ -985,7 +985,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 20. Validador estructural de imprimibilidad 3D (permitido en modo Solo Lectura)
   server.registerTool(
-    'kura_analyze_printability',
+    'kongroth_analyze_printability',
     {
       title: 'Analyze 3D printability',
       description:
@@ -993,7 +993,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         'bed plane (Z=0), critical overhangs, volume, estimated weight and printing ' +
         'warnings (`warnings` in English and `issues` with code and parameters). `bed` names the bed it was measured against ' +
         '(the plate\'s own bed or the project\'s) with its size in mm, whether or not the object fits; the sizes are null with the "free-studio" profile, which has no bed limits: ' +
-        'then the fit is not checked. volumeCm3 is the volume of kura_measure_object (the union if the parts intersect), with the same ' +
+        'then the fit is not checked. volumeCm3 is the volume of kongroth_measure_object (the union if the parts intersect), with the same ' +
         'volumeApproximate, partsSumMm3 and volumeNote; weight and filament come from it. Weight and filament are a very rough estimate ' +
         '(`approximate: true`; the real value depends on the slicer) and do not affect the score. Safe in Read-only mode.',
       inputSchema: {
@@ -1038,7 +1038,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 22. Refinamiento / subdivisión de malla
   server.registerTool(
-    'kura_refine_mesh',
+    'kongroth_refine_mesh',
     {
       title: 'Refine 3D mesh',
       description: 'Subdivides and optionally smooths the mesh down to the target edge length in mm.',
@@ -1061,7 +1061,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 23. Generador paramétrico de roscas métricas ISO
   server.registerTool(
-    'kura_create_thread',
+    'kongroth_create_thread',
     {
       title: 'Create ISO metric thread 3D',
       description:
@@ -1095,7 +1095,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 24. Envolvente convexa (Convex Hull)
   server.registerTool(
-    'kura_convex_hull',
+    'kongroth_convex_hull',
     {
       title: 'Generate convex hull',
       description: 'Creates a closed solid that convexly wraps one or more selected objects.',
@@ -1112,7 +1112,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 25. Alineación inteligente y distribución en cama
   server.registerTool(
-    'kura_align_objects',
+    'kongroth_align_objects',
     {
       title: 'Align or distribute objects on bed',
       description:
@@ -1150,7 +1150,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 26. Asignación de preset de material PBR físico/visual
   server.registerTool(
-    'kura_set_material',
+    'kongroth_set_material',
     {
       title: 'Assign PBR material to object',
       description:
@@ -1182,7 +1182,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 27. Detección determinística de sub-estructuras geométricas (Solo Lectura)
   server.registerTool(
-    'kura_detect_structures',
+    'kongroth_detect_structures',
     {
       title: 'Detect sub-structures of 3D model',
       description:
@@ -1216,7 +1216,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 28. Coloreado por sub-estructuras detectadas
   server.registerTool(
-    'kura_colorize_structures',
+    'kongroth_colorize_structures',
     {
       title: 'Color detected sub-structures',
       description:
@@ -1242,14 +1242,14 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 29. Extracción de una sub-estructura a objeto independiente
   server.registerTool(
-    'kura_extract_structure',
+    'kongroth_extract_structure',
     {
       title: 'Extract sub-structure as independent part',
       description:
         'Extracts a previously detected structural region (`regionId`) as a new independent 3D object, optionally removing those faces from the source object.',
       inputSchema: {
         objectId: idSchema.describe('Source object ID.'),
-        regionId: idSchema.describe('ID of the structural region returned by kura_detect_structures.'),
+        regionId: idSchema.describe('ID of the structural region returned by kongroth_detect_structures.'),
         removeFromSource: z
           .boolean()
           .optional()
@@ -1272,7 +1272,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 30. Simetría / Espejo geométrico (Mirror)
   server.registerTool(
-    'kura_mirror_object',
+    'kongroth_mirror_object',
     {
       title: 'Mirror object on X, Y or Z axis, or across a plane with a copy',
       description:
@@ -1311,12 +1311,12 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
   registerModuleTools(server, ctx);
 
   /* ------------------------------------------------------------------------ */
-  /* Recursos MCP de solo lectura (`kura://scene/state` y `kura://info/about`)*/
+  /* Recursos MCP de solo lectura (`kongroth://scene/state` y `kongroth://info/about`)*/
   /* ------------------------------------------------------------------------ */
 
   mcpServer.registerResource(
     'scene-state',
-    'kura://scene/state',
+    'kongroth://scene/state',
     {
       title: `Current ${BRAND.name} scene state`,
       description: 'JSON snapshot of the objects, units and active printer profile.',
@@ -1348,8 +1348,8 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
   );
 
   mcpServer.registerResource(
-    'about-kura3d',
-    'kura://info/about',
+    'about-kongroth',
+    'kongroth://info/about',
     {
       title: `${BRAND.name} MCP information`,
       description: 'Authorship metadata, AGPL-3.0-or-later license and WebSocket bridge connection status.',

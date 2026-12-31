@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/repairTools.ts
- * @description Herramientas MCP de reparación de mallas: `kura_diagnose_mesh` (solo lectura) y
- * `kura_repair_mesh`. Con la app conectada van por el Command Bus; sin interfaz usan la misma
+ * @description Herramientas MCP de reparación de mallas: `kongroth_diagnose_mesh` (solo lectura) y
+ * `kongroth_repair_mesh`. Con la app conectada van por el Command Bus; sin interfaz usan la misma
  * operación de `src/core/operations` (`repairObject`) y la misma forma de respuesta.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -16,7 +16,7 @@ import { dispatchWithFallback, type KuraToolContext } from './toolDispatch.js';
 
 export function registerRepairTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_diagnose_mesh',
+    'kongroth_diagnose_mesh',
     {
       title: 'Diagnose mesh',
       description:
@@ -34,7 +34,7 @@ export function registerRepairTools(server: Pick<McpServer, 'registerTool'>, ctx
   );
 
   server.registerTool(
-    'kura_repair_mesh',
+    'kongroth_repair_mesh',
     {
       title: 'Repair mesh',
       description:
@@ -51,7 +51,7 @@ export function registerRepairTools(server: Pick<McpServer, 'registerTool'>, ctx
         'Returns what was done, what could not be fixed (e.g. ' +
         'holes larger than maxHoleMm), unverifiedShells (closed parts whose orientation was not checked within the work limit ' +
         'and were left as they were) and engine warnings. Fails with MESH_REPAIR_FAILED if the result is still not a valid ' +
-        'solid, and with MESH_REPAIR_EMPTY (mesh unchanged) if no part would be left. A mesh that kura_diagnose_mesh reports ' +
+        'solid, and with MESH_REPAIR_EMPTY (mesh unchanged) if no part would be left. A mesh that kongroth_diagnose_mesh reports ' +
         'as clean (and the geometry engine accepts as is) is returned unchanged with changed=false, unless weldMm is given; ' +
         'only its leftovers and, with removeTinyShells, its tiny parts are removed, the rest stays identical.',
       inputSchema: {
@@ -61,7 +61,7 @@ export function registerRepairTools(server: Pick<McpServer, 'registerTool'>, ctx
         weldMm: rangeSchema(OR.repair.weldMm).optional()
           .describe('Vertex weld tolerance in mm, used as given for every vertex. Default: every vertex is welded at 1e-6 mm, and only vertices on open edges (to close cracks) at 0.001 mm for models of 100 mm or more, 1e-5 of the largest model side below that (never under 1e-6 mm).'),
         removeTinyShells: z.boolean().optional()
-          .describe('Also remove closed tiny parts: loose parts whose largest side is under 1 % of the largest part\'s (the tinyShells of kura_diagnose_mesh). Default false: they are kept unless their volume is under one billionth of the cube of the largest part\'s longest side.'),
+          .describe('Also remove closed tiny parts: loose parts whose largest side is under 1 % of the largest part\'s (the tinyShells of kongroth_diagnose_mesh). Default false: they are kept unless their volume is under one billionth of the cube of the largest part\'s longest side.'),
       },
     },
     async (args) =>

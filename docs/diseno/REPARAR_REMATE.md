@@ -5,7 +5,7 @@ Estado: **implementado y unido a `main` el 17-dic-2026** (código 86, funcional 
 ## El problema, medido el 16-dic sobre `main`
 
 1. **Informe falso: confirmado.** Un cubo de 100 mm con un cuadrado suelto de 60 mm queda bien reparado (el cuadrado se quita), pero el informe dice «1 agujero cerrado, 2 triángulos agregados» y avisa «Se cerró 1 agujero grande (60 mm)». No queda ninguna tapa.
-2. **Avisos por MCP: no es un defecto.** La consulta 45 decía que `kura_repair_mesh` no entrega los avisos del motor sin la app abierta. Medido: sí los entrega, porque el despachador común los agrega a la respuesta (`mcp-server/src/toolDispatch.ts`). Solo falta una prueba que lo cuide.
+2. **Avisos por MCP: no es un defecto.** La consulta 45 decía que `kongroth_repair_mesh` no entrega los avisos del motor sin la app abierta. Medido: sí los entrega, porque el despachador común los agrega a la respuesta (`mcp-server/src/toolDispatch.ts`). Solo falta una prueba que lo cuide.
 3. **Código.** El reintento por Manifold vuelve a diagnosticar una malla ya diagnosticada. Faltan pruebas de los casos en que la costura se niega a coser y de uno donde gane la soldadura gruesa.
 
 ## Qué se propone
@@ -18,14 +18,14 @@ La geometría que entrega Reparar no cambia en ningún caso.
 
 ## Criterios de aceptación (fijos)
 
-1. Cubo de 100 mm con un cuadrado suelto de 60 mm: 0 agujeros cerrados, 0 triángulos agregados, 1 parte quitada y ningún aviso de agujero grande. Igual en el motor, en la app y por `kura_repair_mesh`.
+1. Cubo de 100 mm con un cuadrado suelto de 60 mm: 0 agujeros cerrados, 0 triángulos agregados, 1 parte quitada y ningún aviso de agujero grande. Igual en el motor, en la app y por `kongroth_repair_mesh`.
 2. Cubo de 100 mm sin una cara, con el mismo cuadrado suelto: 1 agujero cerrado, con un aviso que dice 100 mm y cuenta 1.
 3. Una parte abierta que al taparse queda como pieza válida se conserva y su agujero sí cuenta.
 4. En las 162 piezas reales de `.eval-tmp/modelos`, la malla de salida es idéntica a la de `main` (mismos vértices e índices). Solo pueden cambiar los conteos de agujeros y triángulos agregados y el aviso, y cada cambio se lista con su causa.
 5. El reintento diagnostica la malla de entrada una sola vez, con una prueba que lo cuente.
 6. Hay una prueba por cada motivo por el que la costura se niega a coser: el bucle no es recto, se dobla sobre sí, un triángulo tiene dos aristas en él, y fundir colapsaría un triángulo. En las cuatro la malla de trabajo no cambia.
 7. Hay una prueba con una malla armada donde gana la soldadura gruesa. Si no se logra armar en 30 minutos, se dice y queda en el anexo.
-8. `kura_repair_mesh` sin la app entrega el aviso de agujero grande una sola vez, con una prueba.
+8. `kongroth_repair_mesh` sin la app entrega el aviso de agujero grande una sola vez, con una prueba.
 9. Reparar las 162 piezas no tarda más de 5 % sobre lo que tarda `main` en la misma sesión.
 10. Siguen pasando las pruebas de Reparar de los lotes anteriores y sus recorridos en navegador.
 

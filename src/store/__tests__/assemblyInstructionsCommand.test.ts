@@ -29,7 +29,7 @@ describe('get_assembly_instructions', () => {
 
   it('devuelve pasos y materiales de una división en dos piezas sin cambiar la escena', async () => {
     expect(isReadCommand('get_assembly_instructions')).toBe(true);
-    expect(toolAccess('kura_get_assembly_instructions')).toBe('read');
+    expect(toolAccess('kongroth_get_assembly_instructions')).toBe('read');
     const box = await addBox(300);
     const split = await run('split_for_bed', { id: box.id, bedWidthMm: 400, bedDepthMm: 400, bedHeightMm: 200, connectorType: 'loose-dowel', connectorSize: 3, connectorDepth: 6, connectorCount: 1 });
     expect(split.ok).toBe(true);

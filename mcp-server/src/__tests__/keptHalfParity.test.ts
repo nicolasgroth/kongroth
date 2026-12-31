@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/keptHalfParity.test.ts
- * @description `kura_plane_cut` con `keptHalfPlacement`: el esquema anuncia el parámetro con `inPlace` por
+ * @description `kongroth_plane_cut` con `keptHalfPlacement`: el esquema anuncia el parámetro con `inPlace` por
  * defecto (contrato anterior) y el motor sin interfaz deja la mitad conservada en el mismo sitio que la app
  * (función compartida `resolveKeptHalf`): inPlace flota, dropToBed toca la cama en el mismo X/Y y freeSpot
  * la apoya sin pisar a otro objeto. Y cada combinación de eje, mitades y colocación deja las cajas donde las deja la app,
@@ -39,13 +39,13 @@ async function keptBase(placement: 'inPlace' | 'dropToBed' | 'freeSpot') {
 }
 
 describe('mitad conservada: MCP sin interfaz', () => {
-  it('kura_plane_cut anuncia keptHalfPlacement con inPlace por defecto', async () => {
+  it('kongroth_plane_cut anuncia keptHalfPlacement con inPlace por defecto', async () => {
     const { server, bridge } = createKuraMcpServer({ bridgePort: 0 });
     const [a, b] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: 'qa', version: '1' });
     await Promise.all([server.connect(a), client.connect(b)]);
     open.push(async () => { await client.close(); await server.close(); await bridge.close(); });
-    const tool = (await client.listTools()).tools.find((t) => t.name === 'kura_plane_cut')!;
+    const tool = (await client.listTools()).tools.find((t) => t.name === 'kongroth_plane_cut')!;
     const props = (tool.inputSchema as { properties: Record<string, { default?: unknown; enum?: string[] }> }).properties;
     expect(props.keptHalfPlacement.default).toBe('inPlace');
     expect(props.keptHalfPlacement.enum).toEqual([...KEPT_HALF_PLACEMENTS]);
@@ -64,9 +64,9 @@ type Box = [number, number, number, number, number, number];
 async function boxesAfterCut(mode: Mode, args: Record<string, unknown>, extra: { neighbor?: boolean; pose?: Record<string, unknown> } = {}): Promise<Box[]> {
   const side = await openSide(mode);
   const id = await side.box(20, { position: [30, 10, 0] });
-  if (extra.pose) await side.call('kura_transform_object', { objectId: id, ...extra.pose });
+  if (extra.pose) await side.call('kongroth_transform_object', { objectId: id, ...extra.pose });
   const neighbor = extra.neighbor ? await side.box(20, { position: [47, 10, 0] }) : null;
-  const res = await side.call('kura_plane_cut', { objectId: id, connectorType: 'none', ...args });
+  const res = await side.call('kongroth_plane_cut', { objectId: id, connectorType: 'none', ...args });
   expect(res.isError, res.text).toBe(false);
   return side.objects().filter((o) => o.id !== neighbor).map((o) => {
     const b = exactWorldBounds(o);

@@ -211,12 +211,12 @@ describe('la prueba de paridad falla de verdad (criterio 8)', () => {
   it('manifiestos incoherentes: id sin forma, experimental encendido, herramienta a un comando ajeno, dependencia desconocida', () => {
     const bad: ModuleManifest = {
       ...fake, id: 'Mal', status: 'experimental', defaultEnabled: true, requires: ['test.nada'],
-      contributes: { mcpTools: [{ name: 'kura_x', command: 'no_declarado' }] },
+      contributes: { mcpTools: [{ name: 'kongroth_x', command: 'no_declarado' }] },
     };
     expect(manifestProblems([bad])).toEqual([
       'Mal: id no tiene la forma autor.nombre',
       'Mal: un módulo experimental nace apagado',
-      'Mal: la herramienta kura_x apunta a un comando que el módulo no declara (no_declarado)',
+      'Mal: la herramienta kongroth_x apunta a un comando que el módulo no declara (no_declarado)',
       'Mal: requiere un módulo desconocido (test.nada)',
     ]);
   });

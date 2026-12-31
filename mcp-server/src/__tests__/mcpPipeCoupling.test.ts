@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/mcpPipeCoupling.test.ts
- * @description Herramienta MCP `kura_create_pipe_coupling` sin interfaz: crea macho y hembra (roscado y a presión) con
+ * @description Herramienta MCP `kongroth_create_pipe_coupling` sin interfaz: crea macho y hembra (roscado y a presión) con
  * la verificación y la holgura medida; la validación estricta rechaza valores fuera de rango, enteros con decimales,
  * uniones desconocidas y argumentos de más sin dejar objetos en la escena.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -49,7 +49,7 @@ interface Fit { status: string; fits: boolean; joint: string; minClearanceMm: nu
 describe('MCP: acople de tubería', () => {
   it('roscado: crea macho y hembra y responde que enrosca', async () => {
     const { call } = await session();
-    const r = await call<{ objects: Array<{ name: string }>; fit: Fit }>('kura_create_pipe_coupling', { boreDiameterMm: 12, language: 'en' });
+    const r = await call<{ objects: Array<{ name: string }>; fit: Fit }>('kongroth_create_pipe_coupling', { boreDiameterMm: 12, language: 'en' });
     expect(r.objects.map((o) => o.name)).toEqual(['Male coupling', 'Female coupling']);
     expect(r.fit.status).toBe('ok');
     expect(r.fit.joint).toBe('thread');
@@ -58,7 +58,7 @@ describe('MCP: acople de tubería', () => {
 
   it('a presión: la holgura medida es la pedida y avisa la pared delgada', async () => {
     const { call } = await session();
-    const r = await call<{ fit: Fit; objects: unknown[] }>('kura_create_pipe_coupling', { joint: 'press', clearanceMm: 0.2, wallMm: 1 });
+    const r = await call<{ fit: Fit; objects: unknown[] }>('kongroth_create_pipe_coupling', { joint: 'press', clearanceMm: 0.2, wallMm: 1 });
     expect(r.fit.joint).toBe('press');
     expect(r.fit.minClearanceMm).toBeCloseTo(0.2, 1);
     expect(r.fit.thinWall).toBe(true);
@@ -72,9 +72,9 @@ describe('MCP: acople de tubería', () => {
     [{ clearanceMm: -0.1 }],
   ])('rechaza %j sin crear nada', async (args) => {
     const { raw, call } = await session();
-    const before = await call('kura_get_scene_state', {});
-    const r = await raw('kura_create_pipe_coupling', args);
+    const before = await call('kongroth_get_scene_state', {});
+    const r = await raw('kongroth_create_pipe_coupling', args);
     expect(r.isError).toBe(true);
-    expect(await call('kura_get_scene_state', {})).toEqual(before);
+    expect(await call('kongroth_get_scene_state', {})).toEqual(before);
   });
 });

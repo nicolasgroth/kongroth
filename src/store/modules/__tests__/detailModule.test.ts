@@ -5,7 +5,7 @@
  * `DETAIL_NO_CHANGE` y ningún paso de historial. Criterio 7: `dryRun` da el mismo informe que la ejecución real y
  * `get_scene_state` queda idéntico; la respuesta trae el texto fijo. Criterio 8: un objeto con escala (2, 1, 1) da lo
  * mismo que la malla con la escala aplicada (1e-4 mm) y una esfera pintada a dos colores los conserva. Criterio 9:
- * el bus y el motor sin app (`KuraHeadlessEngine.detailMesh`, el camino de `kura_detail_mesh`) dan el mismo informe;
+ * el bus y el motor sin app (`KuraHeadlessEngine.detailMesh`, el camino de `kongroth_detail_mesh`) dan el mismo informe;
  * fuera de rango es `invalid-params`; malla abierta, `MESH_INVALID`; un deshacer devuelve la malla. Además, el informe
  * que sale por el bus es el del motor (esfera 24×12 y caja con chaflán con `DETAIL_REGION_PROTECTED`), y apagar el
  * módulo mientras calcula responde `module-disabled` sin tocar la escena (con `dryRun` además cancela la tarea).

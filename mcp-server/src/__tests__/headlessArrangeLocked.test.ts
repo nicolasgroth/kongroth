@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/headlessArrangeLocked.test.ts
- * @description Distribuir en la cama sin la app (`kura_align_objects` con `arrange_grid` en el motor headless) con una
+ * @description Distribuir en la cama sin la app (`kongroth_align_objects` con `arrange_grid` en el motor headless) con una
  * pieza bloqueada: la bloqueada no se mueve, nada queda encima de ella y lo que no cabe se queda donde estaba con
  * `fitsBed: false`, igual que en la app.
  * @author Nicolás Groth <ngroth@gmail.com>

@@ -66,7 +66,7 @@ describe('Dividir apagado (criterio 4)', () => {
       expect(res.ok).toBe(true);
       return (res.result as { alternatives: Alt[] }).alternatives.find((a) => a.kind === 'split')!;
     };
-    expect(await splitAlt()).toMatchObject({ available: true, next: 'kura_split_for_bed' });
+    expect(await splitAlt()).toMatchObject({ available: true, next: 'kongroth_split_for_bed' });
     setModuleEnabled('kura.split', false);
     const off = await splitAlt();
     expect(off).toMatchObject({ available: false, recommended: false, reason: 'moduleDisabled' });

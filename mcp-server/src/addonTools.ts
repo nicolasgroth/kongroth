@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/addonTools.ts
- * @description Herramientas MCP de agregados sobre una cara: `kura_add_magnet_pocket` (alojamiento de imán, un
- * negativo pendiente) y `kura_add_screw_boss` (torreta: poste sólido + agujero negativo). El lugar es un punto y una
+ * @description Herramientas MCP de agregados sobre una cara: `kongroth_add_magnet_pocket` (alojamiento de imán, un
+ * negativo pendiente) y `kongroth_add_screw_boss` (torreta: poste sólido + agujero negativo). El lugar es un punto y una
  * normal de mundo (ejes del usuario) o una cara por nombre con desplazamiento. Con la app conectada van por el Command
  * Bus (`add_magnet_pocket`, `add_screw_boss`); sin interfaz, por los mismos esquemas y operaciones del motor. Un
  * bloqueo es el error tipado `addon-blocked` con su motivo.
@@ -33,7 +33,7 @@ export const placementInputs = {
 
 export function registerAddonTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_add_magnet_pocket',
+    'kongroth_add_magnet_pocket',
     {
       title: 'Add magnet pocket',
       description:
@@ -60,7 +60,7 @@ export function registerAddonTools(server: Pick<McpServer, 'registerTool'>, ctx:
   );
 
   server.registerTool(
-    'kura_add_screw_boss',
+    'kongroth_add_screw_boss',
     {
       title: 'Add screw boss',
       description:

@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/assemblyInstructionsTools.ts
- * @description Herramienta MCP de solo lectura `kura_get_assembly_instructions`: instrucciones de armado de un grupo
+ * @description Herramienta MCP de solo lectura `kongroth_get_assembly_instructions`: instrucciones de armado de un grupo
  * dividido (orden de pasos desde la pieza base, uniones por cara con conector, imanes o pegamento, dirección de
  * entrada, avisos y lista de materiales), en ejes del usuario. Con la app conectada va por el Command Bus
  * (`get_assembly_instructions`); sin interfaz, el mismo cálculo (`core/assembly`) sobre la escena headless.
@@ -17,7 +17,7 @@ import { idSchema } from './schemas.js';
 import { dispatchWithFallback, type KuraToolContext } from './toolDispatch.js';
 import { ToolError } from './toolError.js';
 
-/** Instrucciones sobre la escena headless, con los mismos errores que `kura_validate_assembly`. */
+/** Instrucciones sobre la escena headless, con los mismos errores que `kongroth_validate_assembly`. */
 function headlessInstructions(ctx: KuraToolContext, input: { groupId?: string; ids?: string[] }) {
   const objects = ctx.headless.readonlyObjects();
   try {
@@ -36,11 +36,11 @@ function headlessInstructions(ctx: KuraToolContext, input: { groupId?: string; i
 
 export function registerAssemblyInstructionsTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_get_assembly_instructions',
+    'kongroth_get_assembly_instructions',
     {
       title: 'Get assembly instructions',
       description:
-        'Read-only. Assembly instructions for a split group (parts from kura_split_for_bed), computed from the joints saved in ' +
+        'Read-only. Assembly instructions for a split group (parts from kongroth_split_for_bed), computed from the joints saved in ' +
         'each part: ordered steps starting from the base part (the one resting on the table, largest volume), each adding one part ' +
         'already joined to what is assembled, with the joins (partner, face, method: dowel | loose-dowel | peg | dovetail | lap | ' +
         'magnet | glue, count, diameter or magnet size), the entry direction (user axes, Z up; vector differs from axis on tilted ' +

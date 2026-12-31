@@ -34,7 +34,7 @@ const A: ModuleManifest = {
     actions: [{ id: 'aAct', group: 'analyze', after: 'detect', label: 'rediseno.view.xray' }],
     viewControls: [{ id: 'view.a', label: 'cmd.view.xray', shortcut: 'q', keywords: 'a' }],
     commands: [{ name: 'a_cmd', access: 'read', sceneWrite: false }],
-    mcpTools: [{ name: 'kura_a', command: 'a_cmd' }],
+    mcpTools: [{ name: 'kongroth_a', command: 'a_cmd' }],
   },
 };
 const B: ModuleManifest = { ...base, id: 'test.b', status: 'stable', defaultEnabled: true, requires: ['test.a'], contributes: { actions: [{ id: 'bAct', group: 'mesh', label: 'rediseno.view.xray' }] } };
@@ -89,9 +89,9 @@ describe('lectores', () => {
 
   it('dueño de comandos y herramientas', () => {
     expect(moduleOfCommand('a_cmd', ALL)?.id).toBe('test.a');
-    expect(moduleOfTool('kura_a', ALL)?.id).toBe('test.a');
+    expect(moduleOfTool('kongroth_a', ALL)?.id).toBe('test.a');
     expect(moduleOfCommand('get_scene_state', ALL)).toBeUndefined();
-    expect(moduleToolCommands(ALL)).toEqual({ kura_a: 'a_cmd' });
+    expect(moduleToolCommands(ALL)).toEqual({ kongroth_a: 'a_cmd' });
   });
 });
 
@@ -100,7 +100,7 @@ describe('módulo «Rayos X» (kura.section-view)', () => {
     const m = MODULES.find((x) => x.id === 'kura.section-view')!;
     expect(m).toMatchObject({ status: 'stable', defaultEnabled: true, name: 'rediseno.view.xray' });
     expect(moduleOfCommand('set_section_view')?.id).toBe(m.id);
-    expect(moduleOfTool('kura_set_section_view')?.id).toBe(m.id);
+    expect(moduleOfTool('kongroth_set_section_view')?.id).toBe(m.id);
     expect(viewControlForKey('x', new Set())?.id).toBe('view.xray');
     expect(defaultDisabledModules()).not.toContain(m.id);
   });
@@ -108,6 +108,6 @@ describe('módulo «Rayos X» (kura.section-view)', () => {
   it('su comando entra a la política compartida: escritura, con herramienta MCP', () => {
     expect(COMMAND_ACCESS.set_section_view).toBe('write');
     expect(isReadCommand('set_section_view')).toBe(false);
-    expect(TOOL_COMMANDS.kura_set_section_view).toBe('set_section_view');
+    expect(TOOL_COMMANDS.kongroth_set_section_view).toBe('set_section_view');
   });
 });

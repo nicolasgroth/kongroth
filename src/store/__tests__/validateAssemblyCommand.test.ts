@@ -46,7 +46,7 @@ describe('validate_assembly y tarugo suelto', () => {
     expect(doc.objects.some((o) => o.metadata?.splitDowel)).toBe(true);
 
     expect(isReadCommand('validate_assembly')).toBe(true);
-    expect(toolAccess('kura_validate_assembly')).toBe('read');
+    expect(toolAccess('kongroth_validate_assembly')).toBe('read');
     const before = store().objects.length;
     const v = await run('validate_assembly', { groupId: box.id });
     expect(v.ok).toBe(true);

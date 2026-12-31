@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/plateNotesList.test.ts
- * @description Nota de placa en `kura_list_plates` sin interfaz: aparece como `description` solo en la placa que la
+ * @description Nota de placa en `kongroth_list_plates` sin interfaz: aparece como `description` solo en la placa que la
  * tiene (sin nota, el campo no existe y el resto de la respuesta no cambia) y se conserva al renombrar, cambiar la
  * cama, mover piezas, crear y borrar otras placas. El modo sin interfaz no edita notas (solo lectura).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -45,17 +45,17 @@ async function setup() {
 
 const NOTE = 'PETG negro\n<0,2 mm> & 文 🙂';
 
-describe('MCP sin interfaz: nota de placa en kura_list_plates', () => {
+describe('MCP sin interfaz: nota de placa en kongroth_list_plates', () => {
   it('entrega description solo cuando la placa tiene nota; el resto de la respuesta no cambia', async () => {
     const { headless, ok } = await setup();
     await headless.createPrimitive({ primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } });
-    await ok('kura_create_plate', { name: 'Heads' });
-    const before = await ok('kura_list_plates');
+    await ok('kongroth_create_plate', { name: 'Heads' });
+    const before = await ok('kongroth_list_plates');
     expect(before.plates.every((p: object) => !('description' in p))).toBe(true);
 
     // Sin interfaz no hay herramienta para escribirla: se carga como la traería la escena.
     headless.plates.plates = headless.plates.plates.map((p, i) => (i === 0 ? { ...p, description: NOTE } : p));
-    const after = await ok('kura_list_plates');
+    const after = await ok('kongroth_list_plates');
     expect(after.plates[0].description).toBe(NOTE);
     expect('description' in after.plates[1]).toBe(false);
     const { description: _note, ...rest } = after.plates[0];
@@ -65,30 +65,30 @@ describe('MCP sin interfaz: nota de placa en kura_list_plates', () => {
   it('la nota se conserva al operar placas', async () => {
     const { headless, ok } = await setup();
     const a = await headless.createPrimitive({ primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } });
-    const p2 = (await ok('kura_create_plate', { name: 'B' })).plate.id;
-    const p3 = (await ok('kura_create_plate', { name: 'C' })).plate.id;
+    const p2 = (await ok('kongroth_create_plate', { name: 'B' })).plate.id;
+    const p3 = (await ok('kongroth_create_plate', { name: 'C' })).plate.id;
     headless.plates.plates = headless.plates.plates.map((p) => (p.id === p2 ? { ...p, description: NOTE } : p));
-    const noteOf = async () => (await ok('kura_list_plates')).plates.find((p: { id: string }) => p.id === p2)?.description;
+    const noteOf = async () => (await ok('kongroth_list_plates')).plates.find((p: { id: string }) => p.id === p2)?.description;
 
-    await ok('kura_rename_plate', { plateId: p2, name: 'Bases' });
+    await ok('kongroth_rename_plate', { plateId: p2, name: 'Bases' });
     expect(await noteOf()).toBe(NOTE);
-    await ok('kura_set_plate_bed', { plateId: p2, widthMm: 180, depthMm: 180, heightMm: 180 });
+    await ok('kongroth_set_plate_bed', { plateId: p2, widthMm: 180, depthMm: 180, heightMm: 180 });
     expect(await noteOf()).toBe(NOTE);
-    await ok('kura_move_to_plate', { ids: [a.id], plateId: p2 });
+    await ok('kongroth_move_to_plate', { ids: [a.id], plateId: p2 });
     expect(await noteOf()).toBe(NOTE);
-    await ok('kura_set_active_plate', { plateId: p2 });
-    await ok('kura_delete_plate', { plateId: p3 });
-    await ok('kura_create_plate', {});
+    await ok('kongroth_set_active_plate', { plateId: p2 });
+    await ok('kongroth_delete_plate', { plateId: p3 });
+    await ok('kongroth_create_plate', {});
     expect(await noteOf()).toBe(NOTE);
-    await ok('kura_set_layout', { layout: 'assembly' });
-    await ok('kura_set_layout', { layout: 'print' });
+    await ok('kongroth_set_layout', { layout: 'assembly' });
+    await ok('kongroth_set_layout', { layout: 'print' });
     expect(await noteOf()).toBe(NOTE);
   });
 
   it('la descripción de la herramienta menciona la nota y no hay herramienta para editarla', async () => {
     const { client } = await setup();
     const { tools } = await client.listTools();
-    const list = tools.find((t) => t.name === 'kura_list_plates')!;
+    const list = tools.find((t) => t.name === 'kongroth_list_plates')!;
     expect(list.description).toMatch(/description/);
     expect(tools.some((t) => /plate_(note|description|details)/.test(t.name))).toBe(false);
   });

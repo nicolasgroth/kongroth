@@ -123,7 +123,7 @@ export function magnetResultToUser(
     },
     fill: r(made.fill, 4),
     warnings: warningsOf(magnetWarnings(w, 'en'), 'MAGNET'),
-    note: 'The pocket is a pending negative: subtract it (Apply subtractions in the app, or kura_boolean_operation) to cut it.',
+    note: 'The pocket is a pending negative: subtract it (Apply subtractions in the app, or kongroth_boolean_operation) to cut it.',
   };
 }
 

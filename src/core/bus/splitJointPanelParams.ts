@@ -1,7 +1,7 @@
 /**
  * @file src/core/bus/splitJointPanelParams.ts
  * @description Pasa las opciones de unión del panel de Dividir (el conector del motor y las opciones de ejecución:
- * marcas y firmeza) a los parámetros de `split_by_zones` (los mismos nombres que `kura_split_for_bed`, ver
+ * marcas y firmeza) a los parámetros de `split_by_zones` (los mismos nombres que `kongroth_split_for_bed`, ver
  * `splitJointOptions.ts`), para que el panel mande al bus la misma petición que el servidor MCP.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

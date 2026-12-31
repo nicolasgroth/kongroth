@@ -69,12 +69,12 @@ const MODULOS = {
     zh: '“{module}”模块已关闭。请在 设置 › 模块 中开启。',
   },
   'bus.error.moduleDisabledServer': {
-    es: 'El módulo «{module}» está apagado en el servidor MCP (por la variable KURA_MODULES o por ser experimental). Enciéndelo con KURA_MODULES o conecta la app.',
-    en: 'The “{module}” module is turned off on the MCP server (by the KURA_MODULES variable or because it is experimental). Turn it on with KURA_MODULES or connect the app.',
-    de: 'Das Modul „{module}“ ist auf dem MCP-Server ausgeschaltet (durch die Variable KURA_MODULES oder weil es experimentell ist). Schalte es mit KURA_MODULES ein oder verbinde die App.',
-    fr: 'Le module « {module} » est désactivé sur le serveur MCP (par la variable KURA_MODULES ou parce qu’il est expérimental). Active-le avec KURA_MODULES ou connecte l’app.',
-    hi: '“{module}” मॉड्यूल MCP सर्वर पर बंद है (KURA_MODULES चर के कारण या प्रायोगिक होने के कारण)। इसे KURA_MODULES से चालू करें या ऐप कनेक्ट करें।',
-    zh: '“{module}”模块在 MCP 服务器上已关闭(由于 KURA_MODULES 变量或因其为实验性模块)。请用 KURA_MODULES 开启,或连接应用。',
+    es: 'El módulo «{module}» está apagado en el servidor MCP (por la variable KONGROTH_MODULES o por ser experimental). Enciéndelo con KONGROTH_MODULES o conecta la app.',
+    en: 'The “{module}” module is turned off on the MCP server (by the KONGROTH_MODULES variable or because it is experimental). Turn it on with KONGROTH_MODULES or connect the app.',
+    de: 'Das Modul „{module}“ ist auf dem MCP-Server ausgeschaltet (durch die Variable KONGROTH_MODULES oder weil es experimentell ist). Schalte es mit KONGROTH_MODULES ein oder verbinde die App.',
+    fr: 'Le module « {module} » est désactivé sur le serveur MCP (par la variable KONGROTH_MODULES ou parce qu’il est expérimental). Active-le avec KONGROTH_MODULES ou connecte l’app.',
+    hi: '“{module}” मॉड्यूल MCP सर्वर पर बंद है (KONGROTH_MODULES चर के कारण या प्रायोगिक होने के कारण)। इसे KONGROTH_MODULES से चालू करें या ऐप कनेक्ट करें।',
+    zh: '“{module}”模块在 MCP 服务器上已关闭(由于 KONGROTH_MODULES 变量或因其为实验性模块)。请用 KONGROTH_MODULES 开启,或连接应用。',
   },
   'modules.settings.blockedBy': {
     es: 'No se puede encender: necesita {list}, que está apagado.',

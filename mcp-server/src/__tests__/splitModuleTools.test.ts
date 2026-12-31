@@ -1,8 +1,8 @@
 /**
  * @file mcp-server/src/__tests__/splitModuleTools.test.ts
  * @description Dividir como módulo en el servidor MCP (lote 3 de Dividir por zonas): sin la app, lista
- * `kura_split_for_bed` y no las herramientas de los módulos experimentales (criterio 8); `cuts` y
- * `strategy: 'natural'` responden `module-disabled` nombrando su módulo mientras esté apagado y pasan con `KURA_MODULES`
+ * `kongroth_split_for_bed` y no las herramientas de los módulos experimentales (criterio 8); `cuts` y
+ * `strategy: 'natural'` responden `module-disabled` nombrando su módulo mientras esté apagado y pasan con `KONGROTH_MODULES`
  * (criterio 3); con Dividir apagado la herramienta no se lista y responde `module-disabled` (criterio 4). Cada
  * compuerta por parámetro existe en el esquema de entrada de la herramienta de su comando.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -18,10 +18,10 @@ import { MODULE_TOOL_REGISTRARS } from '../modules/index.js';
 import type { KuraToolContext } from '../toolDispatch.js';
 import { names, session, text } from './mcpSessionTestUtils.js';
 
-const TOOL = 'kura_split_for_bed';
+const TOOL = 'kongroth_split_for_bed';
 const CUTS = [{ axis: 'x', positionMm: 0 }];
 
-describe('kura_split_for_bed sin la app', () => {
+describe('kongroth_split_for_bed sin la app', () => {
   it('lista la herramienta de Dividir y ninguna de los módulos experimentales (criterio 8)', async () => {
     const { client } = await session();
     const listed = await names(client);
@@ -46,7 +46,7 @@ describe('kura_split_for_bed sin la app', () => {
     }
   });
 
-  it('con KURA_MODULES encendidos pasan la compuerta', async () => {
+  it('con KONGROTH_MODULES encendidos pasan la compuerta', async () => {
     const { client } = await session({ modules: 'kura.split-manual=on,kura.split-natural=on' });
     for (const extra of [{ cuts: CUTS }, { strategy: 'natural' }]) {
       const res = await client.callTool({ name: TOOL, arguments: { objectId: 'no-existe', ...extra } });
@@ -60,15 +60,15 @@ describe('kura_split_for_bed sin la app', () => {
     const res = await client.callTool({ name: TOOL, arguments: { objectId: 'no-existe' } });
     expect(text(res)).toContain('"moduleId":"kura.split"');
     // Las demás siguen respondiendo.
-    expect((await client.callTool({ name: 'kura_get_scene_state', arguments: {} })).isError).toBeFalsy();
+    expect((await client.callTool({ name: 'kongroth_get_scene_state', arguments: {} })).isError).toBeFalsy();
   });
 
-  it('con Dividir apagado, kura_fit_to_bed no ofrece ni recomienda la alternativa «Dividir» (sin `next`)', async () => {
+  it('con Dividir apagado, kongroth_fit_to_bed no ofrece ni recomienda la alternativa «Dividir» (sin `next`)', async () => {
     const splitAlt = async (modules?: string) => {
       const { client } = await session(modules ? { modules } : {});
-      const created = await client.callTool({ name: 'kura_create_primitive', arguments: { primitiveType: 'box', params: { width: 600, height: 40, depth: 40 } } });
+      const created = await client.callTool({ name: 'kongroth_create_primitive', arguments: { primitiveType: 'box', params: { width: 600, height: 40, depth: 40 } } });
       const box = JSON.parse(text(created)) as { id: string };
-      const fit = await client.callTool({ name: 'kura_fit_to_bed', arguments: { objectIds: [box.id], bedWidthMm: 256, bedDepthMm: 256, bedHeightMm: 256 } });
+      const fit = await client.callTool({ name: 'kongroth_fit_to_bed', arguments: { objectIds: [box.id], bedWidthMm: 256, bedDepthMm: 256, bedHeightMm: 256 } });
       expect(fit.isError, text(fit)).toBeFalsy();
       type Alt = { kind: string; available: boolean; recommended: boolean; reason?: string; next?: string };
       return (JSON.parse(text(fit)) as { alternatives: Alt[] }).alternatives.find((a) => a.kind === 'split')!;

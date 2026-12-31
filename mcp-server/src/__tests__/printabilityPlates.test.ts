@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/printabilityPlates.test.ts
- * @description `kura_analyze_printability` sin interfaz mide cada pieza contra SU placa: una pieza centrada en la placa
+ * @description `kongroth_analyze_printability` sin interfaz mide cada pieza contra SU placa: una pieza centrada en la placa
  * 2 o en una placa con cama propia no «excede» la cama del origen, una que se sale de la suya sí lo dice con las medidas
  * de esa cama, y en Armado el informe usa la pose de impresión. Sin placas el informe es el de siempre.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -31,25 +31,25 @@ async function setup() {
   };
   // Por la herramienta (no por el motor directo): así la pieza queda asignada a la placa activa.
   const box = async (size: number): Promise<string> =>
-    (await call('kura_create_primitive', { primitiveType: 'box', params: { width: size, height: size, depth: size } })).id;
+    (await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: size, height: size, depth: size } })).id;
   return { call, box };
 }
 
 const codes = (r: { issues: Array<{ code: string }> }) => r.issues.map((i) => i.code);
 
-describe('kura_analyze_printability: la cama de la placa de la pieza', () => {
+describe('kongroth_analyze_printability: la cama de la placa de la pieza', () => {
   it('cubo en la placa 2: 100 sin EXCEEDS_BED; el mismo en la placa del origen da lo mismo', async () => {
     const { call, box } = await setup();
     const first = await box(20);
-    const before = await call('kura_analyze_printability', { objectId: first });
+    const before = await call('kongroth_analyze_printability', { objectId: first });
     expect(before).toMatchObject({ score: 100, fitsInBed: true, issues: [] });
     expect(before.bed).toMatchObject({ profileId: before.printerProfileId, name: expect.stringMatching(/./), widthMm: expect.any(Number) });
-    const { plate } = await call('kura_create_plate');
+    const { plate } = await call('kongroth_create_plate');
     const id = await box(20);
-    const state = await call('kura_get_scene_state');
+    const state = await call('kongroth_get_scene_state');
     expect(state.objects.find((o: { id: string }) => o.id === id).plateId).toBe(plate.id);
-    const { objectId: _a, ...onSecond } = await call('kura_analyze_printability', { objectId: id });
-    const { objectId: _b, ...onFirst } = await call('kura_analyze_printability', { objectId: first });
+    const { objectId: _a, ...onSecond } = await call('kongroth_analyze_printability', { objectId: id });
+    const { objectId: _b, ...onFirst } = await call('kongroth_analyze_printability', { objectId: first });
     expect(codes(onSecond)).toEqual([]);
     expect(onSecond).toMatchObject({ score: 100, fitsInBed: true });
     expect(onSecond).toEqual(onFirst);
@@ -58,21 +58,21 @@ describe('kura_analyze_printability: la cama de la placa de la pieza', () => {
 
   it('«free-studio» no tiene cama: medidas en null y ningún EXCEEDS_BED', async () => {
     const { call, box } = await setup();
-    await call('kura_set_printer_profile', { profileId: 'free-studio' });
-    const r = await call('kura_analyze_printability', { objectId: await box(500) });
+    await call('kongroth_set_printer_profile', { profileId: 'free-studio' });
+    const r = await call('kongroth_analyze_printability', { objectId: await box(500) });
     expect(r).toMatchObject({ fitsInBed: true, bed: { profileId: 'free-studio', widthMm: null, depthMm: null, heightMm: null } });
     expect(codes(r)).not.toContain('EXCEEDS_BED');
   });
 
   it('placa con cama propia: una más grande acepta la pieza y una más chica la marca con sus medidas', async () => {
     const { call, box } = await setup();
-    await call('kura_create_plate');
-    const { plate } = await call('kura_create_plate');
+    await call('kongroth_create_plate');
+    const { plate } = await call('kongroth_create_plate');
     const id = await box(90);
-    await call('kura_set_plate_bed', { plateId: plate.id, widthMm: 100, depthMm: 100, heightMm: 120 });
-    expect(codes(await call('kura_analyze_printability', { objectId: id }))).toEqual([]);
-    await call('kura_set_plate_bed', { plateId: plate.id, widthMm: 80, depthMm: 70, heightMm: 120 });
-    const small = await call('kura_analyze_printability', { objectId: id });
+    await call('kongroth_set_plate_bed', { plateId: plate.id, widthMm: 100, depthMm: 100, heightMm: 120 });
+    expect(codes(await call('kongroth_analyze_printability', { objectId: id }))).toEqual([]);
+    await call('kongroth_set_plate_bed', { plateId: plate.id, widthMm: 80, depthMm: 70, heightMm: 120 });
+    const small = await call('kongroth_analyze_printability', { objectId: id });
     expect(small.fitsInBed).toBe(false);
     expect(small.bed).toMatchObject({ profileId: null, widthMm: 80, depthMm: 70, heightMm: 120 });
     expect(small.issues).toContainEqual({ code: 'EXCEEDS_BED', params: { width: 80, depth: 70, height: 120 } });
@@ -80,11 +80,11 @@ describe('kura_analyze_printability: la cama de la placa de la pieza', () => {
 
   it('en Armado mide la pose de impresión: armada lejos y en alto no flota ni excede', async () => {
     const { call, box } = await setup();
-    await call('kura_create_plate');
+    await call('kongroth_create_plate');
     const id = await box(20);
-    await call('kura_set_layout', { layout: 'assembly' });
-    await call('kura_transform_object', { objectId: id, position: [-500, 900, 60] });
-    const r = await call('kura_analyze_printability', { objectId: id });
+    await call('kongroth_set_layout', { layout: 'assembly' });
+    await call('kongroth_transform_object', { objectId: id, position: [-500, 900, 60] });
+    const r = await call('kongroth_analyze_printability', { objectId: id });
     expect(r).toMatchObject({ score: 100, fitsInBed: true, isFloating: false, issues: [] });
   });
 });

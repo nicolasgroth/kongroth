@@ -1,7 +1,7 @@
 /**
  * @file src/core/__tests__/splitZonesOperations.test.ts
  * @description Criterios 4, 7 y 10 de «Dividir por zonas» (lote 2) en la operación compartida por la app y el servidor
- * sin app (`executeSplitByZones`), con las opciones por defecto del esquema único (espiga, como `kura_split_for_bed`):
+ * sin app (`executeSplitByZones`), con las opciones por defecto del esquema único (espiga, como `kongroth_split_for_bed`):
  * el muñeco da 5 uniones, cada una con su normal y con conector o «para pegar» con su propio aviso (el código de
  * unión sin conector y la etiqueta de esa unión), y la validación de armado no deja piezas trabadas; con una pared
  * mínima menor, las uniones cuya sección lo admite llevan espiga; con una base suelta debajo, la base sale entera como

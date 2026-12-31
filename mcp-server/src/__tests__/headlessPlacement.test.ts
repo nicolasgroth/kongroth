@@ -89,26 +89,26 @@ function overlapping(boxes: Box[], eps = 1e-3): Array<[number, number]> {
 describe('MCP headless: colocación en espacio libre', () => {
   it('crear → restar → cortar con conector → perno → toro → molde → 3MF sin cajas superpuestas', async () => {
     const call = await session();
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 30, height: 30, depth: 30 } });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 30, height: 30, depth: 30 } });
     // El hueco se coloca a propósito sobre la caja: la resta necesita contacto.
-    const hole = await call('kura_create_primitive', {
+    const hole = await call('kongroth_create_primitive', {
       primitiveType: 'cylinder', params: { radius: 5, height: 40 }, position: box.position,
     });
-    const diff = await call('kura_boolean_operation', { targetId: box.id, toolIds: [hole.id], operation: 'subtract' });
+    const diff = await call('kongroth_boolean_operation', { targetId: box.id, toolIds: [hole.id], operation: 'subtract' });
     expect(diff.resultId).toBeTruthy();
-    const cut = await call('kura_plane_cut', {
+    const cut = await call('kongroth_plane_cut', {
       objectId: diff.resultId, axis: 'z', offset: 0, connectorType: 'peg', connectorSize: 3,
       connectorDepth: 4, tolerance: 0.25, connectorCount: 1, keepMode: 'both',
     });
     expect(cut.parts).toHaveLength(2);
-    await call('kura_create_thread', { kind: 'bolt', diameterMm: 8, pitchMm: 1.25, lengthMm: 20 });
-    const torus = await call('kura_create_primitive', { primitiveType: 'torus', params: { radius: 12, tubeRadius: 3 } });
-    await call('kura_generate_mold', { objectId: torus.id, mode: 'direct_2part' });
-    const state = await call('kura_get_scene_state', {});
+    await call('kongroth_create_thread', { kind: 'bolt', diameterMm: 8, pitchMm: 1.25, lengthMm: 20 });
+    const torus = await call('kongroth_create_primitive', { primitiveType: 'torus', params: { radius: 12, tubeRadius: 3 } });
+    await call('kongroth_generate_mold', { objectId: torus.id, mode: 'direct_2part' });
+    const state = await call('kongroth_get_scene_state', {});
     expect(state.objectCount).toBeGreaterThanOrEqual(6);
 
     const out = join(tempDir, 'scene.3mf');
-    await call('kura_export_3mf', { outputPath: out });
+    await call('kongroth_export_3mf', { outputPath: out });
     const boxes = boxesOf3mf(new Uint8Array(await readFile(out)));
     expect(boxes.length).toBe(state.objectCount);
     expect(overlapping(boxes)).toEqual([]);
@@ -116,11 +116,11 @@ describe('MCP headless: colocación en espacio libre', () => {
 
   it('las mitades de un molde quedan a 15 mm o más del original y de las vecinas (como en la app)', async () => {
     const call = await session();
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } });
-    await call('kura_create_primitive', { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } });
-    await call('kura_generate_mold', { objectId: box.id, mode: 'direct_2part' });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } });
+    await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } });
+    await call('kongroth_generate_mold', { objectId: box.id, mode: 'direct_2part' });
     const out = join(tempDir, 'molde.3mf');
-    await call('kura_export_3mf', { outputPath: out });
+    await call('kongroth_export_3mf', { outputPath: out });
     const boxes = boxesOf3mf(new Uint8Array(await readFile(out)));
     expect(boxes).toHaveLength(4);
     for (const mold of boxes.slice(2)) {
@@ -135,9 +135,9 @@ describe('MCP headless: colocación en espacio libre', () => {
   it("placement 'origin' deja la pieza en el centro aunque esté ocupado", async () => {
     const call = await session();
     const p = { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } };
-    const first = await call('kura_create_primitive', p);
-    const second = await call('kura_create_primitive', { ...p, placement: 'origin' });
-    const third = await call('kura_create_primitive', p);
+    const first = await call('kongroth_create_primitive', p);
+    const second = await call('kongroth_create_primitive', { ...p, placement: 'origin' });
+    const third = await call('kongroth_create_primitive', p);
     expect(second.position[0]).toBeCloseTo(first.position[0], 6);
     expect(second.position[1]).toBeCloseTo(first.position[1], 6); // plano de la cama = X/Y del usuario
     expect(Math.hypot(third.position[0], third.position[1])).toBeGreaterThanOrEqual(25 - 1e-6);
@@ -146,7 +146,7 @@ describe('MCP headless: colocación en espacio libre', () => {
   it('llamadas concurrentes se serializan: cada pieza nueva ve a las anteriores', async () => {
     const call = await session();
     const p = { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } };
-    const made = await Promise.all([call('kura_create_primitive', p), call('kura_create_primitive', p), call('kura_create_primitive', p)]);
+    const made = await Promise.all([call('kongroth_create_primitive', p), call('kongroth_create_primitive', p), call('kongroth_create_primitive', p)]);
     const keys = new Set(made.map((m) => `${m.position[0].toFixed(3)},${m.position[1].toFixed(3)}`));
     expect(keys.size).toBe(3);
   });

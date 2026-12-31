@@ -845,7 +845,7 @@ export const TRANSLATIONS_FR: Record<TranslationKey, string> = {
   'topbar.mcpWaiting': 'MCP en attente',
   'topbar.mcpError': 'Erreur MCP',
   'toast.mcpTokenRotated': 'Jeton renouvelé sur le serveur ; l’ancien a été révoqué.',
-  'toast.mcpTokenRotatedVolatile': 'Jeton renouvelé jusqu’au redémarrage du serveur : mettez à jour KURA_BRIDGE_TOKEN dans votre client MCP ou utilisez --token-file.',
+  'toast.mcpTokenRotatedVolatile': 'Jeton renouvelé jusqu’au redémarrage du serveur : mettez à jour KONGROTH_BRIDGE_TOKEN dans votre client MCP ou utilisez --token-file.',
   'toast.mcpTokenOffline': 'Nouveau jeton enregistré. Le pont n’est pas connecté : configurez le serveur avec ce jeton puis redémarrez-le.',
   'toast.mcpTokenRotateFailed': 'Le serveur n’a pas confirmé la rotation ; le jeton actuel est conservé.',
   'dialog.settings.aiPrivacyExternal': 'Attention : Avec {provider} et une clé API configurée, vos messages sont envoyés au service externe de {provider}.',

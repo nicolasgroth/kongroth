@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/__tests__/splitCrossedShellsTool.test.ts
  * @description Criterio 11 del volumen con cáscaras que se cruzan, lado del servidor MCP sin la app: con dos esferas
- * solapadas (caso a), `kura_split_for_bed` (cama de 40³) y `kura_split_by_zones` dan lo mismo que el motor de la app
+ * solapadas (caso a), `kongroth_split_for_bed` (cama de 40³) y `kongroth_split_by_zones` dan lo mismo que el motor de la app
  * (comparten motor), devuelven el aviso `SPLIT_SHELLS_UNITED` en `warnings` y el volumen real en `volumes.solid` (por
  * zonas, `solidVolumeMm3`).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -30,13 +30,13 @@ const codes = (warnings: Array<{ code: string }>) => warnings.map((x) => x.code)
 const rel = (a: number, b: number) => Math.abs(a - b) / b;
 
 describe('MCP sin la app: dividir dos esferas solapadas', () => {
-  it('kura_split_for_bed une las cáscaras, avisa y da las mismas piezas que el motor de la app', async () => {
+  it('kongroth_split_for_bed une las cáscaras, avisa y da las mismas piezas que el motor de la app', async () => {
     const { mesh, real } = await spheres();
     const { client, headless } = await session();
     headless.addObject(makeObject('esferas', mesh));
     const bed = { widthMm: 40, depthMm: 40, heightMm: 40 };
     const res = await client.callTool({
-      name: 'kura_split_for_bed', arguments: { objectId: 'esferas', bedWidthMm: 40, bedDepthMm: 40, bedHeightMm: 40, connectorType: 'none', detail: true },
+      name: 'kongroth_split_for_bed', arguments: { objectId: 'esferas', bedWidthMm: 40, bedDepthMm: 40, bedHeightMm: 40, connectorType: 'none', detail: true },
     });
     expect(res.isError, text(res)).toBeFalsy();
     const body = JSON.parse(text(res));
@@ -54,11 +54,11 @@ describe('MCP sin la app: dividir dos esferas solapadas', () => {
     expect(body.volumes.source).toBeCloseTo(ref.sourceVolumeMm3, 3);
   }, 240_000);
 
-  it('kura_split_by_zones une las cáscaras y devuelve el aviso', async () => {
+  it('kongroth_split_by_zones une las cáscaras y devuelve el aviso', async () => {
     const { mesh, real } = await spheres();
     const { client, headless } = await session({ modules: 'kura.split-zones=on' });
     headless.addObject(makeObject('esferas', mesh));
-    const res = await client.callTool({ name: 'kura_split_by_zones', arguments: { objectId: 'esferas', connectorType: 'none', detail: true } });
+    const res = await client.callTool({ name: 'kongroth_split_by_zones', arguments: { objectId: 'esferas', connectorType: 'none', detail: true } });
     expect(res.isError, text(res)).toBeFalsy();
     const body = JSON.parse(text(res));
     expect(codes(body.warnings)).toContain('SPLIT_SHELLS_UNITED');

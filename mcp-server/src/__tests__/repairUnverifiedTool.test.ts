@@ -1,8 +1,8 @@
 /**
  * @file mcp-server/src/__tests__/repairUnverifiedTool.test.ts
  * @description Reparar por MCP, sin la app, con el presupuesto del anidamiento agotado (se reemplaza en la prueba el
- * módulo de valores por omisión, `nestingDefaults.ts`, por uno sin presupuesto): `kura_diagnose_mesh` trae
- * `unverifiedShells` mayor que 0 y `clean` en falso, `kura_repair_mesh` lo trae en la respuesta y en `before` y `after`,
+ * módulo de valores por omisión, `nestingDefaults.ts`, por uno sin presupuesto): `kongroth_diagnose_mesh` trae
+ * `unverifiedShells` mayor que 0 y `clean` en falso, `kongroth_repair_mesh` lo trae en la respuesta y en `before` y `after`,
  * no da vuelta nada y la malla queda intacta (el hueco sigue siendo hueco).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -29,12 +29,12 @@ describe('MCP sin la app: partes con la orientación sin verificar', () => {
     const { client, headless } = await session();
     headless.addObject(makeObject('cubos', mesh));
     const before = volumesByShell(headless.getObject('cubos').mesh);
-    const diag = await call(client, 'kura_diagnose_mesh', { objectId: 'cubos' });
+    const diag = await call(client, 'kongroth_diagnose_mesh', { objectId: 'cubos' });
     expect(diag.diagnosis.closed).toBe(true);
     expect(diag.diagnosis.unverifiedShells).toBe(1);
     expect(diag.diagnosis.invertedShells).toBe(0);
     expect(diag.diagnosis.clean).toBe(false);
-    const repaired = await call(client, 'kura_repair_mesh', { objectId: 'cubos' });
+    const repaired = await call(client, 'kongroth_repair_mesh', { objectId: 'cubos' });
     expect(repaired.unverifiedShells).toBe(1);
     expect(repaired.before.unverifiedShells).toBe(1);
     expect(repaired.after.unverifiedShells).toBe(1);

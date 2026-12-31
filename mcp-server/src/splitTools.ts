@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/splitTools.ts
- * @description Herramienta MCP `kura_validate_assembly` (revalidar el armado de un grupo dividido): mismo comando
- * `validate_assembly` que la app (puente vivo) o el motor headless. `kura_split_for_bed` es del módulo Dividir y vive
+ * @description Herramienta MCP `kongroth_validate_assembly` (revalidar el armado de un grupo dividido): mismo comando
+ * `validate_assembly` que la app (puente vivo) o el motor headless. `kongroth_split_for_bed` es del módulo Dividir y vive
  * en `modules/splitTools.ts`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -15,11 +15,11 @@ import { dispatchWithFallback, type KuraToolContext } from './toolDispatch.js';
 
 export function registerSplitTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_validate_assembly',
+    'kongroth_validate_assembly',
     {
       title: 'Validate assembly',
       description:
-        'Read-only. Revalidates the assembly of a split group (parts from kura_split_for_bed) using the joints saved in each part: ' +
+        'Read-only. Revalidates the assembly of a split group (parts from kongroth_split_for_bed) using the joints saved in each part: ' +
         'closure (volume, interference, gaps), connector clashes, an assembly order with insertion directions (`direction` is an axis; ' +
         '`vector` is the real unit entry movement in user axes: on an inclined face, along its normal), blocked parts and, per ' +
         'blocking joint, the options (`glue` or `change-type:<type>`), plus weak joints (measured vs recommended radius). ' +

@@ -2,7 +2,7 @@
  * @file src/core/modules/split/manifest.ts
  * @description Manifiesto del módulo Dividir (`kura.split`, estable): la acción «Dividir para imprimir…» del menú
  * «Acciones» (grupo «Preparar», tras «Ahuecar», Shift+C), que abre el panel de Dividir; el comando de escritura
- * `split_for_bed` con su herramienta MCP `kura_split_for_bed`; y la forma base «Rejilla pareja» del selector de
+ * `split_for_bed` con su herramienta MCP `kongroth_split_for_bed`; y la forma base «Rejilla pareja» del selector de
  * forma. Las otras formas («Cortes a mano», «Por las partes de la figura», «Por zonas») son módulos propios que lo
  * requieren. Datos puros: el comportamiento vive en `store/modules/split/`, el panel y el icono en
  * `components/modules/` (con `components/split/`), el cálculo en `engine/split/` y la herramienta en
@@ -35,7 +35,7 @@ export const SPLIT_MANIFEST = {
       },
     ],
     commands: [{ name: 'split_for_bed', access: 'write', sceneWrite: true }],
-    mcpTools: [{ name: 'kura_split_for_bed', command: 'split_for_bed' }],
+    mcpTools: [{ name: 'kongroth_split_for_bed', command: 'split_for_bed' }],
     splitForms: [{ id: 'grid', label: 'split.strategy.grid', order: 10 }],
   },
 } as const satisfies ModuleManifest;

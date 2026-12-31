@@ -2,7 +2,7 @@
  * @file src/core/modules/fitCheck/manifest.ts
  * @description Manifiesto del módulo Comprobar encaje: la acción «Comprobar encaje…» del menú «Acciones» (grupo
  * «Analizar», tras «Detectar estructuras») con su panel de escena, el comando de lectura `check_fit` (choques y
- * holguras entre piezas y referencias, sin cambiar la escena) y su herramienta MCP `kura_check_fit`. Datos puros: el
+ * holguras entre piezas y referencias, sin cambiar la escena) y su herramienta MCP `kongroth_check_fit`. Datos puros: el
  * comportamiento vive en `store/modules/fitCheck/`, el panel, el icono y el resaltado del visor en
  * `components/modules/moduleComponents.tsx` (con `components/fitCheck/`), el cálculo en `engine/fitCheck/` y la
  * herramienta en `mcp-server/src/fitCheckTools.ts` (registrada por `mcp-server/src/modules/`).
@@ -34,6 +34,6 @@ export const FIT_CHECK_MANIFEST = {
       },
     ],
     commands: [{ name: 'check_fit', access: 'read', sceneWrite: false }],
-    mcpTools: [{ name: 'kura_check_fit', command: 'check_fit' }],
+    mcpTools: [{ name: 'kongroth_check_fit', command: 'check_fit' }],
   },
 } as const satisfies ModuleManifest;

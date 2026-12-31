@@ -69,7 +69,7 @@ export function fitAnalysisToUser(a: FitAnalysisResult, { splitEnabled = true }:
       factor: alt.factor, sizeMm: alt.sizeMm.map(r2),
       orientation: { downFace: alt.orientation.downFace, turnZDeg: alt.orientation.turnZDeg, steps: alt.orientation.steps },
       changesDownFace: alt.changesDownFace, warnings: alt.warnings,
-      ...(alt.kind === 'split' && alt.available ? { next: 'kura_split_for_bed' } : {}),
+      ...(alt.kind === 'split' && alt.available ? { next: 'kongroth_split_for_bed' } : {}),
     })),
     functional: a.functional,
   };

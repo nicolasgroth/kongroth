@@ -53,9 +53,9 @@ export interface ModuleCommandContribution {
   sceneWrite: boolean;
 }
 
-/** Herramienta MCP (`kura_*`) que aporta el módulo y el comando del bus que ejecuta. */
+/** Herramienta MCP (`kongroth_*`) que aporta el módulo y el comando del bus que ejecuta. */
 export interface ModuleToolContribution {
-  name: `kura_${string}`;
+  name: `kongroth_${string}`;
   command: string;
 }
 

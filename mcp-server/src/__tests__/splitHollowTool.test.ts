@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/splitHollowTool.test.ts
- * @description `kura_split_for_bed` sin la app (motor headless) con un modelo ahuecado: el mismo modelo del recorrido
+ * @description `kongroth_split_for_bed` sin la app (motor headless) con un modelo ahuecado: el mismo modelo del recorrido
  * `e2e/dividir-hueco.spec.ts` (caja de 100 mm ahuecada con pared de 5 mm y cavidad cerrada, unida a una barra maciza de
  * 300 mm) se parte en dos por la barra. Las piezas suman el volumen del modelo ahuecado, la de la caja lleva el hueco
  * y no hay aviso `ASSEMBLY_VOLUME_MISMATCH`; y las piezas son las mismas que da el motor de la app con el mismo plan.
@@ -43,21 +43,21 @@ describe('MCP sin la app: dividir un modelo ahuecado', () => {
       const o = created.headless.getObject(id);
       return engine.computeMeshStats(engine.applyTransformToMesh(o.mesh, o.position, o.rotation, o.scale)).volumeMm3;
     };
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 100, height: 60, depth: 60 }, position: [-150, 0, 0] });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 100, height: 60, depth: 60 }, position: [-150, 0, 0] });
     const solid = volumeOf(box.id);
-    await call('kura_hollow_object', { objectId: box.id, wallThickness: 5, drainHole: false });
+    await call('kongroth_hollow_object', { objectId: box.id, wallThickness: 5, drainHole: false });
     const hollow = volumeOf(box.id);
     const cavity = solid - hollow;
     expect(cavity).toBeGreaterThan(150_000);
-    const bar = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 301, height: 60, depth: 60 }, position: [49.5, 0, 0] });
-    const union = await call('kura_boolean_operation', { targetId: box.id, toolIds: [bar.id], operation: 'union' });
+    const bar = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 301, height: 60, depth: 60 }, position: [49.5, 0, 0] });
+    const union = await call('kongroth_boolean_operation', { targetId: box.id, toolIds: [bar.id], operation: 'union' });
     const modelId = union.resultId as string;
     const model = volumeOf(modelId);
     const source = created.headless.getObject(modelId);
     const sourceCopy = { ...source, mesh: { ...source.mesh, positions: source.mesh.positions.slice(), indices: source.mesh.indices.slice() } };
 
     const bed = { bedWidthMm: 220, bedDepthMm: 220, bedHeightMm: 160 };
-    const res = await call('kura_split_for_bed', { objectId: modelId, ...bed, allowRotation: false, detail: true });
+    const res = await call('kongroth_split_for_bed', { objectId: modelId, ...bed, allowRotation: false, detail: true });
     expect(res.parts).toHaveLength(2);
     const volumes = res.parts.map((p: { id: string }) => volumeOf(p.id)).sort((p: number, q: number) => p - q);
     const total = volumes[0] + volumes[1];

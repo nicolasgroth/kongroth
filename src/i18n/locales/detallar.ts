@@ -2,7 +2,7 @@
  * @file src/i18n/locales/detallar.ts
  * @description Textos del módulo «Detallar» (`kura.detail`, `docs/diseno/DETALLAR.md`) en los 6 idiomas: nombre y
  * descripción en Ajustes › Módulos, el texto fijo de lo que no promete (`detail.notice`, en la respuesta de
- * `detail_mesh` y en la descripción de `kura_detail_mesh`) y los avisos del motor (`engineWarning.DETAIL_*`).
+ * `detail_mesh` y en la descripción de `kongroth_detail_mesh`) y los avisos del motor (`engineWarning.DETAIL_*`).
  * `modulos.ts` los mezcla en cada diccionario.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

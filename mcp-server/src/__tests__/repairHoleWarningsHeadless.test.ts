@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/repairHoleWarningsHeadless.test.ts
- * @description `kura_repair_mesh` sin la app (criterios 1 y 8 de `docs/diseno/REPARAR_REMATE.md`): un cubo de 100 mm con
+ * @description `kongroth_repair_mesh` sin la app (criterios 1 y 8 de `docs/diseno/REPARAR_REMATE.md`): un cubo de 100 mm con
  * un cuadrado abierto suelto se repara quitando el cuadrado, sin informar agujeros cerrados ni avisar de un agujero grande;
  * el mismo cubo sin una cara entrega el aviso de agujero grande una sola vez, con 100 mm.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -55,10 +55,10 @@ function cubeAndSquare(openTop: boolean): MeshData {
 type Warning = { code: string; params?: Record<string, number> };
 const large = (res: { warnings?: Warning[] }) => (res.warnings ?? []).filter((w) => w.code === 'REPAIR_LARGE_HOLES_FILLED');
 
-describe('kura_repair_mesh sin la app: agujeros cerrados y su aviso', () => {
+describe('kongroth_repair_mesh sin la app: agujeros cerrados y su aviso', () => {
   it('cubo + cuadrado suelto: la parte se quita, sin agujeros cerrados ni aviso', async () => {
     const { call, add } = await connect();
-    const r = await call('kura_repair_mesh', { objectId: add('cube_square', cubeAndSquare(false)) });
+    const r = await call('kongroth_repair_mesh', { objectId: add('cube_square', cubeAndSquare(false)) });
     expect(r.actions.filledHoles).toBe(0);
     expect(r.actions.addedTriangles).toBe(0);
     expect(r.actions.removedShells).toBe(1);
@@ -68,7 +68,7 @@ describe('kura_repair_mesh sin la app: agujeros cerrados y su aviso', () => {
 
   it('cubo sin una cara + cuadrado suelto: el aviso de agujero grande llega una vez, con 100 mm', async () => {
     const { call, add } = await connect();
-    const r = await call('kura_repair_mesh', { objectId: add('open_cube_square', cubeAndSquare(true)) });
+    const r = await call('kongroth_repair_mesh', { objectId: add('open_cube_square', cubeAndSquare(true)) });
     expect(r.actions.filledHoles).toBe(1);
     expect(r.actions.removedShells).toBe(1);
     const w = large(r);

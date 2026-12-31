@@ -36,8 +36,8 @@ async function session() {
 describe('MCP sin interfaz: contrato como la app', () => {
   it('SPLIT_AXIS_BLOCKED en inglés y con el eje del usuario (Z = altura)', async () => {
     const { call } = await session();
-    const tall = (await call('kura_create_primitive', { primitiveType: 'box', params: { width: 20, depth: 20, height: 300 } })).json();
-    const res = await call('kura_split_for_bed', { objectId: tall.id, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200, axes: ['x'] });
+    const tall = (await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 20, depth: 20, height: 300 } })).json();
+    const res = await call('kongroth_split_for_bed', { objectId: tall.id, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200, axes: ['x'] });
     expect(res.isError).toBe(true);
     expect(res.parts[0]).toMatch(/^\[SPLIT_AXIS_BLOCKED\] /);
     expect(res.parts[0]).toContain(' Z ');
@@ -47,8 +47,8 @@ describe('MCP sin interfaz: contrato como la app', () => {
 
   it('CUT_PLANE_OUTSIDE en inglés con el desplazamiento en Y del usuario', async () => {
     const { call } = await session();
-    const box = (await call('kura_create_primitive', { primitiveType: 'box', params: { width: 10, depth: 10, height: 10 } })).json();
-    const res = await call('kura_plane_cut', { objectId: box.id, axis: 'y', offset: 40 });
+    const box = (await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 10, depth: 10, height: 10 } })).json();
+    const res = await call('kongroth_plane_cut', { objectId: box.id, axis: 'y', offset: 40 });
     expect(res.isError).toBe(true);
     expect(res.parts[0]).toMatch(/^\[CUT_PLANE_OUTSIDE\] /);
     expect(JSON.parse(res.parts[1]).params).toMatchObject({ axis: 'Y', offset: 40 });
@@ -56,8 +56,8 @@ describe('MCP sin interfaz: contrato como la app', () => {
 
   it('imprimibilidad: medidas del usuario y estimación de material aproximada', async () => {
     const { call } = await session();
-    const box = (await call('kura_create_primitive', { primitiveType: 'box', params: { width: 10, depth: 20, height: 30 } })).json();
-    const report = (await call('kura_analyze_printability', { objectId: box.id })).json();
+    const box = (await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 10, depth: 20, height: 30 } })).json();
+    const report = (await call('kongroth_analyze_printability', { objectId: box.id })).json();
     expect(report.dimensionsMm).toEqual([10, 20, 30]);
     expect(report.approximate).toBe(true);
     expect(report.estimateNote).toMatch(/rough estimate/i);
@@ -65,9 +65,9 @@ describe('MCP sin interfaz: contrato como la app', () => {
 
   it('paint_object con localPoint pinta solo una pincelada (coordenadas locales del usuario)', async () => {
     const { call, headless } = await session();
-    const box = (await call('kura_create_primitive', { primitiveType: 'box', params: { width: 40, depth: 40, height: 40 } })).json();
+    const box = (await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 40, depth: 40, height: 40 } })).json();
     // Centro de la cara superior: la malla local va de Z=0 a Z=40 (+Z del usuario = +Y interno).
-    const res = await call('kura_paint_object', { objectId: box.id, color: '#ff0000', localPoint: [0, 0, 40] });
+    const res = await call('kongroth_paint_object', { objectId: box.id, color: '#ff0000', localPoint: [0, 0, 40] });
     expect(res.isError).toBe(false);
     const obj = headless.getObject(box.id);
     const faces = obj.mesh.faceColors ?? [];

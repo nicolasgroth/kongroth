@@ -845,7 +845,7 @@ export const TRANSLATIONS_HI: Record<TranslationKey, string> = {
   'topbar.mcpWaiting': 'MCP प्रतीक्षा में',
   'topbar.mcpError': 'MCP त्रुटि',
   'toast.mcpTokenRotated': 'सर्वर पर टोकन बदल दिया गया; पिछला टोकन रद्द कर दिया गया।',
-  'toast.mcpTokenRotatedVolatile': 'सर्वर के पुनः आरंभ होने तक टोकन बदला गया: अपने MCP क्लाइंट में KURA_BRIDGE_TOKEN अपडेट करें या --token-file का उपयोग करें।',
+  'toast.mcpTokenRotatedVolatile': 'सर्वर के पुनः आरंभ होने तक टोकन बदला गया: अपने MCP क्लाइंट में KONGROTH_BRIDGE_TOKEN अपडेट करें या --token-file का उपयोग करें।',
   'toast.mcpTokenOffline': 'नया टोकन सहेजा गया। ब्रिज कनेक्ट नहीं है: सर्वर को इस टोकन के साथ कॉन्फ़िगर करें और पुनः आरंभ करें।',
   'toast.mcpTokenRotateFailed': 'सर्वर ने बदलाव की पुष्टि नहीं की; मौजूदा टोकन बना रहेगा।',
   'dialog.settings.aiPrivacyExternal': 'ध्यान दें: {provider} और API कुंजी सेट होने पर, आपके चैट संदेश {provider} की बाहरी सेवा पर भेजे जाएंगे।',

@@ -9,7 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { BRAND } from '../../src/brand';
+import { BRAND, BRAND_SLUG } from '../../src/brand';
 import { randomUUID } from 'node:crypto';
 import { computeWorldStats, EngineError } from '../../src/engine/index';
 import { t } from '../../src/i18n/index';
@@ -58,7 +58,7 @@ export class HeadlessUnsupportedError extends ToolError {
 
 /** Genera un identificador único de objeto headless. */
 export function makeObjectId(counter: number): string {
-  return `kura_${counter}_${randomUUID().slice(0, 6)}`;
+  return `${BRAND_SLUG}_${counter}_${randomUUID().slice(0, 6)}`;
 }
 
 /** Lanza `locked` (mismo código y mensaje que el bus) si el objeto está bloqueado. */

@@ -20,15 +20,15 @@ Al cerrar el lote de las partes chicas quedaron tres fallas medidas en 162 pieza
 ## Qué se propone
 
 1. **Una malla limpia no se toca.** Si la malla está cerrada, el diagnóstico la da por limpia y Manifold la acepta tal cual, Reparar la devuelve idéntica e informa que no hubo cambios. Con «Quitar diminutos» solo se quitan esas partes; el resto queda idéntico.
-2. **«Limpia» exige cero aristas con más de dos caras.** El contador y su texto ya existen en el inspector y en `kura_diagnose_mesh`; solo cambia que esas mallas dejan de figurar como limpias, y Reparar las arregla como hoy.
+2. **«Limpia» exige cero aristas con más de dos caras.** El contador y su texto ya existen en el inspector y en `kongroth_diagnose_mesh`; solo cambia que esas mallas dejan de figurar como limpias, y Reparar las arregla como hoy.
 3. **Soldadura fina por dentro, gruesa solo en los bordes abiertos.** Todos los vértices se funden si coinciden a 0,000001 mm, igual que en el diagnóstico. La soldadura según el tamaño del modelo se aplica solo a los vértices que están en un borde abierto, que es donde sirve: cerrar grietas.
 4. **Las grietas en T se cosen, no se tapan.** Un agujero sin área se cierra dividiendo la arista larga en los vértices intermedios, sin crear triángulos de área cero. Y el bucle de pasadas no termina en una que cerró agujeros sin revisar lo que dejó.
 
 ## Criterios de aceptación (fijos)
 
-1. Una malla cerrada, limpia según el diagnóstico y aceptada por Manifold sale de Reparar con los mismos vértices e índices y `changed: false`, en el motor, en la app y por `kura_repair_mesh`. Si Manifold no la acepta, Reparar sigue el camino completo, como hoy.
+1. Una malla cerrada, limpia según el diagnóstico y aceptada por Manifold sale de Reparar con los mismos vértices e índices y `changed: false`, en el motor, en la app y por `kongroth_repair_mesh`. Si Manifold no la acepta, Reparar sigue el camino completo, como hoy.
 2. Con `removeTinyShells: true` sobre una malla limpia solo desaparecen las partes diminutas; los demás triángulos quedan idénticos.
-3. `clean` es falso cuando hay al menos una arista con más de dos caras. El inspector y `kura_diagnose_mesh` lo reflejan con el texto que ya existe.
+3. `clean` es falso cuando hay al menos una arista con más de dos caras. El inspector y `kongroth_diagnose_mesh` lo reflejan con el texto que ya existe.
 4. Un vértice que no está en un borde abierto solo se funde con otro si coinciden a 0,000001 mm. Prueba: una malla con una arista válida de 0,0001 mm y un agujero aparte conserva esa arista al reparar.
 5. Una grieta de 0,0005 mm entre dos bordes abiertos se sigue cerrando por soldadura, sin tapa.
 6. Una grieta en T (cubo con una cara subdividida frente a una arista entera) queda cerrada, limpia, sin caras degeneradas y con el mismo volumen.

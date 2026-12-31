@@ -54,7 +54,7 @@ El paso 3 se probó con un parche de medición, no con el código final. Resulta
 ## Qué no cambia
 
 - `planeCutWithConnectors` y la ubicación de conectores (`layoutForCut`) dan lo mismo; Dividir y las uniones también la usan.
-- `kura_plane_cut` y el comando `plane_cut` no usan la sugerencia: ya cortan en el motor y devuelven `MESH_INVALID` con su motivo. No se toca su contrato.
+- `kongroth_plane_cut` y el comando `plane_cut` no usan la sugerencia: ya cortan en el motor y devuelven `MESH_INVALID` con su motivo. No se toca su contrato.
 - Una malla abierta sigue sin poder cortarse hasta repararla.
 
 ## Riesgos

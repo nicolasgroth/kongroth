@@ -60,7 +60,7 @@ describe('lo nuevo cae en un hueco libre', () => {
 
   it('con espacio al costado, lo nuevo va al lado (no detrás, donde la vista inicial lo esconde)', async () => {
     const cyl = await s().createPrimitive('cylinder', { radius: 14, height: 36 }, { placement: 'free' });
-    const text = await s().createPrimitive('text', { text: 'KONGROTH', fontSize: 18, height: 6 }, { placement: 'free' });
+    const text = await s().createPrimitive('text', { text: 'KONGROTH', fontSize: 12, height: 6 }, { placement: 'free' });
     const bolt = await s().createThreadObject({ kind: 'bolt', diameterMm: 8, pitchMm: 1.25, lengthMm: 20, includeHead: true });
     const c = fp(cyl!);
     // Comparten la franja en Z del cilindro (misma fila): quedan a su lado en X, no delante ni detrás.

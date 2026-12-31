@@ -5,7 +5,7 @@
  * (`setZoneCloseOverride(devOpenPieceCloser('z2'))`). Con `onOpenPieces` por omisión ('ask') la app responde
  * `applied: false` y la pregunta, sin tocar la escena ni el historial; con 'cut' entrega las piezas con el aviso de la
  * abierta; con 'cancel' responde `ZONES_CUT_FAILED` y nada cambia. En los tres casos el motor sin app
- * (`KuraHeadlessEngine.splitByZones`, el camino de `kura_split_by_zones`) da lo mismo que la app.
+ * (`KuraHeadlessEngine.splitByZones`, el camino de `kongroth_split_by_zones`) da lo mismo que la app.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

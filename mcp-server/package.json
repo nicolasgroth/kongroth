@@ -1,5 +1,5 @@
 {
-  "name": "kura3d-mcp-server",
+  "name": "kongroth-mcp-server",
   "version": "0.6.10",
   "description": "Servidor MCP open-source nativo para Kongroth (stdio + WebSocket bridge). Desarrollado para ISGROTH (Innovación y Soluciones GROTH).",
   "author": "Nicolás Groth <ngroth@gmail.com> (ISGROTH — Innovación y Soluciones GROTH)",
@@ -10,7 +10,7 @@
   },
   "type": "module",
   "bin": {
-    "kura3d-mcp": "./dist/index.js"
+    "kongroth-mcp": "./dist/index.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build.mjs",

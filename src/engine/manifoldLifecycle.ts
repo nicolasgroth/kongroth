@@ -145,7 +145,7 @@ export function assertManifoldMemoryIntact(): void {
  * En el Worker no importa (el aviso `fatal` sale dentro del mismo `grow` y el cliente termina el Worker), pero en
  * proceso (servidor MCP sin la app, Node, cliente sin Worker) no hay a quién terminar: medido el 4-dic-2026, ahuecar
  * la esfera r30 de 96 segmentos con el heap limitado a 48 MB no volvió en más de 280 s (100 % de CPU), y
- * `kura_hollow_object` por MCP sin la app deja el servidor bloqueado hasta reiniciarlo. Arreglo posible: correr el
+ * `kongroth_hollow_object` por MCP sin la app deja el servidor bloqueado hasta reiniciarlo. Arreglo posible: correr el
  * motor sin interfaz en un `worker_thread` de Node que se pueda terminar, con el mismo aviso `fatal` del Worker.
  */
 export async function runGuardedEngineOperation<T>(operation: () => Promise<T> | T): Promise<T> {

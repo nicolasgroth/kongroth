@@ -18,7 +18,7 @@ import { MAX_PLATE_BED_MM, MAX_PLATE_DESCRIPTION, MAX_PLATE_NAME, MAX_PLATES } f
 import { idSchema, rangeSchema } from './schemas.js';
 import { dispatchWithFallback, type KuraToolContext } from './toolDispatch.js';
 
-const plateId = idSchema.describe('ID of the print plate (from kura_list_plates).');
+const plateId = idSchema.describe('ID of the print plate (from kongroth_list_plates).');
 const objectIds = z.array(idSchema).min(1).max(256);
 const plateName = z.string().min(1).max(MAX_PLATE_NAME).describe(`Plate name (1–${MAX_PLATE_NAME} characters, no control characters).`);
 
@@ -26,7 +26,7 @@ export function registerPlateTools(server: Pick<McpServer, 'registerTool'>, ctx:
   const h = () => ctx.headless.plates;
 
   server.registerTool(
-    'kura_list_plates',
+    'kongroth_list_plates',
     {
       title: 'List print plates',
       description:
@@ -42,7 +42,7 @@ export function registerPlateTools(server: Pick<McpServer, 'registerTool'>, ctx:
   );
 
   server.registerTool(
-    'kura_create_plate',
+    'kongroth_create_plate',
     {
       title: 'Create print plate',
       description:
@@ -55,7 +55,7 @@ export function registerPlateTools(server: Pick<McpServer, 'registerTool'>, ctx:
   );
 
   server.registerTool(
-    'kura_rename_plate',
+    'kongroth_rename_plate',
     {
       title: 'Rename print plate',
       description: 'Renames a print plate (trimmed). One undo step; changed: false when the name is the same.',
@@ -65,7 +65,7 @@ export function registerPlateTools(server: Pick<McpServer, 'registerTool'>, ctx:
   );
 
   server.registerTool(
-    'kura_delete_plate',
+    'kongroth_delete_plate',
     {
       title: 'Delete print plate',
       description:
@@ -81,7 +81,7 @@ export function registerPlateTools(server: Pick<McpServer, 'registerTool'>, ctx:
   );
 
   server.registerTool(
-    'kura_set_active_plate',
+    'kongroth_set_active_plate',
     {
       title: 'Set active print plate',
       description: 'Makes a plate the active one (new parts land on it). View state: not an undo step.',
@@ -91,7 +91,7 @@ export function registerPlateTools(server: Pick<McpServer, 'registerTool'>, ctx:
   );
 
   server.registerTool(
-    'kura_move_to_plate',
+    'kongroth_move_to_plate',
     {
       title: 'Move parts to a plate',
       description:
@@ -107,7 +107,7 @@ export function registerPlateTools(server: Pick<McpServer, 'registerTool'>, ctx:
   );
 
   server.registerTool(
-    'kura_spread_one_plate_per_object',
+    'kongroth_spread_one_plate_per_object',
     {
       title: 'One plate per object',
       description:
@@ -120,7 +120,7 @@ export function registerPlateTools(server: Pick<McpServer, 'registerTool'>, ctx:
   );
 
   server.registerTool(
-    'kura_arrange_on_plates',
+    'kongroth_arrange_on_plates',
     {
       title: 'Arrange parts on plates',
       description:
@@ -152,7 +152,7 @@ export function registerPlateTools(server: Pick<McpServer, 'registerTool'>, ctx:
   );
 
   server.registerTool(
-    'kura_set_plate_bed',
+    'kongroth_set_plate_bed',
     {
       title: 'Set the bed of a print plate',
       description:
@@ -178,7 +178,7 @@ export function registerPlateTools(server: Pick<McpServer, 'registerTool'>, ctx:
   );
 
   server.registerTool(
-    'kura_set_layout',
+    'kongroth_set_layout',
     {
       title: 'Set view mode (print / assembly)',
       description:

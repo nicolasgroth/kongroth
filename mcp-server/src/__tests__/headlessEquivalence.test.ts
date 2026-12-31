@@ -3,7 +3,7 @@
  * @description Pruebas de equivalencia entre el modo headless del servidor MCP y el motor de la app
  * (`src/engine`, Manifold WASM): CSG, corte, separación, ahuecado, molde, rosca, simplificación,
  * proyección, segmentación, SVG, texto y exportación 3MF con colores (y con cada pieza como un objeto con sus partes,
- * `piecesAsObjects`, por la herramienta `kura_export_3mf`). Cada caso compara volumen,
+ * `piecesAsObjects`, por la herramienta `kongroth_export_3mf`). Cada caso compara volumen,
  * bbox, número de piezas y cierre manifold contra el motor y, cuando existe, contra el valor analítico.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -334,7 +334,7 @@ describe('Equivalencia headless ↔ src/engine', () => {
     expect(model).toBe(strFromU8(unzipSync(refBytes)['3D/3dmodel.model']));
   });
 
-  it('kura_export_3mf: cada pieza como un objeto con sus partes (por defecto) o suelta, byte a byte como la app', async () => {
+  it('kongroth_export_3mf: cada pieza como un objeto con sus partes (por defecto) o suelta, byte a byte como la app', async () => {
     const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
     const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
     const { server, bridge, headless } = createKuraMcpServer({ authToken: 'kura-test-token-0123456789abcdef', exportDir: tempDir, readOnly: false, bridgePort: 0 });
@@ -346,11 +346,11 @@ describe('Equivalencia headless ↔ src/engine', () => {
       const scene = linkedScene();
       for (const o of scene) headless.addObject(o);
       const objects = scene.map((o) => headless.getObject(o.id));
-      const tool = (await client.listTools()).tools.find((t) => t.name === 'kura_export_3mf')!;
+      const tool = (await client.listTools()).tools.find((t) => t.name === 'kongroth_export_3mf')!;
       expect((tool.inputSchema as { properties: Record<string, { default?: unknown }> }).properties.piecesAsObjects.default).toBe(true);
       for (const piecesAsObjects of [undefined, true, false]) {
         const name = `piezas-${String(piecesAsObjects)}.3mf`;
-        const res = await client.callTool({ name: 'kura_export_3mf', arguments: { outputPath: name, ...(piecesAsObjects === undefined ? {} : { piecesAsObjects }) } });
+        const res = await client.callTool({ name: 'kongroth_export_3mf', arguments: { outputPath: name, ...(piecesAsObjects === undefined ? {} : { piecesAsObjects }) } });
         expect(res.isError, JSON.stringify(res.content)).not.toBe(true);
         const bytes = new Uint8Array(await readFile(join(tempDir, name)));
         const items = (strFromU8(unzipSync(bytes)['3D/3dmodel.model']).match(/<item objectid=/g) ?? []).length;
@@ -369,7 +369,7 @@ describe('Equivalencia headless ↔ src/engine', () => {
 });
 
 describe('Operaciones no soportadas en headless', () => {
-  it('kura_capture_viewport sin UI devuelve error explícito, nunca ok', async () => {
+  it('kongroth_capture_viewport sin UI devuelve error explícito, nunca ok', async () => {
     const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
     const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
     const { server, bridge } = createKuraMcpServer({ authToken: 'kura-test-token-0123456789abcdef', exportDir: tempDir });
@@ -377,7 +377,7 @@ describe('Operaciones no soportadas en headless', () => {
     const [ct, st] = InMemoryTransport.createLinkedPair();
     await Promise.all([server.connect(st), client.connect(ct)]);
     try {
-      const res = await client.callTool({ name: 'kura_capture_viewport', arguments: {} });
+      const res = await client.callTool({ name: 'kongroth_capture_viewport', arguments: {} });
       expect(res.isError).toBe(true);
       expect((res.content as Array<{ text: string }>)[0].text).toContain('not supported in headless');
     } finally {

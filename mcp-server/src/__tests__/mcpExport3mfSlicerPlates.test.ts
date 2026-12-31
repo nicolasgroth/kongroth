@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/mcpExport3mfSlicerPlates.test.ts
- * @description `kura_export_3mf` sin interfaz con placas: cada `<item>` lleva la traslación a la celda de su placa en la
+ * @description `kongroth_export_3mf` sin interfaz con placas: cada `<item>` lleva la traslación a la celda de su placa en la
  * rejilla del laminador (esquina de la cama del proyecto como origen, paso 1,2 × cama), declara
  * `BambuStudio:3mfVersion` sin dejar de firmar como Kongroth, el 3MF de una sola placa va en la placa 1 y una placa
  * con cama propia de otro tamaño se informa en `otherBedPlates`.
@@ -49,13 +49,13 @@ async function setup() {
 const translations = (model: string) =>
   [...model.matchAll(/<item objectid="\d+" transform="([^"]+)"/g)].map((m) => m[1].split(' ').map(Number).slice(9));
 
-describe('kura_export_3mf con placas para el laminador', () => {
+describe('kongroth_export_3mf con placas para el laminador', () => {
   it('3 placas: rejilla de 2 columnas, filas hacia −Y; una placa sola va en la placa 1', async () => {
     const { headless, ok, model } = await setup();
     for (let i = 0; i < 3; i++) await headless.createPrimitive({ primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } });
-    await ok('kura_spread_one_plate_per_object', {});
-    const { plates } = await ok('kura_list_plates');
-    const res = await ok('kura_export_3mf', { outputPath: 'all.3mf' });
+    await ok('kongroth_spread_one_plate_per_object', {});
+    const { plates } = await ok('kongroth_list_plates');
+    const res = await ok('kongroth_export_3mf', { outputPath: 'all.3mf' });
     expect(res).toMatchObject({ plateCount: 3 });
     expect(res.otherBedPlates).toBeUndefined();
     const xml = await model('all.3mf');
@@ -71,17 +71,17 @@ describe('kura_export_3mf con placas para el laminador', () => {
     expect(t[2][0]).toBeCloseTo(w / 2, 4);
     expect(t[2][1]).toBeCloseTo(-1.2 * d + d / 2, 4);
 
-    await ok('kura_export_3mf', { outputPath: 'p3.3mf', plateId: plates[2].id });
+    await ok('kongroth_export_3mf', { outputPath: 'p3.3mf', plateId: plates[2].id });
     expect(translations(await model('p3.3mf'))).toEqual([[w / 2, d / 2, 0]]);
   });
 
   it('una placa con cama propia de otro tamaño se informa', async () => {
     const { headless, ok } = await setup();
     for (let i = 0; i < 2; i++) await headless.createPrimitive({ primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } });
-    await ok('kura_spread_one_plate_per_object', {});
-    const { plates } = await ok('kura_list_plates');
-    await ok('kura_set_plate_bed', { plateId: plates[1].id, widthMm: 120, depthMm: 120, heightMm: 120, name: 'Chica' });
-    const res = await ok('kura_export_3mf', { outputPath: 'all.3mf' });
+    await ok('kongroth_spread_one_plate_per_object', {});
+    const { plates } = await ok('kongroth_list_plates');
+    await ok('kongroth_set_plate_bed', { plateId: plates[1].id, widthMm: 120, depthMm: 120, heightMm: 120, name: 'Chica' });
+    const res = await ok('kongroth_export_3mf', { outputPath: 'all.3mf' });
     expect(res.otherBedPlates).toEqual([plates[1].name]);
   });
 });

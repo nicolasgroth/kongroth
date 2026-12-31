@@ -125,7 +125,7 @@ export class KuraHeadlessEngine {
     },
     profile: () => this.printerProfile,
   });
-  /** Datos del proyecto (descripción, notas, autor) en memoria: `kura_get/set_project_info` sin la app. */
+  /** Datos del proyecto (descripción, notas, autor) en memoria: `kongroth_get/set_project_info` sin la app. */
   readonly projectInfo = new HeadlessProjectInfo();
   /** Contexto de las operaciones compartidas: estadísticas de mundo, IDs `kura_N_*` y nombres fijos. */
   private readonly ctx: OperationContext = {
@@ -342,7 +342,7 @@ export class KuraHeadlessEngine {
   }
 
   /**
-   * Divide por zonas sin la app (`kura_split_by_zones`): la misma operación que la app (`executeSplitByZones`), con la
+   * Divide por zonas sin la app (`kongroth_split_by_zones`): la misma operación que la app (`executeSplitByZones`), con la
    * cama de impresión del perfil activo si la petición no trae una, y su cambio aplicado en un paso. Si algo falla, la
    * escena queda igual, y también si devuelve la pregunta de piezas abiertas. `deps`: caché de la detección (el de la
    * herramienta) y, en pruebas, un cortador.

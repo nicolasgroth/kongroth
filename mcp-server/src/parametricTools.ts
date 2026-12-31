@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/parametricTools.ts
- * @description Herramienta MCP `kura_update_primitive_params`: edita los parámetros de una
+ * @description Herramienta MCP `kongroth_update_primitive_params`: edita los parámetros de una
  * primitiva o rosca paramétrica (misma operación que el inspector), por el puente vivo o headless.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -24,7 +24,7 @@ const threadEditSchema = z.object({
 
 export function registerParametricTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_update_primitive_params',
+    'kongroth_update_primitive_params',
     {
       title: 'Edit parameters of a primitive or thread',
       description:

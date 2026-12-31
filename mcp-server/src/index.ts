@@ -13,6 +13,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { KuraBridgeServer, type KuraBridgeOptions } from './bridge.js';
 import { KuraHeadlessEngine } from './headlessEngine.js';
 import { registerKuraTools } from './tools.js';
+import { renamedVariablesProblem } from './renamed.js';
 import { moduleToolGate } from './modules/index.js';
 import { ModuleGatedMcpServer } from './modules/moduleGateTransport.js';
 
@@ -26,7 +27,7 @@ export function createKuraMcpServer(
 
   const server = new ModuleGatedMcpServer(
     {
-      name: 'kura3d-mcp-server',
+      name: 'kongroth-mcp-server',
       version: '0.6.10',
     },
     {
@@ -44,7 +45,12 @@ export function createKuraMcpServer(
 }
 
 async function main(): Promise<void> {
-  // CLI (`--read-only`, `--token-file`, `--export-dir`, …) tiene prioridad sobre las variables KURA_*
+  const problem = renamedVariablesProblem(process.env);
+  if (problem) {
+    console.error(`${MCP_LOG_TAG} ${problem}`);
+    process.exit(1);
+  }
+  // CLI (`--read-only`, `--token-file`, `--export-dir`, …) tiene prioridad sobre las variables KONGROTH_*
   const { server, bridge } = createKuraMcpServer({ argv: process.argv.slice(2) });
 
   // Inicia el puente WebSocket sin bloquear ni abortar si otro proceso ya ocupa el puerto

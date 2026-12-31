@@ -94,4 +94,4 @@ El desplazamiento máximo es sobre todo tangencial (deriva del laplaciano unifor
 - Vista previa: correr la tarea `smooth` en el Worker con `onProgress` (`smooth:i/n`, `smooth:check`) y mostrar la malla resultante sin aplicarla; aplicar usa el mismo `SceneChange` (un paso de deshacer). Mostrar el informe: fuerza aplicada, vértices movidos y fijos, cambio de volumen y desplazamiento máximo.
 - Zona pintada: `trianglesWithColor(obj.mesh, color)` → `zone.triangles`; el pincel y el relleno de `src/engine/paint/` ya existen.
 - Mensajes: `SMOOTH_STRENGTH_REDUCED`, `SMOOTH_VOLUME_CHANGED`, `SMOOTH_NO_EFFECT` y el error `SMOOTH_DAMAGE` ya traducidos.
-- Pendiente fuera de este lote: catálogo de acciones, comando del bus, herramienta MCP `kura_smooth_mesh` (mover `SMOOTH_RANGES` a `OPERATION_RANGES` con su paridad) y guía en `docs/guia/`.
+- Pendiente fuera de este lote: catálogo de acciones, comando del bus, herramienta MCP `kongroth_smooth_mesh` (mover `SMOOTH_RANGES` a `OPERATION_RANGES` con su paridad) y guía en `docs/guia/`.

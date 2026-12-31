@@ -58,7 +58,7 @@ Pulsa **Aplicar patrón**. Las copias quedan en un **grupo con nombre** («Patr�
 
 ## Con un asistente de IA
 
-Las herramientas `kura_pattern_linear`, `kura_pattern_circular` y `kura_mirror_object` (con `plane`, `at`, `offsetMm` y `keepOriginal`) hacen lo mismo, con `dryRun` para ver las posiciones antes. Detalle en el [servidor MCP](../MCP.md).
+Las herramientas `kongroth_pattern_linear`, `kongroth_pattern_circular` y `kongroth_mirror_object` (con `plane`, `at`, `offsetMm` y `keepOriginal`) hacen lo mismo, con `dryRun` para ver las posiciones antes. Detalle en el [servidor MCP](../MCP.md).
 
 ## Problemas frecuentes
 

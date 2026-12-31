@@ -5,7 +5,7 @@
  * motor (`OPERATION_RANGES`, `TRANSFORM_RANGES`, `PRIMITIVE_PARAM_RANGES`): un literal propio del
  * servidor (p. ej. 5–85 frente a otro rango en la app) hace fallar la prueba. Además, ninguna
  * fuente del servidor declara cotas numéricas literales en una cadena `z.number()`. Comprueba
- * también el resumen corto de `kura_split_for_bed` y su plan completo con `detail: true`. Conecta con todos los módulos
+ * también el resumen corto de `kongroth_split_for_bed` y su plan completo con `detail: true`. Conecta con todos los módulos
  * encendidos, para que también se revisen las herramientas de los módulos apagados por defecto (experimentales).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -52,7 +52,7 @@ for (const group of Object.values(OPERATION_RANGES)) for (const r of Object.valu
 for (const r of Object.values(TRANSFORM_RANGES)) addRange(r);
 for (const r of Object.values(PRIMITIVE_PARAM_RANGES)) addRange(r);
 addRange(TEXT_DEPTH_RANGE);
-// Medidas del imán (unión con imanes de kura_split_for_bed): fuente única del alojamiento de imán
+// Medidas del imán (unión con imanes de kongroth_split_for_bed): fuente única del alojamiento de imán
 for (const r of Object.values(MAGNET_RANGES)) addRange(r);
 // Suavizar, Orientar y Torreta: fuentes únicas del motor y de los agregados (las mismas que la interfaz)
 for (const r of [...Object.values(SMOOTH_RANGES), ...Object.values(ORIENT_RANGES), ...Object.values(SCREW_BOSS_RANGES),
@@ -103,8 +103,8 @@ describe('MCP: rangos de las herramientas desde la fuente única del motor', () 
     const { tools } = await client.listTools();
     expect(tools.length).toBeGreaterThan(30);
     // Las de módulos experimentales también se revisan.
-    expect(tools.map((t) => t.name)).toContain('kura_detect_zones');
-    expect(tools.map((t) => t.name)).toContain('kura_detail_mesh');
+    expect(tools.map((t) => t.name)).toContain('kongroth_detect_zones');
+    expect(tools.map((t) => t.name)).toContain('kongroth_detail_mesh');
     const offenders: string[] = [];
     let checked = 0;
     for (const tool of tools) {
@@ -137,7 +137,7 @@ describe('MCP: rangos de las herramientas desde la fuente única del motor', () 
   });
 });
 
-describe('MCP: kura_split_for_bed devuelve un resumen corto', () => {
+describe('MCP: kongroth_split_for_bed devuelve un resumen corto', () => {
   it('por defecto resume piezas, placas, uniones con/sin conector y avisos; detail=true trae el plan', async () => {
     const client = await connect();
     const call = async (name: string, args: Record<string, unknown>) => {
@@ -146,14 +146,14 @@ describe('MCP: kura_split_for_bed devuelve un resumen corto', () => {
       expect(r.isError, text).toBeFalsy();
       return JSON.parse(text);
     };
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 300, height: 40, depth: 40 } });
-    const plan = await call('kura_split_for_bed', { objectId: box.id, dryRun: true, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200 });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 300, height: 40, depth: 40 } });
+    const plan = await call('kongroth_split_for_bed', { objectId: box.id, dryRun: true, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200 });
     expect(plan.plan).toBeUndefined();
     expect(plan).toMatchObject({ dryRun: true, fitsWithoutCuts: false, pieces: 2, planes: 1 });
-    const full = await call('kura_split_for_bed', { objectId: box.id, dryRun: true, detail: true, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200 });
+    const full = await call('kongroth_split_for_bed', { objectId: box.id, dryRun: true, detail: true, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200 });
     expect(full.plan.pieces).toHaveLength(2);
 
-    const done = await call('kura_split_for_bed', { objectId: box.id, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200 });
+    const done = await call('kongroth_split_for_bed', { objectId: box.id, bedWidthMm: 200, bedDepthMm: 200, bedHeightMm: 200 });
     expect(done.plan).toBeUndefined();
     expect(done.pieces).toBe(2);
     expect(done.parts).toHaveLength(2);

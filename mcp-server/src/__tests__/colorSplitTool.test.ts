@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/colorSplitTool.test.ts
- * @description `kura_split_by_color` headless: la caja 40×40×20 pintada en dos zonas sale en tres
+ * @description `kongroth_split_by_color` headless: la caja 40×40×20 pintada en dos zonas sale en tres
  * sólidos cerrados que suman el volumen original, sin el aviso de piezas abiertas, y acepta `depthMm`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -35,15 +35,15 @@ async function connect() {
   return { raw, call };
 }
 
-describe('MCP: kura_split_by_color', () => {
+describe('MCP: kongroth_split_by_color', () => {
   it('entrega sólidos cerrados que particionan la caja', async () => {
     const { call, raw } = await connect();
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 40, depth: 40, height: 20 }, placement: 'origin', color: '#ffffff' });
-    await call('kura_paint_object', { objectId: box.id, color: '#ff0000', localPoint: [0, 0, 20] });
-    await call('kura_paint_object', { objectId: box.id, color: '#0000ff', localPoint: [20, 0, 10] });
-    const bad = await raw('kura_split_by_color', { objectId: box.id, depthMm: 0 });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 40, depth: 40, height: 20 }, placement: 'origin', color: '#ffffff' });
+    await call('kongroth_paint_object', { objectId: box.id, color: '#ff0000', localPoint: [0, 0, 20] });
+    await call('kongroth_paint_object', { objectId: box.id, color: '#0000ff', localPoint: [20, 0, 10] });
+    const bad = await raw('kongroth_split_by_color', { objectId: box.id, depthMm: 0 });
     expect(bad.error).toBe(true);
-    const res = await call('kura_split_by_color', { objectId: box.id, depthMm: 1 });
+    const res = await call('kongroth_split_by_color', { objectId: box.id, depthMm: 1 });
     expect(res.warnings).toBeUndefined();
     expect(res.parts).toHaveLength(3);
     let sum = 0;

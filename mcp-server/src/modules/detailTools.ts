@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/modules/detailTools.ts
- * @description Herramienta MCP del módulo Detallar (`kura.detail`): `kura_detail_mesh` (escritura; con `dryRun` solo
+ * @description Herramienta MCP del módulo Detallar (`kura.detail`): `kongroth_detail_mesh` (escritura; con `dryRun` solo
  * el informe). Con la app conectada pasa por el bus (`detail_mesh`); sin app corre la misma operación en el proceso
  * (`KuraHeadlessEngine.detailMesh`). La entrada es el esquema zod único de `src/core/bus/detailSchema.ts` y la
  * respuesta, la misma que arma el bus. La descripción trae el texto fijo de lo que Detallar no promete.
@@ -15,7 +15,7 @@ import { dispatchWithFallback, type KuraToolContext } from '../toolDispatch.js';
 
 export function registerDetailTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): Record<string, RegisteredTool> {
   const tool = server.registerTool(
-    'kura_detail_mesh',
+    'kongroth_detail_mesh',
     {
       title: 'Detail mesh',
       description:
@@ -35,5 +35,5 @@ export function registerDetailTools(server: Pick<McpServer, 'registerTool'>, ctx
     },
     async (args) => dispatchWithFallback(ctx, 'detail_mesh', args, () => ctx.headless.detailMesh(args)),
   );
-  return { kura_detail_mesh: tool };
+  return { kongroth_detail_mesh: tool };
 }

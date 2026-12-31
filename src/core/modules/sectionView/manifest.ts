@@ -29,8 +29,8 @@ export const SECTION_VIEW_MANIFEST = {
       { name: 'measure_section', access: 'read', sceneWrite: false },
     ],
     mcpTools: [
-      { name: 'kura_set_section_view', command: 'set_section_view' },
-      { name: 'kura_measure_section', command: 'measure_section' },
+      { name: 'kongroth_set_section_view', command: 'set_section_view' },
+      { name: 'kongroth_measure_section', command: 'measure_section' },
     ],
     viewControls: [
       {

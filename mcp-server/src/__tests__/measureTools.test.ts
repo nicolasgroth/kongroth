@@ -42,18 +42,18 @@ describe('MCP: herramientas de medición', () => {
   it('se anuncian como solo lectura', async () => {
     const { client } = await connect();
     const tools = (await client.listTools()).tools;
-    for (const name of ['kura_measure_distance', 'kura_measure_object', 'kura_measure_capacity']) {
+    for (const name of ['kongroth_measure_distance', 'kongroth_measure_object', 'kongroth_measure_capacity']) {
       expect(tools.find((t) => t.name === name)?.annotations?.readOnlyHint, name).toBe(true);
     }
   });
 
   it('distancia y objeto: diagonal de cara 56,57 y cubo de 40 (9600 mm², 64 mL)', async () => {
     const { call } = await connect();
-    const d = await call('kura_measure_distance', { pointA: [0, 0, 0], pointB: [40, 0, 40] });
+    const d = await call('kongroth_measure_distance', { pointA: [0, 0, 0], pointB: [40, 0, 40] });
     expect(d.distanceMm).toBeCloseTo(56.569, 3);
     expect(d.deltaMm).toEqual([40, 0, 40]);
-    const cube = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 40, height: 40, depth: 40 } });
-    const m = await call('kura_measure_object', { objectId: cube.id });
+    const cube = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 40, height: 40, depth: 40 } });
+    const m = await call('kongroth_measure_object', { objectId: cube.id });
     expect(m.surfaceAreaMm2).toBeCloseTo(9600, 1);
     expect(m.volumeMl).toBeCloseTo(64, 2);
     expect(m.sizeMm).toEqual([40, 40, 40]);
@@ -62,15 +62,15 @@ describe('MCP: herramientas de medición', () => {
 
   it('capacidad de un vaso: π r² h interior, rebalse en el borde y nivel parcial', async () => {
     const { call } = await connect();
-    const outer = await call('kura_create_primitive', { primitiveType: 'cylinder', params: { radius: 20, height: 50, segments: 128 }, position: [0, 0, 0] });
-    const inner = await call('kura_create_primitive', { primitiveType: 'cylinder', params: { radius: 18, height: 60, segments: 128 }, position: [0, 0, 2] });
-    await call('kura_boolean_operation', { targetId: outer.id, toolIds: [inner.id], operation: 'subtract' });
-    const scene = await call('kura_get_scene_state', {});
+    const outer = await call('kongroth_create_primitive', { primitiveType: 'cylinder', params: { radius: 20, height: 50, segments: 128 }, position: [0, 0, 0] });
+    const inner = await call('kongroth_create_primitive', { primitiveType: 'cylinder', params: { radius: 18, height: 60, segments: 128 }, position: [0, 0, 2] });
+    await call('kongroth_boolean_operation', { targetId: outer.id, toolIds: [inner.id], operation: 'subtract' });
+    const scene = await call('kongroth_get_scene_state', {});
     expect(scene.objects).toHaveLength(1);
     const cupId = scene.objects[0].id;
     const before = JSON.stringify(scene.objects);
 
-    const full = await call('kura_measure_capacity', { objectId: cupId });
+    const full = await call('kongroth_measure_capacity', { objectId: cupId });
     const analyticMl = (Math.PI * 18 * 18 * 48) / 1000;
     expect(Math.abs(full.capacityMl - analyticMl) / analyticMl).toBeLessThan(0.005);
     expect(full.capacityMl).toBeCloseTo(CUP_EXPECTED.capacityMl, 2);
@@ -78,9 +78,9 @@ describe('MCP: herramientas de medición', () => {
     expect(full.cavities).toHaveLength(1);
     expect(full.sealedCavitiesMm3).toEqual([]);
 
-    const half = await call('kura_measure_capacity', { objectId: cupId, levelMm: 26 });
+    const half = await call('kongroth_measure_capacity', { objectId: cupId, levelMm: 26 });
     expect(half.levelHeightMm).toBe(26);
     expect(half.filledMl).toBeCloseTo(full.capacityMl / 2, 0);
-    expect(JSON.stringify((await call('kura_get_scene_state', {})).objects)).toBe(before);
+    expect(JSON.stringify((await call('kongroth_get_scene_state', {})).objects)).toBe(before);
   }, 60_000);
 });

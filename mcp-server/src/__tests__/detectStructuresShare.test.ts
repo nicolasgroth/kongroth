@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import * as engine from '../../../src/engine/index';
 import { KuraHeadlessEngine } from '../headlessEngine.js';
 
-describe('kura_detect_structures: porcentaje por parte', () => {
+describe('kongroth_detect_structures: porcentaje por parte', () => {
   it('dos cubos sueltos de 20 y 10 mm: 88,89 % y 11,11 %, igual que el motor de la app', async () => {
     const h = new KuraHeadlessEngine();
     const big = await h.createPrimitive({ primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } });

@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/toolDefaultParity.test.ts
- * @description Valores por defecto del MCP iguales a los de la app: `kura_plane_cut` anuncia en
+ * @description Valores por defecto del MCP iguales a los de la app: `kongroth_plane_cut` anuncia en
  * `tools/list` el conector por defecto de `OPERATION_DEFAULTS.cut` (el mismo que usa el Command Bus), y
  * `paint_object` del objeto entero cambia el color base según `OPERATION_DEFAULTS.paint`.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -21,13 +21,13 @@ afterEach(async () => {
 });
 
 describe('valores por defecto app ↔ MCP', () => {
-  it('kura_plane_cut anuncia el conector por defecto compartido', async () => {
+  it('kongroth_plane_cut anuncia el conector por defecto compartido', async () => {
     const { server, bridge } = createKuraMcpServer({ bridgePort: 0 });
     const [a, b] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: 'qa', version: '1' });
     await Promise.all([server.connect(a), client.connect(b)]);
     open.push(async () => { await client.close(); await server.close(); await bridge.close(); });
-    const tool = (await client.listTools()).tools.find((t) => t.name === 'kura_plane_cut')!;
+    const tool = (await client.listTools()).tools.find((t) => t.name === 'kongroth_plane_cut')!;
     const props = (tool.inputSchema as { properties: Record<string, { default?: unknown }> }).properties;
     const d = OPERATION_DEFAULTS.cut;
     expect(props.connectorType.default).toBe(d.connectorType);
@@ -37,25 +37,25 @@ describe('valores por defecto app ↔ MCP', () => {
     expect(props.connectorCount.default).toBe(d.connectorCount);
   });
 
-  it('kura_split_for_bed anuncia el refuerzo de uniones débiles apagado (misma fuente que la app)', async () => {
+  it('kongroth_split_for_bed anuncia el refuerzo de uniones débiles apagado (misma fuente que la app)', async () => {
     const { server, bridge } = createKuraMcpServer({ bridgePort: 0 });
     const [a, b] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: 'qa', version: '1' });
     await Promise.all([server.connect(a), client.connect(b)]);
     open.push(async () => { await client.close(); await server.close(); await bridge.close(); });
-    const tool = (await client.listTools()).tools.find((t) => t.name === 'kura_split_for_bed')!;
+    const tool = (await client.listTools()).tools.find((t) => t.name === 'kongroth_split_for_bed')!;
     const props = (tool.inputSchema as { properties: Record<string, { default?: unknown }> }).properties;
     expect(props.reinforceWeakJoints.default).toBe(OPERATION_DEFAULTS.split.reinforceWeakJoints);
     expect(OPERATION_DEFAULTS.split.reinforceWeakJoints).toBe(false);
   });
 
-  it("kura_split_for_bed anuncia el tamaño de conector 'auto' por defecto (misma fuente que la app)", async () => {
+  it("kongroth_split_for_bed anuncia el tamaño de conector 'auto' por defecto (misma fuente que la app)", async () => {
     const { server, bridge } = createKuraMcpServer({ bridgePort: 0 });
     const [a, b] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: 'qa', version: '1' });
     await Promise.all([server.connect(a), client.connect(b)]);
     open.push(async () => { await client.close(); await server.close(); await bridge.close(); });
-    const tool = (await client.listTools()).tools.find((t) => t.name === 'kura_split_for_bed')!;
+    const tool = (await client.listTools()).tools.find((t) => t.name === 'kongroth_split_for_bed')!;
     const props = (tool.inputSchema as { properties: Record<string, { default?: unknown }> }).properties;
     expect(props.connectorSize.default).toBe(OPERATION_DEFAULTS.split.connectorSize);
     expect(OPERATION_DEFAULTS.split.connectorSize).toBe('auto');

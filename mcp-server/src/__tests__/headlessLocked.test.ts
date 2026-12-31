@@ -37,25 +37,25 @@ const box = (size: number) => ({ primitiveType: 'box', params: { width: size, he
 describe('MCP headless respeta locked', () => {
   it('booleana, transformación, borrado y ahuecado sobre un objeto bloqueado devuelven [locked]', async () => {
     const call = await session();
-    const a = JSON.parse((await call('kura_create_primitive', box(10))).parts.join('')).id as string;
-    const b = JSON.parse((await call('kura_create_primitive', box(6))).parts.join('')).id as string;
-    expect((await call('kura_transform_object', { objectId: a, locked: true })).isError).toBe(false);
+    const a = JSON.parse((await call('kongroth_create_primitive', box(10))).parts.join('')).id as string;
+    const b = JSON.parse((await call('kongroth_create_primitive', box(6))).parts.join('')).id as string;
+    expect((await call('kongroth_transform_object', { objectId: a, locked: true })).isError).toBe(false);
 
     const attempts = [
-      await call('kura_boolean_operation', { targetId: b, toolIds: [a], operation: 'subtract' }),
-      await call('kura_transform_object', { objectId: a, position: [5, 0, 0] }),
-      await call('kura_delete_object', { objectId: a }),
-      await call('kura_hollow_object', { objectId: a, wallThickness: 1 }),
+      await call('kongroth_boolean_operation', { targetId: b, toolIds: [a], operation: 'subtract' }),
+      await call('kongroth_transform_object', { objectId: a, position: [5, 0, 0] }),
+      await call('kongroth_delete_object', { objectId: a }),
+      await call('kongroth_hollow_object', { objectId: a, wallThickness: 1 }),
     ];
     for (const res of attempts) {
       expect(res.isError).toBe(true);
       expect(res.parts[0]).toMatch(/^\[locked\]/);
       expect(JSON.parse(res.parts[1])).toMatchObject({ code: 'locked' });
     }
-    const state = JSON.parse((await call('kura_get_scene_state', {})).parts.join(''));
+    const state = JSON.parse((await call('kongroth_get_scene_state', {})).parts.join(''));
     expect(state.objects).toHaveLength(2);
     // Desbloquear sigue permitido.
-    expect((await call('kura_transform_object', { objectId: a, locked: false })).isError).toBe(false);
+    expect((await call('kongroth_transform_object', { objectId: a, locked: false })).isError).toBe(false);
   });
 
   it('la booleana devuelve consumedIds y resultId', async () => {

@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/__tests__/repairManyPartsTool.test.ts
  * @description Reparar por MCP, sin la app, un modelo con 100 partes cerradas (un cubo con hueco y 98 cubos sueltos):
- * `kura_diagnose_mesh` no marca invertidas ni partes sin verificar, `kura_repair_mesh` no da vuelta ninguna y el hueco
+ * `kongroth_diagnose_mesh` no marca invertidas ni partes sin verificar, `kongroth_repair_mesh` no da vuelta ninguna y el hueco
  * sigue siendo hueco (una sola cáscara de volumen negativo y el volumen total igual).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -25,11 +25,11 @@ describe('MCP sin la app: reparar un modelo con 100 partes', () => {
     const cubes = holeAmongLoose(100);
     const { client, headless } = await session();
     headless.addObject(makeObject('cubos', cubesMesh(cubes)));
-    const diag = await call(client, 'kura_diagnose_mesh', { objectId: 'cubos' });
+    const diag = await call(client, 'kongroth_diagnose_mesh', { objectId: 'cubos' });
     expect(diag.diagnosis.invertedShells).toBe(0);
     expect(diag.diagnosis.unverifiedShells).toBe(0);
     expect(diag.diagnosis.clean).toBe(true);
-    const repaired = await call(client, 'kura_repair_mesh', { objectId: 'cubos' });
+    const repaired = await call(client, 'kongroth_repair_mesh', { objectId: 'cubos' });
     expect(repaired.actions.reorientedShells).toBe(0);
     expect(repaired.unverifiedShells).toBe(0);
     expect(repaired.after.invertedShells).toBe(0);

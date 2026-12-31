@@ -44,7 +44,7 @@ function pickRecipe(args: { recipeId?: string; recipe?: unknown }, lang: Paramet
 
 export function registerRecipeTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_list_recipes',
+    'kongroth_list_recipes',
     {
       title: 'List recipes',
       description: 'Lists the built-in recipes (parametric wizards such as a box with lid, a keychain or a wall plate) with id, version, title and license.',
@@ -54,7 +54,7 @@ export function registerRecipeTools(server: Pick<McpServer, 'registerTool'>, ctx
   );
 
   server.registerTool(
-    'kura_describe_recipe',
+    'kongroth_describe_recipe',
     {
       title: 'Describe recipe',
       description:
@@ -72,7 +72,7 @@ export function registerRecipeTools(server: Pick<McpServer, 'registerTool'>, ctx
   );
 
   server.registerTool(
-    'kura_validate_recipe',
+    'kongroth_validate_recipe',
     {
       title: 'Validate recipe',
       description:
@@ -88,7 +88,7 @@ export function registerRecipeTools(server: Pick<McpServer, 'registerTool'>, ctx
   );
 
   server.registerTool(
-    'kura_run_recipe',
+    'kongroth_run_recipe',
     {
       title: 'Run recipe',
       description:

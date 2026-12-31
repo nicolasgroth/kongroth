@@ -1,7 +1,7 @@
 /**
  * @file src/engine/section/measureSection.ts
  * @description Medición de la Vista de corte por pieza (lo que responden `measure_section` y
- * `kura_measure_section`, con o sin la app): área neta, perímetro, contornos, contornos abiertos, si la sección
+ * `kongroth_measure_section`, con o sin la app): área neta, perímetro, contornos, contornos abiertos, si la sección
  * cierra y si la malla tiene cuerpos solapados, más el plano en ejes del usuario. Solo lectura: no cambia ninguna
  * malla. Valores redondeados a 0,01.
  * @author Nicolás Groth <ngroth@gmail.com>

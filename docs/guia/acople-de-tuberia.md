@@ -61,7 +61,7 @@ La pared puede bajar hasta 0,8 mm (dos perímetros con boquilla de 0,4 mm), pero
 
 ## Desde un agente (MCP)
 
-`kura_create_pipe_coupling` crea el acople con las mismas medidas del formulario (`joint`: `thread` o `press`, `clearanceMm` para la holgura de la unión elegida) y responde `fit`: estado, holgura mínima medida, volumen de interferencia, `minWallMm` y `thinWall`. Detalles en [MCP](../MCP.md).
+`kongroth_create_pipe_coupling` crea el acople con las mismas medidas del formulario (`joint`: `thread` o `press`, `clearanceMm` para la holgura de la unión elegida) y responde `fit`: estado, holgura mínima medida, volumen de interferencia, `minWallMm` y `thinWall`. Detalles en [MCP](../MCP.md).
 
 ## Si algo no sale
 

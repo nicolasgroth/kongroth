@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/transformParity.test.ts
- * @description `kura_transform_object` con la app conectada y sin ella: cada campo que declara la herramienta se aplica,
+ * @description `kongroth_transform_object` con la app conectada y sin ella: cada campo que declara la herramienta se aplica,
  * una pieza bloqueada solo acepta desbloquearse y la respuesta trae el estado que quedó, con la misma forma.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -23,12 +23,12 @@ const CHANGES: Record<string, unknown> = {
   locked: true,
 };
 const pieceIn = async (side: Side, id: string) =>
-  (await side.call('kura_get_scene_state')).result.objects.find((o: { id: string }) => o.id === id);
+  (await side.call('kongroth_get_scene_state')).result.objects.find((o: { id: string }) => o.id === id);
 
 describe('los campos de la herramienta', () => {
   it('la tabla de esta prueba los cubre todos', async () => {
     const { client } = await session();
-    const tool = (await client.listTools()).tools.find((t) => t.name === 'kura_transform_object')!;
+    const tool = (await client.listTools()).tools.find((t) => t.name === 'kongroth_transform_object')!;
     expect(Object.keys(tool.inputSchema.properties!).sort()).toEqual(['objectId', ...Object.keys(CHANGES)].sort());
   });
 
@@ -37,7 +37,7 @@ describe('los campos de la herramienta', () => {
     for (const [field, value] of Object.entries(CHANGES)) {
       for (const patch of [{ [field]: value }, { position: CHANGES.position, [field]: value }]) {
         const id = await side.box();
-        const res = await side.call('kura_transform_object', { objectId: id, ...patch });
+        const res = await side.call('kongroth_transform_object', { objectId: id, ...patch });
         expect(res.isError, `${field}: ${res.text}`).toBe(false);
         const scene = await pieceIn(side, id);
         for (const [key, wanted] of Object.entries(patch)) {
@@ -53,7 +53,7 @@ describe('los campos de la herramienta', () => {
   it('responden la misma forma y los mismos valores con y sin la app', async () => {
     const [live, headless] = await Promise.all(MODES.map(async (mode) => {
       const side = await openSide(mode);
-      const { id: _id, color: _color, ...state } = (await side.call('kura_transform_object', { objectId: await side.box(), ...CHANGES })).result;
+      const { id: _id, color: _color, ...state } = (await side.call('kongroth_transform_object', { objectId: await side.box(), ...CHANGES })).result;
       return state;
     }));
     expect(live).toEqual(headless);
@@ -65,21 +65,21 @@ describe.each(MODES)('una pieza bloqueada, %s', (mode) => {
   it('solo acepta desbloquearse: cualquier otro cambio responde `locked` y no la toca', async () => {
     const side = await openSide(mode);
     const id = await side.box();
-    await side.call('kura_transform_object', { objectId: id, locked: true });
+    await side.call('kongroth_transform_object', { objectId: id, locked: true });
     const before = await pieceIn(side, id);
     for (const [field, value] of Object.entries(CHANGES).filter(([key]) => key !== 'locked')) {
       for (const patch of [{ [field]: value }, { [field]: value, locked: false }]) {
-        expect(await side.call('kura_transform_object', { objectId: id, ...patch }), field).toMatchObject({ isError: true, code: 'locked' });
+        expect(await side.call('kongroth_transform_object', { objectId: id, ...patch }), field).toMatchObject({ isError: true, code: 'locked' });
         expect(await pieceIn(side, id)).toEqual(before);
       }
     }
-    expect((await side.call('kura_transform_object', { objectId: id, locked: false })).result).toMatchObject({ locked: false });
-    expect((await side.call('kura_transform_object', { objectId: id, name: 'Tapa' })).result).toMatchObject({ name: 'Tapa' });
+    expect((await side.call('kongroth_transform_object', { objectId: id, locked: false })).result).toMatchObject({ locked: false });
+    expect((await side.call('kongroth_transform_object', { objectId: id, name: 'Tapa' })).result).toMatchObject({ name: 'Tapa' });
   });
 
   it('sin nada que cambiar responde `invalid-params`, no un éxito', async () => {
     const side = await openSide(mode);
-    expect(await side.call('kura_transform_object', { objectId: await side.box() })).toMatchObject({ isError: true, code: 'invalid-params' });
+    expect(await side.call('kongroth_transform_object', { objectId: await side.box() })).toMatchObject({ isError: true, code: 'invalid-params' });
   });
 });
 
@@ -89,7 +89,7 @@ it('en la app, una llamada es un solo paso de deshacer aunque cambie posición y
   const [before] = useKuraStore.getState().objects;
   for (const patch of [CHANGES, { name: 'Tapa', visible: false }, { position: [5, 5, 10], locked: true }]) {
     const steps = useKuraStore.getState().past.length;
-    expect((await side.call('kura_transform_object', { objectId: id, ...patch })).isError).toBe(false);
+    expect((await side.call('kongroth_transform_object', { objectId: id, ...patch })).isError).toBe(false);
     expect(useKuraStore.getState().past).toHaveLength(steps + 1);
     useKuraStore.getState().undo();
     expect(useKuraStore.getState().objects[0]).toEqual(before);

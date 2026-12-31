@@ -5,7 +5,7 @@
  * petición en ejes del usuario (X derecha, Y fondo, Z arriba) en el bus, con sus errores pasados a `invalid-params` con
  * la ruta del parámetro, y que el servidor MCP publica tal cual; el paso a ejes del motor (cortes propios, cama,
  * conector) y la respuesta de vuelta en ejes del usuario. `split_by_zones` es la receta de `detect_zones` más las
- * opciones de unión, marcas y fragmentos de `kura_split_for_bed` (el mismo fragmento, `splitJointOptions.ts`). La
+ * opciones de unión, marcas y fragmentos de `kongroth_split_for_bed` (el mismo fragmento, `splitJointOptions.ts`). La
  * misma conversión sirve a la app (Worker) y al servidor sin app, así que los dos responden lo mismo. `onOpenPieces`
  * ('ask' por omisión, 'cut', 'cancel') dice qué hacer si una pieza sigue abierta tras la reparación del motor: con 'ask'
  * la respuesta lleva `applied: false` y la pregunta (`question`: las piezas abiertas y las dos respuestas posibles).
@@ -97,7 +97,7 @@ export const DETECT_ZONES_SCHEMA = z.strictObject({
 
 /**
  * Esquema único de la entrada de `split_by_zones`: la de `detect_zones` (la misma receta, cama y huella) más `dryRun`,
- * `detail` y las opciones de unión, marcas y fragmentos de `kura_split_for_bed` (el mismo fragmento zod,
+ * `detail` y las opciones de unión, marcas y fragmentos de `kongroth_split_for_bed` (el mismo fragmento zod,
  * `SPLIT_JOINT_OPTIONS_SHAPE`: nombres, rangos, valores por defecto y descripciones).
  */
 export const SPLIT_BY_ZONES_SCHEMA = DETECT_ZONES_SCHEMA.extend({
@@ -105,7 +105,7 @@ export const SPLIT_BY_ZONES_SCHEMA = DETECT_ZONES_SCHEMA.extend({
   detail: z.boolean().optional().describe('true = full result (plan, joints); by default a summary.'),
   ...SPLIT_JOINT_OPTIONS_SHAPE,
   minFragmentMm3: SPLIT_JOINT_OPTIONS_SHAPE.minFragmentMm3
-    .describe('A zone piece below this volume stays with its neighbor, with a warning (same default as kura_split_for_bed).'),
+    .describe('A zone piece below this volume stays with its neighbor, with a warning (same default as kongroth_split_for_bed).'),
   onOpenPieces: z.enum(ZONES_ON_OPEN_PIECES).optional().describe(
     "If a piece is still open after the automatic repair: 'ask' (default) changes nothing and returns applied=false with " +
     "the question (open pieces, answers); 'cut' delivers every piece (open ones with a warning, their joints for glue); " +

@@ -1,9 +1,9 @@
 /**
  * @file mcp-server/src/measureTools.ts
  * @description Herramientas MCP de medición, de solo lectura y en ejes del usuario (Z = altura):
- * `kura_measure_distance`, `kura_measure_object` y `kura_measure_capacity`. Con la app conectada van
+ * `kongroth_measure_distance`, `kongroth_measure_object` y `kongroth_measure_capacity`. Con la app conectada van
  * por el Command Bus; sin interfaz usan las mismas respuestas de `src/core/operations/measureOperations` (el volumen
- * real de `kura_measure_object`, con `computeRealVolume` en proceso y recordado por malla, `headlessRealVolume.ts`).
+ * real de `kongroth_measure_object`, con `computeRealVolume` en proceso y recordado por malla, `headlessRealVolume.ts`).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -24,7 +24,7 @@ const pointSchema = z.tuple([coord, coord, coord]);
 
 export function registerMeasureTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_measure_distance',
+    'kongroth_measure_distance',
     {
       title: 'Measure distance',
       description:
@@ -41,7 +41,7 @@ export function registerMeasureTools(server: Pick<McpServer, 'registerTool'>, ct
   );
 
   server.registerTool(
-    'kura_measure_object',
+    'kongroth_measure_object',
     {
       title: 'Measure object',
       description:
@@ -65,7 +65,7 @@ export function registerMeasureTools(server: Pick<McpServer, 'registerTool'>, ct
   );
 
   server.registerTool(
-    'kura_measure_capacity',
+    'kongroth_measure_capacity',
     {
       title: 'Measure container capacity',
       description:

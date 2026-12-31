@@ -299,7 +299,7 @@ export interface PrintabilityReport {
   overhangFaceCount: number;
   overhangPercent: number;
   overhangAngleDeg: number;
-  /** El mismo volumen que `kura_measure_object`: el real si las partes se cruzan. */
+  /** El mismo volumen que `kongroth_measure_object`: el real si las partes se cruzan. */
   volumeCm3: number;
   volumeApproximate: boolean;
   /** Solo si las partes se cruzan o el volumen es aproximado: la suma de las partes y la línea que lo explica. */

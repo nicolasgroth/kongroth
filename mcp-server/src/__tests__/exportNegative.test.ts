@@ -17,10 +17,10 @@ const CODE = 'EXPORT_NEGATIVE_NOT_APPLIED';
 
 /** Cilindro negativo de 6 mm de diámetro y 40 de alto en `x`; el cubo de 20 mm está en el origen. */
 async function negative(side: Side, x = 0): Promise<string> {
-  const { result } = await side.call('kura_create_primitive', {
+  const { result } = await side.call('kongroth_create_primitive', {
     primitiveType: 'cylinder', params: { radius: 3, height: 40 }, name: 'Drill', position: [x, 0, 10],
   });
-  expect((await side.call('kura_set_object_role', { objectIds: [result.id], role: 'negative' })).isError).toBe(false);
+  expect((await side.call('kongroth_set_object_role', { objectIds: [result.id], role: 'negative' })).isError).toBe(false);
   return result.id;
 }
 
@@ -33,7 +33,7 @@ async function scene(mode: Mode, x?: number) {
 /** Exporta y devuelve los avisos de la respuesta y los bytes escritos. */
 async function exported(side: Side, format: (typeof FORMATS)[number], name: string, extra: Record<string, unknown> = {}) {
   const outputPath = `${name}.${format}`;
-  const reply = await side.call(`kura_export_${format}`, { outputPath, ...extra });
+  const reply = await side.call(`kongroth_export_${format}`, { outputPath, ...extra });
   expect(reply.isError, reply.text).toBe(false);
   const { warnings = [], triangles } = JSON.parse(reply.text);
   return { warnings: warnings as Array<{ code: string; params: Record<string, unknown>; message: string }>, triangles, bytes: await readFile(join(side.exportDir, outputPath)) };
@@ -50,7 +50,7 @@ describe.each(MODES)('exportar con un negativo sin aplicar, %s', (mode) => {
     expect(out.triangles).toBe(12);
     if (format === '3mf') return;
     // Sin el negativo a la vista no hay aviso y los bytes son los mismos.
-    await side.call('kura_transform_object', { objectId: hole, visible: false });
+    await side.call('kongroth_transform_object', { objectId: hole, visible: false });
     const plain = await exported(side, format, 'a');
     expect(plain.warnings).toEqual([]);
     expect(plain.bytes.equals(out.bytes)).toBe(true);
@@ -68,7 +68,7 @@ describe.each(MODES)('exportar con un negativo sin aplicar, %s', (mode) => {
 
   it('con la resta aplicada no avisa', async () => {
     const { side, cube, hole } = await scene(mode);
-    expect((await side.call('kura_boolean_operation', { operation: 'subtract', targetId: cube, toolIds: [hole] })).isError).toBe(false);
+    expect((await side.call('kongroth_boolean_operation', { operation: 'subtract', targetId: cube, toolIds: [hole] })).isError).toBe(false);
     expect((await exported(side, 'stl', 'a')).warnings).toEqual([]);
   });
 });

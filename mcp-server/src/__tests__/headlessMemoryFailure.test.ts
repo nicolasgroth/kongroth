@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/__tests__/headlessMemoryFailure.test.ts
  * @description Falla de memoria del WASM en el servidor MCP sin la app: con el crecimiento de la memoria rechazado,
- * `kura_hollow_object` devuelve `[ENGINE_OUT_OF_MEMORY]`, la escena headless queda como estaba (también cuando el
+ * `kongroth_hollow_object` devuelve `[ENGINE_OUT_OF_MEMORY]`, la escena headless queda como estaba (también cuando el
  * ahuecado habría terminado y alcanzó a aplicarse: un solo rechazo que Emscripten resuelve reintentando) y la llamada
  * siguiente funciona sin reiniciar el servidor. Si la herramienta ya había cambiado la escena antes del fallo (memoria
  * agotada o `WebAssembly.RuntimeError`), la instantánea de `dispatchWithFallback` la devuelve a como estaba, avisos
@@ -27,9 +27,9 @@ const INITIAL_HEAP = 16 * 1024 * 1024;
 async function sceneWithSphere() {
   const { client } = await session();
   const call = (name: string, args: Record<string, unknown>) => client.callTool({ name, arguments: args });
-  const created = await call('kura_create_primitive', { primitiveType: 'sphere', params: { radius: 15, segments: 48 } });
+  const created = await call('kongroth_create_primitive', { primitiveType: 'sphere', params: { radius: 15, segments: 48 } });
   const id = JSON.parse(text(created)).id as string;
-  const state = async () => JSON.parse(text(await call('kura_get_scene_state', {})));
+  const state = async () => JSON.parse(text(await call('kongroth_get_scene_state', {})));
   return { call, id, state };
 }
 
@@ -41,13 +41,13 @@ describe('MCP headless: memoria del WASM agotada', () => {
     const before = await state();
     discardManifoldModule(); // heap inicial: el ahuecado tiene que crecer
     setGrowRefusal({ aboveBytes: INITIAL_HEAP });
-    const failed = await call('kura_hollow_object', { objectId: id, wallThickness: 1.2 });
+    const failed = await call('kongroth_hollow_object', { objectId: id, wallThickness: 1.2 });
     expect(failed.isError).toBe(true);
     expect(text(failed)).toMatch(/^\[ENGINE_OUT_OF_MEMORY\]/);
     expect(await state()).toEqual(before);
 
     setGrowRefusal(null);
-    const ok = await call('kura_hollow_object', { objectId: id, wallThickness: 1.2 });
+    const ok = await call('kongroth_hollow_object', { objectId: id, wallThickness: 1.2 });
     expect(ok.isError).toBeFalsy();
     const after = await state();
     expect(after.objects[0].stats.triangles).toBeGreaterThan(before.objects[0].stats.triangles);
@@ -58,11 +58,11 @@ describe('MCP headless: memoria del WASM agotada', () => {
     const before = await state();
     discardManifoldModule();
     setGrowRefusal({ aboveBytes: INITIAL_HEAP, times: 1 });
-    const failed = await call('kura_hollow_object', { objectId: id, wallThickness: 1.2 });
+    const failed = await call('kongroth_hollow_object', { objectId: id, wallThickness: 1.2 });
     expect(text(failed)).toMatch(/^\[ENGINE_OUT_OF_MEMORY\]/);
     expect(await state()).toEqual(before);
     // El objeto sigue siendo la esfera original: se puede ahuecar de nuevo.
-    expect((await call('kura_hollow_object', { objectId: id, wallThickness: 1.2 })).isError).toBeFalsy();
+    expect((await call('kongroth_hollow_object', { objectId: id, wallThickness: 1.2 })).isError).toBeFalsy();
   }, 60_000);
 
   it('si la herramienta ya cambió la escena antes del fallo, la escena vuelve a la instantánea previa', async () => {

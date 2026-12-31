@@ -2,7 +2,7 @@
  * @file mcp-server/src/headlessRealVolume.ts
  * @description Volumen real de un objeto de la escena sin interfaz (`computeRealVolume`, la misma función que corre el
  * Worker de la app), recordado por malla como en la app: la escena guarda cada malla sin editarla en el lugar (cada
- * operación crea otra), así que repetir `kura_measure_object` no repite la unión. La clave es la malla guardada, no la
+ * operación crea otra), así que repetir `kongroth_measure_object` no repite la unión. La clave es la malla guardada, no la
  * copia que entrega `getObject`. `failed` y `unverified` no se recuerdan: un fallo puede ser pasajero.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

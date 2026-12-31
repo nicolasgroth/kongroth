@@ -1,8 +1,8 @@
 /**
  * @file mcp-server/src/screwFitTools.ts
- * @description Herramientas MCP de roscas que enroscan: `kura_create_screw_container` (recipiente con tapa roscada por
- * la receta incorporada `kura.tapa-roscada`), `kura_create_thread_pair` (perno + tuerca o agujero roscado + perno lado
- * a lado con su holgura) y `kura_check_screw_fit` (solo lectura: interferencia y holgura mínima entre dos objetos a lo
+ * @description Herramientas MCP de roscas que enroscan: `kongroth_create_screw_container` (recipiente con tapa roscada por
+ * la receta incorporada `kura.tapa-roscada`), `kongroth_create_thread_pair` (perno + tuerca o agujero roscado + perno lado
+ * a lado con su holgura) y `kongroth_check_screw_fit` (solo lectura: interferencia y holgura mínima entre dos objetos a lo
  * largo de la hélice). Con la app conectada van por el Command Bus; sin interfaz usan las mismas operaciones puras.
  * Validación estricta con los rangos de `OPERATION_RANGES` (lo que el esquema deja pasar lo revalida el bus).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -49,7 +49,7 @@ function headlessFail(issue: Parameters<typeof issueText>[0] | undefined, lang: 
 
 export function registerScrewFitTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_create_screw_container',
+    'kongroth_create_screw_container',
     {
       title: 'Create container with screw lid',
       description:
@@ -70,7 +70,7 @@ export function registerScrewFitTools(server: Pick<McpServer, 'registerTool'>, c
   );
 
   server.registerTool(
-    'kura_create_thread_pair',
+    'kongroth_create_thread_pair',
     {
       title: 'Create matching ISO thread pair',
       description:
@@ -101,7 +101,7 @@ export function registerScrewFitTools(server: Pick<McpServer, 'registerTool'>, c
   );
 
   server.registerTool(
-    'kura_check_screw_fit',
+    'kongroth_check_screw_fit',
     {
       title: 'Check screw fit',
       description:

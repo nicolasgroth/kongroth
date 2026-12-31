@@ -845,7 +845,7 @@ export const TRANSLATIONS_DE: Record<TranslationKey, string> = {
   'topbar.mcpWaiting': 'MCP wartet',
   'topbar.mcpError': 'MCP-Fehler',
   'toast.mcpTokenRotated': 'Token auf dem Server rotiert; das vorherige wurde widerrufen.',
-  'toast.mcpTokenRotatedVolatile': 'Token bis zum Neustart des Servers rotiert: Aktualisieren Sie KURA_BRIDGE_TOKEN in Ihrem MCP-Client oder verwenden Sie --token-file.',
+  'toast.mcpTokenRotatedVolatile': 'Token bis zum Neustart des Servers rotiert: Aktualisieren Sie KONGROTH_BRIDGE_TOKEN in Ihrem MCP-Client oder verwenden Sie --token-file.',
   'toast.mcpTokenOffline': 'Neues Token gespeichert. Die Brücke ist nicht verbunden: Konfigurieren Sie den Server mit diesem Token und starten Sie ihn neu.',
   'toast.mcpTokenRotateFailed': 'Der Server hat die Rotation nicht bestätigt; das aktuelle Token bleibt erhalten.',
   'dialog.settings.aiPrivacyExternal': 'Hinweis: Mit {provider} und konfiguriertem API-Schlüssel werden Chat-Nachrichten an den externen Dienst {provider} gesendet.',

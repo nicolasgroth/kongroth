@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/toolDispatch.ts
- * @description Piezas comunes a toda herramienta MCP `kura_*`: el contexto que recibe al registrarse
+ * @description Piezas comunes a toda herramienta MCP `kongroth_*`: el contexto que recibe al registrarse
  * (`KuraToolContext`: puente y motor sin interfaz), la política de seguridad (solo lectura y límite de llamadas), el
  * despacho por el puente vivo con caída al motor headless (`dispatchWithFallback`), la mezcla de avisos del motor (en
  * el resultado, o en el sobre al lado de `result` si el resultado es un arreglo) y

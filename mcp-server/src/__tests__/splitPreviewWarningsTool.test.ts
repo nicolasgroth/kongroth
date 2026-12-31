@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/splitPreviewWarningsTool.test.ts
- * @description `kura_split_for_bed` con `dryRun`: los avisos del plan también llegan en `warnings` (con su texto),
+ * @description `kongroth_split_for_bed` con `dryRun`: los avisos del plan también llegan en `warnings` (con su texto),
  * no solo dentro del plan. Caso: plan sobre el tope de celdas de la previa de armado → `SPLIT_PREVIEW_SKIPPED` con el
  * motivo, en el resumen y con `detail`.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -37,10 +37,10 @@ type Warning = { code: string; params: Record<string, unknown>; message?: string
 describe('MCP: avisos del plan en la previa de dividir', () => {
   it('sobre el tope de celdas: SPLIT_PREVIEW_SKIPPED en warnings, con motivo y texto', async () => {
     const call = await connect();
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 160, height: 160, depth: 80 } });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 160, height: 160, depth: 80 } });
     const args = { objectId: box.id, bedWidthMm: 60, bedDepthMm: 60, bedHeightMm: 60, connectorType: 'dowel', dryRun: true };
     for (const detail of [false, true]) {
-      const res = await call('kura_split_for_bed', { ...args, detail });
+      const res = await call('kongroth_split_for_bed', { ...args, detail });
       const w = (res.warnings as Warning[]).find((x) => x.code === 'SPLIT_PREVIEW_SKIPPED');
       expect(w, JSON.stringify(res.warnings)).toBeDefined();
       expect(w!.params.reason).toBe('cells');

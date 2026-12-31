@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/liveParityTestUtils.ts
- * @description La misma llamada `kura_*` con la app conectada (por el WebSocket real del puente) y sin ella, con la
+ * @description La misma llamada `kongroth_*` con la app conectada (por el WebSocket real del puente) y sin ella, con la
  * respuesta de cada una en una forma comparable: si es error, su código y su resultado.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -60,7 +60,7 @@ export async function openSide(mode: Mode, options: Parameters<typeof session>[0
     return { isError: false, text, result: body.mode === 'live-bridge' ? body.result : body };
   };
   const box: Side['box'] = async (size = 20, extra = {}) => {
-    const made = await call('kura_create_primitive', {
+    const made = await call('kongroth_create_primitive', {
       primitiveType: 'box', params: { width: size, depth: size, height: size }, placement: 'origin', ...extra,
     });
     return made.result.id as string;

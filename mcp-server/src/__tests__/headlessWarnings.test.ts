@@ -1,8 +1,8 @@
 /**
  * @file mcp-server/src/__tests__/headlessWarnings.test.ts
  * @description Ninguna herramienta sin interfaz descarta los avisos del motor: `dispatchWithFallback`
- * agrega a la respuesta todo aviso que dejó `apply` (p. ej. `kura_refine_mesh`, cuyo método no los
- * devuelve) sin duplicar los que el método ya trae. Además, `kura_repair_mesh` y `kura_diagnose_mesh`
+ * agrega a la respuesta todo aviso que dejó `apply` (p. ej. `kongroth_refine_mesh`, cuyo método no los
+ * devuelve) sin duplicar los que el método ya trae. Además, `kongroth_repair_mesh` y `kongroth_diagnose_mesh`
  * reparan y diagnostican una malla abierta y la soldadura implícita del motor queda avisada.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -54,10 +54,10 @@ describe('MCP sin interfaz: avisos y reparación', () => {
     expect(mergeWarnings([1], [w])).toEqual([1]);
   });
 
-  it('kura_refine_mesh devuelve el aviso del motor que su método no devolvía', async () => {
+  it('kongroth_refine_mesh devuelve el aviso del motor que su método no devolvía', async () => {
     const { call } = await connect();
-    const box = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } });
-    const res = await call('kura_refine_mesh', { objectId: box.id, targetEdgeLengthMm: 50, smooth: false });
+    const box = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 20, height: 20, depth: 20 } });
+    const res = await call('kongroth_refine_mesh', { objectId: box.id, targetEdgeLengthMm: 50, smooth: false });
     expect(res.warnings?.map((w: { code: string }) => w.code)).toContain('REFINE_NO_CHANGE');
     expect(res.warnings[0].message).toMatch(/[a-z]/i);
   });
@@ -66,11 +66,11 @@ describe('MCP sin interfaz: avisos y reparación', () => {
     const { call, headless } = await connect();
     const obj = buildSceneObject({ id: 'open_cube', name: 'open', source: 'import', mesh: openCube(), position: [0, 0, 0], color: '#38bdf8' } as never, HEADLESS_BUILD_POLICY);
     headless.objects.set(obj.id, obj);
-    const d = await call('kura_diagnose_mesh', { objectId: obj.id });
+    const d = await call('kongroth_diagnose_mesh', { objectId: obj.id });
     expect(d.diagnosis.closed).toBe(false);
     expect(d.diagnosis.holes).toBe(1);
     expect(d.diagnosis.largestHoles[0].sizeMm).toBeCloseTo(10, 3);
-    const r = await call('kura_repair_mesh', { objectId: obj.id });
+    const r = await call('kongroth_repair_mesh', { objectId: obj.id });
     expect(r.changed).toBe(true);
     expect(r.actions.filledHoles).toBe(1);
     expect(r.after.closed).toBe(true);
@@ -83,7 +83,7 @@ describe('MCP sin interfaz: avisos y reparación', () => {
     const indices = new Uint32Array([...c.indices, 4, 5, 7, 4, 7, 6, 7, 8, 5]);
     const soup = buildSceneObject({ id: 'soup', name: 'soup', source: 'import', mesh: { positions, indices, normals: new Float32Array(positions.length) }, position: [40, 0, 0], color: '#38bdf8' } as never, HEADLESS_BUILD_POLICY);
     headless.objects.set(soup.id, soup);
-    const s = await call('kura_simplify_mesh', { objectId: soup.id, toleranceMm: 0.01 });
+    const s = await call('kongroth_simplify_mesh', { objectId: soup.id, toleranceMm: 0.01 });
     expect(s.warnings?.map((w: { code: string }) => w.code)).toContain('MESH_WELDED_IMPLICITLY');
   });
 });

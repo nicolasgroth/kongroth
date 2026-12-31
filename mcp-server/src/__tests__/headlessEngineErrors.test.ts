@@ -34,30 +34,30 @@ async function session() {
 describe('MCP headless: errores del motor con código y causa', () => {
   it('simplificar con una tolerancia mayor que la pieza no la vacía: usa la mayor que todavía sirve', async () => {
     const call = await session();
-    const created = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 10, height: 10, depth: 10 } });
+    const created = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 10, height: 10, depth: 10 } });
     const id = JSON.parse(created.parts.join('')).id as string;
-    const res = await call('kura_simplify_mesh', { objectId: id, toleranceMm: 100 });
+    const res = await call('kongroth_simplify_mesh', { objectId: id, toleranceMm: 100 });
     // Los peldaños que colapsan el cubo no cuentan: nunca sale MESH_EMPTY mientras alguno sea válido.
     expect(res.parts.join('')).not.toMatch(/MESH_EMPTY/);
-    const state = JSON.parse((await call('kura_get_scene_state', {})).parts.join(''));
+    const state = JSON.parse((await call('kongroth_get_scene_state', {})).parts.join(''));
     expect(state.objects[0].stats.triangles).toBe(12);
   });
 
   it('cortar con el plano fuera devuelve [CUT_PLANE_OUTSIDE]', async () => {
     const call = await session();
-    const created = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 10, height: 10, depth: 10 } });
+    const created = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 10, height: 10, depth: 10 } });
     const id = JSON.parse(created.parts.join('')).id as string;
-    const res = await call('kura_plane_cut', { objectId: id, axis: 'x', offset: 40 });
+    const res = await call('kongroth_plane_cut', { objectId: id, axis: 'x', offset: 40 });
     expect(res.isError).toBe(true);
     expect(res.parts[0]).toMatch(/^\[CUT_PLANE_OUTSIDE\]/);
   });
 
   it('roscas y conectores usan los rangos únicos (M64 máximo, 0–8 conectores)', async () => {
     const call = await session();
-    expect((await call('kura_create_thread', { kind: 'bolt', diameterMm: 100 })).isError).toBe(true);
-    const created = await call('kura_create_primitive', { primitiveType: 'box', params: { width: 10, height: 10, depth: 10 } });
+    expect((await call('kongroth_create_thread', { kind: 'bolt', diameterMm: 100 })).isError).toBe(true);
+    const created = await call('kongroth_create_primitive', { primitiveType: 'box', params: { width: 10, height: 10, depth: 10 } });
     const id = JSON.parse(created.parts.join('')).id as string;
-    expect((await call('kura_plane_cut', { objectId: id, axis: 'x', connectorCount: 9 })).isError).toBe(true);
-    expect((await call('kura_plane_cut', { objectId: id, axis: 'x', connectorCount: 0 })).isError).toBe(false);
+    expect((await call('kongroth_plane_cut', { objectId: id, axis: 'x', connectorCount: 9 })).isError).toBe(true);
+    expect((await call('kongroth_plane_cut', { objectId: id, axis: 'x', connectorCount: 0 })).isError).toBe(false);
   });
 });

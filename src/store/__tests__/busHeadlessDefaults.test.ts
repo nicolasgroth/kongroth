@@ -71,7 +71,7 @@ describe('paridad bus ↔ headless', () => {
       connectorType: d.connectorType, connectorSize: d.connectorSize, connectorDepth: d.connectorDepth,
       tolerance: d.tolerance, connectorCount: d.connectorCount,
     });
-    // El esquema MCP (`kura_plane_cut`) usa los mismos valores: `mcp-server/src/__tests__/toolDefaultParity.test.ts`.
+    // El esquema MCP (`kongroth_plane_cut`) usa los mismos valores: `mcp-server/src/__tests__/toolDefaultParity.test.ts`.
   });
 
   it('paint_object del objeto entero deja el mismo color base en la app y en el headless', async () => {

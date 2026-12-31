@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/pipeCouplingTools.ts
- * @description Herramienta MCP `kura_create_pipe_coupling`: acople de tubería macho + hembra (roscado o a presión) por
+ * @description Herramienta MCP `kongroth_create_pipe_coupling`: acople de tubería macho + hembra (roscado o a presión) por
  * la receta incorporada `kura.acople-tuberia`. Con la app conectada va por el Command Bus (un paso de deshacer); sin
  * interfaz ejecuta la misma receta. Validación estricta con los rangos de `OPERATION_RANGES.pipeCoupling` (lo que el
  * esquema deja pasar lo revalida el bus).
@@ -25,7 +25,7 @@ const PC = OR.pipeCoupling;
 
 export function registerPipeCouplingTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_create_pipe_coupling',
+    'kongroth_create_pipe_coupling',
     {
       title: 'Create pipe coupling',
       description:

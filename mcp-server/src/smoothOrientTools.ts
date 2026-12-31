@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/smoothOrientTools.ts
- * @description Herramientas MCP de «Suavizar malla» (`kura_smooth_mesh`) y «Orientar para imprimir»
- * (`kura_orient_for_print`, solo lectura, y `kura_apply_orientation`). Con la app conectada van por el Command Bus
+ * @description Herramientas MCP de «Suavizar malla» (`kongroth_smooth_mesh`) y «Orientar para imprimir»
+ * (`kongroth_orient_for_print`, solo lectura, y `kongroth_apply_orientation`). Con la app conectada van por el Command Bus
  * (`smooth_mesh`, `orient_for_print`, `apply_orientation`); sin interfaz usan los mismos esquemas y operaciones del
  * motor compartido y dan la misma respuesta. Rangos de `SMOOTH_RANGES`, `ORIENT_RANGES` y `OPERATION_RANGES`.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -35,7 +35,7 @@ const orientInputs = {
 
 export function registerSmoothOrientTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): void {
   server.registerTool(
-    'kura_smooth_mesh',
+    'kongroth_smooth_mesh',
     {
       title: 'Smooth mesh',
       description:
@@ -48,7 +48,7 @@ export function registerSmoothOrientTools(server: Pick<McpServer, 'registerTool'
         'smoothed with at least 80 % of the requested strength). Returns the report in world units (object scale applied): ' +
         `volume before/after and change in % (warning SMOOTH_VOLUME_CHANGED above ${SD.volumeWarnPct} %), moved and protected ` +
         'vertices, largest displacement. The transform does not change. If |volume change| > ' + SMOOTH_BLOCK_VOLUME_PCT + ' % ' +
-        '(typical of very coarse meshes: refine the mesh first with kura_refine_mesh) the result is NOT applied: applied=false, ' +
+        '(typical of very coarse meshes: refine the mesh first with kongroth_refine_mesh) the result is NOT applied: applied=false, ' +
         'blockedBy "volume_changed", volumeLimitPct; pass allowVolumeChange=true to apply it anyway (forced=true).',
       inputSchema: {
         objectId: idSchema.describe('ID of the object to smooth.'),
@@ -68,7 +68,7 @@ export function registerSmoothOrientTools(server: Pick<McpServer, 'registerTool'
   );
 
   server.registerTool(
-    'kura_orient_for_print',
+    'kongroth_orient_for_print',
     {
       title: 'Orient for printing',
       description:
@@ -80,7 +80,7 @@ export function registerSmoothOrientTools(server: Pick<McpServer, 'registerTool'
         'recommendedId is null in both cases and when the first one is the current pose. Besides axis rests and hull faces, ' +
         'near-coplanar patches of the mesh with real contact are tried (organic parts). baseStatus = noStableBase (with a ' +
         'warning in warnings) when no orientation stands on its own: it will need supports, a raft or a flat cut. ' +
-        `Apply one with kura_apply_orientation (same angle and bed). ${BRAND.name} does not generate supports.`,
+        `Apply one with kongroth_apply_orientation (same angle and bed). ${BRAND.name} does not generate supports.`,
       inputSchema: {
         objectId: idSchema.describe('ID of the part to analyze.'),
         ...orientInputs,
@@ -91,11 +91,11 @@ export function registerSmoothOrientTools(server: Pick<McpServer, 'registerTool'
   );
 
   server.registerTool(
-    'kura_apply_orientation',
+    'kongroth_apply_orientation',
     {
       title: 'Apply print orientation',
       description:
-        'Turns a part to an orientation returned by kura_orient_for_print, given by candidateId (re-analyzed with the same angle ' +
+        'Turns a part to an orientation returned by kongroth_orient_for_print, given by candidateId (re-analyzed with the same angle ' +
         'and bed) or by its quaternion [x, y, z, w] (user axes, relative to the current pose). The part rests on the bed (Z = 0) ' +
         'and keeps its X/Y place (keepXY, default true) or is centered. With alignFootprint (default true for candidateId, false ' +
         'for an explicit quaternion) it is then turned around the vertical so the bounding box of its footprint on the bed is the ' +
@@ -104,7 +104,7 @@ export function registerSmoothOrientTools(server: Pick<McpServer, 'registerTool'
         'it, and magnet pockets and screw bosses follow their part keeping their size; followers lists the IDs that moved.',
       inputSchema: {
         objectId: idSchema.describe('ID of the part to turn.'),
-        candidateId: idSchema.optional().describe('Candidate id from kura_orient_for_print (e.g. "axis-z" or "hull0"). Give this or quaternion.'),
+        candidateId: idSchema.optional().describe('Candidate id from kongroth_orient_for_print (e.g. "axis-z" or "hull0"). Give this or quaternion.'),
         quaternion: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional()
           .describe('Rotation [x, y, z, w] of a candidate (user axes, relative to the current pose); normalized.'),
         keepXY: z.boolean().optional().describe('Keep the center on the bed in X/Y (default true); false = center on the origin.'),

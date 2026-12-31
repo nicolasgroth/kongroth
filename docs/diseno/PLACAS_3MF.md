@@ -92,7 +92,7 @@ Sin perfil, el archivo sigue siendo el mismo de hoy, byte a byte. De tu laminado
 6. Del proyecto de ejemplo salen solo los seis nombres y la cama: una prueba con claves de conexión y de impresión comprueba que no pasa ninguna otra.
 7. Un perfil guardado antes de este cambio sigue sirviendo, con la ubicación de hoy.
 8. Kongroth reabre cada archivo con sus placas, nombres, colores y posiciones.
-9. `kura_export_3mf` devuelve la advertencia con la app y sin ella.
+9. `kongroth_export_3mf` devuelve la advertencia con la app y sin ella.
 10. Textos en los 6 idiomas, y ninguno promete placas en Bambu Studio.
 11. Abres en Elegoo Slicer un archivo hecho con la app y ves sus placas. Lo compruebas tú: aquí nadie puede.
 

@@ -40,7 +40,7 @@ describe('con la app de verdad por el WebSocket del puente', () => {
     return s;
   };
 
-  it.each(['kura_separate_bodies', 'kura_split_disconnected'])('%s: PARTS_OVERLAP con sus datos y su mensaje', async (tool) => {
+  it.each(['kongroth_separate_bodies', 'kongroth_split_disconnected'])('%s: PARTS_OVERLAP con sus datos y su mensaje', async (tool) => {
     const res = await call(await live(), tool, { objectId: 'cubos' });
     expect(res.isError, res.text).toBe(false);
     const body = JSON.parse(res.text);
@@ -57,7 +57,7 @@ describe('con la app de verdad por el WebSocket del puente', () => {
     const s = await live();
     const hollow = async (drainHoleRadius: number) => {
       useKuraStore.setState({ objects: [piece] });
-      const res = await call(s, 'kura_hollow_object', { objectId: 'hongo', wallThickness: 2, drainHole: true, drainHoleRadius });
+      const res = await call(s, 'kongroth_hollow_object', { objectId: 'hongo', wallThickness: 2, drainHole: true, drainHoleRadius });
       expect(res.isError, res.text).toBe(false);
       return JSON.parse(res.text).result.warnings as Array<{ code: string; params: Record<string, unknown>; message: string }>;
     };
@@ -76,10 +76,10 @@ describe('con la app de verdad por el WebSocket del puente', () => {
     cup.delete();
     useKuraStore.setState({ objects: [piece], layout: 'print' });
     const args = { objectId: 'copa', wallThickness: 2.3, drainHole: true, drainHoleRadius: 4 };
-    const viaApp = JSON.parse((await call(await live(), 'kura_hollow_object', args)).text).result.warnings;
+    const viaApp = JSON.parse((await call(await live(), 'kongroth_hollow_object', args)).text).result.warnings;
     const alone = await session();
     alone.headless.addObject(piece);
-    const without = JSON.parse((await call(alone, 'kura_hollow_object', args)).text).warnings;
+    const without = JSON.parse((await call(alone, 'kongroth_hollow_object', args)).text).warnings;
     const data = (list: Array<{ code: string; params: unknown }>) => list.filter(({ code }) => code.startsWith('HOLLOW')).map(({ code, params }) => ({ code, params }));
     expect(data(viaApp)).toEqual(data(without));
     expect(data(viaApp)).toEqual([{ code: 'HOLLOW_DRAIN_POOLS', params: { count: 1, pooledMm3: expect.any(Number) } }]);
@@ -88,14 +88,14 @@ describe('con la app de verdad por el WebSocket del puente', () => {
   }, 60_000);
 
   it('un rechazo del Command Bus llega con su código y su mensaje', async () => {
-    const res = await call(await live(), 'kura_delete_object', { objectId: 'no-existe' });
+    const res = await call(await live(), 'kongroth_delete_object', { objectId: 'no-existe' });
     expect(res.isError).toBe(true);
     expect(res.text).toMatch(/^\[not-found\] .*no-existe/);
     expect(JSON.parse(res.parts[1])).toEqual({ code: 'not-found', params: {} });
   });
 
   it('un error del motor llega con su código y el mismo mensaje que muestra la app', async () => {
-    const res = await call(await live(), 'kura_fit_to_bed', { objectIds: ['cubos'], dryRun: false, alternative: 'scale' });
+    const res = await call(await live(), 'kongroth_fit_to_bed', { objectIds: ['cubos'], dryRun: false, alternative: 'scale' });
     expect(res.isError).toBe(true);
     expect(res.parts[0]).toBe('[FIT_ALTERNATIVE_UNAVAILABLE] "Scale" is not available. It already fits.');
   });
@@ -104,7 +104,7 @@ describe('con la app de verdad por el WebSocket del puente', () => {
     const s = await live();
     const [cubes] = useKuraStore.getState().objects;
     useKuraStore.setState({ objects: [cubes, { ...cubes, id: 'lejos', position: [500, 0, 0] }] });
-    const res = await call(s, 'kura_boolean_operation', { operation, targetId: 'cubos', toolIds: ['lejos'] });
+    const res = await call(s, 'kongroth_boolean_operation', { operation, targetId: 'cubos', toolIds: ['lejos'] });
     expect(res.isError).toBe(true);
     expect(res.parts[0]).toMatch(/^\[BOOLEAN_NO_EFFECT\] The parts do not touch/);
     expect(useKuraStore.getState().objects).toHaveLength(2);
@@ -117,10 +117,10 @@ describe('con la app de verdad por el WebSocket del puente', () => {
     const sent = vi.spyOn(s.bridge, 'sendCommand');
     const fit = { objectIds: ['cubos'], dryRun: true };
     const all = await Promise.all([
-      call(s, 'kura_check_fit', { objectIds: ['cubos', 'vecino'] }),
-      call(s, 'kura_fit_to_bed', fit),
-      call(s, 'kura_check_fit', { objectIds: ['cubos', 'vecino'] }),
-      call(s, 'kura_fit_to_bed', fit),
+      call(s, 'kongroth_check_fit', { objectIds: ['cubos', 'vecino'] }),
+      call(s, 'kongroth_fit_to_bed', fit),
+      call(s, 'kongroth_check_fit', { objectIds: ['cubos', 'vecino'] }),
+      call(s, 'kongroth_fit_to_bed', fit),
     ]);
     for (const res of all) expect(res.isError, res.text).toBe(false);
     expect(sent.mock.calls.map(([command]) => command)).toEqual(['check_fit', 'fit_to_bed', 'check_fit', 'fit_to_bed']);
@@ -137,23 +137,23 @@ describe('con la app de verdad por el WebSocket del puente', () => {
       await held;
       throw new Error('sin respuesta');
     });
-    const first = call(s, 'kura_fit_to_bed', { objectIds: ['cubos'], dryRun: true });
-    const second = call(s, 'kura_fit_to_bed', { objectIds: ['cubos'], dryRun: true });
-    expect((await call(s, 'kura_get_scene_state')).isError).toBe(false);
+    const first = call(s, 'kongroth_fit_to_bed', { objectIds: ['cubos'], dryRun: true });
+    const second = call(s, 'kongroth_fit_to_bed', { objectIds: ['cubos'], dryRun: true });
+    expect((await call(s, 'kongroth_get_scene_state')).isError).toBe(false);
     release();
     expect((await first).isError).toBe(true);
     expect((await second).isError).toBe(false);
   });
 
   it('pedir «split» con la app da el mismo mensaje que sin ella', async () => {
-    const res = await call(await live(), 'kura_fit_to_bed', { objectIds: ['cubos'], alternative: 'split', bedWidthMm: 20, bedDepthMm: 20, bedHeightMm: 20, marginMm: 0 });
+    const res = await call(await live(), 'kongroth_fit_to_bed', { objectIds: ['cubos'], alternative: 'split', bedWidthMm: 20, bedDepthMm: 20, bedHeightMm: 20, marginMm: 0 });
     expect(res.parts[0]).toMatch(/^\[FIT_ALTERNATIVE_UNAVAILABLE\] Splitting is done with the ".+" tool\.$/);
   });
 
   it('exportar también conserva el código, y no escribe nada', async () => {
     const exportDir = await mkdtemp(join(tmpdir(), 'kura-live-'));
     onCleanup(() => rm(exportDir, { recursive: true, force: true }));
-    const res = await call(await live({ exportDir }), 'kura_export_stl', { outputPath: 'a.stl', objectIds: ['no-existe'] });
+    const res = await call(await live({ exportDir }), 'kongroth_export_stl', { outputPath: 'a.stl', objectIds: ['no-existe'] });
     expect(res.isError).toBe(true);
     expect(res.text).toMatch(/^\[[a-z-]+\] ./);
     expect(await readdir(exportDir)).toEqual([]);
@@ -176,7 +176,7 @@ describe('lo que la app agrega se valida acotado', () => {
     return s;
   }
   const measured = async (warnings: unknown) => {
-    const res = await call(await withReply({ ok: true, result: { volumeMm3: 1 }, warnings }), 'kura_measure_object', { objectId: 'a' });
+    const res = await call(await withReply({ ok: true, result: { volumeMm3: 1 }, warnings }), 'kongroth_measure_object', { objectId: 'a' });
     expect(res.isError, res.text).toBe(false);
     return JSON.parse(res.text).result as { volumeMm3: number; warnings?: Array<{ code: string; params: Record<string, unknown>; message: string }> };
   };
@@ -210,7 +210,7 @@ describe('lo que la app agrega se valida acotado', () => {
     onCleanup(() => rm(exportDir, { recursive: true, force: true }));
     const stl = 'solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid a\n';
     const s = await withReply({ ok: true, result: { text: stl, triangleCount: 1 }, warnings: [warning()] }, { exportDir });
-    const res = await call(s, 'kura_export_stl', { outputPath: 'a.stl', objectIds: ['a'] });
+    const res = await call(s, 'kongroth_export_stl', { outputPath: 'a.stl', objectIds: ['a'] });
     expect(res.isError, res.text).toBe(false);
     expect(JSON.parse(res.text).warnings).toContainEqual(warning());
     expect(await readdir(exportDir)).toEqual(['a.stl']);
@@ -221,18 +221,18 @@ describe('lo que la app agrega se valida acotado', () => {
   });
 
   it('un error enorme o con un código raro sigue siendo ese error: no espera el timeout ni se vuelve éxito', async () => {
-    const long = await call(await withReply({ ok: false, error: 'x'.repeat(50_000), errorCode: 'MESH_INVALID' }), 'kura_measure_object', { objectId: 'a' });
+    const long = await call(await withReply({ ok: false, error: 'x'.repeat(50_000), errorCode: 'MESH_INVALID' }), 'kongroth_measure_object', { objectId: 'a' });
     expect(long.isError).toBe(true);
     expect(long.parts[0]).toMatch(/^\[MESH_INVALID\] x+…$/);
     expect(long.parts[0].length).toBeLessThan(UI_RESPONSE_LIMITS.errorChars + 40);
 
-    const odd = await call(await withReply({ ok: false, error: 'Se rompió', errorCode: 'no válido\n' }), 'kura_measure_object', { objectId: 'a' });
+    const odd = await call(await withReply({ ok: false, error: 'Se rompió', errorCode: 'no válido\n' }), 'kongroth_measure_object', { objectId: 'a' });
     expect(odd).toMatchObject({ isError: true, text: 'Se rompió' });
 
-    const noText = await call(await withReply({ ok: false, error: { x: 1 }, errorCode: 'failed' }), 'kura_measure_object', { objectId: 'a' });
+    const noText = await call(await withReply({ ok: false, error: { x: 1 }, errorCode: 'failed' }), 'kongroth_measure_object', { objectId: 'a' });
     expect(noText.parts[0]).toMatch(/^\[failed\] The command 'measure_object' failed/);
 
-    const silent = await call(await withReply({ ok: false, error: ' ', errorCode: 'failed' }), 'kura_measure_object', { objectId: 'a' });
+    const silent = await call(await withReply({ ok: false, error: ' ', errorCode: 'failed' }), 'kongroth_measure_object', { objectId: 'a' });
     expect(silent.parts[0]).toMatch(/^\[failed\] The command 'measure_object' failed/);
   });
 });

@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/fitCheckTools.ts
- * @description Herramienta MCP `kura_check_fit` ("Comprobar encaje", solo lectura): choques y holguras
+ * @description Herramienta MCP `kongroth_check_fit` ("Comprobar encaje", solo lectura): choques y holguras
  * entre piezas imprimibles y referencias, con las restas pendientes aplicadas en copia y recomendaciones
  * por regla. Con la app conectada va por el Command Bus (`check_fit`); sin interfaz usa la misma
  * operación (`runFitCheck`) y la misma forma de respuesta, en ejes del usuario (X derecha, Y fondo, Z arriba).
@@ -39,7 +39,7 @@ export async function headlessCheckFit(ctx: KuraToolContext, args: CheckFitArgs)
 
 export function registerFitCheckTools(server: Pick<McpServer, 'registerTool'>, ctx: KuraToolContext): Record<string, RegisteredTool> {
   const checkFit = server.registerTool(
-    'kura_check_fit',
+    'kongroth_check_fit',
     {
       title: 'Check fit',
       description:
@@ -54,7 +54,7 @@ export function registerFitCheckTools(server: Pick<McpServer, 'registerTool'>, c
         'minimum clearance with the two closest points, approximate=true ' +
         'when a mesh is not closed, and a rule-based recommendation with numbers and a user direction (+x right, +y back, +z up), ' +
         'marked as estimate. Also a summary (pairs checked, overlapping, tight, worst pair) and notes. Iterate: move with ' +
-        'kura_transform_object, then check again. Default objects: the app selection, else all visible.',
+        'kongroth_transform_object, then check again. Default objects: the app selection, else all visible.',
       inputSchema: {
         objectIds: z.array(idSchema).min(1).max(4096).optional().describe('Objects to check (default: selection in the app, else all visible).'),
         applyPendingSubtractions: z.boolean().optional().describe('Subtract pending negatives from each solid before comparing (default true).'),
@@ -75,5 +75,5 @@ export function registerFitCheckTools(server: Pick<McpServer, 'registerTool'>, c
         () => headlessCheckFit(ctx, args),
       ),
   );
-  return { kura_check_fit: checkFit };
+  return { kongroth_check_fit: checkFit };
 }
