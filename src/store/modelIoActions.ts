@@ -34,6 +34,7 @@ import { MAX_GROUP_NAME, objectAncestors, reconcileGroups } from '../core/scene/
 import { groupImported, importedPieceRefs } from './importGrouping';
 import type { CopyBedSource } from '../core/scene/activePlateBed';
 import { inTray, settleImportedTrays } from './importTrays';
+import { exceededBed, exceededBedText } from './importExceedsBed';
 import { exportNotices, importErrorMessage } from './modelImportNotices';
 import { fullSceneObjects, onlyPlate, otherBedNotice, plateGridBedOf, singleFilePlan, slicerBedOf, slicerOptionsOf, threeMfReportOf, threeMfSceneOf, zipPerPlate, type PlateExportMode } from './plateExportFlow';
 import { planPlateExport } from '../core/scene/plateExport';
@@ -338,6 +339,10 @@ export function createModelIoActions(deps: ModelIoDeps) {
       return false;
     }
     const step = pushHistory(before);
+    // En una escena vacía no se busca hueco: lo que no cabe queda centrado y se avisa (con bandejas ya lo dice su propio aviso).
+    const exceeded = wasEmpty && placement === 'bed' && !trays && !grouping.exceedsBed && !restoredPlates.length
+      ? exceededBed(createdObjects, bed, deps.plateBeds?.()) : null;
+    if (exceeded) get().addToast(exceededBedText(get().language, exceeded), 'warning', undefined, { objectIds: createdIds });
     // El perfil del laminador que traía el archivo queda a mano para ofrecerlo al exportar; no se usa ni se guarda solo.
     // Sin la cama no se ofrece (un 3MF exportado por la app no la dice): las placas podrían quedar en la celda de otra.
     const withProfile = models.findLast((m) => m.slicerProfile && m.slicerProfile.bed !== undefined);

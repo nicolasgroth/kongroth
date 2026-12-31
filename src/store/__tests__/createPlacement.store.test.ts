@@ -133,14 +133,46 @@ describe('importar', () => {
   };
   const importOne = (name: string, size: Size) => store().importModelFiles([obj(name, size)]);
 
-  it('más grande que la cama: la primera queda centrada; la segunda, junto a la cama, con aviso y sin pisarla', async () => {
+  /** Avisos de que lo primero que se importa no cabe en la cama. */
+  const tooBig = () => store().toastHistory.filter((n) => n.kind === 'warning' && n.text.includes('sobresale'));
+
+  it('más grande que la cama: la primera queda centrada, con un aviso; la segunda, junto a la cama, con el suyo y sin pisarla', async () => {
     await importOne('viga', [400, 40, 20]);
     const first = box(last());
     expect(first.minX + first.maxX).toBeCloseTo(0);
+    expect(first.minZ + first.maxZ).toBeCloseTo(0);
+    expect(tooBig().map((n) => n.text)).toEqual(['Lo importado mide 400 × 20 mm y no cabe en la cama (256 × 256 mm): sobresale por los bordes.']);
     expect(noticed()).toBe(0);
     await importOne('viga2', [400, 40, 20]);
     expect(noticed()).toBe(1);
+    expect(tooBig()).toHaveLength(1);
     expect(overlapXZ(first, box(last()))).toBe(false);
+  }, LIMIT);
+
+  it('la primera que cabe justo no avisa, y varias que juntas no caben avisan una sola vez', async () => {
+    await importOne('justa', [256, 20, 256]);
+    expect(tooBig()).toEqual([]);
+    await reset();
+    await store().importModelFiles([obj('a', [200, 5, 200]), obj('b', [200, 5, 200])]);
+    expect(tooBig()).toHaveLength(1);
+  }, LIMIT);
+
+  it('no avisa una referencia, ni sin una cama que medir, ni con la posición del archivo', async () => {
+    await store().importModelFiles([obj('viga', [400, 40, 20])], { asReference: true });
+    await reset();
+    await store().importModelFiles([obj('viga', [400, 40, 20])], { placement: 'original' });
+    await reset();
+    const { printerProfile } = store();
+    store().setPrinterProfile('free-studio');
+    await importOne('viga', [4000, 40, 20]);
+    useKuraStore.setState({ printerProfile });
+    expect(tooBig()).toEqual([]);
+  }, LIMIT);
+
+  it('al deshacer la importación, su aviso se va de Mensajes', async () => {
+    await importOne('viga', [400, 40, 20]);
+    store().undo();
+    expect(tooBig()).toEqual([]);
   }, LIMIT);
 
   /** Tamaños y orden repetibles (generador congruencial con semilla fija). */

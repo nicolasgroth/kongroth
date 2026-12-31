@@ -95,6 +95,14 @@ const IMPORTREAL = {
     hi: '{name} में स्लाइसर की {count} प्लेटें हैं: हर एक अपने अलग समूह में है। साथ में इनका माप {w} × {d} mm है और ये बेड ({bw} × {bd} mm) पर नहीं समातीं: एक बार में एक प्लेट प्रिंट करें।',
     zh: '{name} 含有 {count} 个切片打印板：每个都放在单独的组中。合在一起尺寸为 {w} × {d} mm，放不下打印床（{bw} × {bd} mm）：请一次打印一个打印板。',
   },
+  'importReal.exceedsBed': {
+    es: 'Lo importado mide {w} × {d} mm y no cabe en la cama ({bw} × {bd} mm): sobresale por los bordes.',
+    en: 'The import measures {w} × {d} mm and does not fit the bed ({bw} × {bd} mm): it extends past the edges.',
+    de: 'Der Import misst {w} × {d} mm und passt nicht auf das Bett ({bw} × {bd} mm): Er ragt über die Ränder hinaus.',
+    fr: 'L’import mesure {w} × {d} mm et ne tient pas sur le plateau ({bw} × {bd} mm) : il dépasse des bords.',
+    hi: 'आयात की गई सामग्री का माप {w} × {d} mm है और यह बेड ({bw} × {bd} mm) पर नहीं समाती: यह किनारों से बाहर निकलती है।',
+    zh: '导入内容尺寸为 {w} × {d} mm，放不进打印床（{bw} × {bd} mm）：超出了边缘。',
+  },
   'importReal.assembled': {
     es: '{name}: las piezas venían montadas entre sí; se conservó el montaje y quedaron agrupadas.',
     en: '{name}: the parts came assembled together; the assembly was kept and they were grouped.',
