@@ -16,6 +16,7 @@ import { importPieceRefs, PIECE_ID_PREFIX } from '../core/scene/pieceLinks';
 import { makeId } from '../core/scene/sceneObjects';
 import type { BedSize } from '../core/scene/freeSpot';
 import type { SceneGroup, SceneObject } from '../types/kura';
+import { isWiderThanBed } from './importExceedsBed';
 import type { Translate } from './modelImportNotices';
 
 export interface ImportGrouping {
@@ -99,7 +100,7 @@ export function groupImported(
     if (plateCount >= 2) {
       const mine = placed.filter((p) => model.parts.includes(p.part));
       const [w, d] = footprintSize(mine);
-      const exceeds = bed !== null && (w > bed.width || d > bed.depth);
+      const exceeds = bed !== null && isWiderThanBed(w, d, bed);
       exceedsBed ||= exceeds;
       notices.push(exceeds
         ? tr('importReal.platesExceedBed', { name: model.fileName, count: plateCount, w: Math.round(w), d: Math.round(d), bw: Math.round(bed.width), bd: Math.round(bed.depth) })

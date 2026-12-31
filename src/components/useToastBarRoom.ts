@@ -104,19 +104,21 @@ export function useToastBarRoom(ref: RefObject<HTMLElement | null>, active: bool
       seen = now;
       schedule();
     });
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     const watchBar = () => {
       const bar = zone.querySelector<HTMLElement>(BAR_SELECTOR);
       if (bar === watched) return;
       barMoves?.disconnect();
+      if (watched) resize?.unobserve(watched);
       watched = bar;
       seen = bar ? barState(bar) : '';
       if (bar) barMoves?.observe(bar, { attributes: true, attributeFilter: ['style', 'data-busy', 'data-offscreen', 'data-placed'] });
+      if (bar) resize?.observe(bar);
       schedule();
     };
     watchBar();
     const tree = typeof MutationObserver === 'undefined' ? null : new MutationObserver(watchBar);
     tree?.observe(zone, { childList: true, subtree: true });
-    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     resize?.observe(stack);
     resize?.observe(zone);
     // F8 puede cambiar de disposición sin desmontar los avisos. El Consejo y

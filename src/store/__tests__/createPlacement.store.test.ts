@@ -14,6 +14,7 @@ import { footprintOf } from '../../core/scene/freeSpot';
 import { t } from '../../i18n';
 import { rotationFromUser, scaleFromUser } from '../../core/scene/userAxesContract';
 import type { SceneObject, Vec3 } from '../../types/kura';
+import { modelXml, pack3mf, translate } from '../../engine/__tests__/ioFixtures';
 import { useKuraStore } from '../useKuraStore';
 import { resetStore, store } from './storeTestUtils';
 
@@ -167,6 +168,19 @@ describe('importar', () => {
     await importOne('viga', [4000, 40, 20]);
     useKuraStore.setState({ printerProfile });
     expect(tooBig()).toEqual([]);
+  }, LIMIT);
+
+  it('un archivo con placas del laminador que juntas no caben lo dice una sola vez, en el aviso de sus placas', async () => {
+    const mesh = '<mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="200" y="0" z="0"/><vertex x="0" y="200" z="0"/><vertex x="0" y="0" z="200"/></vertices>' +
+      '<triangles><triangle v1="0" v2="2" v3="1"/><triangle v1="0" v2="1" v3="3"/><triangle v1="0" v2="3" v3="2"/><triangle v1="1" v2="2" v3="3"/></triangles></mesh>';
+    const plate = (n: number) => `<plate><metadata key="plater_id" value="${n}"/><model_instance><metadata key="object_id" value="${n}"/><metadata key="instance_id" value="0"/></model_instance></plate>`;
+    const file = pack3mf({
+      '3D/3dmodel.model': modelXml([1, 2].map((id) => `<object id="${id}" type="model">${mesh}</object>`).join(''),
+        [1, 2].map((id) => `<item objectid="${id}" transform="${translate(id * 300, 0, 0)}"/>`).join('')),
+      'Metadata/model_settings.config': `<?xml version="1.0"?><config>${plate(1)}${plate(2)}</config>`,
+    });
+    await store().importModelFiles([{ name: 'placas.3mf', read: async () => file }]);
+    expect(store().toastHistory.filter((n) => /no cabe/.test(n.text)).map((n) => n.text)).toEqual([expect.stringContaining('2 placas del laminador')]);
   }, LIMIT);
 
   it('al deshacer la importación, su aviso se va de Mensajes', async () => {

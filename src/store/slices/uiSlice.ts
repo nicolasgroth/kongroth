@@ -257,7 +257,8 @@ export function createUiSlice(ctx: StoreContext): Partial<KuraStoreState> {
       const actions = [action, secondaryAction].filter((a): a is ToastAction => Boolean(a));
       // Histórico de la sesión (centro de mensajes): también lo que se mostró solo dentro de un diálogo, con sus
       // acciones operables. Un mensaje repetido (mismo texto y tipo) sube al más reciente en vez de duplicarse, salvo que
-      // traiga el «Deshacer» de otro paso que sigue en el historial: ese paso conserva el suyo.
+      // traiga el «Deshacer» de otro paso que sigue en el historial: ese paso conserva el suyo. Al llegar al tope salen los
+      // más antiguos, sean del tipo que sean.
       const objectIds = options?.objectIds?.length ? options.objectIds : undefined;
       const ownStep = actions.find((a) => a.undoes)?.undoes;
       const keepsOtherStep = (x: ToastHistoryEntry) => x.actions?.some((a) => a.undoes && a.undoes !== ownStep && isStepKept(get(), a.undoes)) ?? false;

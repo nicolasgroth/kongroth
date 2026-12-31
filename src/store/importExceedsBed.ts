@@ -21,6 +21,10 @@ export interface ExceededBed {
   bed: BedSize;
 }
 
+/** Una planta de `width` × `depth` no cabe en la cama tal como está, sin girarla. */
+export const isWiderThanBed = (width: number, depth: number, bed: BedSize): boolean =>
+  width > bed.width + TOLERANCE_MM || depth > bed.depth + TOLERANCE_MM;
+
 /** Medidas en planta de todo lo importado si no cabe en `bed`; `null` si cabe o no hay una cama de la que salirse. */
 export function exceededBed(objects: readonly SceneObject[], bed: BedSize | null, source?: CopyBedSource): ExceededBed | null {
   if (!bed || (source && copyBedFor(source).unlimited)) return null;
@@ -30,7 +34,7 @@ export function exceededBed(objects: readonly SceneObject[], bed: BedSize | null
     boxes.reduce((top, b) => Math.max(top, b[max]), -Infinity) - boxes.reduce((low, b) => Math.min(low, b[min]), Infinity);
   const width = span('minX', 'maxX');
   const depth = span('minZ', 'maxZ');
-  return width > bed.width + TOLERANCE_MM || depth > bed.depth + TOLERANCE_MM ? { width, depth, bed } : null;
+  return isWiderThanBed(width, depth, bed) ? { width, depth, bed } : null;
 }
 
 export function exceededBedText(language: LanguageCode, { width, depth, bed }: ExceededBed): string {
