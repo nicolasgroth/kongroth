@@ -16,7 +16,7 @@ test('texto y rosca junto al cilindro, en su misma fila y sin solaparse', async 
   const r = await page.evaluate(async () => {
     const s = (window as any).__s.getState();
     await s.createPrimitive('cylinder', { radius: 14, height: 36 }, { placement: 'free' });
-    await s.createPrimitive('text', { text: 'KONGROTH', fontSize: 18, height: 6 }, { placement: 'free' });
+    await s.createPrimitive('text', { text: 'TEXTO3', fontSize: 18, height: 6 }, { placement: 'free' });
     await s.createThreadObject({ kind: 'bolt', diameterMm: 8, pitchMm: 1.25, lengthMm: 20, includeHead: true });
     const { objects } = (window as any).__s.getState();
     return objects.map((o: any) => {

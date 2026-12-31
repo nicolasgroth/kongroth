@@ -91,7 +91,7 @@ test('un .kongroth antiguo abre con «Sin fecha» y alemán no se corta a 1024',
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 1024, height: 768 });
   const errs = await abrir(page);
-  const ruta = 'G:/proyectos/kura3d/.eval-tmp/qa11/grupos.kongroth';
+  const ruta = 'G:/proyectos/kura3d/.eval-tmp/qa11/grupos.kura';
   test.skip(!existsSync(ruta), 'sin .kongroth antiguo');
   const bytes = Array.from(readFileSync(ruta));
   const ok = await page.evaluate(async (data) => (window as any).__s.getState().openProject(async () => ({ name: 'grupos.kongroth', bytes: new Uint8Array(data) })), bytes);
