@@ -45,6 +45,12 @@ export function isLastStep(past: readonly HistoryStep[], identity: StepIdentity)
   return last !== undefined && identities.get(last) === identity;
 }
 
+/** El paso sigue en el historial, aplicado o deshecho: todavía se puede deshacer o rehacer. */
+export function isStepKept({ past, future }: { past: readonly HistoryStep[]; future: readonly HistoryStep[] }, identity: StepIdentity): boolean {
+  const same = (step: HistoryStep) => identities.get(step) === identity;
+  return past.some(same) || future.some(same);
+}
+
 /** Quien llama a una operación que registra un paso puede recibirlo, para atar a él su aviso o su panel. */
 export interface StepListener {
   onStep?: (step: HistoryStep) => void;
