@@ -22,6 +22,7 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - **Cada pieza llega a su placa aunque tu impresora tenga otra cama.** Las placas del 3MF se ubican según la cama del perfil cargado, que es la que usa el laminador para separarlas; antes se usaba la del proyecto y, si eran distintas, una pieza podía caer en otra placa. El aviso de piezas fuera de la cama también se mide contra ella. Un perfil cargado en una versión anterior sigue sirviendo con la ubicación de antes: vuelve a cargarlo para que se lea su cama.
 - La aplicación, la guía y el servidor MCP ya no dicen que Bambu Studio abre cada placa por separado: ahí conviene un archivo por placa.
 - En Modelos recientes de Foco, un punto separa el estado de la fecha cuando van en la misma línea.
+- El cubo de orientación ya no vuelve a dibujar sus seis rótulos cada vez que mueves, giras o importas una pieza.
 
 ### Cambiado
 

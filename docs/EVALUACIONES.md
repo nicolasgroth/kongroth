@@ -5042,3 +5042,57 @@ Entrega de Codex en `codex/foco-36-teclado` `b05fb4ba`: nueve archivos de `src/c
 | Agente | Modelo | Duración | Tokens |
 |---|---|---|---|
 | `eval-codigo` | Opus | 2 min | 120 mil |
+
+## 31-dic-2026 · Foco 42 (Codex), el cubo de orientación no redibuja sus rótulos: código 87, funcional 91; unido a `main` local, sin subir
+
+Entrega de Codex en `codex/foco-42-cubo` `b3ffea5a`: `src/components/viewport/SceneContent.tsx` (los rótulos del cubo se guardan por idioma), `e2e/foco-cubo.mjs` y `docs/FOCO_42.md`. El visor es común a Clásico y Foco. Se integró sobre `main` `ea123169` (con Foco 37 y 38) en la rama propia `integra/foco-42`, sin choques. Una sola evaluación, sin rondas.
+
+| Evaluador | Nota | Bloqueos |
+|---|---|---|
+| `eval-codigo` | 87 | Ninguno |
+| `eval-funcional` | 91 | Ninguno |
+
+**Suites y recorridos sobre la unión:** `npx vitest run` 8.675 en verde, 1 omitida y 1 falla con el equipo cargado (`PlaneCutConnectorCheck.test.tsx`; a solas, su archivo pasa 32 de 32); `npm run build` correcto. Recorridos, 121 casos en verde y ninguno omitido: `visor-al-dia` 18, `visor-reposo` y `avisos-visor` 18, los de cámara, barra flotante y teclado (`qa28-teclado-orden`, `ux-escena-vista`, `qa22-ajustes`, `qa25a-barra-flotante`, `ux6-vista-barra`) 63, y los 22 de `qa29-foco-dialogos` que recorren el orden de Tab y el cubo.
+
+**La prueba del cubo detecta el defecto.** `e2e/foco-cubo.mjs`, desde una copia temporal con el puerto 5189: en la rama, 0 rótulos redibujados al mover una pieza tres veces, en Clásico y en Foco; con el código sin el cambio, 36 en cada uno y la prueba falla.
+
+**El cierre de página que vio Codex no se repitió:** la serie de seis casos de `visor-al-dia` (cámara, mover y entorno), completa y en su orden, 6 de 6; y `mover (Foco)`, 5 de 5. La causa sigue abierta.
+
+**Tiempo de importación de `llaveros.3mf`** (95 piezas), con el programa de Codex adaptado al 5189, Edge con tarjeta gráfica, alternando `main` y la rama y sin contar la primera carga de cada perfil:
+
+| Serie | `main`, mediana | Rama, mediana | Diferencia |
+|---|---|---|---|
+| 1 (parte `main`) | 3.834,5 ms | 4.030 ms | +195,5 ms |
+| 2 (parte la rama) | 3.264,5 ms | 2.972 ms | −292,5 ms |
+| Las dos, 16 cargas por lado | 3.577,5 ms | 3.511,5 ms | −66 ms |
+
+El signo se invirtió entre series y cada lado varía más de 1,7 s, así que no hay una demora repetida. Las dos series coincidieron en parte con una compilación de otra sesión: descartan una demora grande, no una de pocos milisegundos.
+
+**Hallazgos para Codex, del evaluador de código.** Ninguno bloquea.
+
+1. **Media: `e2e/foco-cubo.mjs` no corre con la suite.** No es `.spec.ts` y ningún comando de `package.json` lo llama: el defecto puede volver sin aviso.
+2. **Media: solo prueba mover.** Faltan girar, importar y deshacer (`:91-111`).
+3. **Media: no demuestra «al día» ni «cero dibujos»** (`:104-107`): un dibujo pendiente puede subir la cuenta, y el reposo se infiere de 350 ms. Eso lo cubren `visor-al-dia` y `visor-reposo`.
+4. **Baja: rehace a mano ayudas que ya existen** en `visor-helpers.ts` y `visor-sonda.ts`; prueba el clic solo en Frente; y depende de medidas internas de la librería del cubo.
+5. **Ya estaba en `main`:** con el tema «sistema», si cambia el del equipo, el cubo espera a otro dibujo para tomarlo (`SceneContent.tsx:113-117`).
+
+**Hallazgos del evaluador funcional.** Ninguno nace en este cambio, que solo guarda los rótulos: se comprobó por el diff, sin repetirlos en `main`.
+
+6. **Media: el cubo no sigue el tema del sistema.** Con el tema en «sistema», si el equipo pasa de oscuro a claro, la interfaz se aclara y el cubo queda oscuro hasta otro cambio. Es el hallazgo 5 visto en pantalla.
+7. **Media: el clic en una cara cambia la distancia si la pieza no está en el origen.** Pieza de 20 mm en X=100, tecla 3 y clic en Frente: la cámara pasa de 89,7 a 171,2 mm y la pieza se ve a la mitad. La librería del cubo mide desde el origen.
+8. **Baja: con la cama a la vista, Inferior queda a unos 14° de la vertical** por el límite de la órbita; sin cama llega exacta. Una vez, en Clásico sin cama, quedó girada unos 22° en pantalla.
+
+**Motivo de la nota funcional.** Por punto: 87, 87, 99 y 97. Las 24 combinaciones de disposición, idioma y tema con texto y color correctos; 0 redibujos al mover, girar, importar, deshacer, rehacer, borrar y con F8; 0 dibujos en 5 s de reposo y consola sin errores.
+
+**Alcance que se dio a los evaluadores:**
+
+> En Clásico y en Foco, a 1024 px o más, en los seis idiomas y en tema claro y oscuro: 1. El cubo de orientación muestra sus seis caras con el texto y el color correctos, y cambia al instante al cambiar idioma o tema. 2. Un clic en una cara y el teclado llevan la cámara a la vista que corresponde. 3. Mover, girar, importar y deshacer no redibujan los rótulos del cubo. 4. El visor queda al día después de cada acción y en cero dibujos en reposo.
+
+**Limitaciones conocidas que se dieron:** las sombras y los controles de transformación siguen reservando geometrías en cada importación; sin comprobar Windows nativo ni WebView2.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 1 min | 100 mil |
+| `eval-funcional` | Opus | 14 min | 167 mil |
+
+Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto, la misma de Foco 37, 38 y 36.
