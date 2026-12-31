@@ -12,6 +12,7 @@ import { DEFAULT_LAYOUT } from '../../core/scene/layoutPoses';
 import type { ProjectSceneSnapshot } from '../../project/projectSchema';
 import { carryStepIdentity } from '../historyStepIdentity';
 import { applyPaintDeltaStep, isPaintDeltaStep, type HistoryStep } from '../historySteps';
+import { withHoleOwners } from '../holeKeeper';
 import { cloneSnapshot } from '../projectDocument';
 import { carryStepLabel, historyTimeline } from '../historyLabels';
 import { indexObjects, toastIsSticky } from '../toastActionState';
@@ -21,7 +22,7 @@ import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
 
 export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
-  const { set, get, tr, rejectWhileLocked, runtime, limitHistory } = ctx;
+  const { set, get, tr, rejectWhileLocked, runtime, holes, limitHistory } = ctx;
 
   /**
    * Tras deshacer/rehacer una instantánea (p. ej. una división), la cámara asegura la selección
@@ -110,7 +111,7 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
   };
 
   /** Deshace (`steps` negativo) o rehace varios pasos en un solo cambio de estado, sin parpadeo intermedio. */
-  const move = (steps: number) =>
+  const move = (steps: number) => holes.restore(() =>
     set((state) => {
       const { objects, selectedIds, selectionByUser, groups, plates, layout, past, future, activeSegmentation } = state;
       const start: HistoryMove = { objects, selectedIds, selectionByUser, groups, plates, layout, past, future, activeSegmentation };
@@ -120,8 +121,11 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
         if (!next) break;
         current = next;
       }
-      return current === start ? state : current;
-    });
+      if (current === start) return state;
+      // Un paso que venía en el archivo aún no sabe de qué pieza es cada hueco: se recupera solo donde queda el salto.
+      const { printerProfile, customBedDimensions, activePlateId } = state;
+      return { ...current, objects: withHoleOwners({ ...current, printerProfile, customBedDimensions, activePlateId }) };
+    }));
 
   return {
     historyLimits: loadInitialHistoryLimits(),
@@ -174,7 +178,7 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
       const snap = runtime.transformSnapshotBeforeDrag;
       if (!snap) return;
       runtime.transformSnapshotBeforeDrag = null;
-      set((state) => limitHistory([...state.past, snap], []));
+      set((state) => ({ objects: holes.drop(snap.objects, state), ...limitHistory([...state.past, snap], []) }));
       get().settleDraggedPieces(snap.objects, snap);
     },
 
@@ -182,7 +186,7 @@ export function createHistorySlice(ctx: StoreContext): Partial<KuraStoreState> {
       const snap = runtime.transformSnapshotBeforeDrag;
       if (!snap) return;
       runtime.transformSnapshotBeforeDrag = null;
-      set(sceneOf(snap));
+      holes.restore(() => set(sceneOf(snap)));
     },
   };
 }

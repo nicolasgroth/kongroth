@@ -19,6 +19,7 @@ import { geometryBudget, MAX_HISTORY, MAX_MESHES, MAX_OBJECTS } from './codecLim
 import { withBoundedParams } from './primitiveParamsBounds';
 import { compactInfo, validStoredInfo, type ProjectInfo } from './projectInfo';
 import { reconcileSceneStructure } from './sceneStructure';
+import { validHoleOwners, withStorableOwners } from './storedHoleOwner';
 import { clippedNotesField, clipStoredNotes, type ClippedNotes } from './storedPlateNotes';
 import {
   check, color, id, limit, nat, ProjectCodecError, record, validSettings, validStoredGroups, validStoredLayout, validStoredObject, validStoredPlates,
@@ -134,7 +135,7 @@ export async function splitDocument(doc: ProjectDocument, withHistory = true) {
   }
   async function snapshot(s: ProjectSceneSnapshot): Promise<DraftSnapshot> {
     const objects: DraftObject[] = [];
-    for (const obj of s.objects) {
+    for (const obj of withStorableOwners(s.objects)) {
       const { mesh, stats: _stats, ...metadata } = obj;
       objects.push({ ...metadata, mesh: await storeMesh(mesh) });
     }
@@ -270,6 +271,7 @@ export function assembleDocument(manifest: unknown, blocks: Map<string, Words>):
       const { mesh: _ref, ...metadata } = withBoundedParams(stored);
       return { ...metadata, mesh, stats: { ...stats, dimensionsMm: [...stats.dimensionsMm] } } as SceneObject;
     });
+    check(validHoleOwners(objects), 'draft-object');
     const selectedIds = (s.selectedIds as unknown[]).filter((v): v is string => id(v) && ids.has(v));
     check(validStoredGroups(s.groups), 'draft-groups');
     const plates = Array.isArray(s.plates) ? clipStoredNotes(s.plates, clippedNotes) : s.plates;

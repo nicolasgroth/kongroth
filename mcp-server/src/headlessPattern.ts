@@ -17,6 +17,7 @@ import * as ops from '../../src/core/operations/index';
 import type { OperationContext, SceneChange } from '../../src/core/operations/index';
 import { copyBedFor } from '../../src/core/scene/activePlateBed';
 import { copyNamer, freeName } from '../../src/core/scene/copyNames';
+import { carriedHoles } from '../../src/core/scene/holeOwner';
 import { patternPrintPoses, withPrintPoses } from '../../src/core/scene/patternPrintPoses';
 import { layoutContextOf } from '../../src/store/sceneLayout';
 import { patternDryRun, patternSummary, resolvePattern, type PatternRequest, type PatternSceneState } from '../../src/store/patternPlanning';
@@ -62,7 +63,9 @@ export async function runHeadlessPattern(command: HeadlessPatternCommand, p: Raw
   const { sources, plan, mirror } = resolved;
   const mirrorMode = request.kind === 'mirror' && mirror;
   if (mirrorMode && !request.spec.keepOriginal) {
-    const res = ops.mirrorAcrossPlane(host.ctx, { sources, plane: mirror, keepOriginal: false, nameOf: (s) => s.name });
+    // Como en la app: en armado, el hueco suelto de una pieza que se refleja va con ella.
+    const reflected = [...sources, ...carriedHoles(state.objects, new Set(sources.map((s) => s.id)), state.layout)];
+    const res = ops.mirrorAcrossPlane(host.ctx, { sources: reflected, plane: mirror, keepOriginal: false, nameOf: (s) => s.name });
     host.apply(res.change);
     return { dryRun: false, ...patternSummary(request, resolved), createdIds: [], cells: 1, overlapCells: 0 };
   }

@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import { EngineError } from '../../engine/engineErrors';
+import { TRANSFORM_LIMITS } from '../../engine/operationLimits';
 import type { SceneObject, Vec3 } from '../../types/kura';
 import { isNegative } from './objectRole';
 
@@ -43,6 +44,25 @@ export function orientFollowPatches(
   if (!own) return [];
   const to = { position: own.position ?? host.position, rotation: own.rotation ?? host.rotation, scale: own.scale ?? host.scale };
   return rigidFollowPatches(plainGroupNegatives(objects, host), host, to);
+}
+
+const MAX = TRANSFORM_LIMITS.maxAbsCoordinate;
+/** El mismo lugar, o en el borde si pasa el límite de coordenadas: fuera de él el proyecto no se podría guardar. */
+export const withinReach = (at: Vec3): Vec3 =>
+  at.every((v) => Math.abs(v) <= MAX) ? at : [THREE.MathUtils.clamp(at[0], -MAX, MAX), THREE.MathUtils.clamp(at[1], -MAX, MAX), THREE.MathUtils.clamp(at[2], -MAX, MAX)];
+
+/**
+ * Pose de `what` tras el movimiento rígido que lleva de `from` a `to`: su lugar respecto de esa pieza no cambia, salvo que la
+ * pieza esté a unos 100 m y ahí pasaría el límite (`withinReach`).
+ */
+export function carriedPose(what: Omit<Pose, 'scale'>, from: Omit<Pose, 'scale'>, to: Omit<Pose, 'scale'>): { position: Vec3; rotation: Vec3 } {
+  const one: Vec3 = [1, 1, 1];
+  const position = new THREE.Vector3();
+  const turn = new THREE.Quaternion();
+  matrixOf({ ...to, scale: one }).multiply(matrixOf({ ...from, scale: one }).invert()).multiply(matrixOf({ ...what, scale: one }))
+    .decompose(position, turn, new THREE.Vector3());
+  const euler = new THREE.Euler().setFromQuaternion(turn);
+  return { position: withinReach([clean(position.x), clean(position.y), clean(position.z)]), rotation: [clean(euler.x), clean(euler.y), clean(euler.z)] };
 }
 
 /** Tolerancia relativa para dar dos escalas por iguales. */

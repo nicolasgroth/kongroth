@@ -4597,3 +4597,329 @@ Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo; s
 | `eval-funcional`, segunda | Opus | 23 min | 246 mil |
 
 Sesión del lote: `claude-opus-5-6`, esfuerzo alto, sin agentes de desarrollo; sus tokens no se midieron. Partió cerca de las 08:00. Guía pendiente: las capturas de Exportar.
+
+## 30-dic-2026 · Lote 7b, segunda entrega: el hueco suelto sigue en su pieza (`docs/diseno/HUECO_SUELTO.md`), carril funcional: SIN UNIR
+
+Rama `fix/lote-7b-dueno`, desde `main` `4a104025` (0.6.9). Coordina una sesión de lote en Opus 5.6 (`claude-opus-5-6`) con esfuerzo `high`. Reemplaza a `fix/lote-7b-hueco`, que no se une.
+
+**Queda sin unir: código 78 y un bloqueo duro en la tercera evaluación (sección «Ronda autorizada», al final).** Antes, tras la primera ronda, código 82 y funcional 90, con otro bloqueo, ya corregido. Si en Armado arrastras una pieza con las flechas del visor y la devuelves justo a su punto de partida, su hueco no vuelve con ella: queda donde estaba en el cuadro anterior, y así se imprime. Medido por la sesión en el store, con un cubo de 20 mm y el hueco en x = 4: tras ir a 30 mm y volver a 0, el hueco queda en 34, fuera del cubo, que sale entero; en `main` sigue en 4. Si no vuelve al punto exacto, queda bien. El visor ajusta a 1 mm por defecto, así que volver al punto exacto es fácil. Se deshace con Ctrl+Z.
+
+- **Causa:** `followed` (`holeOwner.ts`) solo recoloca el hueco si la pieza está en otra pose que al empezar el arrastre.
+- **Por qué no se vio antes:** los arrastres de la comparación automática y de los recorridos nunca terminan donde empezaron, salvo con Escape.
+- **Corregido** en la ronda autorizada (`6c2bf2e9`).
+
+**La comparación automática se escribió antes que el cambio** (`src/store/__tests__/holeSequences.ts` y `holeSequencesCompare.ts`): secuencias de cinco pasos con semilla fija, las mismas en `main` y en la rama. Miden qué perfora cada hueco, el volumen de cada pieza y si el hueco sigue en el lugar que tenía en su pieza. La sonda lleva por su cuenta de quién es cada hueco, sin mirar lo que anota la app.
+
+| 8.000 secuencias, la mitad con pilas (semillas 60001–62000 y 70001–72000) | `main` | Rama |
+|---|---|---|
+| Huecos que al imprimir no cortan nada de lo que cortaban en Armado | 8.058 | **0** |
+| Huecos corridos de su lugar en su pieza | 10.144 | **0** |
+| Piezas con hueco propio que salen enteras | 6.193 | **0** |
+| Piezas perforadas en Armado / al imprimir | 14.586 / 8.567 | 15.275 / 14.994 |
+
+**Las 8.375 diferencias con `main`:** reunido 6.164, acompaña 1.300, cruza dos 467, ajeno 434 y **10 sin regla**:
+
+- Seis (60182, 60306, 60566, 60857, 61464 y 71468): un hueco cuya pieza se borró en Armado queda en el mismo lugar en las dos vistas (reglas 4 y 6) y al imprimir perfora otra pieza. En `main` la copia de un hueco conservaba su lugar aparte. **En los seis se ve al volver a Imprimir,** comprobado en la app: el hueco aparece en naranja sobre la otra pieza y sobresale de 26 a 50 mm. No corta hasta que aplicas la resta.
+- Cuatro (60011, 61841, 70637 y 71745): la pieza unida en Armado no tiene lugar propio al imprimir y se encima con otra; queda fuera del lote. En la 60011 la pieza sale casi entera (38.398 de 38.400 mm³; 36.864 en `main`): la cortaba un hueco que en Armado ya no la tocaba («ajeno»), y sin regla queda un roce de 2 mm³.
+
+**Los doce criterios:**
+
+| | Resultado |
+|---|---|
+| 1. Ningún hueco pierde lo que cortaba | Cumple: 0 en 8.000 |
+| 2. Ninguna pieza con hueco propio sale entera | 0 en 8.000, pero **no se cumple en el arrastre que vuelve a su inicio**, que las secuencias no prueban |
+| 3. Pilas de 2, 3 y 4 | Cumple por Patrón, sueltas y agrupadas, con y sin borrar la de abajo: el volumen de `main`. Por Duplicar sin agrupar `main` perdía el hueco y la rama no |
+| 4. Bloqueos de las rondas 1 y 2 | Cumple, con prueba |
+| 5. Ocultar, bloquear, cambiar de vista, deshacer, rehacer y cancelar | Cumple, cada uno con prueba; cancelar con Escape, también en pantalla |
+| 6. Guardar y abrir | Cumple: 150 proyectos guardados aquí se ven e imprimen igual en `main` y en la 0.6.6; el formato no cambia y abrir no marca modificado |
+| 7. 150 proyectos viejos | Cumple: 268 piezas perforadas pasan a 334 y no se pierde ninguna |
+| 8. Solo en Imprimir | Cumple: 1.000 secuencias idénticas a `main` |
+| 9. App y servidor MCP | Cumple: mover, girar, copiar, reflejar, restar, unir, borrar y convertir. Agrupar por MCP existe solo con la app |
+| 10. Cada diferencia con su regla | **No cumplido:** 8.365 de 8.375. El autor aceptó las 10 excepciones (cita en `DECISIONES.md`) |
+| 11. Tiempo | Cumple: 300 pares, 10 a 16 ms (6 a 9 en `main`); primer movimiento con 1 millón de triángulos, 1,3 a 1,6 ms en cuatro mediciones y 17,6 en otra; arrastre de 300 pares, 6 ms por cuadro. `holeOwner.perf.test.ts` lo vigila |
+| 12. Una prueba que falla al quitar cada regla | Cumple para las siete reglas. De los cambios hechos al código, tres no los detecta ninguna prueba y no son reglas: `restore` (`holeKeeper.ts`, dos variantes) y `o.holeOf` en `layoutPoses.ts:199` |
+
+**Además de las cajas:** con 12 modelos reales de hasta 4,3 millones de triángulos el hueco no se corre y mover toma 1 ms. Al dividir en Armado una pieza con su hueco, sigue en la parte que perfora; en `main` se perdía.
+
+**Defectos propios corregidos antes de evaluar:** un proyecto viejo con el hueco separado en Armado perdía el corte al imprimir (17 de 150); el hueco de una copia no reservaba su lugar en la cama; y un proyecto guardado en Imprimir se veía distinto en Armado al abrirlo con una versión anterior (23 de 150).
+
+**Primera evaluación (código 80, funcional 91, sin bloqueos) y lo que se corrigió:** alinear por el borde una pieza con un hueco que sobresale corría el hueco, y más cada vez; reflejar solo la pieza en Armado dejaba atrás su hueco; saltar en el historial de un proyecto reabierto con 300 pares tomaba 4,4 s (ahora 0,27) y deshacer y rehacer lo marcaba como modificado; 600 objetos sin tocarse, 93 a 115 ms (ahora bajo 30). Se agregaron las pruebas del borrador de recuperación, de tiempos y de tres condiciones que no tenían.
+
+**Segunda evaluación (código 82, funcional 90), además del bloqueo:**
+
+- Un hueco creado en Armado que atraviesa la pieza de arriba y entra 2 mm en la de abajo puede quedar de la de abajo: la de arriba sale maciza, sin aviso. En `main` también sale maciza. Es la regla 1 al pie de la letra.
+- Una pila vieja ya dañada se corrige a medias al abrirla, por lo mismo.
+- Abrir un proyecto con 100 pares todos encimados toma 1 s y con 200, 3,6 s. Es un caso artificial.
+- Ya pasa en `main`: aplicar huecos en Imprimir también deja la pieza sin placa, y el corte plano y separar cuerpos dejan los huecos atrás.
+
+**Verificación tras la corrección (`7b3440a3`):** las 8.000 secuencias, las 1.000 solo en Imprimir y los 150 proyectos se repitieron con los mismos resultados. `npx vitest run --maxWorkers=4`, 8.482 en verde y 4 omitidas (las que usan modelos reales pasaron aparte, 30); `npm run mcp:test`, 772; `npm run build` y `docs:enlaces` (35 documentos, 0 rotos) correctos. Recorridos con ventana: 92 en verde (`placas-armado`, `placas-repartir`, `patrones`, `instrucciones-armado`); los 186 de la lista completa pasaron antes de la corrección y no se repitieron todos.
+
+| Agente | Modelo | Duración | Tokens | Nota |
+|---|---|---|---|---|
+| `eval-codigo`, primera | Opus | 12 min | 224 mil | 80 |
+| `eval-funcional`, primera | Opus | 17 min | 236 mil | 91 |
+| `eval-codigo`, segunda | Opus | 13 min | 186 mil | 82 |
+| `eval-funcional`, segunda | Opus | 14 min | 222 mil | 90 |
+
+Sesión del lote sin agentes de desarrollo; sus tokens no se midieron. Partió a las 23:12 del 29-dic. Guía pendiente: capturas nuevas en Placas.
+
+**La app se cerró dos veces** (cerca de las 00:14 y las 00:21); solo se repitieron mediciones.
+
+### Ronda autorizada por el autor (30-dic, 06:51 a 08:00): SIN UNIR, código 78 con un bloqueo
+
+A la pregunta «¿Autorizas otra ronda corta para corregir el arrastre?», el autor respondió «Si» en la conversación de esta sesión.
+
+**Corregido (`6c2bf2e9`):** cuando la pieza vuelve justo a donde empezó el arrastre, su hueco también, tal cual estaba. Pasaba al llevar solo la pieza y también al llevar los dos juntos. La prueba nueva (`looseHoleDrag.store.test.ts`) fallaba en 8 de 14 casos antes del arreglo; después se sumaron diez casos (pieza agrupada, girada y fuera del origen, escala, varias idas y vueltas, deshacer, rehacer y cancelar) y los 24 pasan. La comparación automática suma un modo con arrastres: 2.000 secuencias (80001–82000), 2.263 vueltas al inicio, todas con la escena igual que antes. Hay un recorrido con la flecha del visor. También quedaron con prueba `restore` y `layoutPoses.ts:199`; ocho roturas a propósito, ocho detectadas.
+
+**Bloqueo nuevo, sin corregir: guardar en Armado y reabrir puede cambiar qué pieza sale perforada.** Lo encontró `eval-codigo` y la sesión lo reprodujo. Un hueco perfora A y está agrupado con B; en Armado mueves B hasta que el hueco cruza las dos:
+
+| Volumen al imprimir (mm³; cada cubo entero, 64.000) | A | B |
+|---|---|---|
+| Rama, sin cerrar el proyecto | 61.440, perforada | 64.000 |
+| Rama, guardado en Armado y reabierto | **64.000, entera** | 63.360 |
+| Rama, guardado en Imprimir y reabierto | 61.440 | 64.000 |
+| `main`, antes y después de guardar | 64.000 | 63.360 |
+
+- **Causa:** el hueco está en el mismo lugar en las dos vistas, así que no se anota su lugar propio al imprimir. El archivo no dice de quién es, y al leerlo se deduce por el grupo: se va con B. Una versión anterior lo lee igual.
+- **No pasa** si el hueco no está agrupado o está agrupado con su pieza.
+- **Por qué no se vio antes:** la comparación revisa que las poses se guarden iguales, pero no reabre e imprime; y en los 150 proyectos no salió este caso. Según el evaluador, reabrir cambió la impresión en 2 de 600 secuencias suyas.
+- **Arreglo propuesto, sin hacer:** en Armado, anotar siempre el lugar al imprimir de un hueco agrupado con una pieza que no es la suya. Falta comprobar que no cambie nada solo en Imprimir ni al abrir en la 0.6.6. La comparación debe reabrir cada secuencia e imprimirla, también con `main` y la 0.6.6.
+
+**Otros hallazgos de esa evaluación:** el botón Espejar por eje no lleva el hueco (igual que en `main`), pero la guía de Placas dice que reflejar sí lo lleva; una pieza convertida en hueco y sin dueña conserva dos lugares, con prueba pero sin declararlo; nada vigila que lo no tocado conserve sus arreglos; y `settleHole` y `sameShape` se leen mal.
+
+**No hay más rondas** (encargo del orquestador del 30-dic): la rama queda sin unir y la cola sigue.
+
+**La funcional no se repitió:** con un bloqueo no se puede unir. La última, 90, es anterior a este arreglo.
+
+**Verificación sobre `6c2bf2e9`:** las 9.000 secuencias y los 150 proyectos dan lo mismo que antes, con las mismas diez semillas sin regla; suite 8.498 en verde y 4 omitidas; MCP 772; tiempos, build y enlaces correctos. Recorridos con ventana: 318 en verde, 8 omitidos y 1 en rojo que también falla en `main` (`qa23-arrastrar-asistentes`, modelo pesado: arrastrar toma de 7,4 a 8,1 s con un tope de 4,1 a 4,7).
+
+| Agente | Modelo | Duración | Tokens | Nota |
+|---|---|---|---|---|
+| `eval-codigo`, tercera | Opus | 20 min | 255 mil | 78, un bloqueo |
+
+### Ronda «guardar y reabrir» (30-dic, autorizada por el autor)
+
+**La comparación, primero.** Cada secuencia se guarda y se reabre en las dos vistas, y se vuelve a imprimir, también después de deshacer y de mover cada pieza (`holeReopen.ts`), con un juego nuevo de huecos agrupados con una pieza que no es la suya. Antes del arreglo marcó el bloqueo: 14 de 450 secuencias imprimían distinto.
+
+**Caminos en que se pierde de quién es un hueco,** leídos en el código:
+
+| Camino | Existe | Prueba (`looseHoleReopen.store.test.ts`) |
+|---|---|---|
+| Guardar y abrir, en las dos vistas | Sí | Sí |
+| Recuperación automática | Sí, por la misma apertura | Sí |
+| Deshacer después de reabrir | Sí | Sí |
+| Reabrir un 3MF de Kurra Studio | Sí: vuelve como se imprime | Sí |
+| Insertar un `.kura` en otro proyecto | No existe | — |
+| Copiar y pegar objetos | No existe; duplicar y repetir conservan la pieza | Ya estaba |
+| Abrir un proyecto por MCP | No existe, ni con la app ni sin ella | — |
+
+**El arreglo.** En Armado, todo hueco con pieza anota su lugar al imprimir, como ya hacían las piezas; en Imprimir se conserva el de Armado si el archivo daría otro. El formato no cambia. Los 150 proyectos viejos dan lo mismo que antes, y los guardados aquí se ven e imprimen igual en `main` y en la 0.6.6.
+
+**Lo que queda.** El archivo guarda dos lugares por objeto, no de quién es el hueco. Si cruza dos piezas igual en las dos vistas, o no toca ninguna, al reabrir puede quedar con otra. Medido en 2.100 secuencias:
+
+| Guardado en | Se nota al | Cambian | Pieza perforada que sale entera | De esas, perforada en `main` |
+|---|---|---|---|---|
+| Armado | Mover una pieza e imprimir | 26 | 9 | **1** (`stacks` 430) |
+| Imprimir | Mover una pieza e imprimir | 42 | 0 | 0 |
+| Imprimir | Pasar a Armado, sin mover | 6, y se imprime igual | 0 | 0 |
+| Cualquiera | Imprimir o deshacer, sin mover | **0** | 0 | 0 |
+
+Se probaron tres formas de adivinar la pieza (la del mismo grupo, la nacida en Armado, y ninguna si hay duda): cambian qué secuencia falla, no cuántas.
+
+**Contra `main`, sin cerrar,** 700 secuencias del juego nuevo: la rama no pierde ningún hueco; `main` pierde 446 y saca 455 piezas enteras. Otras 156 diferencias se ven antes de imprimir, todas con la misma causa: al pasar por Imprimir, en `main` el hueco se va con el grupo y en la rama sigue en su pieza.
+
+**Verificación sobre `6cf8f221`** (después solo cambiaron documentos): suite 8.610 en verde y 1 omitida; MCP 772 (con el equipo cargado, 3 pasaron de su tope de 5 s; con el equipo libre, todas en verde); compilación correcta. Las 8.000 secuencias dejan las mismas 10 excepciones aceptadas, y las 1.000 solo en Imprimir son idénticas a `main` `4d0984ea`. Recorridos con ventana de Armado, placas, Dividir y visor: 252 en verde y 6 omitidos; faltan los demás de los 327. **Sin evaluar:** falta decidir qué hacer con lo que el archivo no dice.
+
+**El comparador, más estricto** (lectura del orquestador, reversible; `holeSequencesCompare.ts`). «Reunido» vale también para lo que se ve antes de imprimir, si el hueco sigue en el lugar que tenía en **su** pieza, en `main` no, y solo cambian huecos. Con eso las 156 tienen regla. Además, una pieza que en `main` sale perforada y en la rama entera queda sin regla aunque el paso tenga la suya. Cada condición tiene una prueba que falla al aflojarla, y la rama descartada sigue marcando su bloqueo.
+
+| Juego | Sin regla antes | Sin regla ahora | Pieza que sale entera | No quedan las mismas piezas |
+|---|---|---|---|---|
+| 8.000 anteriores | 10 | 42 | 31 | 1 |
+| 700 con huecos agrupados | 156 | 40 | 23 | 17 |
+
+- **Parte de lo nuevo no es comparable:** después del primer paso distinto, la misma semilla puede hacer otra operación en cada versión (en la 9, `main` combina y la rama saca del grupo).
+- **Medido en el paso exacto en que difieren,** con las mismas operaciones, en las 1.845 secuencias que se separan: con huecos agrupados, 0 piezas enteras; en las 8.000, 14. En las 14 el último paso mueve solo una pieza y su hueco va con ella («acompaña», regla 3 del diseño); en `main` ese hueco, u otro que en la rama no la corta al imprimir, cortaba a la vecina. En 13 la vecina se imprime como se ve en Armado; en la otra (pilas, 71367) el hueco cruza las dos y corta solo la suya.
+- La semilla 22 de pilas, de las muestras guardadas, es el mismo caso y la prueba la nombra.
+- **Resuelto después, el mismo día:** los clasifica el comparador (ver «Lo impreso se mide donde las versiones se separan»).
+### El proyecto guarda la pieza del hueco si hay duda (30-dic, opción B, decidida por el autor)
+
+El `.kura` lleva de qué pieza es un hueco solo si perfora dos o más y, sin el dato, se abriría con otra: es la versión 9. En los demás casos el archivo sale idéntico.
+
+**Antes del cambio** la medida marcaba el bloqueo: 9 secuencias con una pieza entera al reabrir, una de ellas perforada en `main` (`stacks` 430). Ahora las nueve imprimen lo mismo que sin cerrar, y quedan como prueba (`holeOwnerFile.store.test.ts`).
+
+| 2.100 secuencias, guardadas y reabiertas | Antes | Ahora |
+|---|---|---|
+| Guardado en Armado: cambian al mover una pieza | 26 | 13 |
+| De esas, con una pieza que sale entera | 9 | **0** |
+| Guardado en Imprimir: cambian al mover una pieza | 42 | 42 |
+| Cambian al imprimir o deshacer, sin mover | 0 | 0 |
+
+Los que quedan son huecos que no perforan dos piezas o no tienen ninguna; el autor lo aceptó mientras no dejen piezas enteras.
+
+**Cuántas veces se escribe:**
+
+| Juego | Proyectos con el campo |
+|---|---|
+| 2.100 secuencias que trabajan en Armado | 21 |
+| 1.000 solo en Imprimir | **312** (107 solo por un paso de Deshacer) |
+| 150 proyectos viejos | 0 |
+
+En Imprimir sale tanto porque la sonda apila piezas en la cama con huecos que cruzan dos (282 de los 312), y ahí no hay un segundo lugar que aclare de cuál es. Hay duda, así que la regla se cumple.
+
+- **Byte a byte:** 3.310 guardados sin duda, idénticos a los del código anterior; en los 140 con duda, al quitar el campo queda el mismo archivo.
+- **Versiones anteriores:** la 0.6.9 y la 0.6.6 rechazan los 18 archivos probados, sin romperse y sin tocar la escena abierta. Dicen «Esta versión del archivo .kura requiere una versión compatible de Kurra Studio», sin decir cuál. Los que no llevan el campo se abren e imprimen igual en las dos.
+- **Tiempo de guardar:** con 300 pares y 40 pasos de historial, de 0,57 a 1,48 s si todos los huecos cruzan dos, y de 0,55 a 0,79 s si ninguno. Con 20 pares de 20.000 triángulos, de 0,06 a 0,10 s. El borrador automático recuerda lo ya decidido: 30 ms en el primer caso.
+- **Seis roturas a propósito,** todas detectadas.
+
+**Verificación sobre `553f2eb9`** (`main` `cbd60df4` ya unido): suite 8.638 en verde y 1 omitida; MCP 772; compilación, enlaces y tiempos correctos. Las 8.000 secuencias dan las mismas 42 sin regla de arriba (10 aceptadas, 31 piezas enteras y 1 sin las mismas piezas), y las 1.000 solo en Imprimir, idénticas a `main`. Los 150 proyectos viejos, 268 → 334 piezas perforadas y ninguna perdida. Recorridos con ventana: los 327 y otros 23 de guardar, abrir y recuperar; 340 en verde, 9 omitidos y 1 en rojo que también falla en `main` (`qa23-arrastrar-asistentes`, modelo pesado).
+
+**Evaluación a ciegas sobre `15dad959`: código 88, funcional 92.** Ninguno de los dos marcó bloqueos. **No se une:** el encargo cuenta como bloqueo un proyecto que imprime distinto, y hay uno.
+
+- **Reabrir cambia lo impreso (`eval-codigo`, reproducido por la sesión).** Cubo de 40 en el origen y hueco en el aire en `80,-10,50`; en Armado, el cubo a X 80; en Imprimir, el hueco a `80,-10,0`; volver a Armado, donde se ve cortando el cubo sin ser de él. Sin cerrar, el cubo se imprime entero (64.000 mm³), como en `main`; guardado en Armado y reabierto, cortado (60.000). El archivo no distingue «sin pieza» de «no se sabe».
+- **Una pieza entera al reabrir (`eval-funcional`, no repetido por la sesión):** 1 en 1.400 reaperturas con placas y huecos dejados lejos a propósito. La cortaba por casualidad un hueco apartado.
+- **Duplicar el pasador (`eval-funcional`, reproducido):** la copia sola sigue siendo de la misma pieza y la otra sale maciza sin aviso, salvo que la copia pase por donde toque solo la otra. Guía e historial corregidos.
+- **Menores:** tres condiciones sin prueba (`storedHoleOwner.ts:26`, placas; `holeOwner.ts:266` y `:287`); con un panel de 400 huecos, pasar a Armado toma 87 ms (1,8 en `main`); el códec importa de `src/store`; y una prueba de 774 líneas.
+
+**Opción medida, sin aplicar: guardar el dato siempre que se leería otra cosa,** también «sin pieza», aunque no cruce dos. El primer caso queda corregido y no cambia ninguna de las 2.100 secuencias al reabrir. El costo es que más proyectos no se abren en versiones anteriores:
+
+| Proyectos con el campo | Solo si cruza dos (hoy) | Siempre que se leería otra |
+|---|---|---|
+| 2.100 secuencias que trabajan en Armado | 21 | 124 |
+| 1.000 solo en Imprimir | 312 | 480 |
+| 150 proyectos viejos | 0 | 0 |
+
+| Agente | Modelo | Duración | Tokens | Nota |
+|---|---|---|---|---|
+| `eval-codigo` | Opus | 22 min | 221 mil | 88 |
+| `eval-funcional` | Opus | 29 min | 220 mil | 92 |
+
+Sesión de lote: Opus 5.6, sin otros agentes en esta parte.
+
+### Lo impreso se mide donde las versiones se separan (30-dic, condiciones del orquestador)
+
+La sonda mide lo que saldría al imprimir tras cada paso, no solo al final, y el comparador mira el paso en que las dos versiones se ven distinto por primera vez: hasta ahí hicieron las mismas operaciones. Si `main` saca una pieza perforada y la rama entera, cada hueco que la cortaba en `main` tiene que ser «ajeno» o «cruza dos», además de la regla de ese paso.
+
+| Juego | Sin regla antes | Sin regla ahora |
+|---|---|---|
+| 8.000 anteriores | 42 | **10,** las aceptadas |
+| 700 con huecos agrupados | 40 | **0** |
+| 1.000 solo en Imprimir | 0 | 0 |
+
+- **Ningún hueco perdido, corrido ni pieza con hueco propio entera** al final de las 8.000, las 700 y otras 2.000 con arrastres (`lostHoles` en cero).
+- **Medir tras cada paso no cambia las secuencias:** las 18.000 de los dos lados y sus muestras dan lo mismo que antes.
+- **La semilla 22 de pilas** sale de la lista de excepciones: la explica la regla. La rama descartada sigue marcando su bloqueo (semillas 4 y 18).
+- **Siete roturas a propósito del comparador,** todas detectadas. El producto no cambió desde la evaluación.
+
+### El proyecto guarda siempre la pieza del hueco (30-dic, decidido por el autor)
+
+El dato va en todo hueco suelto, también cuando no es de ninguna pieza, en la escena, en cada paso de Deshacer y Rehacer y en el borrador de recuperación (`74ddce99`). Si nombra una pieza que no está en ese paso, se omite. La versión sigue siendo la 9.
+
+**La medida, primero.** La sonda suma un juego con dos placas y huecos dejados lejos de su pieza, compara de qué pieza es cada hueco en la escena y en cada paso, y prueba también Rehacer. Con el código anterior repitió el caso de `eval-funcional`: 5 piezas enteras en 1.500 (semillas 57, 561, 961, 1343 y 1407).
+
+| Guardar y reabrir, en las dos vistas | Antes: cambian | Antes: pieza entera | Ahora |
+|---|---|---|---|
+| 2.100 secuencias que trabajan en Armado | 13 (Armado) y 42 (Imprimir) | 0 | **0** |
+| 1.500 con placas y huecos lejos | 20 (Armado) y 646 (Imprimir) al mover una pieza | 5 | **0** |
+| 1.400 nuevas (90001 en adelante; 400 con placas) | — | — | **0** |
+| 1.000 solo en Imprimir | — | — | **0** |
+
+- **Se compara** verlo en las dos vistas, imprimirlo, mover cada pieza, deshacer, rehacer, y la pieza de cada hueco antes y después. Ningún archivo se rechazó al reabrir.
+- **Sin cerrar, igual que antes:** las 9.000 secuencias dan lo mismo, archivo por archivo, con las 10 excepciones aceptadas.
+- **150 proyectos viejos:** 268 → 334 piezas perforadas, ninguna perdida y ninguno modificado al abrir; idénticos a la versión anterior de la rama en lugar y pieza, también después de deshacer.
+- **Sin huecos sueltos:** 150 archivos y 150 borradores idénticos, byte a byte, a los de `main`.
+- **Versiones anteriores:** `main` (el código de la 0.6.9) y la 0.6.6 rechazan 150 de 150 archivos nuevos, y la escena abierta no cambia.
+- **Tiempo de guardar** (300 pares, 40 pasos; primer guardado): 1.198 → 467 a 486 ms si todos los huecos cruzan dos, 645 a 660 → 492 a 519 si no. En `main`, 453 a 470.
+- **Código:** 84 líneas menos y 56 más, sin contar pruebas. Sobró `unclearHoles`, la memoria de `storedHoleOwner.ts`, el import del store desde el códec y lo que se anotaba en el lugar del hueco solo para el archivo.
+
+**Verificación sobre `e86f74ec`:**
+
+- **Suite completa con los modelos reales** (`KURA_MODELS_DIR`): 8.652 en verde, 0 en rojo y 1 omitida, que busca el modelo según la carpeta de trabajo y aparte también pasa. La primera corrida, sin la variable, dejó 5 omitidas y un rojo de otra área que depende del tiempo (`connectorCheckSlice.test.ts`); no se repitió. MCP 772; compilación y enlaces correctos.
+- **Tiempos, batería completa (58 archivos):** 126 en verde, 5 en rojo y 10 omitidas. Corre unos 14 procesos a la vez y ocupa todo el equipo. Entre esa corrida y otra anterior, cortada, hubo ocho rojos. **Los ocho pasan corridos solos, con un proceso.** Siete se compararon con `main` `cbd60df4`, alternando, y toman lo mismo: detallar a 300 mil triángulos (2,6 s y 2,6 a 2,9), cuerpos de 1 millón (1,5 y 1,5 a 1,6), reparar agujeros (2,5 a 2,6 en ambos), rosca grande (1,8 a 1,9 en ambos), silueta de 140 puntos (0,26 y 0,27 a 0,31), unión de cáscaras (pasa en ambos) y **la esfera de 250 mil triángulos con un vecino (229 a 234 ms y 235 a 241), que usa `overlap.ts`**. El octavo es de este lote y no existe en `main`: recuperar de quién son 300 huecos dio 80 ms contra un tope de 60 con el equipo ocupado.
+- **Recorridos con ventana** de guardar, abrir, recuperar, Armado, placas y visor: 235 en verde y 1 omitido.
+- Pasar a Armado con un panel de 400 huecos toma 12 ms la primera vez (3 en `main`); los 87 de la evaluación anterior no se repitieron.
+
+**Evaluación a ciegas: código 88 sin bloqueos, funcional 82 con un bloqueo. No se une.** Ninguno encontró una diferencia al reabrir: 545 y 460 comparaciones propias.
+
+- **Bloqueo (`eval-funcional`, reproducido por la sesión): dividir en Armado y después cambiar las placas.** Caja de 60 × 24 × 40 dividida en Armado en tres partes, con un hueco en la última. Al crear una placa sin haber pasado por Imprimir, el hueco se imprime en su lugar viejo: su pieza sale entera y corta a la vecina, sin aviso.
+
+| Última parte, mm³ (entera, 18.499) | `main` | Rama | Arreglo medido |
+|---|---|---|---|
+| Agrupado, sin tocar placas | 17.635 | 17.635 | 17.635 |
+| Agrupado, crear una placa | 17.635 | **18.499** | 17.635 |
+| Suelto, sin tocar placas | 18.499 | 17.635 | 17.635 |
+| Suelto, crear o borrar una placa | 18.499 | **18.499** | 17.635 |
+
+- **Ya estaba en `4fb4e2b5`:** no lo trajo guardar siempre la pieza. Las secuencias al azar no dividen ni cambian placas en Armado.
+- **Causa:** una parte recién dividida no guarda lugar propio al imprimir; se calcula según las placas. Su hueco sí lo guarda, y queda viejo cuando las placas cambian.
+- **Arreglo medido y revertido, sin aplicar:** que el hueco no guarde lugar propio mientras su pieza no lo tenga; es quitar una condición (`placedWithOwner`, `holeOwner.ts`). Corrige los diez casos probados (suelto y agrupado; crear, borrar o cambiar la cama de una placa). Con él, 0 diferencias al reabrir en 3.600 secuencias, las 9.000 sin cerrar dan lo mismo y pasan las 712 pruebas del área. Falta agregar la prueba y dividir y cambiar placas en las secuencias.
+- **Menores de código:** mover una pieza hasta casi el límite de coordenadas (100 m) puede llevar su hueco fuera de él, y el proyecto no se guarda (cubo a X 99.995); con mallas abiertas, un hueco puede pasar a una pieza que solo cruza por cajas; dos cambios a propósito que ninguna prueba del área detectó (recuperar la pieza al deshacer en un proyecto viejo y `settleHoles` antes de cambiar de vista); `TypeError` en vez de `ProjectCodecError` con un objeto nulo; y versión 9 de más si todos los datos se omiten.
+
+| Agente | Modelo | Duración | Tokens | Nota |
+|---|---|---|---|---|
+| `eval-codigo` | Opus | 22 min | 212 mil | 88 |
+| `eval-funcional` | Opus | 25 min | 234 mil | 82, un bloqueo |
+
+Sesión de lote: Opus 5.6, sin otros agentes en esta parte.
+
+
+#### Ronda «dividir y placas» (30-dic, autorizada por el autor: «Otra ronda»)
+
+**Primero la búsqueda, después el arreglo.** Se listó todo lo que cambia el lugar, la forma, el rol, la placa o la existencia de una pieza o un hueco (54 acciones del store, los comandos del bus y las herramientas `kura_*`, que llaman a las mismas acciones) y se marcó qué lo cubre.
+
+| Operaciones | Antes de esta ronda | Ahora |
+|---|---|---|
+| Mover, girar, escalar, arrastrar, agrupar, desagrupar, sacar del grupo, restar, unir, Patrón, duplicar, espejo con copia, borrar, deshacer, rehacer, cambiar de vista, mover a otra placa | Secuencias | Secuencias |
+| Dividir, cortar, separar cuerpos, ordenar lo dividido | Nada | Secuencias y `looseHoleDivided` |
+| Crear, borrar y quitar placas, cambiar su cama, asignar, una placa por pieza, repartir, grupos en placas, cambiar de impresora | Nada en Armado | Secuencias y `looseHoleDivided` |
+| Convertir en hueco o en pieza, hueco nuevo, duplicar solo el hueco o la pieza, borrar un hueco, copiar con Alt, mover como bloque | Prueba propia o nada | Secuencias |
+| Ahuecar, espejo sin conservar, alinear, centrar, apoyar, quitar el giro, orientar, reescalar, cambiar medidas, restar todos | Prueba propia o nada | Secuencias |
+| Detallar, simplificar, suavizar, textura, pintar, reparar (rehacen la malla en su lugar) | Sin secuencia | Igual: el hueco compara la malla nueva como en «cambiar medidas» |
+| Imanes, torretas, ojales, pasos de cable, roscas, moldes, envolvente, SVG, importar, recetas | Sus pruebas | Igual: los agregados tienen su propio seguimiento, y lo demás crea piezas por el mismo camino |
+| Reordenar placas | No existe esa operación | No existe |
+
+Cada operación nueva se hace en Armado o, 3 de cada 10 veces, en Imprimir. Se revisa lo impreso tras cada uno de los cinco pasos, no solo al final.
+
+**Lo que encontraron solas.** Con el código anterior, 2.000 secuencias dieron el bloqueo sin que se les dijera dónde mirar: dividir y después crear o quitar una placa, repartir o cambiar de impresora. Las versiones anteriores de la sonda no lo veían.
+
+| 8.000 secuencias nuevas (10001 a 14000 y 20001 a 24000) | `main` | Rama |
+|---|---|---|
+| Huecos que pierden todas las piezas que cortaban en Armado | 6.987 | **1,** igual en `main` |
+| Piezas con hueco propio que salen enteras | 7.422 | **0** |
+| Diferencias con `main` sin regla | — | 21, revisadas a mano |
+
+- **Arreglo 1 (`6c7495b6`), el bloqueo:** el hueco no guarda lugar propio al imprimir mientras su pieza no lo tenga. Seis cambios de placas, cama o impresora con prueba fija, suelto y agrupado, con reapertura.
+- **Arreglo 2 (`cd02bb2d`), un defecto nuevo:** un hueco que cruza dos piezas y se mueve con la segunda quedaba de una vecina quieta que también perforaba al llegar; al cambiar de vista volvía con la vecina y la otra salía entera. Era la regla 1 mal aplicada, no falta una regla.
+- **Arreglo 3 (`bd654c2c`), el límite de coordenadas:** un hueco que pasaría los 100 m queda en el borde. En 1.500 secuencias al límite, no se guardan 41 proyectos contra 55 en `main`; los 41 también fallan ahí, y en todos se sale una pieza (espejo, patrón, cortar, dividir, duplicar). **El criterio «ninguna operación deja un proyecto que no se puede guardar» no se cumple para esas piezas;** es un defecto anterior al lote y queda en el anexo.
+- **El hueco perdido (20278)** es una parte de Dividir convertida en hueco, que el diseño deja fuera de las siete reglas. En `main` pasa lo mismo.
+- **Las 21 sin regla:** en 20, el hueco no estaba en su pieza en `main` y el paso siguiente (restar, unir, alinear, repartir, dividir) partió desde ahí. En la otra (10359), un hueco cruza dos piezas encimadas y cada versión lo imprime en una.
+- **Menores de código corregidos:** un objeto nulo da el error de proyecto dañado, la versión 9 se escribe solo si queda un dato que guardar, y están las dos pruebas que faltaban.
+
+Semillas de las 21, en lista aparte de las 10 que aceptó el autor:
+
+| Causa | Semillas |
+|---|---|
+| «Reunido» que arrastra al paso siguiente: en `main` el hueco no estaba en su pieza | 10295, 10942, 11133, 11214, 11993, 12462, 12484, 12539 (3), 12589 (2), 13230, 21185, 21358, 22778, 23025, 23466 (2), 23524 |
+| «Cruza dos»: perfora dos piezas encimadas y sale en una | 10359 |
+
+El comparador no las reconoce solo: hacerlo pedía aceptar cualquier diferencia posterior a un hueco reunido, y eso taparía fallas reales.
+
+**Las 700 con huecos agrupados:** 0 sin regla y ningún hueco perdido. **Prueba inversa del arreglo 2:** un hueco movido junto con las dos piezas que perfora sigue siendo de la suya; falla si se rompe la regla.
+
+**Reabrir en las dos vistas:** 0 diferencias y 0 rechazos en 5.000 (4.000 nuevas y 1.000 de los otros juegos). **Las 9.000 de antes, sin cerrar:** solo las 10 excepciones aceptadas; las 1.000 solo en Imprimir, idénticas a `main`. **150 proyectos viejos:** 268 → 334 piezas perforadas, ninguna perdida, ninguno modificado al abrir. **Sin huecos:** 150 archivos y 150 borradores iguales a los de `main`, byte a byte. **Guardar** 300 pares con 40 pasos: 382 a 394 ms contra 366 a 385 en `main`; la primera vez, 490 contra 474 a 478.
+
+**Suites sobre el código final (`bd654c2c`):** 8.674 en verde, 0 en rojo y 1 omitida, con los modelos reales; MCP 772; compilación y enlaces correctos. **Recorridos con ventana,** ahora con todo Dividir: 403 en verde, 9 omitidos y 1 en rojo (`qa23-arrastrar-asistentes`, modelo real pesado). Corrido solo falla igual en las dos versiones: 7.622 ms aquí y 7.537 en `main`, con tope cercano a 4.150.
+
+**Tiempos, batería completa (58 archivos, 33 min):** 117 en verde, 14 en rojo y 10 omitidas. Parte del tiempo el equipo compilaba otro proyecto. Los 10 archivos con rojos, repetidos solos y con un proceso, pasan enteros en la rama y en `main` con tiempos parejos: detallar a 300 mil triángulos 2,75 y 2,80 s; un hueco de drenaje 27,2 y 23,6 s; busto 35,9 y 36,1 s; cáscaras 91,3 y 90,4 s.
+
+**Evaluación a ciegas: código 87 y funcional 88, sin bloqueos.**
+
+- **`eval-funcional`:** 700 secuencias propias de 8 pasos con dividir, cortar, placas, cama e impresora; reabrir y seguir trabajando, 0 diferencias. Observa que un hueco sobre la costura de una división puede quedar de la parte que menos perfora.
+- **`eval-codigo`:** 1.400 secuencias propias y 16 roturas a propósito, 15 detectadas. La que no detectó (`settleHoles` antes de cambiar de vista, `layoutSlice.ts`) sí la detectan las secuencias, que no incluyó: al quitarlo fallan 5 pruebas. Halló que «Quitar el giro» deja girado un hueco que ya estaba en 0, y que los botones Espejar no llevan el hueco, como en `main`; la guía daba un remedio que no sirve y se corrigió.
+- Lo que observaron queda en el anexo, sin tocar el código ya evaluado.
+
+| Agente | Modelo | Duración | Tokens | Nota |
+|---|---|---|---|---|
+| `eval-codigo` | Opus | 22 min | 271 mil | 87 |
+| `eval-funcional` | Opus | 13 min | 220 mil | 88 |
+
+Sesión de lote: Opus 5.6, sin otros agentes en esta ronda.

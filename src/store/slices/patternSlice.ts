@@ -17,6 +17,7 @@ import { copyBedFor } from '../../core/scene/activePlateBed';
 import { copyNamer, freeName } from '../../core/scene/copyNames';
 import { copyMarks } from '../../i18n/copyMarks';
 import { groupSelection, MAX_GROUP_NAME } from '../../core/scene/groups';
+import { carriedHoles } from '../../core/scene/holeOwner';
 import { patternPrintPoses, withPrintPoses, type CopyMirror } from '../../core/scene/patternPrintPoses';
 import { makeId } from '../../core/scene/sceneObjects';
 import type { SceneObject } from '../../types/kura';
@@ -101,8 +102,10 @@ export function createPatternSlice(ctx: StoreContext): Partial<KuraStoreState> {
       }
       // Solo pierden los parámetros las originales que se funden (unión) o cuya malla se reemplaza (espejo sin original).
       const replaced = request.kind === 'mirror' && !request.spec.keepOriginal;
+      // El espejo que reemplaza cambia la pieza de lugar: en armado, su hueco suelto va con ella.
+      const reflected = replaced ? [...sources, ...carriedHoles(get().objects, new Set(sources.map((s) => s.id)), get().layout)] : sources;
       const asked = replaced || request.union
-        ? ctx.paramsLoss.confirm({ operation: replaced ? 'menu.mirror' : 'inspector.op.union', pieces: sources })
+        ? ctx.paramsLoss.confirm({ operation: replaced ? 'menu.mirror' : 'inspector.op.union', pieces: reflected })
         : null;
       if (asked && !(await asked)) return null;
       const cells = plan.cells;
@@ -110,7 +113,7 @@ export function createPatternSlice(ctx: StoreContext): Partial<KuraStoreState> {
 
       // Espejo sin conservar la original: se reemplaza la malla de cada pieza (un solo paso).
       if (request.kind === 'mirror' && !request.spec.keepOriginal && mirror) {
-        const res = mirrorAcrossPlane(opCtx(), { sources, plane: mirror, keepOriginal: false, nameOf: (s) => s.name });
+        const res = mirrorAcrossPlane(opCtx(), { sources: reflected, plane: mirror, keepOriginal: false, nameOf: (s) => s.name });
         const step = commitChange(res.change, { select: sources.map((s) => s.id) });
         tagStepLabel(step, { key: 'pattern.title' });
         get().addResultToast(tr('pattern.toast.mirrored', { count: sources.filter((s) => !isAddon(s)).length }), step);

@@ -531,7 +531,6 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 
 ### Lote 7, lo que quedó fuera (27-dic)
 
-- **Hueco suelto que se separa de su pieza (media, sin aviso).** Un hueco sin agrupar, movido en Armado junto con su pieza, queda lejos de ella al volver a Imprimir: con un cubo de 40 mm movido 80 y 60 mm, el hueco queda a 85 mm. El original ya lo pierde desde antes; con el lote 7 lo pierden también las copias de un Patrón hecho en Armado, que antes lo conservaban porque quedaban en su pose de Armado. Agrupado queda bien. Falta que un hueco suelto siga a la pieza que perfora (`posedObjects`, `layoutPoses.ts`).
 - **Una copia que no cabe puede quedar sobre la cama de la placa vecina (media, con aviso; la posición ya se calculaba así).** `besideBed` (`freeSpot.ts`) mira las piezas y no las otras camas: 17 de 200 duplicados en Imprimir (25 en `main`) y 5 de 200 en Armado. Con A de 200 mm en la placa 1 y B de 100 mm en la 2, la copia de A ocupa la cama 2 y deja fuera a la de B, que sola cabría. Distribuir e importar ya lo evitan.
 - **Bandejas: el reparto depende del orden.** Con una placa de 256 mm y otra de 150, las bandejas de 100 y 240 mm dejan fuera la de 240; al revés caben las dos. Se arregla ubicando primero las grandes (`trayPlacement.ts`). Tampoco se mira la altura propia de la placa, ni si está bloqueada la placa donde la bandeja ya caía bien (esto último, leído y no probado).
 - **Un 3MF de una sola bandeja no se reparte:** con la placa activa ocupada queda al costado aunque haya otra vacía, y puede quedar entre dos placas.
@@ -542,29 +541,41 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 - **Nota larga solo en el historial:** el aviso dice que se recortó la nota de la placa aunque la visible esté intacta.
 - **Código:** tres buscadores de «hueco libre o al costado» con reglas distintas (`settleUnplaced`, `settleInBed`, `placeTrays`); `settleInBed` compara cajas de bloque y a veces mueve copias que ya estaban libres; `overlapsXZ` sigue repetida en `keptHalf.ts`; falta comentar por qué `modelIoActions.ts` apaga `platesExceedBed` al repartir bandejas; falta probar el recorte de nombres sin `Intl.Segmenter`.
 
-### Lote 7b, sin unir tras tres rondas (27-dic)
+### El hueco suelto sigue en su pieza: lo que quedó fuera (30-dic)
 
-Se retoma con el diseño aprobado el 29-dic ([HUECO_SUELTO.md](diseno/HUECO_SUELTO.md)), en una rama nueva. Lo que se encontró en la rama `fix/lote-7b-hueco`, por gravedad:
+Lote 7b, rehecho según [HUECO_SUELTO.md](diseno/HUECO_SUELTO.md) en la rama `fix/lote-7b-dueno`. Reemplaza a `fix/lote-7b-hueco`, que no se une; lo que se encontró en ella está en `EVALUACIONES.md` (27-dic). Unido el 30-dic. Lo trae el cambio:
 
-- **Bloqueo: copias de Patrón apiladas.** Un hueco que pasa a perforar también otra pieza puede dejar la suya: 1 de 3 placas perforadas, y 0 de 2 si se borra la de abajo (`main`: todas). Falta preferir la pieza que venía acompañando, o la que se movió con él, antes que la que está igual en los dos modos, y elegir una si la suya se borra y perfora otras. La prueba debe apilar 2, 3 y 4 copias, sueltas y agrupadas, con y sin borrar, midiendo el volumen exportado; y la sonda, contar como fallo que el hueco cambie de pieza.
-- **Otro camino, sin probar:** derivar el lugar del hueco al leer, sin escribir su pose y guardando exactamente lo que guarda `main`. Tres rondas de decidirlo en cada paso arreglaron unos casos y rompieron otros.
-- **Ocultar una pieza cambia el hueco de lugar (media, según el evaluador):** con original y copia apilados, ocultar el original y su hueco lo pasa a la copia.
-- **Deshacer, rehacer y cancelar sin prueba que falle (media):** cambiar `restoreScene` por `set` en `historySlice.ts` deja todo en verde, aunque la sonda del evaluador da poses equivocadas en 144 de 500 secuencias. Tampoco tienen prueba los agregados y piezas de Dividir, no decidir durante un arrastre, ni el límite de triángulos.
-- **Pausa con mallas grandes (media):** el primer movimiento detiene la pantalla unos 0,4 s con 489 mil triángulos y 0,9 s con 988 mil. Sobre 1 millón el hueco no sigue a su pieza.
-- **Escenas con muchos huecos (media-baja):** mover 300 pares a la vez toma 264 ms (6 en `main`); duplicar 200, cerca de 1 s (0,16 en `main`), según el evaluador.
-- **Hueco sin pieza:** se decidió que quede en Imprimir en el mismo lugar que en Armado. Exigir lo mismo que `main` no es posible sin guardar algo más. Quedan excepciones: semilla 5282; y, según el evaluador, un hueco cuya pieza pasa a rol de hueco (queda en x = 8 y en Armado está en 68). Piezas cortadas en Imprimir por un hueco sin pieza que en Armado no las toca, en 6.000 secuencias: 55 en la rama y 55 en `main`. Difieren en cuatro: en las semillas 218 y 526 `main` corta de más, y en 1384 y 3545, la rama. Las semillas 2338 y 2472 ya dan lo mismo que `main`.
-- **Ocho huecos que perforan dos piezas separadas en Imprimir** siguen a una y `main` a la otra: semillas 1630, 2893, 2952, 3578, 3916, 5511, 5544 y 5817.
-- **Algunas copias sólidas caen en otro lugar de la cama que en `main` (baja, según los dos evaluadores).**
-- **Código:** `restOf` tiene unas diez reglas cuyo orden importa y no está explicado; `looseHoleIds` (`rigidFollow.ts`) y `looseHolePoses.ts` definen «hueco suelto» de forma distinta; el filtro de piezas del grupo está dos veces; por MCP solo hay pruebas de mover y Patrón.
-- **Por decidir:** un hueco corregido en Imprimir pierde esa corrección si después se mueve con su pieza en Armado.
+- **«Quitar el giro» en Armado deja el hueco girado (media). Lo trae el lote.** Pasos: en Armado, gira una pieza dejando su hueco suelto en 0, elige los dos y quita el giro. El hueco queda girado al revés que la pieza; si repites la orden, queda en 0 pero corrido. En `main` queda en 0 y en su lugar. Causa: la operación salta lo que ya está en 0 y las reglas entienden que no lo incluyó. Salida: que las operaciones pasen los objetos incluidos en vez de deducirlos.
+- **Al dividir, un hueco sobre la costura puede quedar de la parte que menos perfora (media). Ya estaba:** en `main` esas partes también salen mal. Pasos: caja de 60 × 24 × 40, hueco de 6 × 6 a 9 mm del centro, dividir en tres en Armado y volver a Imprimir. Le quita 96 mm³ a una parte y 768 a otra; queda de la primera, y la otra sale entera sin aviso. Remedio, en la guía: aplicar la resta antes de dividir. Salida: elegir la que más perfora cuando no hay otra señal, o que perfore todas las que cruza, como al dividir en Imprimir.
+- **Los botones Espejar X, Y y Z dejan el hueco atrás. Ya estaba.** Pasos: en Armado, refleja con un botón una pieza asimétrica con su hueco; el hueco no se mueve y puede dejar de perforarla. Patrón › Espejo sí lo lleva. Falta llevarlo también ahí, en la app y en el MCP.
+- **Un hueco sin pieza, pero agrupado,** puede quedar en lugares distintos en las dos vistas. No perfora nada; falta ver si `main` hace lo mismo.
+- **Código:** `exactPose` y `matrixOf` repetidas en `core/scene`, y `looseHoleInAssembly.store.test.ts` con cerca de 800 líneas.
+- **Una parte de Dividir convertida en hueco** conserva sus dos lugares y no sigue a ninguna pieza: al imprimir puede cortar otra. Ya estaba: la semilla 20278 da lo mismo en `main` con los mismos pasos. El diseño la deja fuera de las siete reglas.
+- **Una pieza a más de 100 m del centro impide guardar. Ya estaba.** Pasos: lleva una pieza a X 99.990 y refléjala, repítela con un patrón, córtala, divídela o duplícala. Al guardar aparece «No se pudo guardar el proyecto. El archivo .kura no es válido o está dañado», con el nombre de la pieza; se arregla acercándola. En 1.500 secuencias al límite fallan 41, y las mismas 41 fallan en `main` (55 allá); ninguna por un hueco.
+- **Un hueco llevado al borde de los 100 m queda corrido respecto de su pieza.** Lo trae el lote, a cambio de que el proyecto se pueda guardar.
+- **Mallas abiertas:** un hueco fuera de su pieza puede pasar a otra que solo cruza por cajas.
+- **La copia sola de un hueco que cruza dos piezas sigue siendo de la misma,** aunque la pongas para perforar la otra, y esa sale maciza sin aviso. Si la copia pasa antes por donde toca solo la otra, funciona; así lo dice la guía.
+- **Un proyecto con huecos sueltos usa la versión 9 del `.kura`:** la 0.6.9 y las anteriores no lo abren (decidido por el autor el 30-dic: guardar siempre de qué pieza es). Su mensaje dice que requiere una versión compatible, sin decir cuál. Un borrador de recuperación con ese dato tampoco se recupera en ellas.
+- **Una pieza convertida en hueco que no perfora ninguna conserva dos lugares,** el de Imprimir y el de Armado.
+- **Abrir muchas piezas y huecos todos encimados es lento:** 100 pares, 1 s; 200 pares, 3,6 s.
+- **Un hueco que perdió su pieza puede perforar otra al imprimir (media-baja, sin aviso).** Si en Armado borras la pieza y dejas su hueco, queda donde se ve en las dos vistas; si ahí hay otra pieza en la cama, la perfora. En `main` la copia de un hueco conservaba su lugar aparte. Seis casos en 8.000 secuencias: semillas 60182, 60306, 60566, 60857, 61464 y 71468. En los seis el hueco se ve sobre la otra pieza al volver a Imprimir, antes de aplicar la resta.
+- **Un hueco que cruza dos piezas armadas se imprime solo en la suya,** sin aviso (decisión 2A). Está en la guía de Placas.
+- **Un hueco apartado conserva la distancia a su pieza,** así que al imprimir puede caer sobre otra.
+- **Separar una pieza de su hueco en Imprimir (moverla sola o repartir) los separa también en Armado** (media). En `main`, Armado conservaba el corte y ahí todavía se podía aplicar la resta. Es la regla 4 junto con la 3; al imprimir el resultado es el mismo que en `main`. Está en la guía. Se resuelve si el hueco va con su pieza también en Imprimir.
+- **Proyectos viejos con pilas de copias ya dañadas:** al abrirlos, un hueco que toca dos copias puede quedar en la que solo roza, y esa copia sale con un agujero ciego. En `main` esas copias salían enteras. Salida posible: preferir la que corta más volumen.
+- **Mallas de más de 50.000 triángulos:** un hueco cercano que no la toca puede quedar como suyo, porque se decide por cajas.
 
-Ya pasa en `main`, o quedó decidido así:
+Ya pasaba en `main`, o quedó fuera del lote:
 
-- Un Patrón hecho en Armado antes de mover, y todo movido después, deja el hueco del original a 70 mm; un Patrón hecho en Imprimir y una copia movida con su hueco en Armado, también.
-- Una pieza que nace de una booleana en Armado no trae pose de impresión y puede caer sobre otra al imprimir.
+- **Unir o restar en Armado:** la pieza que nace no trae lugar propio al imprimir y puede caer sobre otra. Cuatro casos en 8.000 secuencias difieren de `main` por esto: semillas 60011, 61841, 70637 y 71745. En tres sale un corte de más; en la 60011 la pieza sale casi entera (38.398 de 38.400 mm³; 36.864 en `main`), porque la cortaba un hueco que en Armado ya no la tocaba.
 - Con placas, aplicar huecos o restar en Armado deja la pieza sin placa, y exportar la escena dice «No hay objetos visibles».
-- Al salir una pieza de su grupo, el grupo puede arrastrar a su hueco si las copias que quedan comparten desplazamiento.
-- Cancelar una importación por tandas (`importInsertion.ts`) no usa `restoreScene`.
+- Que el hueco vaya con su pieza al cambiarla de placa o repartir en Imprimir.
+- Mostrar en el árbol de quién es cada hueco.
+- Aplicar huecos en Imprimir también deja la pieza sin placa. El corte plano y separar cuerpos dejan los huecos donde estaban.
+- Un hueco hecho para la pieza de encima que entra 1 mm en la de abajo puede quedar como de la de abajo (en `main` se imprime igual).
+- El recorrido del modelo pesado (`qa23-arrastrar-asistentes`) falla también en `main`: arrastrarlo toma más de 7 s y el tope sale de comparar con orbitar, que ahora toma 0,6 s. Falta ver si el arrastre es lento o el tope quedó mal.
+- Alt y arrastrar copia solo la pieza elegida, nunca su hueco.
+- Cancelar una importación por tandas (`importInsertion.ts`) no usa la reposición de escena del historial.
 
 ### Lote 9, segunda entrega: lo que quedó fuera (29-dic)
 

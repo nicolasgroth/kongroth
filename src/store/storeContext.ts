@@ -24,6 +24,7 @@ import { APP_BUILD_POLICY, makeId } from '../core/scene/sceneObjects';
 import { inputsAreCurrent } from '../core/scene/sceneRules';
 import { reconcileGroups } from '../core/scene/groups';
 import { copyBedFor, projectBed } from '../core/scene/activePlateBed';
+import { createHoleKeeper, type HoleKeeper } from './holeKeeper';
 import { copiesOutsideBed, copiesOutsideWarnings } from '../core/scene/copiesOutside';
 import { separateCopiedPrintPoses } from '../core/scene/layoutPoses';
 import { adoptNewPieces } from '../core/scene/plateAdopt';
@@ -79,6 +80,8 @@ export function setStoreEngineClient(client: EngineClient | null): void {
 }
 
 export interface StoreContext extends ActionOutcome {
+  /** Los huecos sueltos y su pieza: al soltar un arrastre y al reponer una escena (`holeKeeper.ts`). */
+  holes: HoleKeeper;
   set: SetState;
   get: () => KuraStoreState;
   runtime: StoreRuntime;
@@ -225,6 +228,12 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
     const next = separateCopiedPrintPoses(before, state.objects, (plateRef) => copyBedFor(state, plateRef));
     if (next) rawSet({ objects: next });
   };
+  // Cada hueco suelto sigue en su pieza, en los dos modos. Va al final: mira las poses ya definitivas de las piezas.
+  const holes = createHoleKeeper(() => runtime.transformSnapshotBeforeDrag);
+  const keepHolesOnPieces = (prev: KuraStoreState) => {
+    const next = holes.after(prev, get());
+    if (next) rawSet({ objects: next });
+  };
   // Un imán conserva su medida: si su pieza cambia de escala (por cualquier camino), vuelve a su cara a escala propia.
   const keepMagnetsOnHosts = (before: SceneObject[] | undefined) => {
     const objects = get().objects;
@@ -242,6 +251,7 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
     if (prev) keepPlatesCoherent(prev.objects, prev.plates);
     if (prev) keepActivePlateInSync(prev);
     if (prev) keepCopiesApartInPrint(prev.objects);
+    if (prev) keepHolesOnPieces(prev);
     dropStaleSegmentation();
     pendingCancel?.settle(progressKey(get()?.busyProgress));
   }) as SetState;
@@ -534,7 +544,7 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
   };
 
   return {
-    set, get, runtime, tr, pushHistory, pushHistoryStep, limitHistory, isHistoryLocked, ...outcome, ownOutcome,
+    set, get, runtime, holes, tr, pushHistory, pushHistoryStep, limitHistory, isHistoryLocked, ...outcome, ownOutcome,
     reportEngineWarnings, recordEngineWarnings, engineWarningReporter, reportCopiesOutside, currentSegmentationFor, projectErrorMessage, opCtx, assertCurrent, commitChange,
     runEngine, beginPlacing, cancelBusyOperation, runEngineDetached, startEngineJob, trackBackground: background.track, trackAnalysis, cancelRelease, paramsLoss,
     engineWarnings, noteParametersLost: () => undefined,

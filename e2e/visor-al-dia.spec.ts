@@ -16,7 +16,7 @@ import { modulesStorageState } from './modulesStorageState';
 import { aPixel } from './qa12-helpers';
 import { abrir, cmd } from './qa25a-helpers';
 import { importarStl, stlCubes } from './ux-escena-helpers';
-import { camaraQuieta, ponerCamara, type Punto } from './visor-helpers';
+import { agarre, camaraQuieta, ponerCamara, type Punto } from './visor-helpers';
 import { atrasada, comparar, descansar, forzar, foto, instalarSonda, navegadorDePrueba, png } from './visor-sonda';
 import { munecoStl } from './zonasMunecoStl';
 
@@ -144,21 +144,6 @@ async function arrastrar(page: Page, de: { x: number; y: number }, dx: number, d
   await page.mouse.move(de.x + dx, de.y + dy, { steps: 8 });
   if (soltar) await page.mouse.up({ button: boton });
 }
-
-/** Punto de pantalla del agarre `nombre` del manipulador. */
-const agarre = (page: Page, nombre: string) => page.evaluate((n) => {
-  const st = (window as any).__r3f.getState();
-  let g: any = null;
-  st.scene.traverse((o: any) => { if (o.picker && o.gizmo && o.mode) g = o; });
-  const picker = g.picker[g.mode];
-  picker.updateWorldMatrix(true, true);
-  const m = picker.children.find((c: any) => c.name === n);
-  m.geometry.computeBoundingSphere();
-  st.camera.updateMatrixWorld();
-  const p = m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld).project(st.camera);
-  const r = st.gl.domElement.getBoundingClientRect();
-  return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
-}, nombre);
 
 for (const foco of [false, true]) {
   const interfaz = foco ? 'Foco' : 'Clásico';

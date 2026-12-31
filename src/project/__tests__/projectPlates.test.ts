@@ -17,7 +17,7 @@ import { DEFAULT_PRINTER_PROFILES, type MeshData, type SceneObject } from '../..
 import type { ScenePlate } from '../../types/plates';
 import {
   decodeProject, encodeProject, encodeProjectImage, INFO_FORMAT_VERSION, PIECES_FORMAT_VERSION,
-  PLATES_FORMAT_VERSION, PLATE_DESCRIPTION_FORMAT_VERSION, type ProjectDocument,
+  PLATES_FORMAT_VERSION, HOLE_OWNER_FORMAT_VERSION, PLATE_DESCRIPTION_FORMAT_VERSION, type ProjectDocument,
 } from '../projectCodec';
 import { ROLE_FORMAT_VERSION } from '../projectRoleMigration';
 import { assembleDocument, splitDocument } from '../recoveryDraftFormat';
@@ -103,7 +103,7 @@ describe('versión del .kura según las placas', () => {
   });
 
   it('una versión más nueva dice "no soportada"', () => {
-    const future = repackKura(encodeProjectImage(withPlates()), PLATE_DESCRIPTION_FORMAT_VERSION + 1);
+    const future = repackKura(encodeProjectImage(withPlates()), HOLE_OWNER_FORMAT_VERSION + 1);
     expect(() => decodeProject(future)).toThrowError(expect.objectContaining({ code: 'unsupported' }));
   });
 });

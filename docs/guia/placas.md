@@ -73,6 +73,18 @@ El selector **Imprimir / Armado / Libre** está al inicio de la tira de placas, 
 
 Lo que muevas en Armado o Libre no cambia el lugar de la pieza en su placa: al volver a **Imprimir** con el selector, todo regresa a su placa.
 
+### Los huecos sueltos en Armado
+
+Un hueco (una pieza en modo resta) es de la primera pieza que perfora, aunque no los agrupes:
+
+- **Si mueves la pieza en Armado, su hueco va con ella,** también si está bloqueado. Si mueves solo el hueco, cambia de lugar en la pieza, y así se imprime. También va con ella al reflejarla con **Patrón › Espejo** sin conservar la original; los botones **Espejar X, Y y Z** reflejan solo la pieza y dejan el hueco donde estaba.
+- **En Imprimir, mueve la pieza junto con su hueco.** Ahí mover solo la pieza no lleva el hueco, y **Repartir…** tampoco. Como el lugar del hueco en su pieza es el mismo en las dos vistas, si los separas en Imprimir también se ven separados en Armado. Agrúpalos antes, o usa **Ctrl+Z** para volver.
+- **Las copias llevan el suyo.** Al repetir, duplicar o reflejar una pieza con su hueco, cada copia sale con su propio hueco.
+- **Un hueco que atraviesa dos piezas armadas se imprime solo en la suya.** Por ejemplo, un pasador que cruza ambas. Para perforar las dos, aplica la resta en Armado. También puedes duplicar el hueco, pero lleva primero la copia a un lugar donde perfore **solo** la otra pieza: así queda de ella, aunque después la pongas junto al original.
+- **Antes de dividir una pieza con un hueco, aplica la resta.** Si divides con el hueco suelto y queda sobre el corte, perfora solo una de las partes y la otra sale entera. Si ya dividiste, revisa las partes en Imprimir.
+- **El proyecto guarda de qué pieza es cada hueco,** así que al abrirlo todo sigue igual. Por eso un `.kura` con huecos sueltos **no se abre en la versión 0.6.9 ni en las anteriores**: ahí verás que necesita una versión compatible.
+- **Si borras la pieza y dejas su hueco,** el hueco queda donde lo ves, en las dos vistas. Revisa en Imprimir que no haya quedado sobre otra pieza.
+
 ![El selector Imprimir / Armado / Libre al inicio de la tira de placas](img/placas-08-vistas.png)
 
 ![La vista armada con el deslizador de separación al 25 %](img/placas-09-armado.png)

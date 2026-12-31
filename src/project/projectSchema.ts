@@ -287,6 +287,8 @@ const metadataFields = {
   plateRef: optional(id),
   // Vínculo de partes (`core/scene/pieceLinks.ts`): mismo tipo y largo que los demás ids; sin versión propia.
   pieceRef: optional(id),
+  // Desde la versión 9: pieza de un hueco, o null si no es de ninguna (`storedHoleOwner.ts`).
+  holeOf: optional((v) => v === null || id(v)),
   // Desde la versión 4: pose del modo de vista que no está activo (`core/scene/layoutPoses.ts`).
   restPose: optional(shape({
     position: withinAbs(TRANSFORM_LIMITS.maxAbsCoordinate), rotation: withinAbs(TRANSFORM_LIMITS.maxAbsRotation),

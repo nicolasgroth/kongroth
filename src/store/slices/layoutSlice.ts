@@ -11,6 +11,7 @@
  */
 
 import { applyLayoutPatches, DEFAULT_LAYOUT, switchLayoutPatches } from '../../core/scene/layoutPoses';
+import { settleHoles } from '../../core/scene/holeOwner';
 import { layoutContextOf } from '../sceneLayout';
 import type { StoreContext } from '../storeContext';
 import type { KuraStoreState } from '../storeTypes';
@@ -26,8 +27,11 @@ export function createLayoutSlice(ctx: StoreContext): Partial<KuraStoreState> {
       if (state.layout === to) return false;
       // Un arrastre o un trazo sin soltar guardó la escena de antes: cambiar de pose ahora la desfasaría.
       if (rejectWhileLocked() || runtime.paintStroke.open) return false;
-      const patches = switchLayoutPatches(state.objects, state.layout, to, layoutContextOf(state));
-      set({ layout: to, ...(patches.length ? { objects: applyLayoutPatches(state.objects, patches) } : {}) });
+      const context = layoutContextOf(state);
+      // Cada hueco va a donde esté su pieza: hay que saber cuál es antes de cambiar.
+      const objects = settleHoles(state.objects, state.objects, { layout: state.layout, ctx: context });
+      const next = applyLayoutPatches(objects, switchLayoutPatches(objects, state.layout, to, context));
+      set({ layout: to, ...(next !== state.objects ? { objects: next } : {}) });
       return true;
     },
   };

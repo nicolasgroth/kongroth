@@ -25,6 +25,7 @@ import { revealProjectNotes } from '../../utils/projectNotesFocus';
 import { isExactExcess, projectFileExcessText } from '../../project/projectFileFit';
 import { savedWithHistoryText } from '../../project/historyFitText';
 import { captureProject, captureProjectAsync, fileHistoryFitOf, hasProjectChanged, makeProjectDraftId } from '../projectDocument';
+import { withHoleOwners } from '../holeKeeper';
 import { claimCancel } from '../ownedCancel';
 import { OPEN_OPERATION, OPEN_PHASE_DECODE, OPEN_PHASE_SCENE, isUserCancel, throwIfCancelled } from '../projectOpenProgress';
 import { progressPatchForPhase } from '../progressPhase';
@@ -63,8 +64,16 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
     // La vista de sección es un estado de visualización: abrir un proyecto o recuperar un borrador
     // no la reactiva (ni su aviso "Salir de la sección").
     get().endInteriorSection();
-    document = { ...document, sectionPlane: { ...document.sectionPlane, enabled: false } };
-    set((state) => ({
+    document = {
+      ...document,
+      // Un proyecto de una versión anterior no dice de qué pieza es cada hueco: se recupera de sus dos lugares.
+      objects: withHoleOwners({
+        objects: document.objects, layout: document.layout ?? 'print', plates: document.plates ?? [], activePlateId: null,
+        printerProfile: document.printerProfile, customBedDimensions: document.customBedDimensions,
+      }),
+      sectionPlane: { ...document.sectionPlane, enabled: false },
+    };
+    ctx.holes.restore(() => set((state) => ({
       ...document,
       selectionByUser: false,
       groups: document.groups ?? [],
@@ -93,7 +102,7 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
       cutPreview: { ...state.cutPreview, active: false, objectId: null },
       spawnedAtById: {},
       cameraRequest: { preset: 'scene', nonce: (state.cameraRequest?.nonce ?? 0) + 1 },
-    }));
+    })));
   };
 
   /** Aviso discreto (no un modal) al abrir o recuperar un proyecto con notas, con «Ver notas». */

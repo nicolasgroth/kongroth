@@ -32,6 +32,11 @@ export function sceneRevision(objects: SceneObject[]): symbol {
   return revision;
 }
 
+/** `copy` es la misma escena que `source`: compararlas no da cambios. */
+export function shareSceneRevision(source: SceneObject[], copy: SceneObject[]): void {
+  sceneRevisions.set(copy, sceneRevision(source));
+}
+
 /** Historial guardado (instantáneas) frente al vigente (instantáneas o deltas de pintura). */
 function sameHistory(a: SceneSnapshot[], b: HistoryStep[]): boolean {
   return (a as HistoryStep[]) === b || (a.length === b.length && a.every((snapshot, i) => {
@@ -177,7 +182,7 @@ export function cloneSnapshot(
     },
   }));
   // Undo and redo copy the immutable scene layout without creating a new revision.
-  sceneRevisions.set(copies, sceneRevision(objects));
+  shareSceneRevision(objects, copies);
   // Grupos y placas son inmutables (cada cambio crea objetos nuevos): basta con la referencia.
   return {
     objects: copies, selectedIds: [...selectedIds],

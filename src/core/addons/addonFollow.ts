@@ -135,11 +135,16 @@ export function followAddonHosts(
   return next.map((o) => (poses.has(o.id) ? { ...o, ...poses.get(o.id)! } : o));
 }
 
-/** Copias de un duplicado: el agregado copiado apunta a la copia de su pieza si también se duplicó. */
+/**
+ * Copias de un duplicado: el agregado o el hueco copiado apunta a la copia de su pieza si también se duplicó. `accept` elige
+ * qué agregados; los huecos, todos.
+ */
 export function remapAddonHosts(
   copies: SceneObject[], copyIdBySource: ReadonlyMap<string, string>, accept: (o: SceneObject) => boolean = () => true,
 ): SceneObject[] {
-  return copies.map((c) => {
+  return copies.map((copy) => {
+    const piece = copy.holeOf ? copyIdBySource.get(copy.holeOf) : undefined;
+    const c = piece ? { ...copy, holeOf: piece } : copy;
     const hostId = addonHostId(c);
     const target = hostId && accept(c) ? copyIdBySource.get(hostId) : undefined;
     if (!target) return c;

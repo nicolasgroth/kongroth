@@ -7,7 +7,7 @@
 -->
 # El hueco suelto sigue en su pieza
 
-Estado: **aprobado por el autor el 29-dic-2026, con la opción A en las tres decisiones** (consulta 72). Lote 7b de [PLAN_CORRECCIONES.md](../PLAN_CORRECCIONES.md). Carril funcional. Reemplaza la idea de la rama `fix/lote-7b-hueco`.
+Estado: **aprobado por el autor el 29-dic-2026, con la opción A en las tres decisiones** (consulta 72). Unido el 30-dic-2026, con código 87 y funcional 88. Lote 7b de [PLAN_CORRECCIONES.md](../PLAN_CORRECCIONES.md). Carril funcional. Reemplaza la idea de la rama `fix/lote-7b-hueco`.
 
 ## El problema
 
@@ -31,9 +31,17 @@ Kurra no sabe de qué pieza es un hueco. Las tres rondas lo adivinaban en cada p
 6. **Si la pieza desaparece,** el hueco pasa al resultado que la reemplaza (restar, unir) o a otra que perfore. Si no hay, queda sin pieza.
 7. **Ocultar, bloquear, agrupar, cambiar de vista o deshacer no cambian de quién es el hueco.**
 
+Dos precisiones del 30-dic, sin cambiar las reglas. **Regla 1:** si el hueco llega junto con una pieza y ahí perfora también a una vecina quieta, es de la que se movió con él: es la que lo acompaña en las dos vistas. **Regla 4:** una parte recién dividida o cortada no tiene lugar guardado al imprimir, se calcula según las placas; el de su hueco tampoco se guarda, y sale de ella al cambiar de vista. Así sigue bien aunque después se creen, borren o cambien placas o la impresora.
+
 **Por qué no repite la falla.** Una copia apilada cruza tres piezas, pero su hueco nació con ella y la sigue perforando: no hay nada que resolver. Y como el lugar es uno solo, los pasos en otro orden no pueden dejar dos versiones distintas.
 
-**En el archivo no se agrega nada.** El `.kura` ya guarda el lugar de cada objeto en las dos vistas; de ahí se recupera la pieza al abrir. Guardar un dato nuevo obligaría a subir la versión del formato, y las versiones anteriores rechazarían cualquier proyecto con un hueco.
+**El archivo guarda siempre de qué pieza es cada hueco** (30-dic-2026). El `.kura` guardaba solo el lugar de cada objeto en las dos vistas, y de ahí se deducía la pieza al abrir. No alcanza: un hueco que cruza dos piezas, uno apartado o uno sin pieza podían volver distintos. Primero se guardó solo cuando había duda (consulta 83); quedaban casos en que abrir cambiaba algo. A la propuesta de guardarlo siempre, el autor respondió: «Sí, guárdalo siempre» (30-dic, en la conversación del orquestador, que lo reenvió). Sobre las versiones anteriores: «no tenemos problemas con que hayan versiones antiguas que no lo soporten […] Eso no es un factor hasta que saquemos una versión ya oficial como tal».
+
+- **Cuándo se escribe:** en todo hueco suelto, con su pieza o con «ninguna», en la escena, en cada paso de Deshacer y Rehacer y en el borrador de recuperación. Ese archivo usa la versión 9. Un proyecto sin huecos sueltos sale igual que antes, byte a byte.
+- **Al guardar,** si el dato nombra una pieza que no está en ese mismo paso, se omite: nunca se escribe un archivo que después no abra.
+- **Al leer,** el dato manda. Si nombra algo que no es una pieza de esa misma escena, o viene en una versión anterior a la 9, el archivo se rechaza y la escena abierta no cambia.
+- **Proyectos de una versión anterior:** no traen el dato y se deduce de los dos lugares, como antes. Abrirlos no los marca como modificados.
+- **Lo que no cubre:** las versiones 0.6.9 y anteriores no abren un proyecto que tenga huecos sueltos. Lo que ya se dedujo mal en un proyecto viejo queda así al guardarlo.
 
 El prototipo tiene 110 líneas, más unas 35 donde se conecta con el resto. No hay librería que buscar: usa la prueba de contacto que Kurra ya tiene.
 
@@ -108,7 +116,7 @@ Antes de tocar el producto se deja como prueba la sonda de este diseño, corrien
 3. Pilas de 2, 3 y 4 copias, sueltas y agrupadas, con y sin borrar la de abajo: el volumen exportado es el de `main`.
 4. Los bloqueos de las rondas 1 y 2 dan el resultado de `main`, o el de la regla «acompaña».
 5. Ocultar, bloquear, cambiar de vista, deshacer, rehacer y cancelar un arrastre no cambian de quién es un hueco. Cada uno con una prueba que falle si se rompe.
-6. Guardar y abrir imprime lo mismo, el formato no cambia de versión y la 0.6.6 abre el archivo e imprime igual. Abrir no marca el proyecto como modificado.
+6. Guardar y abrir no cambia nada: se ve, se imprime y se deshace igual que sin cerrar, también después de mover cualquier pieza, y cada hueco vuelve con la misma pieza, o sin ninguna. Un proyecto con huecos sueltos lleva la versión 9 y las versiones anteriores lo rechazan sin romperse; sin huecos sueltos, el archivo es idéntico al de antes. Abrir no marca el proyecto como modificado. *(Cambiado dos veces el 30-dic-2026. Antes: «el formato no cambia de versión y la 0.6.6 abre el archivo e imprime igual»; después, con la consulta 83, el dato se escribía solo si había duda. Ahora, siempre: «Sí, guárdalo siempre», del autor.)*
 7. En 150 proyectos viejos, ninguna pieza que salía perforada deja de estarlo.
 8. Secuencias hechas solo en Imprimir quedan exactamente como en `main`.
 9. La app y el servidor MCP dan lo mismo al mover, copiar, restar y agrupar.

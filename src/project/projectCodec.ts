@@ -1,8 +1,8 @@
 /**
  * @file src/project/projectCodec.ts
  * @description Códec binario del formato de proyecto .kura: escribe v6 (sobre comprimido, ver `kuraEnvelope.ts`) con una
- * imagen interior v3, v4 con placas, v5 con datos del proyecto, v7 con vínculos de partes o v8 con descripciones
- * de placas. Lee v1 a v8. Serializa y valida escena, historial y mallas con CRC-32 y límites de tamaño.
+ * imagen interior v3, v4 con placas, v5 con datos del proyecto, v7 con vínculos de partes, v8 con descripciones
+ * de placas o v9 con la pieza de un hueco. Lee v1 a v9. Serializa y valida escena, historial y mallas con CRC-32 y límites de tamaño.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -23,6 +23,7 @@ import { compactInfo, validStoredInfo, type ProjectInfo } from './projectInfo';
 import { migrateStoredRole, ROLE_FORMAT_VERSION } from './projectRoleMigration';
 import { withBoundedParams } from './primitiveParamsBounds';
 import { reconcileSceneStructure } from './sceneStructure';
+import { validHoleOwners, withStorableOwners } from './storedHoleOwner';
 import { clippedNotesField, clipStoredNotes, type ClippedNotes } from './storedPlateNotes';
 import { crc32 as checksum } from './crc32';
 import { compressImage, compressImageSync, COMPRESSED_FORMAT_VERSION, hasKuraMagic, inflateImage, KURA_HEADER_SIZE, KURA_MAGIC, kuraVersion } from './kuraEnvelope';
@@ -53,20 +54,25 @@ const HEADER_SIZE = KURA_HEADER_SIZE;
 // SOLO si el proyecto tiene alguno (en la práctica, todo guardado lleva `modifiedAt`). El manifiesto de v1 a v4 es
 // estricto (seis claves exactas), así que una app anterior no puede ignorar el campo nuevo: lo rechaza como versión
 // no admitida en vez de abrirlo perdiendo datos. Un archivo anterior a v5 no puede traer `info`.
-// v6: sobre comprimido (`kuraEnvelope.ts`). Todo guardado sale v6; dentro va la imagen v3/v4/v5/v7/v8, que sigue
+// v6: sobre comprimido (`kuraEnvelope.ts`). Todo guardado sale v6; dentro va la imagen v3/v4/v5/v7/v8/v9, que sigue
 // marcando qué campos admite. Una app anterior lo rechaza como versión no admitida. La imagen interior no puede ser v6.
 // v7 (imagen interior; el 6 es el sobre): vínculo de partes (`pieceRef` en cada objeto, `core/scene/pieceLinks.ts`),
 // validado como los demás ids. Se escribe SOLO si la escena o su historial lo usan; si no, sigue la versión de antes
 // (3, 4 o 5). Un archivo anterior a v7 no puede traer `pieceRef`.
 // v8: `description` opcional por placa. Se exige si aparece en la escena o en cualquier paso de deshacer o
 // rehacer. Sin el campo se conserva la versión previa, incluso si hay una descripción general en `info`.
+// v9: `holeOf` opcional por objeto, la pieza de un hueco suelto o null si no es de ninguna (`storedHoleOwner.ts`). Se
+// escribe SOLO si la escena o su historial tienen un hueco así; si no, sigue la versión de antes. Un archivo anterior a v9 no
+// puede traerlo.
 const VERSION = ROLE_FORMAT_VERSION;
 export const PLATES_FORMAT_VERSION = 4;
 export const INFO_FORMAT_VERSION = 5;
 export const PIECES_FORMAT_VERSION = 7;
 export const PLATE_DESCRIPTION_FORMAT_VERSION = 8;
+export const HOLE_OWNER_FORMAT_VERSION = 9;
 const READABLE_VERSIONS = new Set([
   1, 2, ROLE_FORMAT_VERSION, PLATES_FORMAT_VERSION, INFO_FORMAT_VERSION, PIECES_FORMAT_VERSION, PLATE_DESCRIPTION_FORMAT_VERSION,
+  HOLE_OWNER_FORMAT_VERSION,
 ]);
 const LATEST_READABLE_VERSION = Math.max(...READABLE_VERSIONS);
 const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
@@ -154,9 +160,11 @@ const usesPieces = (s: ProjectSceneSnapshot): boolean => s.objects.some((o) => o
 
 const usesPlateDescriptions = (s: Pick<ProjectSceneSnapshot, 'plates'>): boolean =>
   s.plates?.some((plate) => plate.description !== undefined) ?? false;
+const usesHoleOwners = (s: ProjectSceneSnapshot): boolean => withStorableOwners(s.objects).some((o) => o?.holeOf !== undefined);
 
 function imageVersion(doc: ProjectDocument, info: ProjectInfo | undefined): number {
   const snapshots = [doc, ...doc.past, ...doc.future];
+  if (snapshots.some(usesHoleOwners)) return HOLE_OWNER_FORMAT_VERSION;
   if (snapshots.some(usesPlateDescriptions)) return PLATE_DESCRIPTION_FORMAT_VERSION;
   if (snapshots.some(usesPieces)) return PIECES_FORMAT_VERSION;
   if (info) return INFO_FORMAT_VERSION;
@@ -189,7 +197,7 @@ export async function encodeProjectCompressed(doc: ProjectDocument, onProgress?:
   }));
 }
 
-/** Imagen .kura sin comprimir (v3, v4, v5, v7 o v8): el contenido del sobre v6 y el formato que escribían versiones anteriores. */
+/** Imagen .kura sin comprimir (v3, v4, v5, v7, v8 o v9): el contenido del sobre v6 y el formato que escribían versiones anteriores. */
 export function encodeProjectImage(doc: ProjectDocument): Uint8Array {
   const { unitSystem, printerProfile, customBedDimensions, sectionPlane, snapGridMm } = doc;
   const settings = { unitSystem, printerProfile, customBedDimensions, sectionPlane, snapGridMm };
@@ -272,7 +280,10 @@ export function encodeProjectImage(doc: ProjectDocument): Uint8Array {
     return stored;
   }
 
-  const snapshot = (s: ProjectSceneSnapshot) => mapSnapshot(s, storeObject);
+  const snapshot = (s: ProjectSceneSnapshot) => {
+    check(validSnapshot(s));
+    return mapSnapshot({ ...s, objects: withStorableOwners(s.objects) as SceneObject[] }, storeObject);
+  };
   const current = snapshot({
     objects: doc.objects, selectedIds: doc.selectedIds,
     ...(doc.groups?.length ? { groups: doc.groups } : {}),
@@ -308,14 +319,14 @@ export function encodeProjectImage(doc: ProjectDocument): Uint8Array {
   return bytes;
 }
 
-/** Abre un .kura v1 a v8. Lanza siempre `ProjectCodecError` ante datos dañados, truncados o fuera de límites. */
+/** Abre un .kura v1 a v9. Lanza siempre `ProjectCodecError` ante datos dañados, truncados o fuera de límites. */
 export function decodeProject(bytes: Uint8Array): OpenedProjectDocument {
   limit(bytes.byteLength <= MAX_PROJECT_BYTES);
   check(hasKuraMagic(bytes));
   const version = new DataView(bytes.buffer, bytes.byteOffset, HEADER_SIZE).getUint32(4, true);
   if (version !== COMPRESSED_FORMAT_VERSION) return decodeImage(bytes);
   const image = inflateImage(bytes);
-  // Sin anidar: dentro de un v6 solo va una imagen v1 a v5, v7 o v8. El sobre ya pasó su CRC, así que una versión
+  // Sin anidar: dentro de un v6 solo va una imagen v1 a v5 o v7 a v9. El sobre ya pasó su CRC, así que una versión
   // interior mayor que la última conocida es un archivo de una app más nueva («no admitida», como sin sobre); una
   // versión 0, otro sobre o algo que no sea .kura es un archivo dañado.
   check(hasKuraMagic(image), 'inner-magic');
@@ -404,6 +415,7 @@ function decodeImage(bytes: Uint8Array): OpenedProjectDocument {
     check(version >= 2 || stored.parametric === undefined, `object:${String(stored.name)}`);
     check(version >= PLATES_FORMAT_VERSION || (stored.plateRef === undefined && stored.restPose === undefined), `object:${String(stored.name)}`);
     check(version >= PIECES_FORMAT_VERSION || stored.pieceRef === undefined, `object:${String(stored.name)}`);
+    check(version >= HOLE_OWNER_FORMAT_VERSION || stored.holeOf === undefined, `object:${String(stored.name)}`);
     const { mesh, geometryKey } = assets[stored.mesh];
     usedMeshes.add(stored.mesh);
     let cache = stats.get(geometryKey);
@@ -420,6 +432,7 @@ function decodeImage(bytes: Uint8Array): OpenedProjectDocument {
     check(version >= PLATES_FORMAT_VERSION || s.layout === undefined, 'layout');
     const restored = mapSnapshot(s, restoreObject, clippedNotes);
     check(version >= PLATE_DESCRIPTION_FORMAT_VERSION || !usesPlateDescriptions(restored), 'plates.description');
+    check(validHoleOwners(restored.objects), 'holeOf');
     return reconcileSceneStructure(restored);
   }
   const document = { ...settings, ...snapshot(current), past: past.map(snapshot), future: future.map(snapshot), ...(info ? { info } : {}) };

@@ -16,7 +16,7 @@ import { MAX_PLATE_DESCRIPTION } from '../../core/scene/plates';
 import { t } from '../../i18n';
 import { compressImageSync, inflateImage } from '../../project/kuraEnvelope';
 import { repackKura } from '../../project/__tests__/legacyKura';
-import { decodeProject, encodeProject, PLATE_DESCRIPTION_FORMAT_VERSION } from '../../project/projectCodec';
+import { decodeProject, encodeProject, HOLE_OWNER_FORMAT_VERSION, PLATE_DESCRIPTION_FORMAT_VERSION } from '../../project/projectCodec';
 import type { RecoveryDraftInfo } from '../../project/projectRecoveryStorage';
 import { loadRecoveryDocument } from '../../project/recoveryDraftStore';
 import { saveFileSet } from '../../utils/platformBridge';
@@ -104,7 +104,7 @@ describe('.kura con una nota hostil', () => {
   });
 
   it('una versión interior más nueva dice que necesita una versión compatible, sin tocar la escena', async () => {
-    const bytes = await kuraWithNote('ok', PLATE_DESCRIPTION_FORMAT_VERSION + 1);
+    const bytes = await kuraWithNote('ok', HOLE_OWNER_FORMAT_VERSION + 1);
     const { snapshot } = await openScene();
     expect(await store().openProject(async () => ({ name: 'futuro.kura', bytes }))).toBe(false);
     expect(captureProject(store())).toEqual(snapshot);

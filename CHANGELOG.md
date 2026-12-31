@@ -17,8 +17,16 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ### Corregido
 
+- **Un hueco suelto sigue en su pieza al volver a Imprimir.** Si movías en Armado una pieza con su hueco sin agruparlos, el hueco quedaba lejos y la pieza se imprimía entera, sin aviso. Ahora cada hueco recuerda qué pieza perfora y se imprime en ella, también en las copias de Patrón, Duplicar y Espejo, y con el servidor MCP.
+- Un proyecto guardado con una versión anterior que tenía ese problema se corrige al abrirlo, solo si al imprimir el hueco no cortaba nada. Lo que ya salía perforado no cambia.
 - **Cada pieza llega a su placa aunque tu impresora tenga otra cama.** Las placas del 3MF se ubican según la cama del perfil cargado, que es la que usa el laminador para separarlas; antes se usaba la del proyecto y, si eran distintas, una pieza podía caer en otra placa. El aviso de piezas fuera de la cama también se mide contra ella. Un perfil cargado en una versión anterior sigue sirviendo con la ubicación de antes: vuelve a cargarlo para que se lea su cama.
 - La aplicación, la guía y el servidor MCP ya no dicen que Bambu Studio abre cada placa por separado: ahí conviene un archivo por placa.
+
+### Cambiado
+
+- **En Armado, al mover una pieza su hueco va con ella,** aunque el hueco esté bloqueado: el candado protege su lugar en la pieza. También al reflejarla con Patrón › Espejo sin conservar la original. En Imprimir, mover una pieza sigue como antes.
+- **Un hueco que atraviesa dos piezas armadas se imprime en una sola, la suya.** Para perforar las dos, aplica la resta en Armado, o duplica el hueco y lleva primero la copia donde perfore solo la otra pieza.
+- **Los proyectos con huecos sueltos no se abren en versiones anteriores.** El `.kura` y el borrador de recuperación guardan de qué pieza es cada hueco, para que al abrirlos todo siga igual. Las versiones anteriores a esta responden que necesitan una versión compatible. Un proyecto sin huecos sueltos se guarda como siempre y se abre igual en las anteriores.
 
 ## [0.6.9] — 2026-12-29
 
