@@ -545,6 +545,11 @@ Separar y Dividir. Unido el 27-dic (código 89, funcional 89, ver `EVALUACIONES.
 
 Lote 7b, rehecho según [HUECO_SUELTO.md](diseno/HUECO_SUELTO.md) en la rama `fix/lote-7b-dueno`. Reemplaza a `fix/lote-7b-hueco`, que no se une; lo que se encontró en ella está en `EVALUACIONES.md` (27-dic). La rama está sin unir (30-dic). Lo trae el cambio:
 
+- **«Quitar el giro» en Armado con la pieza y su hueco elegidos deja el hueco girado (media).** Si el hueco ya estaba en 0, la operación lo salta y las reglas entienden que no lo incluyó: lo arrastran con la pieza. Repetir la orden lo vuelve a cambiar. Lo trae el lote. Salida: que las operaciones pasen los objetos incluidos en vez de deducirlos.
+- **Al dividir, un hueco sobre la costura puede quedar de la parte que menos perfora (media),** y la otra sale entera sin aviso. En `main` esas partes también salen mal. Salida: elegir la que más perfora cuando no hay otra señal, o que perfore todas las que cruza, como al dividir en Imprimir.
+- **Los botones Espejar X, Y y Z dejan el hueco atrás,** igual que en `main`; Patrón › Espejo sí lo lleva. Falta llevarlo también ahí, en la app y en el MCP.
+- **Un hueco sin pieza, pero agrupado,** puede quedar en lugares distintos en las dos vistas. No perfora nada; falta ver si `main` hace lo mismo.
+- **Código:** `exactPose` y `matrixOf` repetidas en `core/scene`, y `looseHoleInAssembly.store.test.ts` con cerca de 800 líneas.
 - **Una parte de Dividir convertida en hueco** conserva sus dos lugares y no sigue a ninguna pieza: al imprimir puede cortar otra. Igual en `main` (semilla 20278). El diseño la deja fuera de las siete reglas.
 - **Más allá de los 100 m:** el espejo, un patrón, cortar, dividir o duplicar algo que ya está casi en el límite de coordenadas puede dejar una pieza fuera, y el proyecto no se guarda (el error dice cuál). Igual en `main`: en 1.500 secuencias al límite, 41 aquí y 55 allá. El hueco ya no: queda en el borde. Falta decidir si la operación se rechaza o la pieza queda en el borde.
 - **Mallas abiertas:** un hueco fuera de su pieza puede pasar a otra que solo cruza por cajas.

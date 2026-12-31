@@ -4895,3 +4895,20 @@ Cada operaciÃ³n nueva se hace en Armado o, 3 de cada 10 veces, en Imprimir. Se
 - **Menores de código corregidos:** un objeto nulo da el error de proyecto dañado, la versión 9 se escribe solo si queda un dato que guardar, y están las dos pruebas que faltaban.
 
 **Reabrir en las dos vistas:** 0 diferencias y 0 rechazos en 5.000 (4.000 nuevas y 1.000 de los otros juegos). **Las 9.000 de antes, sin cerrar:** solo las 10 excepciones aceptadas; las 1.000 solo en Imprimir, idénticas a `main`. **150 proyectos viejos:** 268 → 334 piezas perforadas, ninguna perdida, ninguno modificado al abrir. **Sin huecos:** 150 archivos y 150 borradores iguales a los de `main`, byte a byte. **Guardar** 300 pares con 40 pasos: 382 a 394 ms contra 366 a 385 en `main`; la primera vez, 490 contra 474 a 478.
+
+**Suites sobre el código final (`bd654c2c`):** 8.674 en verde, 0 en rojo y 1 omitida, con los modelos reales; MCP 772; compilación y enlaces correctos. **Recorridos con ventana,** ahora con todo Dividir: 403 en verde, 9 omitidos y 1 en rojo (`qa23-arrastrar-asistentes`, modelo real pesado). Corrido solo falla igual en las dos versiones: 7.622 ms aquí y 7.537 en `main`, con tope cercano a 4.150.
+
+**Tiempos, batería completa (58 archivos, 33 min):** 117 en verde, 14 en rojo y 10 omitidas. Parte del tiempo el equipo compilaba otro proyecto. Los 10 archivos con rojos, repetidos solos y con un proceso, pasan enteros en la rama y en `main` con tiempos parejos: detallar a 300 mil triángulos 2,75 y 2,80 s; un hueco de drenaje 27,2 y 23,6 s; busto 35,9 y 36,1 s; cáscaras 91,3 y 90,4 s.
+
+**Evaluación a ciegas: código 87 y funcional 88, sin bloqueos.**
+
+- **`eval-funcional`:** 700 secuencias propias de 8 pasos con dividir, cortar, placas, cama e impresora; reabrir y seguir trabajando, 0 diferencias. Observa que un hueco sobre la costura de una división puede quedar de la parte que menos perfora.
+- **`eval-codigo`:** 1.400 secuencias propias y 16 roturas a propósito, 15 detectadas. La que no detectó (`settleHoles` antes de cambiar de vista, `layoutSlice.ts`) sí la detectan las secuencias, que no incluyó: al quitarlo fallan 5 pruebas. Halló que «Quitar el giro» deja girado un hueco que ya estaba en 0, y que los botones Espejar no llevan el hueco, como en `main`; la guía daba un remedio que no sirve y se corrigió.
+- Lo que observaron queda en el anexo, sin tocar el código ya evaluado.
+
+| Agente | Modelo | Duración | Tokens | Nota |
+|---|---|---|---|---|
+| `eval-codigo` | Opus | 22 min | 271 mil | 87 |
+| `eval-funcional` | Opus | 13 min | 220 mil | 88 |
+
+Sesión de lote: Opus 5.6, sin otros agentes en esta ronda.
