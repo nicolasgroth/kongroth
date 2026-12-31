@@ -15,6 +15,7 @@ import { t } from '../../i18n';
 import { rotationFromUser, scaleFromUser } from '../../core/scene/userAxesContract';
 import type { SceneObject, Vec3 } from '../../types/kura';
 import { modelXml, pack3mf, translate } from '../../engine/__tests__/ioFixtures';
+import { exportSceneTo3MF } from '../../engine/ioFormats';
 import { useKuraStore } from '../useKuraStore';
 import { resetStore, store } from './storeTestUtils';
 
@@ -181,6 +182,28 @@ describe('importar', () => {
     });
     await store().importModelFiles([{ name: 'placas.3mf', read: async () => file }]);
     expect(store().toastHistory.filter((n) => /no cabe/.test(n.text)).map((n) => n.text)).toEqual([expect.stringContaining('2 placas del laminador')]);
+  }, LIMIT);
+
+  it('un modelo y una escena a la vez: solo se mide el que queda centrado, no lo que buscó hueco y ya avisó', async () => {
+    await importOne('escena', [200, 5, 200]);
+    const bytes = exportSceneTo3MF(store().objects, 'mm', undefined, undefined, { groups: [] }).slice().buffer as ArrayBuffer;
+    const scene = { name: 'escena.3mf', read: async () => bytes };
+    await reset();
+    await store().importModelFiles([obj('a', [200, 5, 200]), scene]);
+    expect(store().objects).toHaveLength(2);
+    expect(noticed()).toBe(1);
+    expect(tooBig()).toEqual([]);
+    await reset();
+    await store().importModelFiles([obj('viga', [400, 5, 200]), scene]);
+    expect(tooBig().map((n) => n.text)).toEqual([expect.stringContaining('400 × 200 mm')]);
+  }, LIMIT);
+
+  it('una escena sola más grande que la cama también avisa', async () => {
+    await importOne('escena', [400, 5, 200]);
+    const bytes = exportSceneTo3MF(store().objects, 'mm', undefined, undefined, { groups: [] }).slice().buffer as ArrayBuffer;
+    await reset();
+    await store().importModelFiles([{ name: 'escena.3mf', read: async () => bytes }]);
+    expect(tooBig()).toHaveLength(1);
   }, LIMIT);
 
   it('al deshacer la importación, su aviso se va de Mensajes', async () => {
