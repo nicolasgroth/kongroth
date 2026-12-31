@@ -21,6 +21,12 @@ import { emptyScene, memoryStorage, PIECES, platesScene, PROFILE, rectangle, sli
 import { seenBySlicer } from '../../test/slicerView';
 import { store } from './storeTestUtils';
 
+// Las huellas se fijaron con este nombre del programa, que va en los metadatos: así comparan solo lo que escribe el motor.
+vi.mock('../../brand', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../brand')>();
+  return { ...real, BRAND: { ...real.BRAND, name: 'Kurra Studio' } };
+});
+
 vi.mock('../../utils/platformBridge', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../utils/platformBridge')>()),
   saveFileSet: vi.fn(async () => true),
