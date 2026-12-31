@@ -167,6 +167,7 @@ test('Recientes mantiene la fecha y la hora juntas en seis idiomas a 1024 px', a
   const recientes = [...muestras].reverse();
   await menu(page).click();
   const lista = page.locator('.kura-import-popover:visible');
+  const filasPorAltura = new Set<boolean>();
   for (const lang of ['es', 'en', 'de', 'fr', 'hi', 'zh'] as const) {
     await page.evaluate(l => (window as any).__s.getState().setLanguage(l), lang);
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
@@ -177,13 +178,29 @@ test('Recientes mantiene la fecha y la hora juntas en seis idiomas a 1024 px', a
     await expect(filas(page).filter({ hasText: 'solo.stl' }).locator('strong')).toHaveCount(0);
     const marcas = filas(page).locator('small:last-child');
     await expect(marcas).toHaveCount(3);
+    // Las fuentes cambian según el equipo. La muestra debe cubrir ambos diseños
+    // sin imponer qué idioma cabe en una línea.
+    const enLinea = await marcas.evaluateAll(filas => filas.map(el => Math.abs(
+      el.firstElementChild!.getBoundingClientRect().top - el.lastElementChild!.getBoundingClientRect().top,
+    ) < 0.5));
+    for (const cabe of enLinea) filasPorAltura.add(cabe);
     const partidas = await marcas.evaluateAll((elementos, { locale, recientes }) => elementos.flatMap((el, i) => {
       const { archivo, instante } = recientes[i];
       if (el.parentElement!.querySelector('bdi')?.textContent !== archivo) return [archivo];
       const estilo = archivo === 'version.stl' ? 'medium' : 'short';
       const fecha = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: estilo }).format(instante);
-      // Medir el texto pintado, incluso si es parte de una línea de metadatos.
-      const nodo = el.lastChild?.nodeType === Node.TEXT_NODE ? el.lastChild : el.lastChild?.lastChild;
+      const estado = el.firstElementChild!.getBoundingClientRect();
+      const marca = el.lastElementChild!;
+      const punto = marca.querySelector('[aria-hidden]');
+      if (punto?.textContent !== '·') return [archivo];
+      const separador = punto.getBoundingClientRect();
+      const caja = el.getBoundingClientRect();
+      const fechaRect = marca.getBoundingClientRect();
+      const caben = estado.width + parseFloat(getComputedStyle(el).columnGap) + fechaRect.width <= caja.width;
+      if (caben !== (Math.abs(estado.top - fechaRect.top) < 0.5)) return [el.textContent];
+      if (caben ? separador.left < estado.right - 0.5 || separador.right > fechaRect.left + 0.5
+        : separador.right > caja.left + 0.5 || getComputedStyle(el).overflowX !== 'clip') return [el.textContent];
+      const nodo = marca.lastChild;
       if (!nodo?.textContent?.endsWith(fecha) || el.scrollWidth > el.clientWidth + 1) return [el.textContent];
       const rango = document.createRange();
       rango.setStart(nodo, nodo.textContent.length - fecha.length);
@@ -195,6 +212,7 @@ test('Recientes mantiene la fecha y la hora juntas en seis idiomas a 1024 px', a
     expect.soft(partidas, lang).toEqual([]);
     expect.soft(await lista.evaluate(el => el.scrollWidth - el.clientWidth), lang).toBeLessThanOrEqual(1);
   }
+  expect(filasPorAltura).toEqual(new Set([true, false]));
 });
 
 test('Foco recupera ambos STL homónimos por su geometría tras recargar', async ({ page }) => {

@@ -44,7 +44,10 @@
 .foco-recent-models small { display: block; white-space: normal; overflow-wrap: anywhere; font-size: 11px; color: var(--text-secondary); }
 .foco-recent-models small:empty { display: none; }
 /* Si falta espacio, pasa la fecha completa a la segunda línea, incluido «p. m.». */
-.foco-recent-load small.foco-recent-meta { display: flex; flex-wrap: wrap; column-gap: 8px; }
+.foco-recent-load small.foco-recent-meta { display: flex; flex-wrap: wrap; column-gap: 1em; overflow: clip; }
+/* El punto ocupa el hueco entre columnas. Si la fecha baja, queda fuera del borde inicial. */
+.foco-recent-meta > span:last-child { position: relative; }
+.foco-recent-meta [aria-hidden] { position: absolute; inset-inline-start: -1em; width: 1em; text-align: center; }
 .foco-recent-models .foco-recent-load { padding-block: 5px; }
 .foco-recent-models button:hover:enabled { background: var(--bg-hover); border-color: var(--border-subtle); }
 .foco-recent-models button:focus-visible { outline: 2px solid var(--foco-accent); outline-offset: -2px; }

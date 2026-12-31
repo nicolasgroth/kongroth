@@ -55,7 +55,16 @@ describe('Modelos recientes', () => {
       expect(new Set(labels).size).toBe(6);
       for (const label of labels) expect(label).toMatch(/123/);
     }
+    act(() => useKuraStore.setState({ language: 'fr' }));
+    expect(screen.getAllByText(/ sur 3$/).map(el => el.textContent)).toEqual([
+      'Plus ancien · 3 sur 3', 'Le plus récent · 1 sur 3', 'Plus ancien · 2 sur 3',
+    ]);
     act(() => useKuraStore.setState({ language: 'es' }));
+    const fecha = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'medium' }).format(models[0].time);
+    const peso = new Intl.NumberFormat('es-CL', { style: 'unit', unit: 'byte', unitDisplay: 'narrow' }).format(123);
+    const detalle = `pieza.stl · Más reciente · 1 de 3 · ${peso} · ${fecha}`;
+    screen.getByRole('button', { name: `Volver a importar ${detalle} · Guardado localmente` });
+    screen.getByRole('button', { name: `Quitar «${detalle}» de recientes` });
     expect(screen.getAllByText(/ de 3$/).map(el => el.textContent)).toEqual([
       'Anterior · 3 de 3', 'Más reciente · 1 de 3', 'Anterior · 2 de 3',
     ]);
