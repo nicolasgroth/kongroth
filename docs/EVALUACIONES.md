@@ -4923,3 +4923,43 @@ El comparador no las reconoce solo: hacerlo pedía aceptar cualquier diferencia 
 | `eval-funcional` | Opus | 13 min | 220 mil | 88 |
 
 Sesión de lote: Opus 5.6, sin otros agentes en esta ronda.
+
+## 30-dic-2026 · Foco 37 (Codex), separador y nombres de Modelos recientes: código 91, funcional 93; unido a `main` local, sin subir
+
+Entrega de Codex en `codex/foco-37-recientes` `dbb5a536`: `RecentModelImports.tsx` y su prueba, `focoRecentModels.css`, `e2e/foco-recientes.spec.ts` y `docs/FOCO_37.md`. Se integró sobre `main` `fe6dac2f` en la rama propia `integra/foco-37`, sin choques. Una sola evaluación, sin rondas.
+
+| Evaluador | Nota | Bloqueos |
+|---|---|---|
+| `eval-codigo` | 91 | Ninguno |
+| `eval-funcional` | 93 | Ninguno |
+
+**Suites y recorridos sobre la unión:** `npx vitest run` 8.676 en verde y 1 omitida; `npm run build` correcto. Recorridos (`foco-recientes`, `qa25j-recientes`, `foco-rotulos`, `foco-accesibilidad`): 20 de 20, incluido `llaveros.3mf` y sin omitidos.
+
+**Hallazgos para Codex, del evaluador de código.** Todos nuevos y de severidad baja; ninguno bloquea.
+
+1. **`overflow: clip` recorta también en vertical** y solo hace falta en horizontal (`focoRecentModels.css:47`). Podría cortar trazos altos en hindi; es un riesgo, no se vio. Basta `overflow-x: clip`.
+2. **El estilo del punto cuelga de `[aria-hidden]`** (`focoRecentModels.css:50`): otro elemento oculto en esa línea quedaría posicionado como el punto. Conviene una clase propia.
+3. **El recorrido exige ver filas de una y de dos líneas, y eso depende de las fuentes del equipo** (`foco-recientes.spec.ts:215`). En otro equipo puede fallar sin defecto.
+4. **La disposición se prueba solo a 1024 px;** 1280 y 1440 los midió el evaluador funcional, no el recorrido.
+5. **La prueba unitaria no notaría que se pierde `aria-hidden`,** porque `aria-label` reemplaza el contenido. Eso lo cubre el recorrido.
+
+**Hallazgos del evaluador funcional,** de severidad baja.
+
+6. **Los nombres accesibles ya llevaban otros « · »** entre orden, tamaño y fecha. El punto nuevo no se lee. Ya pasaba en `main`.
+7. **En una fila sin homónimo, la fecha se ve pero no está en el nombre accesible.** Ya pasaba en `main`.
+8. **El « · » antes de la fecha queda algo más separado que el de antes del tamaño.** Cosmético, nuevo.
+
+**Motivo de la nota funcional.** Por punto: 94, 97, 95, 100, 82 y 96. Midió 216 filas (seis idiomas, tres anchos, dos listas) sin ninguna mala: punto a 4,3 px de cada lado cuando comparten línea, y ni punto ni sangría cuando la fecha baja. Importar desde Recientes tras recargar dio los volúmenes exactos y un paso de historial cada vez. En español e hindi la fecha siempre bajó, así que el punto en una línea se vio en inglés, alemán, francés y chino.
+
+**Alcance que se dio a los evaluadores:**
+
+> En Foco (F8), Importar → Modelos recientes, a 1024, 1280 y 1440 px, en los seis idiomas: 1. Cuando estado y fecha caben en una línea, los separa « · »; cuando la fecha baja a otra línea, no hay punto ni sangría sobrante. 2. La fecha y la hora no se separan, y el menú no tiene desplazamiento horizontal. 3. Dos archivos con el mismo nombre se distinguen por orden, tamaño, fecha y hora con segundos, también tras recargar. 4. En francés dice «Le plus récent» y «Plus ancien». 5. Los nombres accesibles de volver a importar y de quitar no leen el punto. 6. Importar desde Recientes y quitar una fila siguen igual.
+
+**Limitaciones conocidas que se dieron:** dos copias iguales en todo salvo la hora solo se distinguen por ella; Recientes solo guarda lo importado estando en Foco; los tamaños grandes salen sin abreviar; sin comprobar Windows nativo, WebView2 ni lector de pantalla.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 1 min | 92 mil |
+| `eval-funcional` | Opus | 6 min | 127 mil |
+
+La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) coordinó las entregas 37, 38, 36 y 42; sus tokens no se midieron.

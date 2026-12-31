@@ -118,7 +118,7 @@ export function RecentModelImports({ onClose }: { onClose: () => void }) {
                 {order && <small><strong>{order}</strong></small>}
                 <small className="foco-recent-meta">
                   <span>{size ? storage + ' · ' + size : storage}</span>{' '}
-                  <span>{stamp}</span>
+                  <span><span aria-hidden="true">·</span>{stamp}</span>
                 </small>
               </span>
             </button>
