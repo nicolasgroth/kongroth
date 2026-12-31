@@ -5097,9 +5097,9 @@ El signo se invirtió entre series y cada lado varía más de 1,7 s, así que no
 
 Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto, la misma de Foco 37, 38 y 36.
 
-## 31-dic-2026 · Lote 13: avisos y ayuda dicen la verdad, carril funcional: código 88, funcional 90; listo, sin unir por la hora
+## 31-dic-2026 · Lote 13: avisos y ayuda dicen la verdad, carril funcional: código 88, funcional 90; unido a `main` local, sin subir
 
-**Sin unir, solo por la hora.** Cumplía a las 05:25, pero un corte por límite de uso detuvo la sesión antes de unir y se retomó a las 07:52, pasada la hora límite (06:05) y con la 0.6.10 en preparación. La rama es `fix/lote-13-avisos`, sobre `main` `b8167151`. No falta corregir ni probar nada: falta que el orquestador diga cuándo unir.
+**Unido después de la hora límite.** Cumplía a las 05:25, pero un corte por límite de uso detuvo la sesión antes de unir. Se unió pasadas las 07:52, cuando el orquestador pidió cerrarlo para la 0.6.10.
 
 **Qué se corrigió.** Los cuatro puntos del encargo; ninguno se sacó.
 
