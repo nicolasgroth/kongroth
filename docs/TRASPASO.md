@@ -1,10 +1,15 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 31 de diciembre de 2026, 03:05 (lotes 3 a 12, 7b y placas del 3MF, y Foco 30, 33 a 35, 37, 38 y 42 de Codex unidos; 0.6.9 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 31 de diciembre de 2026, 08:30 (lotes 3 a 12, 7b y placas del 3MF, y Foco 30, 33 a 35, 37, 38 y 42 de Codex unidos; 0.6.10 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
-- **31-dic, 03:05, Foco 37, 38 y 42 unidos y parte el lote 13 (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+- **31-dic, 08:30, 0.6.10 publicada y lote 13 detenido (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6). Nada corre.
+  - **0.6.10 publicada** a las 08:21, etiqueta en `2016819a`.
+  - **Lote 13 sin aprobar:** última nota de código 58, con un bloqueo en el servidor MCP. Rama `fix/lote-13-avisos` en `3a0fc458`, con su copia. Otra ronda la decide el autor (consulta 88).
+  - **Ojo con el `main` local:** está en `de8f75eb`, con una versión anterior del lote 13 que no se aprobó, y no trae la 0.6.10. No se sube. Si hay otra ronda y pasa, se junta con `origin/main`; si no, el lote se quita.
+  - **Después de la respuesta:** avisar a `local_7e3c91a5` que la cola terminó, para que parta el cambio de nombre completo.
+- **31-dic, 03:05, Foco 37, 38 y 42 unidos y parte el lote 13 (ver arriba lo que cambió).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
   - **Unidos:** Foco 37 (91 y 93), Foco 38 (86 y 95) y Foco 42 (87 y 91).
   - **Foco 36 sin unir:** cambia Clásico. Vuelve a Codex (`CLAUDE-037`); la integración queda en `integra/foco-36`, con su copia.
   - **En curso:** lote 13 (`.eval-tmp/encargos/lote-13.md`) en `local_6a6121bf-688e-4476-8e51-380953c0c838`, con límite 06:05.

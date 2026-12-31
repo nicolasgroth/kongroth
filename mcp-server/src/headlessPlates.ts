@@ -23,7 +23,7 @@ import type { RawParams } from '../../src/core/bus/commandValidation';
 import { arrangeOnPlatesTask } from '../../src/core/operations/plateArrangeOperations';
 import { activePlateBed, projectBed, type CopyBedSource } from '../../src/core/scene/activePlateBed';
 import { applyArrangePlan, firstUsedPlate, reportWithPlateIds } from '../../src/core/scene/arrangeApply';
-import { copiesOutsideBed, copiesOutsideWarnings } from '../../src/core/scene/copiesOutside';
+import { copiesOutsideWarnings, outsideOwnBed } from '../../src/core/scene/copiesOutside';
 import type { BedSize } from '../../src/core/scene/freeSpot';
 import { settleHoles } from '../../src/core/scene/holeOwner';
 import { applyLayoutPatches, switchLayoutPatches } from '../../src/core/scene/layoutPoses';
@@ -98,7 +98,7 @@ export class HeadlessPlates {
 
   /** Aviso de las copias que no caben en su cama (la misma función que la app). */
   copiesOutside(ids: readonly string[]) {
-    return copiesOutsideWarnings(copiesOutsideBed(this.printObjects(), new Set(ids), this.source()));
+    return copiesOutsideWarnings(outsideOwnBed(this.printObjects(), new Set(ids), this.source()));
   }
 
   /** Una pieza en su pose de impresión (la misma regla que la app). */

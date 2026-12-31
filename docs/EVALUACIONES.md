@@ -5097,9 +5097,34 @@ El signo se invirtió entre series y cada lado varía más de 1,7 s, así que no
 
 Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto, la misma de Foco 37, 38 y 36.
 
-## 31-dic-2026 · Lote 13: avisos y ayuda dicen la verdad, carril funcional: código 88, funcional 90; unido a `main` local, sin subir
+## 31-dic-2026 · Lote 13: avisos y ayuda dicen la verdad, carril funcional: código 90, funcional 94; después de la 0.6.10
 
-**Unido después de la hora límite.** Cumplía a las 05:25, pero un corte por límite de uso detuvo la sesión antes de unir. Se unió pasadas las 07:52, cuando el orquestador pidió cerrarlo para la 0.6.10.
+**Ronda del aviso de cama y el MCP (autorizada por el autor, consulta 88): cerrada y unida al `main` local, sin subir.** Código final en `7364f392`, con la 0.6.10 ya unida en la rama. Evaluadores nuevos, a ciegas: **código 90 y funcional 94, sin bloqueos**. Después de evaluar no se tocó el código. El límite de uso cortó el trabajo de 10:45 a 12:50.
+
+1. **MCP:** `headlessPlates.ts` usa `outsideOwnBed`. La prueba que lo ejecuta ya existía (`mcp-server/src/__tests__/patternTools.test.ts`, «avisa cuántas copias no caben en la cama»): 12 de 32 fallaban, ahora ninguna. Se buscó en `src`, `mcp-server`, `e2e` y `scripts` todo nombre exportado que cambió respecto de `origin/main`: no quedan usos del anterior.
+2. **Piezas giradas:** el aviso mide por los vértices, con la misma función que la exportación (`jointSize`, `bedFootprint.ts`). Un disco de 200 mm girado 45° no avisa; un cubo de 200 mm girado sí, con 282,84 mm.
+3. **Huecos:** no avisan ni agrandan la medida, con placas ni sin ellas.
+
+Los puntos 2 y 3 están en `importBedNotice.store.test.ts`, cinco casos con placas y los mismos sin ellas. Antes del arreglo fallaban cuatro, todos sin placas.
+
+**Suites sobre `7364f392`:** vitest 8.712 en verde y 1 omitida; `mcp:test` 772; tipos de la app y del MCP, `build` y `docs:enlaces` correctos. En la primera pasada falló una prueba que mide por reloj (`connectorCheckSlice`, «una ráfaga larga…»: 8 reinicios donde pide menos de 8), en código que el lote no toca. Pasó tres veces sola y al repetir su mitad entera; en `origin/main` pasó las cuatro veces que se corrió, así que la falla no se reprodujo ahí. **Recorridos, con ventana:** 485 en verde, ninguno en rojo y 1 omitido por su propia condición. Avisos (42), importar, cama y flujo principal (46), Foco (59), Mensajes (53), ayudas y barras (36), placas (42), diálogos de Foco (151) y avisos de motor (56).
+
+**Lo que halló `eval-codigo`:** un defecto menor de la ayuda, en el [anexo](ANEXO_DESPUES_DEL_24.md); el aviso con placas no da medidas; `importModelFiles` es muy larga y decide cuándo callar; `exceededSize` mezcla medir y dar formato; `outsideOwnBed` podría estar en un módulo neutro. El evaluador vio títulos de commits que decían «lote 13 detenido», sin notas. Opus, 20 min desde que se reanudó, 188 mil tokens.
+
+**`eval-funcional`, por punto:** aviso de cama 94, piezas giradas 97, huecos 96, pila de avisos 92, ayuda y Esc 95, «Deshacer» en Mensajes 96, MCP 93. Once piezas giradas dieron lo mismo con y sin placas. Descuenta dos detalles de texto, en el [anexo](ANEXO_DESPUES_DEL_24.md). En una corrida la pestaña se cayó («Target crashed») al crear una caja tras varias escenas con placas; no se repitió en otras dos y no se sabe la causa. Opus, 19 min, 179 mil tokens. La sesión del lote, en `claude-opus-5-6`, esfuerzo alto.
+
+**Lo que sigue es el registro de las rondas anteriores.**
+
+**Estado.** La última ronda (`fddf20fb`, rama `fix/lote-13-avisos`) **no se une**: rompe el servidor MCP. Una versión anterior (`8ff6b021`) sí está en `main` local, sin subir (`de8f75eb`): se unió con código 88 y funcional 90, antes de que llegara una tercera nota de código, **84**, porque los mensajes entre sesiones se cruzaron. Esa versión no rompe el MCP, pero tiene los defectos que halló la tercera evaluación y el aviso falso con piezas giradas.
+
+**Qué falta para cerrarlo** (hallazgos de la cuarta evaluación, comprobados por la sesión):
+
+1. **Bloqueo.** `outsideOwnBed` reemplazó a `copiesOutsideBed` en `core/scene/copiesOutside.ts`, y `mcp-server/src/headlessPlates.ts` (líneas 26 y 101) sigue con el nombre antiguo. No compila, y fallan 12 de 32 pruebas de patrón, espejo y exportación. Fue un error de la sesión: buscó los usos en `src` y `e2e`, no en `mcp-server`.
+2. **Aviso falso con piezas giradas, sin placas.** Un disco de 200 mm girado 45° da «mide 282,84 × 282,84 mm y no cabe». `importExceedsBed.ts` mide con la caja aproximada de `sceneFootprints`; debe usar la exacta, como con placas.
+3. **Los huecos cuentan sin placas y no con placas.** Una pieza de 50 mm con un hueco de 300 mm avisa solo en el primer caso.
+4. Menores, leídos en el código y sin comprobar: otros avisos de la misma importación pueden sacar este de la pantalla, y con «Estudio 3D Libre» y la posición del archivo, las placas del laminador aún pueden decir que no caben.
+
+**Qué sí corrigió la última ronda,** cada punto con una prueba que antes fallaba: la escena guardada con placas avisa si una pieza no cabe en la suya; un proyecto con placas no da un aviso falso por medirlas juntas; cerrar un aviso, o que caduque, no lleva la pila al inicio; y las medidas llevan decimales.
 
 **Qué se corrigió.** Los cuatro puntos del encargo; ninguno se sacó.
 
@@ -5112,8 +5137,11 @@ Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto, la misma de Foco 
 |---|---|---|---|
 | Primera (`b2e47e02`) | 86 | — | Ninguno |
 | Segunda, evaluadores nuevos (`a2d8309e` código, `015a9b10` funcional) | 88 | 90 | Ninguno |
+| Tercera, del orquestador (`8ff6b021`) | 84 | — | Ninguno |
+| Cuarta, evaluador nuevo (`fddf20fb`) | 58 | No se corrió | **Rompe el servidor MCP** |
+| Quinta, evaluadores nuevos (`7364f392`) | 90 | 94 | Ninguno |
 
-**Por qué hubo dos de código.** La primera daba el mínimo, pero halló dos defectos nacidos en el lote y se corrigieron: si otro control perdía el foco, la ayuda no volvía al mover el ratón; y la ayuda de otro botón podía quedar pegada. La segunda halló un aviso doble al importar juntos un modelo y una escena de la app: se corrigió con su prueba (`af14acee`) antes de la evaluación funcional. **Ese último cambio de código no lo vio un evaluador de código.**
+**Por qué hubo dos de código antes de unir.** La primera daba el mínimo, pero halló dos defectos nacidos en el lote y se corrigieron: si otro control perdía el foco, la ayuda no volvía al mover el ratón; y la ayuda de otro botón podía quedar pegada. La segunda halló un aviso doble al importar juntos un modelo y una escena de la app: se corrigió con su prueba (`af14acee`) antes de la evaluación funcional. Ese último cambio lo vio recién la tercera evaluación.
 
 **Motivo de las notas.** Funcional por punto: 93, 83, 95 y 95. El 83 es por la barra de desplazamiento de la pila en Foco, que se ve pero no responde, y porque Av Pág y las flechas mueven la pieza con el foco en un aviso; el evaluador los da por anteriores, leyendo el diff. Código descuenta pruebas unitarias que faltan en la pila y la política de repetidos dentro de una función larga. Lo que quedó fuera, en el [anexo](ANEXO_DESPUES_DEL_24.md).
 
@@ -5121,9 +5149,11 @@ Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto, la misma de Foco 
 
 **Pruebas nuevas:** `mensajesPorPaso`, `e2e/avisos-ayuda.spec.ts` (10 casos, en Clásico y Foco). **Ampliadas:** `createPlacement`, `helpTooltipEscape`, `toastBarRoom`. Se revisaron los recorridos que miran avisos, Mensajes, ayudas e importación: ninguno pedía el comportamiento anterior.
 
-**Suites, sobre el código final:** `npx vitest run` 8.695 en verde y 1 omitida, en dos mitades; `mcp:test` 772; `build` y `docs:enlaces` correctos.
+**Suites, sobre `015a9b10`:** `npx vitest run` 8.695 en verde y 1 omitida, en dos mitades; `mcp:test` 772; `build` y `docs:enlaces` correctos.
 
-**Recorridos, con ventana, sobre el código final:** 485 en verde, ninguno en rojo y 1 omitido por su propia condición (`qa29-foco-dialogos`). Todos los `foco-*` (59, con `llaveros.3mf` corrido aparte), los de avisos (42), Mensajes (53), importar, cama y flujo principal (46), ayudas y barras (36), avisos de motor (56), diálogos de Foco (151) y placas (42). No se corrió la suite completa de recorridos.
+**Última ronda (`fddf20fb`):** tipos correctos en la app, 430 pruebas del área en verde sobre `dfe2ae41` y 47 (2 omitidas) sobre el final, y `e2e/avisos-ayuda.spec.ts` en verde tras actualizar un texto. La suite completa se detuvo al aparecer el bloqueo; no se corrieron el build, `mcp:test` completo ni los demás recorridos.
+
+**Recorridos, con ventana, sobre `015a9b10`:** 485 en verde, ninguno en rojo y 1 omitido por su propia condición (`qa29-foco-dialogos`). Todos los `foco-*` (59, con `llaveros.3mf` corrido aparte), los de avisos (42), Mensajes (53), importar, cama y flujo principal (46), ayudas y barras (36), avisos de motor (56), diálogos de Foco (151) y placas (42). No se corrió la suite completa de recorridos.
 
 **Limitaciones conocidas que se dieron a los evaluadores:** F8 tras crear un texto con Intro; «Ya se aplicó» junto a un paso vigente; avisos con dos o tres botones muy angostos; la pila que tapa parte del objeto; dos filas de igual texto en Mensajes; solo dos avisos a la vista; una referencia, «Estudio 3D Libre» y la posición del archivo no avisan a propósito; la segunda pieza que no cabe, junto a la cama con su aviso.
 
@@ -5132,5 +5162,6 @@ Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto, la misma de Foco 
 | `eval-codigo`, primera | Opus | 3 min | 154 mil |
 | `eval-codigo`, segunda | Opus | 4 min | 173 mil |
 | `eval-funcional` | Opus | 22 min | 174 mil |
+| `eval-codigo`, cuarta | Opus | 4 min | 167 mil |
 
-La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto, la misma de Foco 36 a 38 y 42) hizo el desarrollo y coordinó; sus tokens no se midieron. La evaluación funcional coincidió con la suite unitaria en el mismo equipo.
+La tercera la lanzó el orquestador y su consumo no está aquí. La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto, la misma de Foco 36 a 38 y 42) hizo el desarrollo y coordinó; sus tokens no se midieron. La evaluación funcional coincidió con la suite unitaria en el mismo equipo.

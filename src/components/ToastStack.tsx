@@ -50,11 +50,14 @@ export const ToastStack: React.FC = () => {
   // Ni tapa la barra flotante del objeto: la pila se corre, la barra no.
   useToastBarRoom(stackRef, toastCount > 0 && !inModal && !flow);
 
-  // El aviso nuevo va arriba: si la pila estaba desplazada, vuelve al inicio para que se vea.
+  // El aviso nuevo va arriba: si la pila estaba desplazada, vuelve al inicio para que se vea. Al cerrarse uno, no.
   const newest = toasts.at(-1)?.id;
+  const known = useRef<ReadonlySet<string>>(new Set());
   useLayoutEffect(() => {
-    if (stackRef.current) stackRef.current.scrollTop = 0;
-  }, [newest]);
+    const arrived = toasts.some((x) => !known.current.has(x.id));
+    known.current = new Set(toasts.map((x) => x.id));
+    if (arrived && stackRef.current) stackRef.current.scrollTop = 0;
+  }, [toasts]);
 
   useLayoutEffect(() => {
     if (!modal) return undefined;

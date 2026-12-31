@@ -136,14 +136,14 @@ describe('importar', () => {
   const importOne = (name: string, size: Size) => store().importModelFiles([obj(name, size)]);
 
   /** Avisos de que lo primero que se importa no cabe en la cama. */
-  const tooBig = () => store().toastHistory.filter((n) => n.kind === 'warning' && n.text.includes('sobresale'));
+  const tooBig = () => store().toastHistory.filter((n) => n.kind === 'warning' && n.text.startsWith('Lo importado mide'));
 
   it('más grande que la cama: la primera queda centrada, con un aviso; la segunda, junto a la cama, con el suyo y sin pisarla', async () => {
     await importOne('viga', [400, 40, 20]);
     const first = box(last());
     expect(first.minX + first.maxX).toBeCloseTo(0);
     expect(first.minZ + first.maxZ).toBeCloseTo(0);
-    expect(tooBig().map((n) => n.text)).toEqual(['Lo importado mide 400 × 20 mm y no cabe en la cama (256 × 256 mm): sobresale por los bordes.']);
+    expect(tooBig().map((n) => n.text)).toEqual(['Lo importado mide 400 × 20 mm y no cabe en la cama (256 × 256 mm).']);
     expect(noticed()).toBe(0);
     await importOne('viga2', [400, 40, 20]);
     expect(noticed()).toBe(1);

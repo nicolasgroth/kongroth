@@ -714,11 +714,21 @@ Ya estaba, según el evaluador funcional (no se midió en la versión anterior):
 
 Nace en el lote, menor:
 
-- **Un 3MF exportado por la app con la pieza entera fuera de la cama vuelve a ese lugar,** y el aviso dice «sobresale por los bordes». El lugar ya era así; el texto no calza en ese caso.
 - **Rehacer una importación no devuelve el aviso de que no cabe en la cama.**
 - **Repetir unas 50 veces la misma operación saca de Mensajes las advertencias anteriores:** cada paso ocupa un lugar y salen los más antiguos.
+- **La ayuda puede salir tras un clic si antes hubo un Esc con el cursor quieto.** Esc, aparece un control bajo el cursor, clic sin mover y luego mover 2 px: la ayuda se abre. Falta borrar la espera en `onDown` (`HelpTooltipLayer.tsx:225`). Lo reprodujo `eval-codigo` fuera del navegador.
+- **Textos del aviso de cama:** con dos piezas dice «Viga A, Viga B» en vez de «Viga A y Viga B» (`listNames`), y con varios archivos que caben por separado no dice que lo que no cabe es el conjunto.
+- **Sin placas, el aviso mira si lo importado cabe por tamaño, no dónde quedó.** Una pieza que cabe pero llega corrida (una escena guardada así, o una pieza al borde de un hueco más grande que la cama, que se centran juntos) queda fuera sin aviso; el visor la marca. Con placas sí avisa.
+- **Otros avisos de la misma importación pueden sacar el de la cama de la pantalla.** Queda en Mensajes. Leído en el código, sin comprobar.
+
+Ya estaba, leído en el código:
+
+- **Un hueco que no cabe sigue avisando si no es lo primero que se importa** («quedó junto a la cama»), o si es una placa del laminador con solo huecos en un proyecto con placas.
+- **Con «Estudio 3D Libre» y la posición del archivo,** el aviso de varias placas del laminador aún puede decir que no caben en la cama.
 
 Código:
 
-- **Dos reglas de «no cabe en la cama» con distinta tolerancia:** `core/scene/splitGroups.ts` (0,05 mm) y `store/importExceedsBed.ts` (0,005 mm).
 - **La política de repetidos de `addToast` (`uiSlice.ts`)** cabe como función pura en `toastCenter.ts`.
+- **Aviso de cama:** decidir cuándo callar fuera de `importModelFiles`; separar medida y formato en `exceededSize`; mover `outsideOwnBed` a un módulo neutro; dar medidas también con placas.
+- **`connectorCheckSlice.test.ts` («una ráfaga larga…») depende del reloj** y falló una vez con el equipo cargado.
+- **Una caída de la pestaña sin explicar** («Target crashed») en la evaluación funcional, al crear una caja tras varias escenas con placas. No se repitió; anotada por si reaparece.

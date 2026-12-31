@@ -26,7 +26,7 @@ for (const disposicion of DISPOSICIONES) {
       await expect(aviso).toHaveCount(1);
       await expect(aviso).toContainText('400 × 400 mm');
       expect(await estado<number[]>(page, 's.objects[0].position')).toEqual([0, 0, 0]);
-      expect(await estado<number>(page, "s.toastHistory.filter((x) => x.text.includes('sobresale')).length")).toBe(1);
+      expect(await estado<number>(page, "s.toastHistory.filter((x) => x.text.includes('no cabe en la cama')).length")).toBe(1);
       expect(errores).toEqual([]);
     });
 
