@@ -7,7 +7,7 @@
  */
 
 import { MeasureOverlay } from '../measure/MeasureOverlay';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import {
   ContactShadows,
@@ -95,6 +95,8 @@ export const SceneContent: React.FC<{
   const layout = useKuraStore((s) => s.layout);
   const customBedDimensions = useKuraStore((s) => s.customBedDimensions);
   const language = useKuraStore((s) => s.language);
+  // Drei regenera las seis texturas cuando cambia la referencia de faces.
+  const viewCubeFaces = useMemo(() => VIEWCUBE_FACES.map((face) => t(language, `viewcube.${face}`)), [language]);
   const colorScheme = useKuraStore((s) => s.colorScheme);
   // Vista sin cama: sin placa, rejilla, rótulo, volumen ni sombras de contacto; la órbita pasa bajo Z=0.
   const showBed = useKuraStore((s) => s.showBed);
@@ -354,7 +356,7 @@ export const SceneContent: React.FC<{
           strokeColor={isViewDark ? '#38bdf8' : '#0c4a6e'}
           hoverColor="#38bdf8"
           opacity={1}
-          faces={VIEWCUBE_FACES.map((face) => t(language, `viewcube.${face}`))}
+          faces={viewCubeFaces}
         />
       </GizmoHelper>
 
