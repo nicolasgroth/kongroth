@@ -54,7 +54,8 @@
     ${EndIf}
     DetailPrint "Removing ${OLD_PRODUCT}..."
     ClearErrors
-    ExecWait 'msiexec.exe /x $9 /passive /norestart' $0
+    ; Con la ruta del sistema: sin ella Windows buscaría antes en la carpeta del instalador (Descargas).
+    ExecWait '"$SYSDIR\msiexec.exe" /x $9 /passive /norestart' $0
     ${If} ${Errors}
       StrCpy $0 1
     ${EndIf}
