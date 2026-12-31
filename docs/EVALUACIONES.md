@@ -4963,3 +4963,48 @@ Entrega de Codex en `codex/foco-37-recientes` `dbb5a536`: `RecentModelImports.ts
 | `eval-funcional` | Opus | 6 min | 127 mil |
 
 La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto) coordinó las entregas 37, 38, 36 y 42; sus tokens no se midieron.
+
+## 30-dic-2026 · Foco 38 (Codex), pruebas de Espejar y de F8 mientras se crea un texto: código 86, funcional 95; unido a `main` local, sin subir
+
+Entrega de Codex en `codex/foco-38-historial` `f1b696ab`: `e2e/foco-espejar.spec.ts`, `e2e/foco-operacion.spec.ts` y `docs/FOCO_38.md`. Solo pruebas: el código de la app no cambia. Se integró sobre `main` `4300f869` (con Foco 37) en la rama propia `integra/foco-38`, sin choques. Una sola evaluación, sin rondas.
+
+| Evaluador | Nota | Bloqueos |
+|---|---|---|
+| `eval-codigo` | 86 | Ninguno |
+| `eval-funcional` | 95 | Ninguno |
+
+**Suites y recorridos sobre la unión:** `repoRules` 8 de 8 y `tsc -b` sin errores; la suite completa había pasado una hora antes sobre Foco 37 (8.676 en verde y 1 omitida) y desde entonces solo cambiaron estas pruebas. Los dos recorridos, dos veces seguidas: 18 de 18.
+
+**Las pruebas detectan lo que dicen.** Se rompió la app a propósito en una copia aparte, ya restaurada:
+
+| Qué se rompió | Qué falló |
+|---|---|
+| F8 no cambia de disposición con una operación pendiente (`dispatchShortcut.ts`) | Los 4 casos con F8 de `foco-operacion`; el del botón siguió en verde, como corresponde |
+| El «Deshacer» del aviso deja el giro en cero (`toastActionState.ts`) | Los 2 casos con F8 de `foco-espejar` (línea 117) |
+| El aviso viejo de Y vale por su lugar en el historial y no por su paso (`toastActionState.ts`) | Los 2 casos con F8 de `foco-espejar`, justo al cambiar Y por Z (línea 148) |
+
+**Hallazgos para Codex, del evaluador de código.** Ninguno bloquea.
+
+1. **Media: Espejar solo se prueba a 1024 px** (`foco-espejar.spec.ts:12`). El ancho ya estaba; el cambio agregó partir desde Clásico, pero no 1440.
+2. **Baja: nunca se comprueba que Espejar conserve el giro** (`:80-85`). Si lo borrara y «Deshacer» lo repusiera, la prueba pasaría igual.
+3. **Baja: `aviso('Y')` con cuenta 0 (`:146`) no puede fallar** por lo que dice probar: deshacer ya retiró ese aviso. La protección real es la línea 148.
+4. **Baja: el botón solo se prueba de Foco a Clásico a 1440** (`foco-operacion.spec.ts:23`).
+5. **Baja, ya estaba:** la comparación de piezas mira nombre y cantidad de índices, no posición ni vértices (`:17`), y no cuenta los pedidos de texto al motor (`:47`).
+
+**Hallazgos del evaluador funcional.**
+
+6. **Baja: motivo confuso en Mensajes tras rehacer.** Deshaz X desde Mensajes, rehaz X e Y, vuelve a X y espeja en Z: junto a X dice «Ya se aplicó», aunque X sigue vigente. Es de la app y no de estas pruebas, que no la cambian; es pariente del punto 4 del lote 13.
+7. **Informativo:** girar por número deja la pieza bajo la cama, y la app lo avisa.
+
+**Motivo de la nota funcional.** Por punto: 96, 97, 93 y 96. Con un STL de tres cubos girado en dos ejes, la pieza volvió idéntica cada vez partiendo desde Clásico y desde Foco, en los dos anchos. El texto, con el motor retrasado 5 s, se creó una sola vez en 12 casos.
+
+**Alcance que se dio a los evaluadores:**
+
+> En Foco y en Clásico, a 1024 y 1440 px: 1. Importar una pieza asimétrica, espejarla en X y luego en Y, y cambiar con F8: el aviso de Y sigue ofreciendo «Deshacer»; en Mensajes, el de X está desactivado y el de Y no. 2. Deshacer Y, volver con F8, deshacer X y rehacer ambos: la pieza queda exacta cada vez, incluido el giro. 3. Volver atrás y espejar en Z en lugar de Y: el aviso viejo de Y no se puede usar, y deshacer Z deja la pieza como tras X. 4. Cambiar de disposición con F8 o con el botón mientras se crea un texto: se crea una sola vez y se puede deshacer sin perder la pieza anterior.
+
+**Limitaciones conocidas que se dieron:** espejar dos veces en el mismo eje deja el primer paso sin «Deshacer» en Mensajes; F8 no responde justo después de crear un texto con Intro; tras cerrar el Inspector completo con el ratón quieto reaparece la ayuda del control bajo el cursor y el siguiente Esc la cierra a ella; sin comprobar Windows nativo ni WebView2.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 2 min | 116 mil |
+| `eval-funcional` | Opus | 12 min | 122 mil |
