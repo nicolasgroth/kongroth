@@ -5099,7 +5099,7 @@ Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto, la misma de Foco 
 
 ## 31-dic-2026 · Lote 13: avisos y ayuda dicen la verdad, carril funcional: código 90, funcional 94; después de la 0.6.10
 
-**Ronda del aviso de cama y el MCP (autorizada por el autor, consulta 88): cerrada y unida al `main` local, sin subir.** Código final en `7364f392`, con la 0.6.10 ya unida en la rama. Evaluadores nuevos, a ciegas: **código 90 y funcional 94, sin bloqueos**. Después de evaluar no se tocó el código. El límite de uso cortó el trabajo de 10:45 a 12:50.
+**Ronda del aviso de cama y el MCP (autorizada por el autor, consulta 88): cerrada y unida (`9e837a95`).** Código final en `7364f392`, con la 0.6.10 ya unida en la rama. Evaluadores nuevos, a ciegas: **código 90 y funcional 94, sin bloqueos**. Después de evaluar no se tocó el código. El límite de uso cortó el trabajo de 10:45 a 12:50.
 
 1. **MCP:** `headlessPlates.ts` usa `outsideOwnBed`. La prueba que lo ejecuta ya existía (`mcp-server/src/__tests__/patternTools.test.ts`, «avisa cuántas copias no caben en la cama»): 12 de 32 fallaban, ahora ninguna. Se buscó en `src`, `mcp-server`, `e2e` y `scripts` todo nombre exportado que cambió respecto de `origin/main`: no quedan usos del anterior.
 2. **Piezas giradas:** el aviso mide por los vértices, con la misma función que la exportación (`jointSize`, `bedFootprint.ts`). Un disco de 200 mm girado 45° no avisa; un cubo de 200 mm girado sí, con 282,84 mm.
