@@ -26,7 +26,7 @@
     "manifold-3d": "^3.5.5",
     "opentype.js": "^2.0.0",
     "three": "^0.187.0",
-    "ws": "^8.23.1",
+    "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
