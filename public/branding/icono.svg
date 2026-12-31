@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="KONGROTH">
+<title>KONGROTH</title>
+<defs>
+<linearGradient id="copper" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0.000" stop-color="#ffd2a0"/><stop offset="0.500" stop-color="#eda05e"/><stop offset="1.000" stop-color="#c5723b"/></linearGradient>
+</defs>
+<g id="emblema">
+<path d="M1 100a99 99 0 1 0 198 0a99 99 0 1 0 -198 0Z" fill="#101317" />
+<path d="M0.5 100a99.5 99.5 0 1 0 199 0a99.5 99.5 0 1 0 -199 0ZM13.5 100a86.5 86.5 0 1 0 173 0a86.5 86.5 0 1 0 -173 0ZM66 52L83 27H117L134 52L100 61Z M46 78L58 59L100 70L142 59L154 78L149 89L139 76L111 86H89L61 76L51 89Z M41 89L56 119L49 146L29 121Z M159 89L144 119L151 146L171 121Z M56 92L69 101L86 99L74 112L60 105Z M144 92L131 101L114 99L126 112L140 105Z M69 155L78 132L84 130Q66 115 90 104L100 108L110 104Q134 115 116 130L122 132L131 155Q100 145 69 155Z M96 127Q82 124 86 116Q95 113 96 127Z M104 127Q118 124 114 116Q105 113 104 127Z M75 160Q100 153 125 160L113 174H87Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+</svg>

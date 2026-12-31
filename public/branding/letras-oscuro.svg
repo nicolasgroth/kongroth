@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 854 101" width="854" height="101" role="img" aria-label="KONGROTH">
+<title>KONGROTH</title>
+<defs>
+<linearGradient id="cream" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0.000" stop-color="#fffefb"/><stop offset="1.000" stop-color="#eae4dd"/></linearGradient>
+</defs>
+<g id="KONGROTH" transform="scale(1.19944 1.19944)">
+<g id="letra-K0" transform="translate(0 0)">
+<path d="M0 0H19V34L55 0H81L41 40L82 81H55L19 45V81H0Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-O1" transform="translate(84 0)">
+<path d="M33 -1H61C79.15 -1 94 13.849999999999998 94 32V49C94 67.15 79.15 82 61 82H33C14.849999999999998 82 0 67.15 0 49V32C0 13.849999999999998 14.849999999999998 -1 33 -1ZM33 16H61C69.8 16 77 23.2 77 32V49C77 57.8 69.8 65 61 65H33C24.2 65 17 57.8 17 49V32C17 23.2 24.2 16 33 16Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-N2" transform="translate(189 0)">
+<path d="M0 0H17L61 52V0H80V81H63L19 31V81H0Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-G3" transform="translate(281 0)">
+<path d="M87 0H36C14 0 0 17 0 41S14 81 36 81H87V33H49L39 48H69V64H37C26 64 18 55 18 41S27 17 38 17H76Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-R4" transform="translate(379 0)">
+<path d="M0 0H41C76 0 78 48 48 53L74 81H50L25 54H18V81H0ZM18 16V38H40C55 38 55 16 40 16Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-O5" transform="translate(460 0)">
+<path d="M33 -1H61C79.15 -1 94 13.849999999999998 94 32V49C94 67.15 79.15 82 61 82H33C14.849999999999998 82 0 67.15 0 49V32C0 13.849999999999998 14.849999999999998 -1 33 -1ZM33 16H61C69.8 16 77 23.2 77 32V49C77 57.8 69.8 65 61 65H33C24.2 65 17 57.8 17 49V32C17 23.2 24.2 16 33 16Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-T6" transform="translate(558 0)">
+<path d="M0 0H70V16H44V81H26V16H0Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-H7" transform="translate(638 0)">
+<path d="M0 0H18V32H56V0H74V81H56V48H18V81H0Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+</g>
+</svg>

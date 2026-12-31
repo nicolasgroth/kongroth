@@ -105,11 +105,11 @@
   flex-shrink: 0;
 }
 
+/* Letras del logo junto al emblema: no se encogen, la barra las quita enteras cuando no caben. */
 .kura-brand-title {
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
+  width: 104px;
+  height: auto;
+  flex-shrink: 0;
 }
 
 .kura-brand-badge {

@@ -45,9 +45,9 @@ it('dibuja en Chrome', async () => {
   const dibujo = dibujante(await initManifoldEngine());
   const marca = (n: string) => readFileSync('public/branding/' + n + '.svg', 'utf8');
   const reales: Pedido[] = [
-    { nombre: 'Logo de Kurra, PNG transparente', lado: 1024, svg: marca('kurra-studio-logo') },
-    { nombre: 'Logo de Kurra sobre blanco, JPG 80', lado: 1024, svg: marca('kurra-studio-logo'), fondo: '#fff', calidad: 0.8 },
-    { nombre: 'Ícono de Kurra, PNG transparente', lado: 512, svg: marca('kurra-studio-icono') },
+    { nombre: 'Logo, PNG transparente', lado: 1024, svg: marca('logo-claro') },
+    { nombre: 'Logo sobre blanco, JPG 80', lado: 1024, svg: marca('logo-claro'), fondo: '#fff', calidad: 0.8 },
+    { nombre: 'Ícono, PNG transparente', lado: 512, svg: marca('icono') },
     { nombre: 'Ícono de Lucide «bike», PNG transparente', lado: 480, svg: await lucide('bike') },
     { nombre: 'Ícono de Lucide «heart», 24 puntos', lado: 24, svg: await lucide('heart') },
     { nombre: 'Ícono de Lucide «flower-2» sobre blanco, JPG 60', lado: 480, svg: await lucide('flower-2'), fondo: '#fff', calidad: 0.6 },

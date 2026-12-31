@@ -16,6 +16,8 @@ import { TRANSLATIONS_ES } from './translations';
 const KEY_EXCEPTIONS: Record<string, string> = {
   'split.warn.rotated': 'muestra de plural en línea de `inlinePlural.test.ts`',
   'splitJoints.note.weak': 'la lee `SplitPrefs.test.tsx` para comprobar el texto del refuerzo',
+  'app.studioVersion': 'pendiente de borrar con el resto de los textos del cambio de nombre: la app usa `BRAND.name`',
+  'splash.subtitle': 'pendiente de borrar con el resto de los textos del cambio de nombre: la reemplaza `BRAND.descriptor`',
 };
 
 const SOURCES = import.meta.glob('../**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;

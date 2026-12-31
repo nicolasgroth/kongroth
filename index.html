@@ -3,8 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Misma ruta que BRAND_ICON (src/brandAssets.ts): el HTML no puede importar la constante. Vite antepone la base al compilar. -->
-    <link rel="icon" type="image/svg+xml" href="/branding/kurra-studio-icono.svg" />
+    <!-- Misma ruta que BRAND_ICON_SMALL (src/brandAssets.ts): el HTML no puede importar la constante. Vite antepone la base al compilar. -->
+    <link rel="icon" type="image/svg+xml" href="/branding/icono-chico.svg" sizes="any" />
+    <!-- Dibujo alineado a la grilla de píxeles para las pestañas de 16 px. -->
+    <link rel="icon" type="image/svg+xml" href="/branding/icono-16.svg" sizes="16x16" />
+    <!-- La ventana de inicio es lo primero que se pinta: sus dibujos se piden antes de cargar el código. -->
+    <link rel="preload" as="image" type="image/svg+xml" href="/branding/inicio-malla.svg" />
+    <link rel="preload" as="image" type="image/svg+xml" href="/branding/inicio-gorila.svg" />
     <!-- Esquema de color y tema de acento sincronizados antes del primer pintado sin FOUC -->
     <meta name="color-scheme" content="light dark" />
     <script>

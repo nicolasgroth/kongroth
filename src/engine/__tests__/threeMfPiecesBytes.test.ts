@@ -18,6 +18,9 @@ import { exportSceneTo3MF } from '../io/threeMfExport';
 import { sha256, unlinked, writerCases, type WriterCase } from './piecesExportScenes';
 import { oneTray, TRAY_BED, TRAY_GROUPS, trayRealPlates, twoTrays } from './trayScenes';
 
+/** Firma con que se fijaron las huellas: el nombre del programa va en los metadatos y cambiarlo no es cambiar el escritor. */
+const SIGNATURE = { ...BRAND, name: 'Kurra Studio' };
+
 /** Huellas del escritor de `main` («linked»: con vínculos; «unlinked»: los mismos objetos sin vínculo). */
 const MAIN: Record<string, { linked: string; unlinked: string }> = {
   'vinculadas-cama': {
@@ -40,7 +43,7 @@ const MAIN: Record<string, { linked: string; unlinked: string }> = {
 
 const write = (c: WriterCase, objects: SceneObject[], piecesAsObjects?: boolean) =>
   exportSceneTo3MF(
-    objects, c.unit, undefined, c.brand ? BRAND : undefined, c.scene, c.layout, c.meta,
+    objects, c.unit, undefined, c.brand ? SIGNATURE : undefined, c.scene, c.layout, c.meta,
     piecesAsObjects === undefined ? c.slicer : { ...c.slicer, piecesAsObjects },
   );
 
@@ -87,10 +90,10 @@ function trayCase(name: string, piecesAsObjects?: false): Uint8Array {
   const flag = piecesAsObjects === false ? { piecesAsObjects } : {};
   const trays = twoTrays();
   const one = oneTray(name === 'una-bandeja' ? 20 : 0);
-  if (name === 'placas-reales') return exportSceneTo3MF(trays, 'mm', undefined, BRAND, { groups: TRAY_GROUPS }, trayRealPlates(trays), undefined, { bed: TRAY_BED, ...flag });
-  if (name.startsWith('una-bandeja')) return exportSceneTo3MF(one.objects, 'mm', undefined, BRAND, { groups: one.groups }, undefined, undefined, { bed: TRAY_BED, ...flag });
-  if (name === 'sin-cama') return exportSceneTo3MF(trays, 'mm', undefined, BRAND, { groups: TRAY_GROUPS }, undefined, undefined, flag);
-  return exportSceneTo3MF(trays, 'mm', undefined, BRAND, { groups: TRAY_GROUPS }, undefined, undefined, { bed: TRAY_BED, ...flag });
+  if (name === 'placas-reales') return exportSceneTo3MF(trays, 'mm', undefined, SIGNATURE, { groups: TRAY_GROUPS }, trayRealPlates(trays), undefined, { bed: TRAY_BED, ...flag });
+  if (name.startsWith('una-bandeja')) return exportSceneTo3MF(one.objects, 'mm', undefined, SIGNATURE, { groups: one.groups }, undefined, undefined, { bed: TRAY_BED, ...flag });
+  if (name === 'sin-cama') return exportSceneTo3MF(trays, 'mm', undefined, SIGNATURE, { groups: TRAY_GROUPS }, undefined, undefined, flag);
+  return exportSceneTo3MF(trays, 'mm', undefined, SIGNATURE, { groups: TRAY_GROUPS }, undefined, undefined, { bed: TRAY_BED, ...flag });
 }
 
 describe('bandejas centradas: el archivo solo cambia con bandejas de grupos que centrar', () => {

@@ -1,6 +1,6 @@
 /**
  * @file src/brand.ts
- * @description Fuente única de verdad de la marca, autoría y licencia de Kurra Studio,
+ * @description Fuente única de verdad de la marca, autoría y licencia del producto,
  * usada por la interfaz y los exportadores de archivos.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -8,9 +8,12 @@
  */
 
 export const BRAND = {
-  name: 'Kurra Studio',
+  name: 'Kongroth',
   /** Forma corta para lugares angostos (insignias, prefijos de consola). */
-  shortName: 'Kurra',
+  shortName: 'Kongroth',
+  /** Bajada y firma del logo: iguales en los 6 idiomas, solo en la ventana de inicio, Acerca de y el README. */
+  descriptor: '3D Model Editor',
+  motto: 'Make it yours.',
   author: 'Nicolás Groth',
   organization: 'ISGROTH — Innovación y Soluciones GROTH',
   license: 'AGPL-3.0-or-later',

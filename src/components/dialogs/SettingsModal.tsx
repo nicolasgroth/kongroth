@@ -222,7 +222,7 @@ export const SettingsModal: React.FC<{ open: boolean; onClose: () => void }> = (
         <div className="kura-about-stack" role="tabpanel" id="settings-panel-about" aria-labelledby="settings-tab-about">
           <div className="kura-card">
             <div className="kura-about-header">
-              <strong>{t(language, 'app.studioVersion', { name: BRAND.name, version: BRAND.version })}</strong>
+              <strong>{BRAND.name}</strong>
               <span className="kura-brand-badge">v{BRAND.version}</span>
             </div>
             <p style={{ margin: 0, fontSize: 12 }}>{t(language, 'dialog.settings.aboutAuthor')}</p>
@@ -249,7 +249,7 @@ export const SettingsModal: React.FC<{ open: boolean; onClose: () => void }> = (
                 <span className="kura-brand-variant-name">{BRAND.name}</span>
               </div>
               <div className="kura-brand-variant-card is-themed">
-                <BrandLogo width={150} />
+                <BrandLogo variant="short" width={180} />
               </div>
             </div>
           </div>

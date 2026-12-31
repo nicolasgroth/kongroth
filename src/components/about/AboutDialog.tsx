@@ -57,7 +57,7 @@ export const AboutDialog: React.FC<{ open: boolean; onClose: () => void; random?
     >
       {/* La zona que se desplaza es enfocable y con nombre: con teclado se recorre con flechas, AvPág y Espacio. */}
       <div className="kura-about" ref={scrollRef} role="region" tabIndex={0} aria-label={t(language, 'about.scrollRegion', { name })}>
-        <BrandLogo width={220} />
+        <BrandLogo width={250} />
         <section aria-labelledby="about-what">
           <h3 id="about-what">{t(language, 'about.whatTitle')}</h3>
           <p>{t(language, 'about.what', { name })}</p>
