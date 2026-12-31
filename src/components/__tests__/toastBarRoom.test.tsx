@@ -89,4 +89,21 @@ describe('placeStackAroundBar', () => {
     expect(stack.style.getPropertyValue('--foco-toast-height')).toBe('274px');
     expect(stack.getBoundingClientRect().bottom).toBe(526 - BAR_ROOM_GAP_PX);
   });
+
+  it('en Foco volver a medir los mismos avisos conserva el desplazamiento de la pila', () => {
+    const { stack, zone } = escena({ barTop: 200, normal: 330, compact: 300, foco: true });
+    placeStackAroundBar(stack, zone);
+    // Como el navegador: sin altura reservada la pila cabe entera y el desplazamiento se pierde.
+    let scrolled = 0;
+    const room = () => Math.max(0, 300 - (parseFloat(stack.style.getPropertyValue('--foco-toast-height')) || 300));
+    Object.defineProperty(stack, 'scrollTop', {
+      get: () => (scrolled = Math.min(scrolled, room())),
+      set: (value: number) => { scrolled = Math.min(value, room()); },
+    });
+    const measure = stack.getBoundingClientRect.bind(stack);
+    stack.getBoundingClientRect = () => { void stack.scrollTop; return measure(); };
+    stack.scrollTop = 20;
+    placeStackAroundBar(stack, zone);
+    expect(stack.scrollTop).toBe(20);
+  });
 });

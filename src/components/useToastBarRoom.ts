@@ -3,7 +3,8 @@
  * @description Despeje entre la pila de avisos del visor y la barra flotante de acciones del objeto seleccionado: la
  * que se mueve es la pila, nunca la barra. Si en su lugar habitual la tapa, primero se compacta y baja hasta el
  * Consejo (`data-bar-room="low"`); si aun así no cabe (textos de varias líneas), sube por encima de la barra
- * (`"high"`). Los estilos de ambos lugares están en `toastZone.css`. Foco reserva además la altura de su propio pie.
+ * (`"high"`). Los estilos de ambos lugares están en `toastZone.css`. En Foco la pila tiene además un alto máximo y se
+ * desplaza por dentro: medirla de nuevo conserva lo desplazado.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -28,8 +29,18 @@ const touches = (a: Box, b: Box) =>
 const barIsShown = (bar: HTMLElement) =>
   bar.dataset.placed === 'true' && bar.dataset.busy !== 'true' && bar.dataset.offscreen !== 'true';
 
+/** Lo que la barra tiene escrito y decide el lugar de la pila. */
+const barState = ({ style, dataset }: HTMLElement) => [style.transform, dataset.placed, dataset.busy, dataset.offscreen].join('|');
+
 /** Prueba los lugares de la pila en orden de preferencia y deja puesto el primero que no toca la barra. */
 export function placeStackAroundBar(stack: HTMLElement, zone: HTMLElement): void {
+  // Para medirla se le quita el alto máximo; si así cabe entera, el navegador la devuelve al inicio.
+  const { scrollTop } = stack;
+  findPlace(stack, zone);
+  if (stack.scrollTop !== scrollTop) stack.scrollTop = scrollTop;
+}
+
+function findPlace(stack: HTMLElement, zone: HTMLElement): void {
   delete stack.dataset.barRoom;
   stack.style.removeProperty('--kura-toast-bar-bottom');
   stack.style.removeProperty('--foco-toast-height');
@@ -83,13 +94,22 @@ export function useToastBarRoom(ref: RefObject<HTMLElement | null>, active: bool
     };
     placeStackAroundBar(stack, zone);
     // La barra se mueve sin React (`style.transform` y `data-*`), y aparece o se va con la selección.
-    const barMoves = typeof MutationObserver === 'undefined' ? null : new MutationObserver(schedule);
-    let watched: Element | null = null;
+    // El seguidor de la barra reescribe los mismos valores en cada cuadro que dibuja el visor: eso no es moverse, y volver
+    // a medir entonces cortaría el desplazamiento de la rueda.
+    let watched: HTMLElement | null = null;
+    let seen = '';
+    const barMoves = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => {
+      const now = watched ? barState(watched) : '';
+      if (now === seen) return;
+      seen = now;
+      schedule();
+    });
     const watchBar = () => {
-      const bar = zone.querySelector(BAR_SELECTOR);
+      const bar = zone.querySelector<HTMLElement>(BAR_SELECTOR);
       if (bar === watched) return;
       barMoves?.disconnect();
       watched = bar;
+      seen = bar ? barState(bar) : '';
       if (bar) barMoves?.observe(bar, { attributes: true, attributeFilter: ['style', 'data-busy', 'data-offscreen', 'data-placed'] });
       schedule();
     };

@@ -50,6 +50,12 @@ export const ToastStack: React.FC = () => {
   // Ni tapa la barra flotante del objeto: la pila se corre, la barra no.
   useToastBarRoom(stackRef, toastCount > 0 && !inModal && !flow);
 
+  // El aviso nuevo va arriba: si la pila estaba desplazada, vuelve al inicio para que se vea.
+  const newest = toasts.at(-1)?.id;
+  useLayoutEffect(() => {
+    if (stackRef.current) stackRef.current.scrollTop = 0;
+  }, [newest]);
+
   useLayoutEffect(() => {
     if (!modal) return undefined;
     const measure = () => {
@@ -65,7 +71,7 @@ export const ToastStack: React.FC = () => {
       window.clearTimeout(later);
       window.removeEventListener('resize', measure);
     };
-  }, [modal, toastCount, critical, actionable, toasts.at(-1)?.id]);
+  }, [modal, toastCount, critical, actionable, newest]);
 
   // Con un diálogo modal abierto los avisos se pintan dentro de él como popover: así quedan en la capa
   // superior, por encima del velo. Cada aviso nuevo vuelve a mostrarlo para ponerlo al frente.
