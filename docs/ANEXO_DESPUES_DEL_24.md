@@ -702,3 +702,23 @@ Ya pasa en `main`:
 - **Cambio de nombre:** el autor eligió nombre el 30-dic. Va después de las correcciones; el plan está en `.eval-tmp/cambio-de-nombre/`.
 - **Pulsar una cara del cubo cambia la distancia si la pieza está lejos del origen** (evaluación de Foco 42): con una pieza de 20 mm en X=100, la cámara pasa de 89,7 a 171,2 mm. Según la evaluación, la librería del cubo mide desde el origen.
 - **«Ya se aplicó» junto a un paso que sigue vigente** (evaluación de Foco 38): deshacer X desde Mensajes, rehacer X e Y, volver a X y espejar en Z. El lote 13 no lo resuelve: la falla está en cómo se atan los pasos rehechos (`toastActionBlock`), no en Mensajes.
+
+### Lote 13: lo que quedó fuera (31-dic)
+
+Ya estaba, según el evaluador funcional (no se midió en la versión anterior):
+
+- **En Foco, la barra de desplazamiento de la pila de avisos se ve pero no responde (media).** La rueda sobre ella, o en los 4 px entre dos avisos, acerca la cámara; arrastrarla la gira. La pila no recibe el puntero, solo cada aviso.
+- **Con el foco en un botón de un aviso, Av Pág y las flechas mueven la pieza (media)** en vez de desplazar los avisos: cinco Av Pág la dejaron 5 mm bajo la cama. Fin, Inicio y Tab sí funcionan.
+- **En Clásico, dos avisos de siete líneas a 1280 × 640 tapan la barra flotante entera (baja).** No hay sitio ni arriba ni abajo.
+- **«Color base» de la barra flotante pide tres Esc para salir del grupo:** el segundo devuelve el foco al visor. Falta decidir si se quiere así.
+
+Nace en el lote, menor:
+
+- **Un 3MF exportado por la app con la pieza entera fuera de la cama vuelve a ese lugar,** y el aviso dice «sobresale por los bordes». El lugar ya era así; el texto no calza en ese caso.
+- **Rehacer una importación no devuelve el aviso de que no cabe en la cama.**
+- **Repetir unas 50 veces la misma operación saca de Mensajes las advertencias anteriores:** cada paso ocupa un lugar y salen los más antiguos.
+
+Código:
+
+- **Dos reglas de «no cabe en la cama» con distinta tolerancia:** `core/scene/splitGroups.ts` (0,05 mm) y `store/importExceedsBed.ts` (0,005 mm).
+- **La política de repetidos de `addToast` (`uiSlice.ts`)** cabe como función pura en `toastCenter.ts`.
