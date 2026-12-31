@@ -716,6 +716,13 @@ Nace en el lote, menor:
 
 - **Rehacer una importación no devuelve el aviso de que no cabe en la cama.**
 - **Repetir unas 50 veces la misma operación saca de Mensajes las advertencias anteriores:** cada paso ocupa un lugar y salen los más antiguos.
+- **Sin placas, el aviso mira si lo importado cabe por tamaño, no dónde quedó.** Una pieza que cabe pero llega corrida (una escena guardada así, o una pieza al borde de un hueco más grande que la cama, que se centran juntos) queda fuera sin aviso; el visor la marca. Con placas sí avisa.
+- **Otros avisos de la misma importación pueden sacar el de la cama de la pantalla.** Queda en Mensajes. Leído en el código, sin comprobar.
+
+Ya estaba, leído en el código:
+
+- **Un hueco que no cabe sigue avisando si no es lo primero que se importa** («quedó junto a la cama»), o si es una placa del laminador con solo huecos en un proyecto con placas.
+- **Con «Estudio 3D Libre» y la posición del archivo,** el aviso de varias placas del laminador aún puede decir que no caben en la cama.
 
 Código:
 
