@@ -577,7 +577,7 @@ test('07 interacción: orbitar y arrastrar no actúan, Escape y Listo cierran, d
   await expect.poll(kinds).toBe(3);
 });
 
-test('08 convivencia: paneles excluyentes, grupo, duplicar, borrar, guardar y reabrir .kura, borrador', async ({ page }) => {
+test('08 convivencia: paneles excluyentes, grupo, duplicar, borrar, guardar y reabrir .kongroth, borrador', async ({ page }) => {
   test.setTimeout(240_000);
   await page.addInitScript(() => { delete (window as any).showSaveFilePicker; });
   page.on('dialog', (d) => void d.accept());
@@ -623,9 +623,9 @@ test('08 convivencia: paneles excluyentes, grupo, duplicar, borrar, guardar y re
   await cuadros(page);
   await libre(page);
 
-  // Guardar .kura (descarga) y reabrir.
+  // Guardar .kongroth (descarga) y reabrir.
   const dir = (await import('node:fs')).mkdtempSync((await import('node:path')).join((await import('node:os')).tmpdir(), 'qa24k-'));
-  const archivo = (await import('node:path')).join(dir, 'iman.kura');
+  const archivo = (await import('node:path')).join(dir, 'iman.kongroth');
   const dl = page.waitForEvent('download');
   await page.evaluate(() => void (window as any).__s.getState().saveProject(true));
   await (await dl).saveAs(archivo);

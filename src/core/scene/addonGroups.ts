@@ -2,7 +2,7 @@
  * @file src/core/scene/addonGroups.ts
  * @description Grupos que creó un agregado (torreta) al agrupar sus piezas con la pieza anfitriona cuando esta no tenía
  * grupo. Si al aplicar las restas el agregado se consume y el grupo queda con un solo miembro, se disuelve; un grupo que
- * el usuario ya tenía (o al que sumó piezas) no se toca. La marca vive solo en la sesión: no se guarda en el `.kura`.
+ * el usuario ya tenía (o al que sumó piezas) no se toca. La marca vive solo en la sesión: no se guarda en el `.kongroth`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

@@ -17,12 +17,20 @@ describe('renameProject', () => {
 
   it('recorta un nombre de 300 caracteres al máximo compartido', () => {
     expect(useKuraStore.getState().renameProject('a'.repeat(300))).toBe(true);
-    expect(useKuraStore.getState().projectName).toBe(`${'a'.repeat(PROJECT_NAME_MAX)}.kura`);
+    expect(useKuraStore.getState().projectName).toBe(`${'a'.repeat(PROJECT_NAME_MAX)}.kongroth`);
   });
 
   it('sanea caracteres prohibidos y rechaza el vacío', () => {
     expect(useKuraStore.getState().renameProject('  mi/pieza:1  ')).toBe(true);
-    expect(useKuraStore.getState().projectName).toBe('mi_pieza_1.kura');
+    expect(useKuraStore.getState().projectName).toBe('mi_pieza_1.kongroth');
     expect(useKuraStore.getState().renameProject('   ')).toBe(false);
+  });
+
+  it('un `.kura` abierto conserva archivo y ubicación si el nombre no cambia, y al cambiarlo pasa a `.kongroth`', () => {
+    useKuraStore.setState({ projectName: 'viejo.kura', projectLocation: 'lugar' } as never);
+    expect(useKuraStore.getState().renameProject('viejo')).toBe(true);
+    expect(useKuraStore.getState()).toMatchObject({ projectName: 'viejo.kura', projectLocation: 'lugar', projectRenamed: false });
+    expect(useKuraStore.getState().renameProject('otro.kura')).toBe(true);
+    expect(useKuraStore.getState()).toMatchObject({ projectName: 'otro.kongroth', projectLocation: undefined, projectRenamed: true });
   });
 });

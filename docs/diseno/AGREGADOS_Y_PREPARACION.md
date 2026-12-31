@@ -130,5 +130,5 @@ Costo: desde medidas < 100 ms (medido 10–45 ms el cuerpo); desde forma, el del
 1. ¿Qué marca y medidas de insertos roscados e imanes usas tú, para fijar la tabla por defecto con una prueba impresa?
 2. Al escalar para caber, ¿los agregados funcionales (agujeros de inserto, roscas) se deben **reconstruir a su medida original** o escalar con la pieza?
 3. ¿Aceptas que "Redondear aristas elegidas" quede en un lote posterior, ofreciendo primero radio exacto en primitivas/cajas y Suavizar por Taubin?
-4. ¿Los perfiles de cama del usuario se guardan solo localmente o también dentro del `.kura`?
+4. ¿Los perfiles de cama del usuario se guardan solo localmente o también dentro del `.kongroth`?
 5. En Ajustar a la impresora, ¿se permite girar la pieza automáticamente (cambia la cara apoyada y los voladizos) o solo escalar con la orientación actual?

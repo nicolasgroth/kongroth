@@ -132,7 +132,7 @@ Esto no se puede saber leyendo, y se mide antes de cambiar el producto:
 ## Costo, impacto y riesgos
 
 - **Costo estimado:** un lote de 3 a 4 horas, con dos evaluaciones y la vuelta de Codex. Tope: una ronda de corrección.
-- **Archivos:** uno nuevo para el aviso, una línea en `Viewport3D.tsx` y en `SceneContent.tsx`, y los lugares de los casos 1 a 12. No cambian el motor, el `.kura` ni las herramientas MCP.
+- **Archivos:** uno nuevo para el aviso, una línea en `Viewport3D.tsx` y en `SceneContent.tsx`, y los lugares de los casos 1 a 12. No cambian el motor, el `.kongroth` ni las herramientas MCP.
 - **Riesgo principal:** una acción fuera de la lista que se congele. Lo reducen el medio segundo extra y la regla 4; no lo eliminan. Un clic en el visor la corrige. A futuro, quien cambie la escena sin pasar por React tiene que avisar y sumar su acción a la lista.
 - **Si sale mal:** el interruptor vuelve a lo de hoy al instante. Si no cumple tras la ronda de corrección, se une apagado o no se une.
 - **Fuera de este lote:** reutilizar la sombra entre dibujos. Codex midió 49,1 % menos triángulos por dibujo, sin demostrar igual ahorro de tiempo. Podría ayudar al girar en equipos lentos y va aparte.

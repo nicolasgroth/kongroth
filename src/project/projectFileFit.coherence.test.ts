@@ -1,7 +1,7 @@
 /**
  * @file src/project/projectFileFit.coherence.test.ts
- * @description El estimador de «¿cabe en un .kura?» y el códec cuentan lo mismo. Con el tope de importación reducido
- * a 1000 triángulos (los topes de geometría del `.kura` se derivan de él), se codifican de verdad escenas a cada lado
+ * @description El estimador de «¿cabe en un .kongroth?» y el códec cuentan lo mismo. Con el tope de importación reducido
+ * a 1000 triángulos (los topes de geometría del `.kongroth` se derivan de él), se codifican de verdad escenas a cada lado
  * de los límites: malla compartida, trazos de pintura en el historial (cada uno es una malla nueva en el archivo) y
  * piezas sobre el tope. Si el estimador dice que cabe, `encodeProject` no lanza `too-large`; si dice que no cabe por un
  * conteo, sí lo lanza.

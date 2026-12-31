@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/projectInfo.test.ts
- * @description Datos del proyecto en el `.kura` (versión 5): ida y vuelta con y sin datos, un proyecto antiguo sin
+ * @description Datos del proyecto en el `.kongroth` (versión 5): ida y vuelta con y sin datos, un proyecto antiguo sin
  * datos abre igual y se guarda sin campos vacíos, la versión solo sube si hay datos, y archivos maliciosos
  * (textos enormes, tipos erróneos, fechas inválidas o absurdas, controles, claves ajenas, `info` en una versión
  * que no lo admite) se rechazan; el HTML llega intacto como texto. El borrador de recuperación también los conserva.
@@ -33,7 +33,7 @@ const FULL = {
 const withInfo = (info: unknown, version = INFO_FORMAT_VERSION) =>
   repackKura(encodeProjectImage(doc(FULL)), version, (m) => { (m as unknown as { info: unknown }).info = info; });
 
-describe('datos del proyecto en el .kura', () => {
+describe('datos del proyecto en el .kongroth', () => {
   it('ida y vuelta con todos los datos', () => {
     const bytes = encodeProjectImage(doc(FULL));
     expect(versionOf(bytes)).toBe(INFO_FORMAT_VERSION);

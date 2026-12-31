@@ -1,7 +1,7 @@
 /**
  * @file src/project/projectPieceRef.test.ts
  * @description Vínculo de partes en el proyecto (criterio 10 del lote fix/repartir-partes-juntas): `pieceRef` vuelve al
- * reabrir un `.kura` (escena e historial) y al restaurar el borrador local; se valida al leer como los demás ids (tipo y
+ * reabrir un `.kongroth` (escena e historial) y al restaurar el borrador local; se valida al leer como los demás ids (tipo y
  * largo acotados) y un archivo anterior, sin el campo, abre igual. Versión: la 7 se escribe solo si la escena o el
  * historial usan el vínculo, y un archivo de versión anterior no puede traerlo.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -68,7 +68,7 @@ const withVersion = (bytes: Uint8Array, version: number) => {
 describe('vínculo de partes en el proyecto', () => {
   const linked = () => documentWith([object('base', { pieceRef: 'piece_ab12cd34' }), object('logo', { pieceRef: 'piece_ab12cd34' }), object('suelto')]);
 
-  it('.kura: el vínculo vuelve al reabrir, en la escena y en el historial', () => {
+  it('.kongroth: el vínculo vuelve al reabrir, en la escena y en el historial', () => {
     const back = decodeProject(encodeProject(linked()));
     expect(back.objects.map((o) => o.pieceRef)).toEqual(['piece_ab12cd34', 'piece_ab12cd34', undefined]);
     expect('pieceRef' in back.objects[2]).toBe(false);

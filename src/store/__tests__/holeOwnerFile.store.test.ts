@@ -59,7 +59,7 @@ async function expectStaysWithItsOwn({ below, piece, hole }: Ids) {
 
 async function open(bytes: Uint8Array) {
   await resetStore();
-  expect(await store().openProject(async () => ({ name: 'x.kura', bytes }))).toBe(true);
+  expect(await store().openProject(async () => ({ name: 'x.kongroth', bytes }))).toBe(true);
   expect(hasProjectChanged(store().savedProject!, store())).toBe(false);
 }
 const document = (): ProjectDocument => captureProject(store());
@@ -192,7 +192,7 @@ describe('vuelve con su pieza', () => {
     const { manifest, blocks } = await splitDocument(document());
     const doc = assembleDocument(JSON.parse(JSON.stringify(manifest)), new Map([...blocks].map(([key, b]) => [key, b.words])));
     await resetStore();
-    const draft = { id: 'b', name: 'x.kura', updatedAt: 1, size: 1 } as unknown as Parameters<ReturnType<typeof store>['recoverProject']>[0];
+    const draft = { id: 'b', name: 'x.kongroth', updatedAt: 1, size: 1 } as unknown as Parameters<ReturnType<typeof store>['recoverProject']>[0];
     vi.mocked(loadRecoveryDocument).mockResolvedValueOnce({ ...draft, document: doc } as never);
     expect(await store().recoverProject(draft)).toBe(true);
     await expectStaysWithItsOwn(ids);
@@ -296,7 +296,7 @@ describe('al leer se valida', () => {
     const ids = await stacked();
     const bad = repackKura(encodeProjectImage(document()), HOLE_OWNER_FORMAT_VERSION, (m) => { hole((m as unknown as Manifest).current.objects).holeOf = 'otra'; });
     const before = store().objects;
-    expect(await store().openProject(async () => ({ name: 'x.kura', bytes: bad }))).toBe(false);
+    expect(await store().openProject(async () => ({ name: 'x.kongroth', bytes: bad }))).toBe(false);
     expect(store().objects).toBe(before);
     expect(byId(ids.hole)!.holeOf).toBe(ids.piece);
   });

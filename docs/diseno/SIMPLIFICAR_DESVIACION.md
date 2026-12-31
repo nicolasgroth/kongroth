@@ -71,7 +71,7 @@ Las piezas: primitivas, hilos, membranas, bandejas con agujeros chicos, piezas c
 
 - **Costo:** un lote de unas 3 horas, con dos evaluaciones. Tope: una ronda de corrección.
 - **Si no pasa,** se deja `main` como está, con la limitación escrita en la guía, y no se retoma.
-- **Archivos:** `src/engine/simplify/` y sus pruebas. No toca la interfaz, el formato `.kura`, las herramientas MCP ni nada de Codex.
+- **Archivos:** `src/engine/simplify/` y sus pruebas. No toca la interfaz, el formato `.kongroth`, las herramientas MCP ni nada de Codex.
 - **Lo que notarás:** en piezas comunes, nada. En algunas, la cifra sube un poco porque ahora es la verdadera. En unas pocas quedan más triángulos, porque el resultado de antes no cumplía lo pedido o quedaba justo en el límite.
 - **Riesgo principal:** el tiempo con mallas de más de 500 mil triángulos, que no se midió. Lo cubre el criterio 6, con tinker y Frieren en la batería.
 

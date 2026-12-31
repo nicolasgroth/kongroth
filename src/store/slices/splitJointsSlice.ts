@@ -2,7 +2,7 @@
  * @file src/store/slices/splitJointsSlice.ts
  * @description Estado de interfaz de las uniones de un grupo dividido: lo que dijo el motor al dividir
  * (`splitNotes`), el último "Validar armado" por grupo (`splitValidation`, solo lectura en el Worker) y la
- * unión resaltada en el visor (`splitJointFocus`). Nada de esto va al historial ni al archivo `.kura`.
+ * unión resaltada en el visor (`splitJointFocus`). Nada de esto va al historial ni al archivo `.kongroth`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

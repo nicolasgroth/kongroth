@@ -2,7 +2,7 @@
  * @file src/engine/__tests__/paintModule.test.ts
  * @description Pruebas del módulo `src/engine/paint/`: equivalencia con la pintura anterior (sin
  * subdivisión), pasos vacíos (misma referencia si nada cambia), tiempos sobre una esfera de ~200 mil
- * triángulos, borde fino por subdivisión (malla cerrada, volumen intacto) e ida y vuelta 3MF / .kura.
+ * triángulos, borde fino por subdivisión (malla cerrada, volumen intacto) e ida y vuelta 3MF / .kongroth.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -190,7 +190,7 @@ describe('borde fino por subdivisión', () => {
     expect(off.indices).toBe(box.indices);
   });
 
-  it('los colores de la malla subdividida sobreviven a 3MF y .kura', () => {
+  it('los colores de la malla subdividida sobreviven a 3MF y .kongroth', () => {
     const painted = paintMeshFacesInSphere(sceneObject(box), [0, 20, 0], 4, '#ff0000', { refineEdge: true });
     const obj = { ...sceneObject(painted), stats: computeMeshStats(painted) };
     const model = read3MF(toBuffer(exportSceneTo3MF([obj], 'mm', 'bambu')), 'p.3mf');

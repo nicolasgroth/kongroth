@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/projectSaveProgress.test.ts
- * @description Avance del guardado .kura: la compresión informa los bytes entregados al compresor (camino nativo y
+ * @description Avance del guardado .kongroth: la compresión informa los bytes entregados al compresor (camino nativo y
  * respaldo fflate), el códec lo traduce a un porcentaje creciente que termina en 100 y el Worker lo envía antes de
  * la respuesta. Con o sin avance, el archivo es el mismo.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -32,7 +32,7 @@ const increasing = (values: number[]) => values.every((v, i) => i === 0 || v >= 
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('avance del guardado .kura', () => {
+describe('avance del guardado .kongroth', () => {
   it('la compresión informa bytes entregados crecientes hasta el total, en los dos caminos', async () => {
     const image = encodeProjectImage(bigDocument());
     expect(image.length).toBeGreaterThan(3 * 1024 * 1024);

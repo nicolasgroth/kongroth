@@ -22,7 +22,7 @@ import type { SceneObject } from '../../types/kura';
 import type { PlateBed, ScenePlate } from '../../types/plates';
 import { SPLIT_PLATE_COLUMNS, SPLIT_PLATE_GAP_MM } from './splitGroups';
 
-/** Máximo de placas por escena (también lo valida el `.kura`). */
+/** Máximo de placas por escena (también lo valida el `.kongroth`). */
 export const MAX_PLATES = 256;
 export const MAX_PLATE_NAME = 80;
 export const MAX_PLATE_DESCRIPTION = 500;

@@ -2,7 +2,7 @@
  * @file src/store/slices/bedProfilesSlice.ts
  * @description Camas del usuario (crear, editar, duplicar, borrar) guardadas en preferencias locales,
  * y el aviso no intrusivo al abrir un proyecto cuya cama difiere de la preferida ("Usar mi cama" /
- * "Mantener la del proyecto"). La cama activa del proyecto viaja en el `.kura` (`printerProfile`).
+ * "Mantener la del proyecto"). La cama activa del proyecto viaja en el `.kongroth` (`printerProfile`).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -59,7 +59,7 @@ export function createBedProfilesSlice(ctx: StoreContext): Partial<KuraStoreStat
       const target = list.find((p) => p.id === id);
       if (!target) return false;
       persist(list.filter((p) => p.id !== id));
-      // La cama activa del proyecto se conserva (viaja en el .kura); solo deja de estar en la lista.
+      // La cama activa del proyecto se conserva (viaja en el .kongroth); solo deja de estar en la lista.
       get().addToast(tr('bedProfiles.deleted', { name: target.name }), 'info');
       return true;
     },

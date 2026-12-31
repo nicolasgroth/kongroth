@@ -2,7 +2,7 @@
  * @file src/project/nativeRecents.ts
  * @description Puente de la lista de proyectos recientes del escritorio (Tauri): lista, reabrir por id,
  * quitar, vaciar y activar/desactivar el recuerdo de rutas. La webview nunca envía una ruta: solo el id
- * que entregó Rust, que vuelve a validar existencia, extensión `.kura`, archivo normal y tamaño.
+ * que entregó Rust, que vuelve a validar existencia, extensión `.kongroth`, archivo normal y tamaño.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -19,7 +19,7 @@ export interface NativeRecentItem {
   /** Carpeta contenedora completa (se muestra abreviada con `abbreviateFolder`). */
   folder: string;
   openedAt: number;
-  /** El archivo sigue existiendo como `.kura` normal y dentro del tope de tamaño. */
+  /** El archivo sigue existiendo como `.kongroth` normal y dentro del tope de tamaño. */
   exists: boolean;
 }
 

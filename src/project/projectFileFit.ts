@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectFileFit.ts
- * @description ¿Cabe la escena en un archivo `.kura`? Cuenta, sin codificar, lo mismo que controla el códec al guardar
+ * @description ¿Cabe la escena en un archivo `.kongroth`? Cuenta, sin codificar, lo mismo que controla el códec al guardar
  * sobre la escena y el historial que viaja en el archivo: objetos por instantánea, mallas y triángulos y vértices por
  * malla y totales (cada `MeshData` distinto cuenta, como en `encodeProjectImage`; un trazo de pintura del historial
  * viaja como una malla nueva de la pieza pintada), caracteres del manifiesto y bytes de la imagen. Los conteos de
@@ -54,7 +54,7 @@ function objectChars(obj: SceneObject): number {
 }
 
 /**
- * Primer límite del `.kura` que superan la escena y su historial de archivo (ya recortado), o `null` si cabe. Orden:
+ * Primer límite del `.kongroth` que superan la escena y su historial de archivo (ya recortado), o `null` si cabe. Orden:
  * objetos, malla más grande que el tope por pieza, cantidad de mallas, geometría total, manifiesto y bytes.
  */
 export function projectFileExcess(

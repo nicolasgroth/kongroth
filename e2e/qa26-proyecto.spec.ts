@@ -1,7 +1,7 @@
 /**
  * @file e2e/qa26-proyecto.spec.ts
  * @description QA26 del área Proyecto (interfaz Clásica): Guardar como, Nuevo y Abrir con cambios sin guardar, arrastrar
- * un `.kura`, archivos dañados/ajenos, guardado de escena real con historial, límite del historial en Ajustes y borrador
+ * un `.kongroth`, archivos dañados/ajenos, guardado de escena real con historial, límite del historial en Ajustes y borrador
  * de recuperación tras operaciones de geometría. Los gestos pasan por los botones reales; el store solo mide.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -30,7 +30,7 @@ test.describe('1. Guardar como, Nuevo y Abrir con cambios sin guardar', () => {
 
     // Guardar baja el archivo, pero en web el navegador no confirma: sigue sucio hasta «Ya lo guardé».
     const g = await guardarDescarga(page);
-    expect(g.nombre).toMatch(/\.kura$/);
+    expect(g.nombre).toMatch(/\.kongroth$/);
     expect(g.bytes.length).toBeGreaterThan(500);
     expect(await estaSucio(page)).toBe(true);
     await yaLoGuarde(page);
@@ -72,8 +72,8 @@ test.describe('1. Guardar como, Nuevo y Abrir con cambios sin guardar', () => {
     const chooser = page.waitForEvent('filechooser');
     await (await botonArchivo(page, 'Abrir proyecto…')).click();
     await dlg.getByRole('button', { name: 'Descartar', exact: true }).click();
-    await (await chooser).setFiles({ name: 'guardado.kura', mimeType: 'application/octet-stream', buffer: g.bytes });
-    await expect.poll(() => page.evaluate(() => (window as any).__s.getState().projectName)).toBe('guardado.kura');
+    await (await chooser).setFiles({ name: 'guardado.kongroth', mimeType: 'application/octet-stream', buffer: g.bytes });
+    await expect.poll(() => page.evaluate(() => (window as any).__s.getState().projectName)).toBe('guardado.kongroth');
     const reabierta = await resumenEscena(page);
     expect(reabierta.objetos).toEqual(base.objetos);
     expect(await estaSucio(page)).toBe(false);
@@ -88,7 +88,7 @@ test.describe('1. Guardar como, Nuevo y Abrir con cambios sin guardar', () => {
   });
 });
 
-/** Bytes de un `.kura` bueno con varias piezas, un grupo, una placa con nota y 6+ pasos de historial. */
+/** Bytes de un `.kongroth` bueno con varias piezas, un grupo, una placa con nota y 6+ pasos de historial. */
 async function kuraBueno(page: import('@playwright/test').Page) {
   const a = await crearPrimitiva(page, 'box', 'Caja A', [0, 0, 0]);
   const b = await crearPrimitiva(page, 'sphere', 'Esfera B', [40, 0, 0]);
@@ -124,13 +124,13 @@ test.describe('2. Archivos dañados, truncados, vacíos o ajenos', () => {
     for (let i = 0; i < 12; i++) cambiado[Math.floor(cambiado.length / 2) + i] ^= 0xa5;
     const aleatorio = Buffer.alloc(200_000); for (let i = 0; i < aleatorio.length; i++) aleatorio[i] = (i * 2654435761 >>> 7) & 255;
     const malos: Array<[string, Buffer]> = [
-      ['cortado.kura', Buffer.from(mitad)],
-      ['bytes-cambiados.kura', cambiado],
-      ['vacio.kura', Buffer.alloc(0)],
-      ['modelo.kura', Buffer.from(stlCubes([[0, 0, 0]], 20))],
-      ['zip.kura', escribir3mf([{ nombre: 'x', malla: { vertices: [[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]], triangulos: [[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]] }, color: '#ff0000' }])],
-      ['json.kura', Buffer.from('{"hola":"mundo","objects":[1,2,3]}')],
-      ['ruido.kura', aleatorio],
+      ['cortado.kongroth', Buffer.from(mitad)],
+      ['bytes-cambiados.kongroth', cambiado],
+      ['vacio.kongroth', Buffer.alloc(0)],
+      ['modelo.kongroth', Buffer.from(stlCubes([[0, 0, 0]], 20))],
+      ['zip.kongroth', escribir3mf([{ nombre: 'x', malla: { vertices: [[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]], triangulos: [[0, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]] }, color: '#ff0000' }])],
+      ['json.kongroth', Buffer.from('{"hola":"mundo","objects":[1,2,3]}')],
+      ['ruido.kongroth', aleatorio],
     ];
     for (const [nombre, buffer] of malos) {
       const chooser = page.waitForEvent('filechooser');
@@ -147,7 +147,7 @@ test.describe('2. Archivos dañados, truncados, vacíos o ajenos', () => {
     const chooser = page.waitForEvent('filechooser');
     await (await botonArchivo(page, 'Abrir proyecto…')).click();
     await page.getByRole('dialog', { name: 'Cambios sin guardar' }).getByRole('button', { name: 'Descartar', exact: true }).click();
-    await (await chooser).setFiles({ name: 'bueno.kura', mimeType: 'application/octet-stream', buffer: bueno });
+    await (await chooser).setFiles({ name: 'bueno.kongroth', mimeType: 'application/octet-stream', buffer: bueno });
     await expect.poll(() => nObjetos(page), { timeout: 30_000 }).toBe(3);
     const r = await resumenEscena(page);
     expect(r.grupos.map((g: any) => g.nombre)).toEqual(['Mi grupo']);
@@ -162,17 +162,17 @@ test.describe('2. Archivos dañados, truncados, vacíos o ajenos', () => {
     await crearPrimitiva(page, 'box', 'Actual', [0, 0, 0]);
     const antes = await resumenEscena(page);
     const dlg = page.getByRole('dialog', { name: 'Cambios sin guardar' });
-    await soltarArchivo(page, 'cortado.kura', Buffer.from(bueno.subarray(0, 40)));
+    await soltarArchivo(page, 'cortado.kongroth', Buffer.from(bueno.subarray(0, 40)));
     await dlg.getByRole('button', { name: 'Descartar', exact: true }).click();
     await expect(page.locator('.kura-toast').filter({ hasText: /No se pudo abrir el proyecto/ }).first()).toBeVisible({ timeout: 30_000 });
     expect(await resumenEscena(page)).toEqual(antes);
-    // Un .kura bueno soltado con cambios pregunta primero; Cancelar no cambia nada.
-    await soltarArchivo(page, 'bueno.kura', bueno);
+    // Un .kongroth bueno soltado con cambios pregunta primero; Cancelar no cambia nada.
+    await soltarArchivo(page, 'bueno.kongroth', bueno);
     await expect(dlg).toBeVisible();
     await dlg.getByRole('button', { name: 'Cancelar', exact: true }).click();
     expect(await resumenEscena(page)).toEqual(antes);
     // Descartar: abre el proyecto soltado.
-    await soltarArchivo(page, 'bueno.kura', bueno);
+    await soltarArchivo(page, 'bueno.kongroth', bueno);
     await dlg.getByRole('button', { name: 'Descartar', exact: true }).click();
     await expect.poll(() => nObjetos(page), { timeout: 30_000 }).toBe(3);
   });
@@ -396,11 +396,11 @@ test.describe('3. Escena real mediana: guardar, recargar, reabrir y recorrer el 
     // Guardar (descarga), recargar, reabrir con Abrir.
     await page.getByRole('button', { name: /^Proyecto/ }).first().click();
     const g = await guardarDescarga(page);
-    test.info().annotations.push({ type: 'tamaño .kura (MB)', description: (g.bytes.length / 1e6).toFixed(2) });
+    test.info().annotations.push({ type: 'tamaño .kongroth (MB)', description: (g.bytes.length / 1e6).toFixed(2) });
     await yaLoGuarde(page);
     await recargar(page, true);
     expect(await nObjetos(page)).toBe(0);
-    await abrirKuraPorBoton(page, { name: 'escena.kura', mimeType: 'application/octet-stream', buffer: g.bytes });
+    await abrirKuraPorBoton(page, { name: 'escena.kongroth', mimeType: 'application/octet-stream', buffer: g.bytes });
     await expect.poll(() => nObjetos(page), { timeout: 180_000 }).toBe(finalAntes.objetos.length);
     const despues = await resumenEscena(page);
     expect(despues.objetos).toEqual(finalAntes.objetos);
@@ -434,7 +434,7 @@ test.describe('1b. Guardar como con selector de archivos (Chrome y Edge)', () =>
     // Selector simulado: cada elección es un archivo en memoria con su contenido y sus veces escrito.
     await page.evaluate(() => {
       const w = window as any;
-      w.__archivos = {}; w.__elegir = 'original.kura';
+      w.__archivos = {}; w.__elegir = 'original.kongroth';
       w.showSaveFilePicker = async () => {
         const name = w.__elegir as string;
         return { name, createWritable: async () => {
@@ -450,18 +450,18 @@ test.describe('1b. Guardar como con selector de archivos (Chrome y Edge)', () =>
     const archivos = () => page.evaluate(() => (window as any).__archivos as Record<string, { bytes: number; veces: number }>);
     await crearPrimitiva(page, 'box', 'Base', [0, 10, 0]);
     await (await botonArchivo(page, 'Guardar proyecto')).click();
-    await expect.poll(async () => (await archivos())['original.kura']?.veces).toBe(1);
+    await expect.poll(async () => (await archivos())['original.kongroth']?.veces).toBe(1);
     await expect.poll(() => estaSucio(page)).toBe(false);
-    const original = (await archivos())['original.kura'];
+    const original = (await archivos())['original.kongroth'];
 
     await crearPrimitiva(page, 'sphere', 'Extra', [60, 10, 0]);
-    await page.evaluate(() => { (window as any).__elegir = 'copia.kura'; });
+    await page.evaluate(() => { (window as any).__elegir = 'copia.kongroth'; });
     await (await botonArchivo(page, 'Guardar proyecto como…')).click();
-    await expect.poll(async () => (await archivos())['copia.kura']?.veces).toBe(1);
+    await expect.poll(async () => (await archivos())['copia.kongroth']?.veces).toBe(1);
     await expect.poll(() => estaSucio(page)).toBe(false);
-    expect((await archivos())['original.kura'], 'el original no se reescribe').toEqual(original);
-    expect((await archivos())['copia.kura'].bytes).toBeGreaterThan(original.bytes);
-    await expect.poll(() => page.title()).toContain('copia.kura');
+    expect((await archivos())['original.kongroth'], 'el original no se reescribe').toEqual(original);
+    expect((await archivos())['copia.kongroth'].bytes).toBeGreaterThan(original.bytes);
+    await expect.poll(() => page.title()).toContain('copia.kongroth');
 
     // Guardar a secas sigue en la copia, y «Guardar» en la pregunta de Nuevo guarda y continúa.
     await crearPrimitiva(page, 'cylinder', 'Tercera', [-60, 10, 0]);
@@ -469,8 +469,8 @@ test.describe('1b. Guardar como con selector de archivos (Chrome y Edge)', () =>
     await (await botonArchivo(page, 'Nuevo proyecto')).click();
     await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect.poll(() => nObjetos(page)).toBe(0);
-    expect((await archivos())['copia.kura'].veces).toBe(2);
-    expect((await archivos())['original.kura']).toEqual(original);
+    expect((await archivos())['copia.kongroth'].veces).toBe(2);
+    expect((await archivos())['original.kongroth']).toEqual(original);
     expect(errs).toEqual([]);
   });
 });

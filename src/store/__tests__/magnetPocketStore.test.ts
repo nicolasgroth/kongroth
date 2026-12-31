@@ -3,7 +3,7 @@
  * @description Alojamiento de imán en el store con el motor real: crear como pieza negativa (nombre, metadatos,
  * agrupado con su pieza), deshacer en un paso, aplicar restas y medir el resultado (sólido cerrado, volumen
  * removido = volumen del hueco ±1 %, caja del hueco) en cara superior, lateral, inclinada (pieza rotada y escalada) y
- * oculto; aviso de pared mínima; metadatos que viajan en el `.kura`.
+ * oculto; aviso de pared mínima; metadatos que viajan en el `.kongroth`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -174,7 +174,7 @@ describe('alojamiento de imán (store + motor real)', () => {
     expect(store().objects).toHaveLength(0);
   });
 
-  it('los metadatos del imán viajan en el .kura', async () => {
+  it('los metadatos del imán viajan en el .kongroth', async () => {
     const host = (await store().createPrimitive('box', { width: 30, height: 30, depth: 30 }, { position: [0, 0, 0] }))!;
     const placed = await store().addMagnetPocket({ hostId: host.id, params: { ...MAGNET_DEFAULTS, hidden: true }, point: [0, 30, 0], normal: [0, 1, 0] });
     const s = store();

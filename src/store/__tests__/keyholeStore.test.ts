@@ -5,7 +5,7 @@
  * igual a la intersección del negativo con la placa; un cilindro del diámetro de la cabeza entra por la entrada y se
  * desliza por la cámara hasta el final de la ranura sin chocar, y NO pasa por la ranura del cuello. También: avisos
  * (pared detrás, cara no vertical, misma altura), no coloca si es más ancho que la cara, sigue a la pieza conservando
- * medidas, duplicar y borrar con ella, metadatos en el .kura y saneo.
+ * medidas, duplicar y borrar con ella, metadatos en el .kongroth y saneo.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -139,7 +139,7 @@ describe('ojo de cerradura: ciclo de vida con su pieza', () => {
     expect(keyholes()).toHaveLength(1);
   });
 
-  it('los metadatos viajan en el .kura; medidas fuera de rango se rechazan', async () => {
+  it('los metadatos viajan en el .kongroth; medidas fuera de rango se rechazan', async () => {
     const host = await plate();
     const placed = (await store().addKeyhole({ hostId: host.id, params: P, point: [0, 30, 5], normal: BACK }))!;
     const back = decodeProject(encodeProject(docOf())).objects;

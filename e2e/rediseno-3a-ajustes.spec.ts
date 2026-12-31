@@ -62,8 +62,8 @@ test('Proyecto: sin menú, muestra el panel con acciones de archivo; nombre, cam
   await expect(panel.getByRole('alert')).toHaveText('El nombre no puede quedar vacío.');
   await campo.fill('Soporte cámara');
   await campo.press('Enter');
-  await expect(panel.getByTestId('panel-project-name')).toContainText('Soporte cámara.kura');
-  await expect(boton).toContainText('Soporte cámara.kura');
+  await expect(panel.getByTestId('panel-project-name')).toContainText('Soporte cámara.kongroth');
+  await expect(boton).toContainText('Soporte cámara.kongroth');
   await expect(panel).toContainText('Cambios sin guardar');
   await expect(panel.getByRole('button', { name: 'Cambiar nombre del proyecto' })).toBeFocused();
 

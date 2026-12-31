@@ -110,7 +110,7 @@ export function useRecentProjects(): RecentProjectsView {
   }, [apply, desktop, refresh]);
 
   const clear = useCallback(async () => {
-    // El menú Proyecto solo ofrece borrar sus .kura. Ajustes también borra los modelos.
+    // El menú Proyecto solo ofrece borrar sus .kongroth. Ajustes también borra los modelos.
     clearRecentInfo();
     if (!desktop) {
       clearRecentProjects();

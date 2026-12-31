@@ -41,7 +41,7 @@ En el panel *Escena*, una referencia lleva un icono de recuadro discontinuo y la
 | Acción | Con una referencia |
 |---|---|
 | Exportar STL, 3MF (también la escena completa), OBJ, GLB o PLY | Se omite siempre. Si exportas una selección que la incluye, un aviso dice cuántas referencias quedaron fuera. |
-| Guardar el proyecto `.kura` y el borrador de recuperación | Se guarda con su malla completa y su opacidad. |
+| Guardar el proyecto `.kongroth` y el borrador de recuperación | Se guarda con su malla completa y su opacidad. |
 | Aplicar restas | No se le resta nada y no actúa como negativo. |
 | Unir, restar, intersectar, combinar, envolvente convexa | Se rechaza con un aviso: conviértela en sólido si quieres usarla. |
 | Dividir para imprimir, cortar, ahuecar, textura, pintar, separar por colores, segmentar, molde, análisis de impresión | No actúan sobre ella. |
@@ -53,6 +53,6 @@ En el panel *Escena*, una referencia lleva un icono de recuadro discontinuo y la
 - **No aparece en el archivo exportado.** Es lo esperado: las referencias solo viven en el proyecto. Si quieres imprimirla, conviértela en **Sólido**.
 - **No la veo bien.** Sube su opacidad en el inspector o el valor general en *Ajustes*.
 - **La moví sin querer.** Deshaz con `Ctrl+Z` y bloquéala con el candado.
-- **Un archivo `.kura` nuevo no abre en una versión antigua de Kongroth.** Desde que existen las referencias, el proyecto se guarda en la versión 3 del formato; una versión anterior dice «versión no soportada» en vez de leer la referencia como sólido. Actualiza Kongroth.
+- **Un proyecto con referencias no abre en una versión antigua.** Desde que existen las referencias, el proyecto se guarda en la versión 3 del formato; una versión anterior dice «versión no soportada» en vez de leer la referencia como sólido. Actualiza Kongroth.
 
 Anterior: [Texto, textura y piezas sobre un modelo](texto-textura-y-piezas.md) · Siguiente: [Orientar para imprimir](orientar-para-imprimir.md) · [Índice](README.md)

@@ -18,7 +18,7 @@ Pasa en tres lugares:
 2. **Una línea que lo explica:** «Las partes de este modelo se cruzan; sumadas por separado darían 2 000 mm³». Si el modelo pasa el tope o la unión falla: «Volumen aproximado: las partes de este modelo se cruzan».
 3. **Separar cuerpos y separar por color avisan y no cambian lo que entregan:** «2 partes se cruzan: juntas suman 360 mm³ más que el modelo». Unirlas las fundiría en una sola pieza, justo lo contrario de separar.
 
-Un modelo de una sola parte, o con partes que ni se tocan, sale igual que hoy y sin cálculo extra. El dato guardado en el proyecto no cambia, así que el archivo `.kura` tampoco.
+Un modelo de una sola parte, o con partes que ni se tocan, sale igual que hoy y sin cálculo extra. El dato guardado en el proyecto no cambia, así que el archivo `.kongroth` tampoco.
 
 ## Criterios de aceptación (fijos)
 

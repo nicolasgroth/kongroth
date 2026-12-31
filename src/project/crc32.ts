@@ -1,6 +1,6 @@
 /**
  * @file src/project/crc32.ts
- * @description CRC-32 (polinomio IEEE 802.3, el de zip y png) que usa el formato `.kura` para detectar
+ * @description CRC-32 (polinomio IEEE 802.3, el de zip y png) que usa el formato `.kongroth` para detectar
  * corrupción: en la imagen sin comprimir (v1 a v5) y en los bytes comprimidos del sobre v6.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

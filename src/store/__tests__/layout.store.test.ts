@@ -3,7 +3,7 @@
  * @description Dos poses en el store: `setLayout` no agrega paso de deshacer y la ida y vuelta es exacta; editar en
  * armado no toca la pose de impresión; deshacer cruzando un cambio de modo vuelve al modo de cada paso; exportar
  * desde armado da los mismos bytes que desde imprimir; comprobar encaje usa siempre armado; seguidores (agregado
- * con anfitrión) acompañan; `.kura` y borrador con poses (v4) y regresión v3 sin ellas.
+ * con anfitrión) acompañan; `.kongroth` y borrador con poses (v4) y regresión v3 sin ellas.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -132,7 +132,7 @@ describe('setLayout', () => {
     expect(store().fitCheck).toBeNull();
   });
 
-  it('.kura: poses y modo fuerzan v4 y vuelven iguales; sin ellas sigue en v3', async () => {
+  it('.kongroth: poses y modo fuerzan v4 y vuelven iguales; sin ellas sigue en v3', async () => {
     const { a } = await twoParts();
     // Sin datos del proyecto (un proyecto con fechas se escribe como v5): aquí se prueba solo la versión por poses.
     useKuraStore.setState({ objects: [a], projectInfo: {} } as never);

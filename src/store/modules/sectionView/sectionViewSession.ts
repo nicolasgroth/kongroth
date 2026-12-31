@@ -2,7 +2,7 @@
  * @file src/store/modules/sectionView/sectionViewSession.ts
  * @description Estado de sesión de la Vista de corte (no se guarda en el proyecto): orientación, posición de los
  * planos verticales e inclinado, inclinación, giro, lado invertido y relleno, más las tapas calculadas. Encender y
- * la altura del plano horizontal siguen en `sectionPlane` del proyecto, como antes, así el `.kura` no cambia.
+ * la altura del plano horizontal siguen en `sectionPlane` del proyecto, como antes, así el `.kongroth` no cambia.
  * `effectiveSectionView` resuelve el plano que se dibuja. «Ver interior» de Ahuecar parte en horizontal y sin invertir
  * (`startInteriorPlane`); desde ahí el plano se mueve como siempre, y al salir vuelve el que había.
  * @author Nicolás Groth <ngroth@gmail.com>

@@ -2,7 +2,7 @@
  * @file e2e/qa26-dividir.spec.ts
  * @description QA26 (lote 7, interfaz Clásica) del área Dividir y uniones: corte por plano con conectores (tarugo, clavija
  * cuadrada y cola de milano; ejes, desplazamiento con coma, tolerancia, cantidad, una mitad, deshacer), Dividir para
- * imprimir con una pieza hueca, pintada y girada, instrucciones de armado, Preparar/Volver a armar y guardar/reabrir `.kura`.
+ * imprimir con una pieza hueca, pintada y girada, instrucciones de armado, Preparar/Volver a armar y guardar/reabrir `.kongroth`.
  * La geometría se mide con `manifold-3d` en el propio recorrido (independiente del motor de la app).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -258,7 +258,7 @@ test.describe('corte por plano con conectores', () => {
   });
 });
 
-test('Dividir una pieza hueca, pintada y girada por cama chica: volumen, cierre, colores, 1 paso, instrucciones, Preparar/Volver a armar y .kura', async ({ page }) => {
+test('Dividir una pieza hueca, pintada y girada por cama chica: volumen, cierre, colores, 1 paso, instrucciones, Preparar/Volver a armar y .kongroth', async ({ page }) => {
   test.setTimeout(300_000);
   const errs = await abrirWeb(page);
   const id = await crearPrimitiva(page, 'box', 'Hueca <b>|*', [0, 20, 0], { width: 90, height: 40, depth: 40 });
@@ -319,7 +319,7 @@ test('Dividir una pieza hueca, pintada y girada por cama chica: volumen, cierre,
   await page.evaluate(() => (window as any).__s.getState().clearSelection());
   const g = await guardarDescarga(page);
   await recargar(page, true);
-  await abrirKuraPorBoton(page, { name: 'dividida.kura', mimeType: 'application/octet-stream', buffer: g.bytes });
+  await abrirKuraPorBoton(page, { name: 'dividida.kongroth', mimeType: 'application/octet-stream', buffer: g.bytes });
   await expect.poll(() => nObjetos(page), { timeout: 60_000 }).toBe(res0.objetos.length);
   const res2 = await resumenEscena(page);
   res2.objetos.forEach((o: any, i: number) => { expect(o.nombre).toBe(res0.objetos[i].nombre); expect(o.vol).toBe(res0.objetos[i].vol); expect(o.suma).toBe(res0.objetos[i].suma); });

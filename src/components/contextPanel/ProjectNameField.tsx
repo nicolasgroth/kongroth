@@ -12,12 +12,11 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { t } from '../../i18n';
+import { stripProjectExtension } from '../../project/projectExtension';
 import { PROJECT_NAME_MAX } from '../../project/projectFiles';
 import { useKuraStore } from '../../store/useKuraStore';
 import { helpAttrs } from '../shell/controlHelp';
 import { focusWithRing } from '../shell/focusRing';
-
-const EXTENSION = /\.kura$/i;
 
 export const ProjectNameField: React.FC = () => {
   const language = useKuraStore((s) => s.language);
@@ -42,7 +41,7 @@ export const ProjectNameField: React.FC = () => {
 
   const start = () => {
     if (blocked) return;
-    setDraft(name.replace(EXTENSION, ''));
+    setDraft(stripProjectExtension(name));
     openRef.current = true;
     setEditing(true);
   };

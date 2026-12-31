@@ -90,7 +90,7 @@ mod tests {
 
     fn setup() -> (tempfile::TempDir, PathBuf) {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("a.kura");
+        let path = dir.path().join("a.kongroth");
         fs::write(&path, b"original").unwrap();
         (dir, path)
     }

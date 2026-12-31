@@ -53,7 +53,7 @@ export function invalidMagnetFields(p: MagnetParams): MagnetNumericField[] {
   });
 }
 
-/** Parámetros válidos a partir de datos no confiables (preferencias, `.kura`); null si no sirven. */
+/** Parámetros válidos a partir de datos no confiables (preferencias, `.kongroth`); null si no sirven. */
 export function sanitizeMagnetParams(raw: unknown): MagnetParams | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;

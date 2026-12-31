@@ -2,11 +2,11 @@
  * @file e2e/guardar-grande.spec.ts
  * @description Guardar y reabrir proyectos grandes por la interfaz, contra la compilación de producción, sin leer el
  * estado interno. (1) Importa un 3MF generado de 1,3 millones de triángulos en 10 piezas de dos colores (una de 1,05
- * millones, más de lo que el `.kura` admitía por pieza), las reparte en varias placas, espera el borrador local (que
+ * millones, más de lo que el `.kongroth` admitía por pieza), las reparte en varias placas, espera el borrador local (que
  * termine o que diga por qué no), exporta el 3MF con todas las placas, guarda el proyecto, recarga, lo reabre y vuelve a
  * exportar: las dos exportaciones traen las mismas piezas, nombres, colores, placas, triángulos, volúmenes (tolerancia
  * relativa 1e-6) y medidas. (2) Una placa de 2,7 millones de triángulos que se pinta trazo a trazo (cada trazo queda en
- * el historial del archivo como una malla nueva de la pieza) hasta que el historial ya no cabe entero en un `.kura`: el
+ * el historial del archivo como una malla nueva de la pieza) hasta que el historial ya no cabe entero en un `.kongroth`: el
  * aviso de modelo grande sale una sola vez con los pasos que guardará el archivo, el aviso de «no cabe» del pie no
  * aparece (lo que no cabe es el historial, no la escena), guardar funciona y dice cuántos pasos conservó, y al reabrir
  * el proyecto se puede deshacer. Deja los tiempos en
@@ -158,13 +158,13 @@ test('un proyecto de 1,3 millones de triángulos se guarda, se recarga, se reabr
   });
 
   const antes = await paso('exportar antes', () => exportar3mf(page, join(SALIDA, `antes-${info.repeatEachIndex}.3mf`)));
-  const kura = join(SALIDA, `grande-${info.repeatEachIndex}.kura`);
+  const kura = join(SALIDA, `grande-${info.repeatEachIndex}.kongroth`);
   await paso('guardar', async () => {
     await page.getByRole('button', { name: /^Proyecto/ }).first().click();
     const descarga = page.waitForEvent('download', { timeout: 120_000 });
     await page.getByRole('button', { name: 'Guardar proyecto', exact: true }).click();
     const d = await descarga;
-    expect(d.suggestedFilename()).toMatch(/\.kura$/);
+    expect(d.suggestedFilename()).toMatch(/\.kongroth$/);
     await d.saveAs(kura);
   });
   ms.kuraMB = +(readFileSync(kura).length / 1e6).toFixed(1);
@@ -274,7 +274,7 @@ test('un modelo grande pintado avisa una vez, se guarda con los últimos pasos q
   await page.keyboard.press('Escape');
 
   // Guardar funciona (descarga web) y dice cuántos pasos de Deshacer conservó.
-  const kura = join(SALIDA, 'pintada.kura');
+  const kura = join(SALIDA, 'pintada.kongroth');
   await page.getByRole('button', { name: /^Proyecto/ }).first().click();
   const descarga = page.waitForEvent('download', { timeout: 300_000 });
   const t2 = Date.now();

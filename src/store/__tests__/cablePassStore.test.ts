@@ -4,7 +4,7 @@
  * negativo agrupado con su pieza; al aplicar las restas, sólido cerrado de un cuerpo, el género sube en 1 por cada
  * paso (agujero pasante real), el volumen quitado es la intersección del negativo con la placa y la sección libre a
  * media pared mide lo pedido (redondo y ranura). También: pared demasiado gruesa (ciego, género igual), cerca de otro
- * agregado, más ancho que la cara (no se coloca), sigue a la pieza, duplicar y borrar, metadatos en el .kura y saneo.
+ * agregado, más ancho que la cara (no se coloca), sigue a la pieza, duplicar y borrar, metadatos en el .kongroth y saneo.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -131,7 +131,7 @@ describe('paso de cable: ciclo de vida con su pieza', () => {
     expect(passes()).toHaveLength(1);
   });
 
-  it('los metadatos viajan en el .kura; medidas fuera de rango se rechazan', async () => {
+  it('los metadatos viajan en el .kongroth; medidas fuera de rango se rechazan', async () => {
     const host = await plate();
     const placed = (await store().addCablePass({ hostId: host.id, params: CABLE_SLOT_DEFAULTS, point: [0, 30, 2], normal: FRONT }))!;
     const back = decodeProject(encodeProject(docOf())).objects;

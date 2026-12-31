@@ -26,7 +26,7 @@ describe('recientes nativos', () => {
 
   it('abre enviando solo el id', async () => {
     invokeMock.mockResolvedValueOnce(new ArrayBuffer(0));
-    await expect(openNativeRecent('abc', 'a.kura')).resolves.toBeNull();
+    await expect(openNativeRecent('abc', 'a.kongroth')).resolves.toBeNull();
     expect(invokeMock).toHaveBeenCalledWith('recent_project_open', { id: 'abc' });
   });
 
@@ -37,11 +37,11 @@ describe('recientes nativos', () => {
     ['kura-recent-rate-limited', 'project.recent.rateLimited'],
   ] as const)('traduce el código %s', async (code, key) => {
     invokeMock.mockRejectedValueOnce(code);
-    await expect(openNativeRecent('abc', 'a.kura')).rejects.toThrow(t('es', key, { name: 'a.kura' }));
+    await expect(openNativeRecent('abc', 'a.kongroth')).rejects.toThrow(t('es', key, { name: 'a.kongroth' }));
   });
 
   it('un tamaño excesivo conserva el error tipado del códec', async () => {
     invokeMock.mockRejectedValueOnce('kura-project-too-large');
-    await expect(openNativeRecent('abc', 'a.kura')).rejects.toMatchObject({ code: 'too-large' });
+    await expect(openNativeRecent('abc', 'a.kongroth')).rejects.toMatchObject({ code: 'too-large' });
   });
 });

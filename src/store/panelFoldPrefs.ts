@@ -1,7 +1,7 @@
 /**
  * @file src/store/panelFoldPrefs.ts
  * @description Secciones plegadas del resumen del objeto en el panel derecho. Se recuerdan entre sesiones por la
- * misma vía que el resto de la vista (`preferencesStorage`); no entran en el `.kura` ni en el historial.
+ * misma vía que el resto de la vista (`preferencesStorage`); no entran en el `.kongroth` ni en el historial.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

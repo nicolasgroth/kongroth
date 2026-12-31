@@ -80,7 +80,7 @@ export async function reopenLosses(): Promise<ReopenLoss[]> {
     const kept = sceneNow();
     const bytes = encodeProjectImage(captureProject(store()));
     const expected = futures(kept);
-    if (!(await store().openProject(async () => ({ name: 'x.kura', bytes })))) throw new Error('no abre');
+    if (!(await store().openProject(async () => ({ name: 'x.kongroth', bytes })))) throw new Error('no abre');
     if (hasProjectChanged(store().savedProject!, store())) out.push({ savedIn, what: 'queda modificado', at: [], whole: [] });
     const opened = sceneNow();
     const [was, is] = [ownersIn(kept), ownersIn(opened)];

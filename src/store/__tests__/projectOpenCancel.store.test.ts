@@ -22,7 +22,7 @@ vi.mock('../../project/projectCodecClient', async (importActual) => ({
   decodeProjectAsync: vi.fn(),
 }));
 
-const FILE = { name: 'otro.kura', bytes: Uint8Array.from([1, 2, 3]) };
+const FILE = { name: 'otro.kongroth', bytes: Uint8Array.from([1, 2, 3]) };
 
 beforeEach(async () => {
   vi.resetAllMocks();

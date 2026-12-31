@@ -1,7 +1,7 @@
 /**
  * @file src/store/referenceOpacityStore.ts
  * @description Opacidad global por defecto de las referencias (Ajustes). Es una preferencia del
- * usuario (navegador), no del proyecto: cada referencia puede llevar su propia opacidad en el `.kura`.
+ * usuario (navegador), no del proyecto: cada referencia puede llevar su propia opacidad en el `.kongroth`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

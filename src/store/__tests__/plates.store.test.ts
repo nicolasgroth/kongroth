@@ -2,7 +2,7 @@
  * @file src/store/__tests__/plates.store.test.ts
  * @description Placas en el store: cama activa idéntica sin placas (regresión del punto único), crear, borrar,
  * renombrar y asignar como un paso de deshacer cada uno (con rehacer), fijar la placa activa sin paso,
- * coherencia de `plateRef` tras cualquier cambio y guardado `.kura` (v3 sin placas, v4 con placas).
+ * coherencia de `plateRef` tras cualquier cambio y guardado `.kongroth` (v3 sin placas, v4 con placas).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -102,7 +102,7 @@ describe('placas en el store', () => {
     expect(store().plates[0]).toEqual(plate);
   });
 
-  it('la descripción viaja en el .kura, en deshacer y en rehacer, incluso al usar el renombrado rápido', async () => {
+  it('la descripción viaja en el .kongroth, en deshacer y en rehacer, incluso al usar el renombrado rápido', async () => {
     await addBox(10);
     const p2 = store().createPlate()!;
     const steps = store().past.length;

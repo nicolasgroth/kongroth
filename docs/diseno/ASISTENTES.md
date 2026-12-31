@@ -10,7 +10,7 @@
 | MOT-RB Caja redondeada | Hecho antes, como bordes de primitiva | `edgeStyle`/`edgeScope`/`edgeSize` |
 | RCP-02 Ejecutor | Hecho | `src/core/recipes/run/` (tarea `runRecipe` del Worker), comando `run_recipe` |
 | RCP-04 MCP | Hecho | `mcp-server/src/recipeTools.ts`: `kura_list_recipes`, `kura_describe_recipe`, `kura_validate_recipe`, `kura_run_recipe` |
-| RCP-03 Persistencia | Parcial: `metadata.recipe` se guarda y valida en el `.kura`; falta `recipes[hash]`, regenerar, huella y F4 | `src/types/recipeProvenance.ts`, `projectSchema.ts` |
+| RCP-03 Persistencia | Parcial: `metadata.recipe` se guarda y valida en el `.kongroth`; falta `recipes[hash]`, regenerar, huella y F4 | `src/types/recipeProvenance.ts`, `projectSchema.ts` |
 | RCP-05, RCP-06, EXT-01a | Pendientes | — |
 
 **Cambios respecto del diseño**
@@ -36,7 +36,7 @@
 | Modo sin interfaz | `mcp-server/src/headlessEngine.ts`, `HEADLESS_BUILD_POLICY` | Prueba de que las operaciones corren sin interfaz; el ejecutor reutiliza el mismo patrón. |
 | Worker del motor con cancelación y buffers transferibles | `src/core/operations/engineClient.ts`, `engine.worker.ts`, `engineWire.ts` | La receta completa se ejecuta en el Worker; cancelable por tiempo. |
 | Primitivas paramétricas que recuerdan sus parámetros | `SceneObject.primitiveParams`, `parametric: { kind, meshFingerprint, thread? }` (`src/types/kura.ts`), `regenerateParametric` en `creationOperations.ts`, comando `update_primitive_params` | Patrón exacto para "objeto de receta": guardar entradas + huella de malla; si la huella no calza, se editó a mano. |
-| `.kura` con validación estricta y acotada | `src/project/projectSchema.ts` (`shape()`, versión 2 con `parametric`) | Se agrega `metadata.recipe` con el mismo estilo de validadores. |
+| `.kongroth` con validación estricta y acotada | `src/project/projectSchema.ts` (`shape()`, versión 2 con `parametric`) | Se agrega `metadata.recipe` con el mismo estilo de validadores. |
 | Generadores | texto 3D (`src/engine/text/`), roscas métricas (`threads.ts`, `create_thread`), molde (`molds.ts`), relieve/litofanía/silueta desde imagen (`imageRelief.ts`, `generators.ts`; solo interfaz, sin comando del bus), SVG (`svg/`, `import_svg`), conectores de Dividir (`src/engine/split/`, internos, sin comando propio) | Pasos disponibles; imagen a 3D y conectores sueltos necesitan comando. |
 | F4 repetir | `src/store/slices/quickActionsSlice.ts`, `repeatLabel.ts` (`RepeatRecord` por tipo) | Se agrega `kind: 'recipe'` para repetir la última receta con las mismas respuestas. |
 | Límites | `primitiveLimits.ts`, `operationLimits.ts` (`MODEL_IO_LIMITS.maxTriangles`, `SPLIT_HARD_MAX_PIECES`) | Topes de costo de la receta. |
@@ -99,7 +99,7 @@ Un parámetro oculto toma su `default` y no se valida.
 
 ## 4. Edición posterior
 
-Cada objeto de salida guarda `metadata.recipe = { id, version, hash, answers, output, meshFingerprint }`. `hash` es SHA-256 de la receta canónica, y una copia de la receta se guarda una sola vez por proyecto en `recipes[hash]` (≤ 256 KB c/u), para que el `.kura` se regenere aunque falte la extensión. Archivos de entrada (`file`) se guardan por hash con el mismo tope del importador.
+Cada objeto de salida guarda `metadata.recipe = { id, version, hash, answers, output, meshFingerprint }`. `hash` es SHA-256 de la receta canónica, y una copia de la receta se guarda una sola vez por proyecto en `recipes[hash]` (≤ 256 KB c/u), para que el `.kongroth` se regenere aunque falte la extensión. Archivos de entrada (`file`) se guardan por hash con el mismo tope del importador.
 
 - **Cambiar una medida**: el inspector muestra "Editar asistente". Reabre el formulario con `answers`, ejecuta la receta y reemplaza todas las salidas en un paso de deshacer. Conserva la posición, rotación y escala del objeto (como `keepBase` en `regenerateParametric`).
 - **Edición a mano**: igual que `parametricStateOf`, si la malla ya no calza con `meshFingerprint`, el objeto dejó de ser regenerable. Mover, rotar, escalar, pintar o cambiar color/material no cuentan. Al pedir regenerar se ofrece **"Regenerar y descartar los cambios hechos a mano"** (deshacible) o **"Dejar fijo"** (quita `metadata.recipe`). Reproducir las ediciones manuales depende de HIST-01 y queda fuera.
@@ -114,7 +114,7 @@ Cada objeto de salida guarda `metadata.recipe = { id, version, hash, answers, ou
 | Agotar CPU o memoria | Tamaño de archivo, cantidad de params/pasos/instancias y nodos evaluados con tope. Triángulos acumulados ≤ `MODEL_IO_LIMITS.maxTriangles` (revisados tras cada paso). Segmentos ≤ `PRIMITIVE_LIMITS.maxSegments`. Tiempo total ≤ 30 s (ajustable) con cancelación del Worker. Ante un error, la escena real queda intacta. |
 | Dañar la escena | Solo puede crear. Los objetos `object` se leen y nunca se modifican. El resultado es un `SceneChange` que pasa por `commitChange` y se valida como una importación (malla cerrada, valores finitos). |
 | Engañar al usuario | Textos planos y cortos. Autor, licencia, versión y origen siempre visibles, y procedencia en el objeto. Hash visible (firma: más adelante). |
-| JSON hostil en `.kura` o descargado | Mismo validador estricto, estilo `projectSchema.shape()` (campos declarados, longitudes y profundidad acotadas). |
+| JSON hostil en `.kongroth` o descargado | Mismo validador estricto, estilo `projectSchema.shape()` (campos declarados, longitudes y profundidad acotadas). |
 | IA vía MCP | La receta escrita por una IA pasa el mismo validador. `kura_run_recipe` es de escritura (respeta `readOnly`); `kura_validate_recipe` y `kura_describe_recipe` son de lectura. |
 
 ## 6. Ejemplos
@@ -330,7 +330,7 @@ Variante de un tercero (solo datos):
 | RCP-01 Formato | Esquema `kura.recipe/1`; validador estricto; parser + intérprete de expresiones con presupuesto; orden de `derive` y ciclos; JSON Schema exportable; pruebas hostiles (prototipo, profundidad, tamaños). |
 | MOT-RB Caja redondeada | Hecho antes de las recetas como bordes de primitiva (`edgeStyle`/`edgeScope`/`edgeSize`). |
 | RCP-02 Ejecutor | Escena de trabajo; whitelist de `op`; `@ref` y listas; `pattern`; `recipe.place`; topes de triángulos, instancias y tiempo; un `SceneChange`; prueba de la caja (a) con volumen y medidas. |
-| RCP-03 Persistencia | `metadata.recipe` y `recipes[hash]` en `.kura` (versión 3); regenerar conservando transformaciones; detección por huella; "Dejar fijo"; F4 `kind: 'recipe'`. |
+| RCP-03 Persistencia | `metadata.recipe` y `recipes[hash]` en `.kongroth` (versión 3); regenerar conservando transformaciones; detección por huella; "Dejar fijo"; F4 `kind: 'recipe'`. |
 | RCP-04 MCP | `kura_list_recipes`, `kura_describe_recipe`, `kura_validate_recipe`, `kura_run_recipe` (puente y sin interfaz); política de solo lectura. |
 | RCP-05 Interfaz | Sección Asistentes; formulario por páginas; reglas en vivo; vista previa en el Worker con espera breve; presets "por verificar"; i18n en 6 idiomas; teclado y accesibilidad. |
 | RCP-06 Recetas propias | Caja (a), placa (b), llavero (c) con pruebas de referencia; paridad de textos. |
@@ -338,7 +338,7 @@ Variante de un tercero (solo datos):
 
 ## Preguntas para el autor
 
-1. ¿Guardo en el `.kura` una copia completa de la receta (portátil, hasta 256 KB por receta) o solo `id + versión + hash`? En ese caso, sin la extensión el objeto queda fijo. Recomiendo la copia.
+1. ¿Guardo en el `.kongroth` una copia completa de la receta (portátil, hasta 256 KB por receta) o solo `id + versión + hash`? En ese caso, sin la extensión el objeto queda fijo. Recomiendo la copia.
 2. ¿Apruebas `jsep` (MIT, solo parser; el intérprete acotado sería propio) y `zod` (MIT, hoy solo en `mcp-server`) en el frontend? La alternativa a `zod` son validadores a mano estilo `projectSchema`.
 3. Para las placas de enchufe, ¿tienes medidas reales (fuentes o cajas físicas) de Chile, Italia, España y EE. UU.? Hasta tenerlas, los presets salen marcados "por verificar".
 4. ¿Una receta de terceros puede traer imágenes o SVG embebidos (un logo), o solo pedirlos al usuario?

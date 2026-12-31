@@ -1,6 +1,6 @@
 /**
  * @file src/store/__tests__/plateNoteFiles.store.test.ts
- * @description Notas de placa en archivos, con el store real: un `.kura` con una nota de tipo inválido (o de una versión
+ * @description Notas de placa en archivos, con el store real: un `.kongroth` con una nota de tipo inválido (o de una versión
  * interior más nueva) se rechaza sin tocar la escena abierta y con el mensaje que corresponde; con una nota de más de 500
  * caracteres abre recortada y lo avisa, igual que un borrador recuperado; en un 3MF de escena la nota larga se recorta a 500 y la inválida se descarta sola (placas, otras notas y
  * posiciones intactas); lo
@@ -47,7 +47,7 @@ beforeEach(async () => {
   vi.mocked(saveFileSet).mockClear();
 });
 
-/** `.kura` con nota en la primera placa, reescrito con `description` = `value` (sobre v6 como guarda la app). */
+/** `.kongroth` con nota en la primera placa, reescrito con `description` = `value` (sobre v6 como guarda la app). */
 async function kuraWithNote(value: unknown, version = PLATE_DESCRIPTION_FORMAT_VERSION): Promise<Uint8Array> {
   await addBox(20, [5, 0, 5], { name: 'Archivo' });
   store().editPlateDetails(null, 'Base', 'nota buena');
@@ -63,13 +63,13 @@ async function openScene() {
   return { snapshot: captureProject(store()), past: store().past.length };
 }
 
-describe('.kura con una nota hostil', () => {
+describe('.kongroth con una nota hostil', () => {
   it.each([
     ['número', 23], ['objeto', { a: 1 }], ['lista', ['x']], ['null', null], ['booleano', true],
   ])('nota de tipo %s: se rechaza como dañado sin tocar la escena abierta', async (_label, value) => {
     const bytes = await kuraWithNote(value);
     const { snapshot, past } = await openScene();
-    expect(await store().openProject(async () => ({ name: 'hostil.kura', bytes }))).toBe(false);
+    expect(await store().openProject(async () => ({ name: 'hostil.kongroth', bytes }))).toBe(false);
     expect(captureProject(store())).toEqual(snapshot);
     expect(store().past.length).toBe(past);
     const error = store().toasts.filter((x) => x.kind === 'error').map((x) => x.text).join(' ');
@@ -79,7 +79,7 @@ describe('.kura con una nota hostil', () => {
   it('una nota de 501 caracteres abre recortada a 500 y se avisa de qué placa era', async () => {
     const bytes = await kuraWithNote('x'.repeat(MAX_PLATE_DESCRIPTION + 1));
     await openScene();
-    expect(await store().openProject(async () => ({ name: 'larga.kura', bytes }))).toBe(true);
+    expect(await store().openProject(async () => ({ name: 'larga.kongroth', bytes }))).toBe(true);
     expect(store().plates[0]).toMatchObject({ name: 'Base', description: 'x'.repeat(MAX_PLATE_DESCRIPTION) });
     expect(store().toasts.some((x) => x.text.includes('Base') && x.text.includes('500'))).toBe(true);
   });
@@ -99,14 +99,14 @@ describe('.kura con una nota hostil', () => {
     const note = 'ñ'.repeat(MAX_PLATE_DESCRIPTION);
     const bytes = await kuraWithNote(note);
     await openScene();
-    expect(await store().openProject(async () => ({ name: 'justa.kura', bytes }))).toBe(true);
+    expect(await store().openProject(async () => ({ name: 'justa.kongroth', bytes }))).toBe(true);
     expect(store().plates[0]).toMatchObject({ name: 'Base', description: note });
   });
 
   it('una versión interior más nueva dice que necesita una versión compatible, sin tocar la escena', async () => {
     const bytes = await kuraWithNote('ok', HOLE_OWNER_FORMAT_VERSION + 1);
     const { snapshot } = await openScene();
-    expect(await store().openProject(async () => ({ name: 'futuro.kura', bytes }))).toBe(false);
+    expect(await store().openProject(async () => ({ name: 'futuro.kongroth', bytes }))).toBe(false);
     expect(captureProject(store())).toEqual(snapshot);
     const error = store().toasts.filter((x) => x.kind === 'error').map((x) => x.text).join(' ');
     expect(error).toContain(t('es', 'fileProject.unsupported'));

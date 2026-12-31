@@ -2,7 +2,7 @@
  * @file e2e/qa25j-datos.spec.ts
  * @description QA 26-nov (I), bloque 3 (tema oscuro): «Datos del proyecto». El HTML pegado en notas, descripción y autor se
  * muestra como texto y no ejecuta nada (ni `window.__xss` ni diálogos), las notas nunca llegan a `localStorage`
- * (`kura3d-recent-info`), guardar/reabrir conserva todo y «modificado» cambia al guardar y no al abrir, un `.kura` antiguo
+ * (`kura3d-recent-info`), guardar/reabrir conserva todo y «modificado» cambia al guardar y no al abrir, un `.kongroth` antiguo
  * abre con «Sin fecha», a 1024 px nada desborda y el alemán no se corta. Evidencia en `.eval-tmp/qa25j/`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -66,7 +66,7 @@ for (const [w, h] of [[1440, 900], [1024, 768]] as const) {
     console.log('QA25J localStorage claves', await page.evaluate(() => Object.keys(localStorage).join(',')));
     expect(ls).not.toContain('NOTA-SECRETA-123');
     const bytes = (await (await archivo.createReadStream())!.toArray()).map((c) => Array.from(c as Buffer)).flat();
-    await page.evaluate(async (data) => { await (window as any).__s.getState().openProject(async () => ({ name: 'Datos.kura', bytes: new Uint8Array(data) })); }, bytes);
+    await page.evaluate(async (data) => { await (window as any).__s.getState().openProject(async () => ({ name: 'Datos.kongroth', bytes: new Uint8Array(data) })); }, bytes);
     await expect(page.getByText('Este proyecto tiene notas.')).toBeVisible();
     await page.screenshot({ path: `${EV}/datos-aviso-notas-${w}.png` });
     await page.getByRole('button', { name: 'Ver notas', exact: true }).click();
@@ -86,15 +86,15 @@ for (const [w, h] of [[1440, 900], [1024, 768]] as const) {
   });
 }
 
-test('un .kura antiguo abre con «Sin fecha» y alemán no se corta a 1024', async ({ page }) => {
+test('un .kongroth antiguo abre con «Sin fecha» y alemán no se corta a 1024', async ({ page }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 1024, height: 768 });
   const errs = await abrir(page);
-  const ruta = 'G:/proyectos/kura3d/.eval-tmp/qa11/grupos.kura';
-  test.skip(!existsSync(ruta), 'sin .kura antiguo');
+  const ruta = 'G:/proyectos/kura3d/.eval-tmp/qa11/grupos.kongroth';
+  test.skip(!existsSync(ruta), 'sin .kongroth antiguo');
   const bytes = Array.from(readFileSync(ruta));
-  const ok = await page.evaluate(async (data) => (window as any).__s.getState().openProject(async () => ({ name: 'grupos.kura', bytes: new Uint8Array(data) })), bytes);
+  const ok = await page.evaluate(async (data) => (window as any).__s.getState().openProject(async () => ({ name: 'grupos.kongroth', bytes: new Uint8Array(data) })), bytes);
   expect(ok).toBe(true);
   const section = await panelProyecto(page);
   console.log('QA25J antiguo', await section.getByTestId('project-info-created').textContent(), '|', await section.getByTestId('project-info-modified').textContent());

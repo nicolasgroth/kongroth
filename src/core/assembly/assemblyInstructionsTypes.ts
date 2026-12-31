@@ -4,7 +4,7 @@
  * (piezas con sus uniones guardadas, tarugos sueltos, uniones débiles y piezas trabadas del informe guardado) y
  * resultado en EJES DEL USUARIO (Z arriba): pasos ordenados con las piezas que se unen, cómo (conector y su medida,
  * imanes, pegar), dirección de entrada y avisos, más la lista de materiales. Las instrucciones se calculan, no se
- * guardan en el `.kura`.
+ * guardan en el `.kongroth`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

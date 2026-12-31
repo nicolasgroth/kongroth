@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/splitJointNormalFile.test.ts
- * @description Unión guardada de un plano a mano inclinado en el `.kura`: la normal de la cara es opcional (los
+ * @description Unión guardada de un plano a mano inclinado en el `.kongroth`: la normal de la cara es opcional (los
  * proyectos anteriores no la traen y siguen leyéndose), se acepta si es un vector finito y se rechaza si no lo es.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

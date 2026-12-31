@@ -30,25 +30,25 @@ function memoryStorage(initial: Record<string, string> = {}) {
 describe('proyectos recientes', () => {
   it('guarda el más reciente primero y sin duplicados', () => {
     const storage = memoryStorage();
-    addRecentProject('a.kura', 1, storage);
-    addRecentProject('b.kura', 2, storage);
-    const list = addRecentProject('a.kura', 3, storage);
-    expect(list.map((item) => item.name)).toEqual(['a.kura', 'b.kura']);
+    addRecentProject('a.kongroth', 1, storage);
+    addRecentProject('b.kongroth', 2, storage);
+    const list = addRecentProject('a.kongroth', 3, storage);
+    expect(list.map((item) => item.name)).toEqual(['a.kongroth', 'b.kongroth']);
     expect(list[0].openedAt).toBe(3);
   });
 
   it('conserva solo los últimos 8', () => {
     const storage = memoryStorage();
-    for (let i = 0; i < 12; i += 1) addRecentProject(`p${i}.kura`, i, storage);
+    for (let i = 0; i < 12; i += 1) addRecentProject(`p${i}.kongroth`, i, storage);
     const list = loadRecentProjects(storage);
     expect(list).toHaveLength(MAX_RECENT_PROJECTS);
-    expect(list[0].name).toBe('p11.kura');
-    expect(list.at(-1)?.name).toBe('p4.kura');
+    expect(list[0].name).toBe('p11.kongroth');
+    expect(list.at(-1)?.name).toBe('p4.kongroth');
   });
 
   it('solo persiste nombre y fecha', () => {
     const storage = memoryStorage();
-    addRecentProject('pieza.kura', 5, storage);
+    addRecentProject('pieza.kongroth', 5, storage);
     const stored = JSON.parse(storage.getItem(RECENT_PROJECTS_KEY) ?? '[]') as Array<Record<string, unknown>>;
     expect(Object.keys(stored[0]).sort()).toEqual(['name', 'openedAt']);
   });
@@ -63,7 +63,7 @@ describe('proyectos recientes', () => {
   it('ignora nombres vacíos al agregar y limpia la lista', () => {
     const storage = memoryStorage();
     expect(addRecentProject('   ', 1, storage)).toEqual([]);
-    addRecentProject('x.kura', 1, storage);
+    addRecentProject('x.kongroth', 1, storage);
     clearRecentProjects(storage);
     expect(loadRecentProjects(storage)).toEqual([]);
   });
@@ -77,19 +77,19 @@ describe('proyectos recientes', () => {
     expect(isRecentRememberEnabled(broken)).toBe(false);
     expect(setRecentRememberEnabled(false, broken)).toBe(false);
     expect(loadRecentProjects(broken)).toEqual([]);
-    expect(addRecentProject('x.kura', 1, broken)).toHaveLength(1);
+    expect(addRecentProject('x.kongroth', 1, broken)).toHaveLength(1);
     expect(() => clearRecentProjects(broken)).not.toThrow();
   });
 
   it('recordar recientes viene activado; al desactivarlo se borra la lista y no se agrega nada', () => {
     const storage = memoryStorage();
     expect(isRecentRememberEnabled(storage)).toBe(true);
-    addRecentProject('a.kura', 1, storage);
+    addRecentProject('a.kongroth', 1, storage);
     setRecentRememberEnabled(false, storage);
     expect(isRecentRememberEnabled(storage)).toBe(false);
     expect(loadRecentProjects(storage)).toEqual([]);
-    expect(addRecentProject('b.kura', 2, storage)).toEqual([]);
+    expect(addRecentProject('b.kongroth', 2, storage)).toEqual([]);
     setRecentRememberEnabled(true, storage);
-    expect(addRecentProject('b.kura', 3, storage)).toHaveLength(1);
+    expect(addRecentProject('b.kongroth', 3, storage)).toHaveLength(1);
   });
 });

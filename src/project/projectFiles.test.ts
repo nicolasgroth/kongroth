@@ -11,7 +11,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isTauriRuntime, saveBinaryFile } from '../utils/platformBridge';
-import { openProjectFile, saveProjectFile } from './projectFiles';
+import { openProjectFile, openStartupProject, saveProjectFile } from './projectFiles';
 import { MAX_PROJECT_BYTES } from './projectSchema';
 
 vi.mock('../utils/platformBridge', () => ({ isTauriRuntime: vi.fn(), saveBinaryFile: vi.fn() }));
@@ -27,7 +27,7 @@ describe('Project file IO', () => {
   it('returns null and removes the web input when the picker is canceled', async () => {
     const opening = openProjectFile();
     const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
-    expect(input.accept).toBe('.kura');
+    expect(input.accept).toBe('.kongroth,.kura');
     input.dispatchEvent(new Event('cancel'));
     await expect(opening).resolves.toBeNull();
     expect(input.isConnected).toBe(false);
@@ -38,7 +38,7 @@ describe('Project file IO', () => {
     const chooseFile = (size: number) => {
       const opening = openProjectFile();
       const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
-      Object.defineProperty(input, 'files', { value: [{ name: 'modelo.kura', size, arrayBuffer }] });
+      Object.defineProperty(input, 'files', { value: [{ name: 'modelo.kongroth', size, arrayBuffer }] });
       input.dispatchEvent(new Event('change'));
       return opening;
     };
@@ -63,7 +63,7 @@ describe('Project file IO', () => {
     const payload = vi.mocked(invoke).mock.calls[2][1] as Uint8Array;
     const offset = 4 + new DataView(payload.buffer).getUint32(0, true);
     const metadata = JSON.parse(new TextDecoder().decode(payload.subarray(4, offset)));
-    expect(metadata).toEqual({ name: 'modelo.kura', location: 'session-token' });
+    expect(metadata).toEqual({ name: 'modelo.kongroth', location: 'session-token' });
     expect(payload.subarray(offset)).toEqual(bytes);
   });
 
@@ -71,9 +71,9 @@ describe('Project file IO', () => {
     vi.mocked(saveBinaryFile).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     const bytes = new Uint8Array([1, 2, 3]);
 
-    await expect(saveProjectFile('modelo', bytes)).resolves.toEqual({ name: 'modelo.kura', viaDownload: true });
-    expect(saveBinaryFile).toHaveBeenCalledWith('modelo.kura', bytes, [{ name: 'Kongroth', extensions: ['kura'] }]);
-    await expect(saveProjectFile('modelo.kura', bytes)).rejects.toThrow('No se pudo iniciar la descarga');
+    await expect(saveProjectFile('modelo', bytes)).resolves.toEqual({ name: 'modelo.kongroth', viaDownload: true });
+    expect(saveBinaryFile).toHaveBeenCalledWith('modelo.kongroth', bytes, [{ name: 'Kongroth', extensions: ['kongroth', 'kura'] }]);
+    await expect(saveProjectFile('modelo.kongroth', bytes)).rejects.toThrow('No se pudo iniciar la descarga');
   });
 
   it('uses the browser picker before encoding and reuses the returned destination after a confirmed write', async () => {
@@ -83,12 +83,12 @@ describe('Project file IO', () => {
     const encode = vi.fn(async () => new Uint8Array([2, 7]));
     const picker = vi.fn(async () => {
       expect(encode).not.toHaveBeenCalled();
-      return { name: 'Escena.kura', createWritable };
+      return { name: 'Escena.kongroth', createWritable };
     });
     vi.stubGlobal('showSaveFilePicker', picker);
 
     const saved = await saveProjectFile('modelo', encode);
-    expect(saved?.name).toBe('Escena.kura');
+    expect(saved?.name).toBe('Escena.kongroth');
     expect(saved?.location).toBeDefined();
     expect(write).toHaveBeenCalledWith(new Uint8Array([2, 7]));
     expect(close).toHaveBeenCalledOnce();
@@ -96,6 +96,32 @@ describe('Project file IO', () => {
     expect(picker).toHaveBeenCalledOnce();
     expect(close).toHaveBeenCalledTimes(2);
     expect(saveBinaryFile).not.toHaveBeenCalled();
+  });
+
+  it('keeps the extension of a project from a previous version and offers the new one for the rest', async () => {
+    const bytes = new Uint8Array([1]);
+    const picker = vi.fn().mockRejectedValue(new DOMException('Canceled', 'AbortError'));
+    vi.stubGlobal('showSaveFilePicker', picker);
+    await saveProjectFile('viejo.kura', bytes);
+    await saveProjectFile('nuevo', bytes);
+    const offered = picker.mock.calls.map(([options]) => [options.suggestedName, Object.values(options.types[0].accept)[0]]);
+    expect(offered).toEqual([
+      ['viejo.kura', ['.kura', '.kongroth']],
+      ['nuevo.kongroth', ['.kongroth', '.kura']],
+    ]);
+  });
+
+  it('opens the project the desktop app was launched with, or nothing', async () => {
+    vi.mocked(isTauriRuntime).mockReturnValue(true);
+    const metadata = new TextEncoder().encode(JSON.stringify({ name: 'viejo.kura', location: 'token' }));
+    const response = new Uint8Array(4 + metadata.length + 2);
+    new DataView(response.buffer).setUint32(0, metadata.length, true);
+    response.set(metadata, 4);
+    response.set([7, 9], 4 + metadata.length);
+    vi.mocked(invoke).mockResolvedValueOnce(response.buffer).mockResolvedValueOnce(new ArrayBuffer(0));
+    await expect(openStartupProject()).resolves.toEqual({ name: 'viejo.kura', location: 'token', bytes: new Uint8Array([7, 9]) });
+    await expect(openStartupProject()).resolves.toBeNull();
+    expect(vi.mocked(invoke).mock.calls.map(([command]) => command)).toEqual(['startup_project_open', 'startup_project_open']);
   });
 
   it('does not encode or start a download when the browser save dialog is canceled', async () => {

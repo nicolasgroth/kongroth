@@ -78,7 +78,7 @@ const shape = () => JSON.stringify([
 async function buildScene(rnd: Random) {
   await resetStore('es');
   useKuraStore.setState({
-    groups: [], plates: [], layout: 'print', activePlateId: null, projectName: 'anterior.kura', projectBusy: false, busyProgress: null, backgroundProgress: null,
+    groups: [], plates: [], layout: 'print', activePlateId: null, projectName: 'anterior.kongroth', projectBusy: false, busyProgress: null, backgroundProgress: null,
     fitCheck: null, fitCheckRunning: null, orient: null, orientRunning: false, askBeforeParamsLoss: false,
   });
   const boxes = [];
@@ -115,7 +115,7 @@ function launch(kind: Kind, rnd: Random): Promise<unknown> {
     case 'fitCheck': return store().checkFit({ ids: objects.map((o) => o.id) });
     case 'orient': return store().analyzeOrient(target.id);
     case 'fitToBed': return store().analyzeFitToBed([target.id]);
-    case 'open': return store().openProject(async () => ({ name: 'nuevo.kura', bytes: Uint8Array.from([1]) }));
+    case 'open': return store().openProject(async () => ({ name: 'nuevo.kongroth', bytes: Uint8Array.from([1]) }));
   }
 }
 

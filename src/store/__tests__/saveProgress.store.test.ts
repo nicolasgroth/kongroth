@@ -61,7 +61,7 @@ function saveThen(finish: () => unknown) {
 
 describe('avance del guardado en el store', () => {
   it('éxito: porcentajes crecientes hasta 100, fase de escritura, mismo archivo y se retira', async () => {
-    saveThen(() => ({ name: 'a.kura', location: 'C:/a.kura' }));
+    saveThen(() => ({ name: 'a.kongroth', location: 'C:/a.kongroth' }));
     // Reloj que avanza 200 ms por lectura: cada aviso del códec llega después del mínimo entre avances.
     let clock = 0;
     const spy = vi.spyOn(Date, 'now').mockImplementation(() => (clock += 200));
@@ -122,7 +122,7 @@ describe('avance del guardado en el store', () => {
     vi.mocked(saveProjectFile).mockImplementation(async (_name, data) => {
       written = typeof data === 'function' ? await data() : data;
       reachedWrite = true;
-      return { name: 'a.kura', location: 'C:/a.kura' };
+      return { name: 'a.kongroth', location: 'C:/a.kongroth' };
     });
     expect(await get().saveProject()).toBe(false);
     expect(reachedWrite).toBe(false);

@@ -2,7 +2,7 @@
  * @file e2e/qa6-ui.spec.ts
  * @description Recorridos Playwright del QA del lote "Z como altura + dividir/armado": medidas de un STL 10×20×30,
  * corte por plano con "mitad positiva" en cada eje (sobre el STL exportado), resumen de división en los ejes del usuario
- * y persistencia de avisos de unión al guardar/reabrir `.kura`. Los fallos que documentaban las marcas `test.fail`
+ * y persistencia de avisos de unión al guardar/reabrir `.kongroth`. Los fallos que documentaban las marcas `test.fail`
  * (corte en Y, resumen en ejes del motor, avisos que se perdían al reabrir) están corregidos y se cubren además con vitest.
  * Requiere `@playwright/test` y la web en KURA_URL (por defecto http://127.0.0.1:5189).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -127,14 +127,14 @@ test('resumen de dividir muestra rejilla y medidas en los ejes del usuario (Z = 
   await expect(dlg).toContainText('rejilla 1 × 1 × 3');
 });
 
-test('guardar y reabrir .kura conserva los avisos de las uniones', async ({ page }) => {
+test('guardar y reabrir .kongroth conserva los avisos de las uniones', async ({ page }) => {
   test.setTimeout(120000);
   await page.goto(URL);
   await page.evaluate(() => {
     const w = window as unknown as { __saved: Blob | null; showSaveFilePicker: unknown };
     w.__saved = null;
     w.showSaveFilePicker = async () => ({
-      name: 'p.kura',
+      name: 'p.kongroth',
       createWritable: async () => {
         const parts: Blob[] = [];
         return { write: async (d: BlobPart) => { parts.push(new Blob([d])); }, close: async () => { w.__saved = new Blob(parts); }, abort: async () => {} };
@@ -161,7 +161,7 @@ test('guardar y reabrir .kura conserva los avisos de las uniones', async ({ page
   await page.evaluate(async (data) => {
     const bin = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
     const dt = new DataTransfer();
-    dt.items.add(new File([bin], 'p.kura'));
+    dt.items.add(new File([bin], 'p.kongroth'));
     window.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
   }, b64);
   await page.keyboard.press('Control+a');

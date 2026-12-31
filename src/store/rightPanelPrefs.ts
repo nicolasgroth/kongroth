@@ -1,7 +1,7 @@
 /**
  * @file src/store/rightPanelPrefs.ts
  * @description Preferencias del panel derecho contextual: ancho (con límites) y si está plegado. Se recuerdan
- * entre sesiones por la misma vía que el resto de la vista (`preferencesStorage`); no entran en el `.kura` ni
+ * entre sesiones por la misma vía que el resto de la vista (`preferencesStorage`); no entran en el `.kongroth` ni
  * en el historial. Funciones puras salvo la lectura y escritura del almacenamiento.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

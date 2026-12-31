@@ -1,6 +1,6 @@
 /**
  * @file src/project/sceneStructure.ts
- * @description Saneo de la estructura de una escena al abrirla (`.kura` o borrador de recuperación): grupos
+ * @description Saneo de la estructura de una escena al abrirla (`.kongroth` o borrador de recuperación): grupos
  * (huérfanos, ciclos, profundidad, orden contiguo) y placas (ids repetidos, referencias rotas, nombres vacíos), sin
  * perder piezas. Una sola implementación para los dos formatos; las listas vacías no se escriben.
  * @author Nicolás Groth <ngroth@gmail.com>

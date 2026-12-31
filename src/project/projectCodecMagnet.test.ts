@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectCodecMagnet.test.ts
- * @description Un .kura con un agregado de imán sin holguras (como lo sanea `sanitizeMagnetParams`) se carga; uno con
+ * @description Un .kongroth con un agregado de imán sin holguras (como lo sanea `sanitizeMagnetParams`) se carga; uno con
  * medidas fuera de rango se rechaza; el rectangular (con ancho y giro) se carga y sin ancho válido se rechaza. También: la paleta encuentra el alojamiento por «imán» o «iman» en inglés.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -37,7 +37,7 @@ const withAddon = (params: Record<string, unknown>): SceneObject => ({
   ...base, metadata: { addon: { kind: 'magnet_pocket', params, hostId: undefined } },
 } as unknown as SceneObject);
 
-describe('.kura: agregado de imán', () => {
+describe('.kongroth: agregado de imán', () => {
   it('un imán sin holguras (se usan las de fábrica) se carga', () => {
     const back = decodeProject(encodeProject(doc([withAddon({ shape: 'round', sizeMm: 5, heightMm: 2, hidden: false })])));
     expect(back.objects[0].metadata?.addon?.kind).toBe('magnet_pocket');

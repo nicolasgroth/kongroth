@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectFiles.ts
- * @description Guardado y apertura de archivos de proyecto .kura en navegador (File System Access,
+ * @description Guardado y apertura de archivos de proyecto en navegador (File System Access,
  * descarga) y escritorio (Tauri).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -9,6 +9,7 @@
 
 import { BRAND } from '../brand';
 import { isTauriRuntime, saveBinaryFile } from '../utils/platformBridge';
+import { acceptedProjectExtensions, isProjectFileName, PROJECT_EXTENSION } from './projectExtension';
 import { MAX_PROJECT_BYTES, ProjectCodecError } from './projectSchema';
 
 interface SavedProjectFile {
@@ -23,8 +24,6 @@ export interface OpenedProjectFile extends SavedProjectFile {
   bytes: Uint8Array;
 }
 
-const EXTENSION = '.kura';
-const FILTERS = [{ name: BRAND.name, extensions: ['kura'] }];
 const NATIVE_TOO_LARGE = 'kura-project-too-large';
 const webLocations = new Map<string, FileSystemFileHandle>();
 
@@ -48,11 +47,14 @@ async function readSaveBytes(data: ProjectBytes): Promise<Uint8Array> {
 /** Largo máximo del nombre de proyecto que se escribe (sin la extensión); lo comparten el campo y el store. */
 export const PROJECT_NAME_MAX = 120;
 
-/** Nombre de archivo `.kura` válido (sin caracteres prohibidos ni puntos finales, con la extensión). */
+/**
+ * Nombre de archivo de proyecto válido (sin caracteres prohibidos ni puntos finales). Sin extensión de proyecto recibe
+ * la vigente; un `.kongroth` ya abierto conserva la suya, para que «Guardar» escriba en ese mismo archivo.
+ */
 export function normalizeFileName(defaultName: string): string {
   const name = defaultName.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/[. ]+$/, '');
-  if (!name) return `Proyecto${EXTENSION}`;
-  return name.toLowerCase().endsWith(EXTENSION) ? name : `${name}${EXTENSION}`;
+  if (!name) return `Proyecto${PROJECT_EXTENSION}`;
+  return isProjectFileName(name) ? name : `${name}${PROJECT_EXTENSION}`;
 }
 
 const NATIVE_SAVE_NOT_CONFIRMED = 'kura-save-not-confirmed';
@@ -108,7 +110,7 @@ function pickWebProjectFile(): Promise<File | null> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = EXTENSION;
+    input.accept = acceptedProjectExtensions().join(',');
     input.hidden = true;
     const finish = (file: File | null) => {
       input.remove();
@@ -137,6 +139,11 @@ export async function openProjectFile(): Promise<OpenedProjectFile | null> {
   return { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) };
 }
 
+/** Proyecto con que se abrió la app desde el sistema, o `null` si se abrió sola (escritorio). */
+export async function openStartupProject(): Promise<OpenedProjectFile | null> {
+  return decodeOpenPayload(await invokeProject<ArrayBuffer | number[]>('startup_project_open'));
+}
+
 export async function saveProjectFile(
   defaultName: string,
   data: ProjectBytes,
@@ -158,7 +165,7 @@ export async function saveProjectFile(
       // The picker needs the original click/key gesture, before encoding the project.
       handle = await picker.call(window, {
         suggestedName: name,
-        types: [{ description: BRAND.name, accept: { 'application/octet-stream': [EXTENSION] } }],
+        types: [{ description: BRAND.name, accept: { 'application/octet-stream': acceptedProjectExtensions(name) } }],
         excludeAcceptAllOption: true,
       });
     } catch (error) {
@@ -183,7 +190,7 @@ export async function saveProjectFile(
     return { name: handle.name, location: webLocation };
   }
 
-  if (!(await saveBinaryFile(name, bytes, FILTERS))) {
+  if (!(await saveBinaryFile(name, bytes, [{ name: BRAND.name, extensions: acceptedProjectExtensions(name).map((ext) => ext.slice(1)) }]))) {
     throw new Error('No se pudo iniciar la descarga del proyecto.');
   }
   return { name, viaDownload: true };

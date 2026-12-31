@@ -1,7 +1,7 @@
 /**
  * @file src/components/settings/CancelConfirmSettings.tsx
  * @description Ajuste «Confirmar antes de cancelar una operación» (encendido por defecto): con él, Cancelar y Esc de una
- * operación larga preguntan antes de cortarla; apagado, cortan de inmediato. Preferencia de la app (localStorage), no del `.kura`.
+ * operación larga preguntan antes de cortarla; apagado, cortan de inmediato. Preferencia de la app (localStorage), no del `.kongroth`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

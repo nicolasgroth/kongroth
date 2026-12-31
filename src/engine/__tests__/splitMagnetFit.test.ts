@@ -2,7 +2,7 @@
  * @file src/engine/__tests__/splitMagnetFit.test.ts
  * @description Comprobar encaje y registro guardado tras dividir con imanes: las piezas en posición de armado son
  * «unión del corte» (ni choque ni justas), el registro de la unión guarda imán, cantidad, posiciones y polaridad,
- * pasa la validación del `.kura` y la revalidación del armado no traba la unión de imanes.
+ * pasa la validación del `.kongroth` y la revalidación del armado no traba la unión de imanes.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -59,7 +59,7 @@ describe('imanes: encaje y registro', () => {
     expect(rec.connector).not.toHaveProperty('countAuto');
     expect(rec.magnets).toMatchObject({ count: 2, polarity: 'opposite' });
     expect(rec.connectorCenters).toHaveLength(2);
-    // Ida y vuelta por el .kura: el esquema estricto acepta el registro con imanes
+    // Ida y vuelta por el .kongroth: el esquema estricto acepta el registro con imanes
     const back = decodeProject(encodeProject({
       objects: parts, selectedIds: [], past: [], future: [], unitSystem: 'mm', printerProfile: DEFAULT_PRINTER_PROFILES[0],
       customBedDimensions: null, sectionPlane: { enabled: false, heightMm: 10 }, snapGridMm: 0,

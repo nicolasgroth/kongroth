@@ -1,7 +1,7 @@
 /**
  * @file src/store/__tests__/looseHoleReopen.store.test.ts
  * @description De qué pieza es un hueco suelto: una prueba por cada camino en que tiene que volver (abrir un
- * `.kura`, recuperar un borrador, deshacer después de abrir) o en que la escena vuelve sin sus dos lugares (reabrir un 3MF).
+ * `.kongroth`, recuperar un borrador, deshacer después de abrir) o en que la escena vuelve sin sus dos lugares (reabrir un 3MF).
  * El caso es el difícil: el hueco está agrupado con una pieza que no es la suya y en armado cruza las dos. Y que lo que una
  * operación no toca conserve sus arreglos, que es como `holeOwner.ts` sabe qué se movió.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -61,7 +61,7 @@ async function expectPrintsInItsOwn({ piece, other }: { piece: string; other: st
 async function reopen() {
   const bytes = encodeProjectImage(captureProject(store()));
   await resetStore();
-  expect(await store().openProject(async () => ({ name: 'x.kura', bytes }))).toBe(true);
+  expect(await store().openProject(async () => ({ name: 'x.kongroth', bytes }))).toBe(true);
   expect(hasProjectChanged(store().savedProject!, store())).toBe(false);
 }
 
@@ -92,7 +92,7 @@ describe('el hueco se imprime en su pieza', () => {
     const { manifest, blocks } = await splitDocument(captureProject(store()));
     const words = new Map([...blocks].map(([key, block]) => [key, block.words]));
     await resetStore();
-    const draft = { id: 'b', name: 'x.kura', updatedAt: 1, size: 1 } as unknown as Parameters<ReturnType<typeof store>['recoverProject']>[0];
+    const draft = { id: 'b', name: 'x.kongroth', updatedAt: 1, size: 1 } as unknown as Parameters<ReturnType<typeof store>['recoverProject']>[0];
     const document = assembleDocument(JSON.parse(JSON.stringify(manifest)), words);
     vi.mocked(loadRecoveryDocument).mockResolvedValueOnce({ ...draft, document } as never);
     expect(await store().recoverProject(draft)).toBe(true);

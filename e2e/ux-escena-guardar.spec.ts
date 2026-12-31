@@ -2,7 +2,7 @@
  * @file e2e/ux-escena-guardar.spec.ts
  * @description Guardar en la web siempre da señal: con `showSaveFilePicker` simulado aparece "Proyecto
  * guardado: <nombre>" y el título pierde el «*»; si se cancela el selector, "Guardado cancelado"; sin esa
- * API se descarga el .kura y el aviso dice dónde. Ejecuta con `npm run test:e2e`.
+ * API se descarga el .kongroth y el aviso dice dónde. Ejecuta con `npm run test:e2e`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -23,16 +23,16 @@ async function conCubo(page: Page) {
 test('Ctrl+S con selector: aviso con el nombre y el título sin «*»', async ({ page }) => {
   await page.addInitScript(() => {
     (window as any).showSaveFilePicker = async (opts: { suggestedName: string }) => ({
-      name: 'mi-pieza.kura',
+      name: 'mi-pieza.kongroth',
       createWritable: async () => ({ write: async () => undefined, close: async () => undefined, abort: async () => undefined }),
       suggested: opts.suggestedName,
     });
   });
   await conCubo(page);
   await page.keyboard.press('Control+s');
-  await expect(page.getByText('Proyecto guardado: mi-pieza.kura').first()).toBeVisible();
+  await expect(page.getByText('Proyecto guardado: mi-pieza.kongroth').first()).toBeVisible();
   await expect.poll(() => page.title()).not.toMatch(/^\*/);
-  await expect.poll(() => page.title()).toContain('mi-pieza.kura');
+  await expect.poll(() => page.title()).toContain('mi-pieza.kongroth');
 });
 
 test('Cancelar el selector avisa "Guardado cancelado" y deja el «*»', async ({ page }) => {
@@ -47,7 +47,7 @@ test('Cancelar el selector avisa "Guardado cancelado" y deja el «*»', async ({
   expect(await page.title()).toMatch(/^\* /);
 });
 
-test('Sin guardar en sitio: descarga el .kura y dice dónde', async ({ page }) => {
+test('Sin guardar en sitio: descarga el .kongroth y dice dónde', async ({ page }) => {
   await page.addInitScript(() => {
     delete (window as any).showSaveFilePicker;
     (window as any).showSaveFilePicker = undefined;
@@ -56,6 +56,6 @@ test('Sin guardar en sitio: descarga el .kura y dice dónde', async ({ page }) =
   const download = page.waitForEvent('download');
   await page.keyboard.press('Control+s');
   const file = await download;
-  expect(file.suggestedFilename()).toMatch(/\.kura$/);
+  expect(file.suggestedFilename()).toMatch(/\.kongroth$/);
   await expect(page.getByText(/se descargó en tu carpeta de descargas/).first()).toBeVisible();
 });

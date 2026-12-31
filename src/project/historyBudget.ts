@@ -37,7 +37,7 @@ export const MAX_HISTORY_STEPS = 2000;
 export const DEFAULT_MAX_STEPS = 500;
 export const DEFAULT_BUDGET_MB = 256;
 export const LOW_MEMORY_BUDGET_MB = 96;
-/** Presupuesto propio del archivo `.kura`: lo que ocurra primero entre pasos y bytes. */
+/** Presupuesto propio del archivo `.kongroth`: lo que ocurra primero entre pasos y bytes. */
 export const FILE_HISTORY_MAX_STEPS = 40;
 export const FILE_HISTORY_BUDGET_MB = 64;
 const MB = 1024 * 1024;
@@ -174,7 +174,7 @@ export function formatMb(bytes: number, lang: LanguageCode = 'es'): string {
 }
 
 /**
- * Historial que cabe en el archivo `.kura`: los pasos MÁS RECIENTES (los últimos del pasado y los
+ * Historial que cabe en el archivo `.kongroth`: los pasos MÁS RECIENTES (los últimos del pasado y los
  * primeros del futuro) hasta 40 pasos o 64 MB, lo que ocurra primero. Mantiene el archivo acotado. Pesa el delta
  * chico de cada trazo: el recorte que además cabe en los topes del archivo es `fitHistoryForFile` (`historyFileFit.ts`).
  */

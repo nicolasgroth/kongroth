@@ -1,6 +1,6 @@
 /**
  * @file src/components/DownloadSaveNotice.tsx
- * @description Aviso persistente tras guardar un `.kura` por descarga (navegadores sin File System
+ * @description Aviso persistente tras guardar un `.kongroth` por descarga (navegadores sin File System
  * Access): el navegador no confirma si el archivo se guardó, así que el proyecto sigue marcado con
  * cambios hasta que la persona pulse "Ya lo guardé".
  * @author Nicolás Groth <ngroth@gmail.com>

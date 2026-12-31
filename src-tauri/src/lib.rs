@@ -2,7 +2,7 @@
 // Organización: ISGROTH — Innovación y Soluciones GROTH
 // Licencia: AGPL-3.0-or-later
 // Descripción: Módulo principal del backend nativo de Kongroth sobre Tauri v2.
-// Expone los comandos de proyectos .kura (y su registro de recientes), el almacén de claves IA del sistema operativo y el
+// Expone los comandos de proyectos .kongroth (y su registro de recientes), el almacén de claves IA del sistema operativo y el
 // proxy HTTP nativo hacia proveedores IA (la CSP del webview no abre hosts remotos).
 
 mod ai_credentials;
@@ -12,6 +12,7 @@ mod mcp_credentials;
 mod project_files;
 mod recent_projects;
 mod save_confirmation;
+mod startup_project;
 
 /// Inicializa y ejecuta la aplicación Tauri v2 registrando plugins nativos y comandos IPC.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -28,11 +29,13 @@ pub fn run() {
             Ok(())
         })
         .manage(project_files::ProjectLocations::default())
+        .manage(startup_project::StartupProject::from_args(std::env::args_os()))
         .manage(ai_proxy::AiProxyState::default())
         // Comandos nativos expuestos vía IPC (`invoke`); la lista coincide con build.rs
         .invoke_handler(tauri::generate_handler![
             project_files::open_kura_project,
             project_files::save_kura_project,
+            startup_project::startup_project_open,
             recent_projects::recent_projects_list,
             recent_projects::recent_project_open,
             recent_projects::recent_projects_remove,

@@ -1,7 +1,7 @@
 /**
  * @file src/components/__tests__/projectFileLimitNotice.test.tsx
  * @description El aviso de «no cabe en un archivo de proyecto» aparece en el pie apenas la escena supera un límite
- * real del `.kura`, deja un solo mensaje al aparecer (no uno por cada cambio) y se va cuando la escena vuelve a caber.
+ * real del `.kongroth`, deja un solo mensaje al aparecer (no uno por cada cambio) y se va cuando la escena vuelve a caber.
  * Un historial de pintura que no cabe entero ya no lo dispara: sale una sola vez por proyecto abierto el aviso de modelo
  * grande con los pasos que guardará el archivo (en es y en), de nuevo tras Nuevo, y nunca en un modelo chico.
  * @author Nicolás Groth <ngroth@gmail.com>

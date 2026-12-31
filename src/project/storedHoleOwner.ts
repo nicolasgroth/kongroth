@@ -1,6 +1,6 @@
 /**
  * @file src/project/storedHoleOwner.ts
- * @description De qué pieza es un hueco (`holeOf`, `core/scene/holeOwner.ts`) en el archivo `.kura` y en el borrador de
+ * @description De qué pieza es un hueco (`holeOf`, `core/scene/holeOwner.ts`) en el archivo `.kongroth` y en el borrador de
  * recuperación: lo que se escribe al guardar y si es válido al leer. `null` dice que no es de ninguna; ausente, que aún no se
  * decide (proyectos de versiones anteriores).
  * @author Nicolás Groth <ngroth@gmail.com>

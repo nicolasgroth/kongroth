@@ -329,7 +329,7 @@ test('Repartir una pieza duplicada y girada, guardar, reabrir y volver a reparti
   await page.evaluate(() => (window as any).__s.getState().clearSelection());
   const g = await guardarDescarga(page);
   await recargar(page, true);
-  await abrirKuraPorBoton(page, { name: 'partes.kura', mimeType: 'application/octet-stream', buffer: g.bytes });
+  await abrirKuraPorBoton(page, { name: 'partes.kongroth', mimeType: 'application/octet-stream', buffer: g.bytes });
   await expect.poll(() => nObjetos(page), { timeout: 60_000 }).toBe(n0);
   const r2 = await relativas(page);
   expect(r2.length, 'las parejas sobreviven al guardado').toBe(r1.length);
@@ -376,7 +376,7 @@ test('Nota de placa: 500 exactos se guardan, 501 se recortan a 500, solo espacio
   expect((await notas(page))[0][1]).toBe('línea 1\n\nlínea 3 🙂 <b>&amp;</b>');
 });
 
-test('Nota de placa con un emoji en el límite de 500: el archivo .kura la devuelve bien formada', async ({ page }) => {
+test('Nota de placa con un emoji en el límite de 500: el archivo .kongroth la devuelve bien formada', async ({ page }) => {
   test.setTimeout(240_000);
   await abrirWeb(page);
   await box(page, 'N1', 0, 0);
@@ -385,10 +385,10 @@ test('Nota de placa con un emoji en el límite de 500: el archivo .kura la devue
   const guardada = (await notas(page))[0][1] as string;
   console.log('largo nota', guardada.length, 'bien formada', guardada.isWellFormed());
   expect(guardada.isWellFormed(), 'la nota no queda con media pareja sustituta').toBe(true);
-  // .kura: guardar, recargar y reabrir.
+  // .kongroth: guardar, recargar y reabrir.
   const g = await guardarDescarga(page);
   await recargar(page, true);
-  await abrirKuraPorBoton(page, { name: 'nota.kura', mimeType: 'application/octet-stream', buffer: g.bytes });
+  await abrirKuraPorBoton(page, { name: 'nota.kongroth', mimeType: 'application/octet-stream', buffer: g.bytes });
   await expect.poll(() => nObjetos(page), { timeout: 60_000 }).toBe(1);
   expect(await notas(page)).toEqual([['Placa 1', guardada]]);
 });
@@ -412,7 +412,7 @@ test('Nota de placa: borrar la placa con nota y deshacer devuelve la nota; dupli
   expect(await notas(page)).toEqual([['Placa 1', 'Primera'], ['Placa 2', 'Segunda']]);
 });
 
-test('Nota de placa: un .kura sin notas (versión sin descripción) se abre y la placa queda sin nota', async ({ page }) => {
+test('Nota de placa: un .kongroth sin notas (versión sin descripción) se abre y la placa queda sin nota', async ({ page }) => {
   test.setTimeout(180_000);
   await abrirWeb(page);
   await box(page, 'N1', 0, 0);
@@ -420,7 +420,7 @@ test('Nota de placa: un .kura sin notas (versión sin descripción) se abre y la
   const g = await guardarDescarga(page);
   // Quita las notas del JSON del proyecto, como un archivo de antes: buscar el JSON dentro del contenedor.
   await recargar(page, true);
-  await abrirKuraPorBoton(page, { name: 'sin-notas.kura', mimeType: 'application/octet-stream', buffer: g.bytes });
+  await abrirKuraPorBoton(page, { name: 'sin-notas.kongroth', mimeType: 'application/octet-stream', buffer: g.bytes });
   await expect.poll(() => nObjetos(page), { timeout: 60_000 }).toBe(1);
   expect(await notas(page)).toEqual([['Placa 1', null], ['Placa 2', null]]);
 });
@@ -471,7 +471,7 @@ test('Armado: mover una pieza, guardar estando en Armado, recargar y reabrir: si
   const armado0 = await poses(page);
   const g = await guardarDescarga(page);
   await recargar(page, true);
-  await abrirKuraPorBoton(page, { name: 'armado.kura', mimeType: 'application/octet-stream', buffer: g.bytes });
+  await abrirKuraPorBoton(page, { name: 'armado.kongroth', mimeType: 'application/octet-stream', buffer: g.bytes });
   await expect.poll(() => nObjetos(page), { timeout: 60_000 }).toBe(3);
   const layout = await S(page, (s) => s.layout);
   console.log('layout tras reabrir', layout, JSON.stringify(await poses(page)));

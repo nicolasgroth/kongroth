@@ -7,7 +7,7 @@
  * 1. Pieza hueca: una caja cerrada de 400 × 400 × 60 mm (más grande que la cama) con dos cavidades cerradas (una que
  *    los cortes atraviesan y otra entera dentro de una pieza; 18 % del sólido) → importar → dividir según la cama con
  *    tarugos → comprobar encaje → repartir en placas → exportar (un 3MF con todas las placas y un ZIP con un 3MF por
- *    placa) → guardar el `.kura` → recargar y reabrirlo → exportar otra vez. Los 3MF se leen con el lector mínimo de
+ *    placa) → guardar el `.kongroth` → recargar y reabrirlo → exportar otra vez. Los 3MF se leen con el lector mínimo de
  *    `flujo-principal-helpers.ts` (no con el importador de la app): piezas cerradas, que caben en la cama, apoyadas en
  *    Z = 0 y sin pisarse en cada placa, la cavidad entera conservada y la suma de volúmenes igual al volumen neto.
  *    Diferencia de volumen medida: ver `TOPE_VOLUMEN` (se anota el valor medido junto a él).
@@ -146,20 +146,20 @@ async function exportar3mf(
   return { bytes: new Uint8Array(readFileSync(destino)), placasDialogo: placas };
 }
 
-/** Guarda el proyecto desde el panel «Proyecto» (descarga el `.kura`). */
+/** Guarda el proyecto desde el panel «Proyecto» (descarga el `.kongroth`). */
 async function guardarProyecto(page: Page, destino: string): Promise<void> {
   await page.getByRole('button', { name: /^Proyecto/ }).first().click();
   const descarga = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Guardar proyecto', exact: true }).click();
   const d = await descarga;
-  expect(d.suggestedFilename()).toMatch(/\.kura$/);
+  expect(d.suggestedFilename()).toMatch(/\.kongroth$/);
   await d.saveAs(destino);
   // Al guardar descargando, el navegador no confirma que el archivo quedó escrito: la persona lo confirma en el aviso.
   await page.getByRole('button', { name: 'Ya lo guardé', exact: true }).click();
   await expect(page.locator('#kura-inspector-panel')).not.toContainText('Cambios sin guardar');
 }
 
-/** Recarga la página, descarta el borrador local y abre el `.kura` guardado desde el panel «Proyecto». */
+/** Recarga la página, descarta el borrador local y abre el `.kongroth` guardado desde el panel «Proyecto». */
 async function recargarYReabrir(page: Page, kura: string, objetos: number): Promise<void> {
   await page.reload({ timeout: 60_000 });
   await esperarMotor(page);
@@ -348,7 +348,7 @@ test('pieza hueca: importar, dividir con tarugos, comprobar encaje, repartir, ex
   const antesZip = await exportar3mf(page, 'porPlaca', join(carpeta, 'antes-por-placa.zip'));
   expect(antesTodas.placasDialogo).toBeGreaterThanOrEqual(2);
 
-  const kura = join(carpeta, 'pieza-hueca.kura');
+  const kura = join(carpeta, 'pieza-hueca.kongroth');
   await pasos.medir('guardar', () => guardarProyecto(page, kura));
   await pasos.medir('reabrir', () => recargarYReabrir(page, kura, 4));
 
@@ -428,7 +428,7 @@ test('proyecto multicolor: los colores de cada pieza (y de las partes de la que 
 
   const reparto = await pasos.medir('repartir', () => repartir(page, 5));
   const antes = await pasos.medir('exportar', () => exportar3mf(page, 'todas', join(carpeta, 'antes-todas-las-placas.3mf')));
-  const kura = join(carpeta, 'multicolor.kura');
+  const kura = join(carpeta, 'multicolor.kongroth');
   await pasos.medir('guardar', () => guardarProyecto(page, kura));
   await pasos.medir('reabrir', () => recargarYReabrir(page, kura, 5));
   const despues = await exportar3mf(page, 'todas', join(carpeta, 'despues-todas-las-placas.3mf'));

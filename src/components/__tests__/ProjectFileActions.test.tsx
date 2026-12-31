@@ -20,7 +20,7 @@ import { ProjectButton } from '../ProjectButton';
 
 describe('Panel Proyecto', () => {
   beforeEach(() => {
-    useKuraStore.setState({ projectName: 'Tapa.kura', projectRenamed: false, projectRecovered: false, savedProject: null, objects: [], busyOperation: null, projectBusy: false } as never);
+    useKuraStore.setState({ projectName: 'Tapa.kongroth', projectRenamed: false, projectRecovered: false, savedProject: null, objects: [], busyOperation: null, projectBusy: false } as never);
   });
 
   it('el botón Proyecto no es un menú: muestra el panel sin quitar la selección y lo abre si estaba plegado', async () => {
@@ -69,9 +69,9 @@ describe('Panel Proyecto', () => {
     expect(screen.getByRole('alert').textContent).toBe(t('es', 'r3a.name.empty'));
     await user.keyboard('{Enter}');
     expect(screen.getByRole('textbox', { name: t('es', 'r3a.name.field') })).toBeTruthy();
-    expect(useKuraStore.getState().projectName).toBe('Tapa.kura');
+    expect(useKuraStore.getState().projectName).toBe('Tapa.kongroth');
     await user.type(field, 'Soporte{Enter}');
-    expect(useKuraStore.getState().projectName).toBe('Soporte.kura');
+    expect(useKuraStore.getState().projectName).toBe('Soporte.kongroth');
     expect(isProjectDirty(useKuraStore.getState())).toBe(true);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: t('es', 'r3a.name.edit') })));
 
@@ -79,7 +79,7 @@ describe('Panel Proyecto', () => {
     await user.keyboard('{F2}');
     await user.type(screen.getByRole('textbox', { name: t('es', 'r3a.name.field') }), 'Otro');
     await user.keyboard('{Escape}');
-    expect(useKuraStore.getState().projectName).toBe('Soporte.kura');
+    expect(useKuraStore.getState().projectName).toBe('Soporte.kongroth');
     expect(screen.queryByRole('textbox', { name: t('es', 'r3a.name.field') })).toBeNull();
   });
 

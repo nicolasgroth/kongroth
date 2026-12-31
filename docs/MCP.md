@@ -45,7 +45,7 @@ Ejemplos de configuración para Claude Desktop, Codex CLI y Antigravity están e
 
 - **Solo en tu equipo.** El puente escucha únicamente en `127.0.0.1` (loopback); no es accesible desde la red. También rechaza peticiones con un `Host` u `Origin` ajenos.
 - **Token obligatorio.** Toda conexión necesita el token; sin él (o con menos de 16 caracteres) el puente no se habilita. Tras 10 intentos fallidos en un minuto se bloquea el resto de la ventana. **Regenerar token** invalida el anterior y cierra las sesiones abiertas.
-- **Nada de secretos en archivos ni logs.** El token no va en los proyectos `.kura` ni en los registros. En la app de escritorio se guarda en el llavero del sistema; en la versión web solo dura la sesión (al cerrar la pestaña se genera otro).
+- **Nada de secretos en archivos ni logs.** El token no va en los proyectos `.kongroth` ni en los registros. En la app de escritorio se guarda en el llavero del sistema; en la versión web solo dura la sesión (al cerrar la pestaña se genera otro).
 - **Modo Solo Lectura.** Con el interruptor de Ajustes, o con `KURA_BRIDGE_READ_ONLY=true` en el servidor, el agente solo puede inspeccionar y medir: las herramientas de escritura se rechazan. La columna *Acceso* de la tabla indica cuáles son de lectura.
 - **Exportaciones confinadas.** Los archivos que escribe el agente quedan dentro de una sola carpeta (`KURA_EXPORT_DIR`, por defecto `~/Kongroth/exports`); se rechazan rutas que salgan de ella.
 - **Límite de ritmo.** Máximo 120 comandos por minuto (configurable).
@@ -288,7 +288,7 @@ kura_get_assembly_instructions { "groupId": "<id del estante>" }
 //   materials { printedParts 2, magnets [], looseDowels [], glueJoints 0, text [ "2 printed parts: A1, B1", … ] }
 ```
 
-`kura_get_assembly_instructions` (solo lectura) arma los pasos de armado desde la pieza base (la que apoya en la mesa y, a igual altura, la de más volumen): cada paso agrega una pieza ya unida a lo armado, con la cara, el método (`dowel`, `loose-dowel`, `peg`, `dovetail`, `lap`, `magnet`, `glue`), la cantidad, la medida, la dirección de entrada (ejes del usuario, Z arriba) y avisos (`weak-joint`, `hold-piece`, `magnet-polarity`, `not-connected`, `blocked`). La lista de materiales cuenta los imanes sueltos: dos por cada posición (uno por pieza). Se calculan al pedirlas; no se guardan en el `.kura`.
+`kura_get_assembly_instructions` (solo lectura) arma los pasos de armado desde la pieza base (la que apoya en la mesa y, a igual altura, la de más volumen): cada paso agrega una pieza ya unida a lo armado, con la cara, el método (`dowel`, `loose-dowel`, `peg`, `dovetail`, `lap`, `magnet`, `glue`), la cantidad, la medida, la dirección de entrada (ejes del usuario, Z arriba) y avisos (`weak-joint`, `hold-piece`, `magnet-polarity`, `not-connected`, `blocked`). La lista de materiales cuenta los imanes sueltos: dos por cada posición (uno por pieza). Se calculan al pedirlas; no se guardan en el `.kongroth`.
 
 En una figura (estatua, busto) `strategy: "natural"` («Por las partes de la figura», módulo experimental `kura.split-natural`: hay que encenderlo) pone los planos en los estrechamientos (cuello, cintura, tobillos) en vez de repartirlos parejo; usa los mismos cortes que la rejilla y completa con cortes rectos donde no alcanza. El resumen trae `strategy { kind "natural", naturalCuts, straightCuts, narrowings [ { axis, positionMm, kind "neck" | "step", used } ] }`. Los planos siguen alineados a los ejes y atraviesan todo el modelo.
 
@@ -432,7 +432,7 @@ Una escena puede tener varias placas de impresión: cada una es una cama con su 
 
 - **Sin placas** hay una placa implícita en el origen (`implicit: true`). Al crear la segunda, la implícita pasa a ser «Plate 1» y se queda con las piezas que ya había.
 - **Lo nuevo cae en la placa activa**, la que dejan activa crear una placa, mover a una placa nueva o repartir. Una pieza que mueves con `kura_transform_object` pasa a la placa sobre la que queda.
-- **`kura_list_plates`** devuelve, por placa, id, nombre, la nota (`description`, hasta 500 caracteres, solo si la placa tiene una), origen `[X, Y]` del centro de la cama (ejes del usuario), cama, si está bloqueada, piezas, estado (`empty`, `ok` u `outOfBounds` con `outOfBoundsIds`, medido en pose de impresión) y cuál es la activa. También el modo (`layout`) y las piezas sin placa (`unplacedIds`). La nota se escribe desde la app (lápiz de la tira de placas); por MCP es solo de lectura. El modo sin interfaz usa la misma respuesta, pero hoy no abre `.kura` ni importa 3MF y no tiene cómo escribir una nota, así que sus placas no traen `description`. `kura_get_scene_state` trae `plateId` de cada objeto, `layout`, `plateCount` y `activePlateId`.
+- **`kura_list_plates`** devuelve, por placa, id, nombre, la nota (`description`, hasta 500 caracteres, solo si la placa tiene una), origen `[X, Y]` del centro de la cama (ejes del usuario), cama, si está bloqueada, piezas, estado (`empty`, `ok` u `outOfBounds` con `outOfBoundsIds`, medido en pose de impresión) y cuál es la activa. También el modo (`layout`) y las piezas sin placa (`unplacedIds`). La nota se escribe desde la app (lápiz de la tira de placas); por MCP es solo de lectura. El modo sin interfaz usa la misma respuesta, pero hoy no abre `.kongroth` ni importa 3MF y no tiene cómo escribir una nota, así que sus placas no traen `description`. `kura_get_scene_state` trae `plateId` de cada objeto, `layout`, `plateCount` y `activePlateId`.
 - **`kura_set_plate_bed`** da a una placa su propia cama (otra impresora): `profileId` (perfil de fábrica; con la app, también «Mis camas»), medidas `widthMm`, `depthMm`, `heightMm` (hasta 10 m) con `marginMm` y `name` opcionales, o `project: true` para volver a la del proyecto. Fuera de volumen, repartir, ajustar a la impresora, orientar, dividir y exportar por placa usan esa cama. Si la cama nueva pisaría a otra placa, esa placa se corre con sus piezas (`relocated`); las piezas bloqueadas quedan en su lugar (`keptLocked`). Un paso de deshacer.
 - **`kura_move_to_plate`** con `plateId: "new"` crea una placa para recibir las piezas. Las piezas pasan al hueco equivalente de la cama destino y sus agregados (imanes, torretas) las siguen. Si una pieza pedida está bloqueada, responde `locked`; si nada cambiaría, `precondition`.
 - **`kura_delete_plate`** lleva las piezas a `targetPlateId` (por defecto, la primera que queda). La única placa no se puede borrar.
@@ -472,7 +472,7 @@ kura_export_3mf { "outputPath": "todo.3mf" }
 // → plateCount 3: un archivo con las tres placas
 ```
 
-Sin interfaz no hay selección ni deshacer, y el proyecto no se guarda como `.kura`: las placas viven solo mientras corre el servidor. «Cara plana abajo» (`orient: "flatDown"`) corre en el proceso del servidor y no en un Worker como en la app; usa la misma función y da el mismo plan.
+Sin interfaz no hay selección ni deshacer, y el proyecto no se guarda como `.kongroth`: las placas viven solo mientras corre el servidor. «Cara plana abajo» (`orient: "flatDown"`) corre en el proceso del servidor y no en un Worker como en la app; usa la misma función y da el mismo plan.
 
 ## Límites conocidos
 

@@ -21,7 +21,7 @@ Hay dos sistemas y **una sola capa** que convierte entre ellos: `src/core/scene/
 
 | | X | Y | Z |
 |---|---|---|---|
-| **Interno** (three.js, motor, `.kura`, geometría guardada) | derecha | arriba | hacia el frente |
+| **Interno** (three.js, motor, `.kongroth`, geometría guardada) | derecha | arriba | hacia el frente |
 | **Usuario** (interfaz, chat, Command Bus, herramientas de IA, MCP en puente) | derecha | hacia el fondo | arriba (altura) |
 
 - Posición: usuario `(X, Y, Z)` = interno `(x, −z, y)`. Tamaños y escalas permutan Y↔Z sin signo. Cajas: `toUserBox`/`fromUserBox`.
@@ -79,7 +79,7 @@ Comportamiento de un módulo apagado:
 - Sus comandos responden `ok: false` con `errorCode: 'module-disabled'` y un mensaje que nombra el módulo (`src/core/bus/moduleErrors.ts`).
 - Su herramienta MCP sale de la lista (el servidor avisa `list_changed`) y, si un cliente la llama igual, la compuerta del transporte (`mcp-server/src/modules/moduleGateTransport.ts`) responde `module-disabled` sin pasar por el SDK.
 - Apagar un módulo apaga los que lo declaran en `requires`; Ajustes muestra cuál los bloquea.
-- **Dónde se guarda:** preferencias (`localStorage`, clave `kura3d-modules`, solo las diferencias respecto de `defaultEnabled`), sincronizadas entre pestañas. Nunca en el `.kura`: los proyectos abren igual con cualquier combinación.
+- **Dónde se guarda:** preferencias (`localStorage`, clave `kura3d-modules`, solo las diferencias respecto de `defaultEnabled`), sincronizadas entre pestañas. Nunca en el `.kongroth`: los proyectos abren igual con cualquier combinación.
 - **Servidor MCP:** con la app conectada, la app envía por el puente la lista de apagados al conectar y en cada cambio. Sin la app valen los `defaultEnabled` (estables activos, experimentales apagados), y la variable `KURA_MODULES` los cambia (`kura.section-view=off,otro.id=on`).
 
 Para migrar una funcionalidad que ya existe, sigue la receta de la sección 5 del diseño («Comprobar encaje», ya migrado): se le quita su línea a cada lista compartida y sus archivos pasan a ser los enlaces del módulo, sin cambiar textos, lugar en el menú ni nombre de comando. Esa sección lista lo que la receta no decía (icono, tooltip y palabras de la paleta, capa del visor, quien la ofrece y los ayudantes de los recorridos).

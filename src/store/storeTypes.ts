@@ -275,13 +275,13 @@ export interface KuraStoreState {
   projectName: string | null;
   /**
    * Perfil del laminador que traía el último 3MF importado en este proyecto, para ofrecerlo al exportar (null = ninguno).
-   * Vive solo en memoria: no va en el `.kura` ni en las preferencias hasta que la persona lo acepta.
+   * Vive solo en memoria: no va en el `.kongroth` ni en las preferencias hasta que la persona lo acepta.
    */
   importedSlicerProfile: ImportedSlicerProfile | null;
   projectLocation?: string;
   projectDraftId: string;
   projectRecovered: boolean;
-  /** El nombre cambió desde el último guardado (no se guarda en el `.kura`: es el nombre del archivo). */
+  /** El nombre cambió desde el último guardado (no se guarda en el `.kongroth`: es el nombre del archivo). */
   projectRenamed: boolean;
   /** Cambia el nombre del proyecto (se usa al guardar); vacío no se acepta. Marca cambios sin guardar. */
   renameProject: (name: string) => boolean;
@@ -301,7 +301,7 @@ export interface KuraStoreState {
   openProject: (loadFile?: typeof openProjectFile) => Promise<boolean>;
   recoverProject: (draft: RecoveryDraftInfo) => Promise<boolean>;
   saveProject: (saveAs?: boolean) => Promise<boolean>;
-  /** Descarga de `.kura` iniciada sin confirmación del navegador; el proyecto sigue con cambios pendientes. */
+  /** Descarga de `.kongroth` iniciada sin confirmación del navegador; el proyecto sigue con cambios pendientes. */
   pendingDownloadSave: { name: string; document: ProjectDocument } | null;
   /** El usuario confirma que el archivo descargado se guardó: limpia la marca de cambios. */
   acknowledgeDownloadSave: () => void;

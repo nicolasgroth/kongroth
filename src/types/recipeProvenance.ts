@@ -34,7 +34,7 @@ export interface RecipeProvenance {
   meshFingerprint?: string;
 }
 
-/** Topes de `metadata.recipe` (los usa el validador del `.kura`). */
+/** Topes de `metadata.recipe` (los usa el validador del `.kongroth`). */
 export const RECIPE_PROVENANCE_LIMITS = {
   maxAnswers: 64,
   maxIdLength: 64,

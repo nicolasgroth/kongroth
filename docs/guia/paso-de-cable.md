@@ -59,7 +59,7 @@ En una cara curva el agujero sigue la superficie, no una faceta de la malla: que
 
 Si la boca es más ancha que la cara en esa zona (sale de la pieza por lados opuestos), el paso **no se coloca** y Kongroth te lo dice.
 
-El paso **sigue a su pieza** al moverla, girarla o escalarla, y conserva sus medidas. Al duplicar la pieza se copia; al borrarla se borra. Se guarda en el proyecto `.kura`.
+El paso **sigue a su pieza** al moverla, girarla o escalarla, y conserva sus medidas. Al duplicar la pieza se copia; al borrarla se borra. Se guarda en el proyecto `.kongroth`.
 
 ## Aplicar las restas
 

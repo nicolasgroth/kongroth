@@ -1,7 +1,7 @@
 /**
  * @file src/core/scene/splitPieceName.ts
  * @description Nombre visible de una pieza de Dividir en el árbol: «A1a · nombre», con el mismo rótulo que el
- * visor. El código viene del proyecto (puede venir de un `.kura` ajeno): se valida con un formato acotado y se
+ * visor. El código viene del proyecto (puede venir de un `.kongroth` ajeno): se valida con un formato acotado y se
  * quita del final del nombre como sufijo literal, sin construir expresiones regulares con datos.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

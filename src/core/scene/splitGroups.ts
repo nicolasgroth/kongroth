@@ -37,7 +37,7 @@ export function splitGroupOf(objects: SceneObject[], id: string | null | undefin
 
 /**
  * Tope del índice de placa virtual de una pieza (`metadata.split.print.plate`): Dividir hace a lo sumo
- * `OPERATION_RANGES.split.maxPieces` (512) piezas, una placa como mucho por pieza. El `.kura` rechaza índices mayores.
+ * `OPERATION_RANGES.split.maxPieces` (512) piezas, una placa como mucho por pieza. El `.kongroth` rechaza índices mayores.
  */
 export const MAX_SPLIT_PLATES = 1024;
 

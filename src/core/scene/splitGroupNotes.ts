@@ -2,7 +2,7 @@
  * @file src/core/scene/splitGroupNotes.ts
  * @description Avisos de una división de "dividir para imprimir" entre el motor, la sesión y el archivo:
  * arma las notas del grupo y el informe de armado inicial a partir del resultado de la división, las
- * guarda en una forma plana con límites (`metadata.split.groupNotes`, para reabrir el `.kura`) y las
+ * guarda en una forma plana con límites (`metadata.split.groupNotes`, para reabrir el `.kongroth`) y las
  * recupera validando los códigos de aviso. Sin React ni motor en ejecución: solo datos.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

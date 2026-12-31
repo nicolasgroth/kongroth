@@ -2,7 +2,7 @@
  * @file src/store/modules/splitZones/splitZonesSession.ts
  * @description Estado de sesión del módulo Dividir por zonas: el último resultado de `detect_zones` (objeto, huella de
  * su malla, receta, etiquetas por triángulo para colorear en el lote 2 e informe) y las detecciones en curso, para
- * cancelarlas sin terminar el Worker al apagar el módulo, y el corte del panel que espera una respuesta antes de aplicarse. Transitorio: no se guarda en el `.kura` ni en el historial (decisión del autor del 3-dic).
+ * cancelarlas sin terminar el Worker al apagar el módulo, y el corte del panel que espera una respuesta antes de aplicarse. Transitorio: no se guarda en el `.kongroth` ni en el historial (decisión del autor del 3-dic).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

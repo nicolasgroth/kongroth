@@ -1,6 +1,6 @@
 /**
  * @file src/store/slices/documentSlice.ts
- * @description Slice de documento: estado del motor, escena, historial y proyecto `.kura`
+ * @description Slice de documento: estado del motor, escena, historial y archivo de proyecto
  * (nuevo, abrir, recuperar borrador, guardar con avance en la barra del visor, confirmar descarga) e inicialización del motor. Al abrir o
  * recuperar avisa si hay placas que se pisan (no las mueve). Guardar arma el documento desde una instantánea del store,
  * con la barra ya en «Preparando el proyecto» y cediendo el hilo; si el historial no cabía entero en el archivo, el aviso
@@ -15,6 +15,7 @@ import { overlappingPlates } from '../../core/scene/plateOverlap';
 import { MAX_PLATE_DESCRIPTION } from '../../core/scene/plates';
 import * as engine from '../../engine';
 import { decodeProjectAsync, encodeProjectAsync, prewarmProjectCodec } from '../../project/projectCodecClient';
+import { newProjectFileName, stripProjectExtension } from '../../project/projectExtension';
 import { normalizeFileName, openProjectFile, PROJECT_NAME_MAX, saveProjectFile, SaveNotConfirmedError } from '../../project/projectFiles';
 import { moveRecoveryDraft } from '../../project/projectRecoveryStorage';
 import { loadRecoveryDocument } from '../../project/recoveryDraftStore';
@@ -174,8 +175,11 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
 
     renameProject: (input) => {
       if (get().projectBusy || !input.trim()) return false;
-      const name = normalizeFileName(input.trim().slice(0, PROJECT_NAME_MAX));
-      if (name === get().projectName) return true;
+      const base = stripProjectExtension(input.trim()).slice(0, PROJECT_NAME_MAX);
+      const name = newProjectFileName(normalizeFileName(base));
+      const current = get().projectName;
+      // El mismo nombre no cambia nada: tampoco pasa un `.kongroth` abierto a la extensión vigente ni pierde su ubicación.
+      if (current && stripProjectExtension(name) === stripProjectExtension(current)) return true;
       // Otro nombre es otro archivo: el próximo guardado pregunta dónde (no sobrescribe el anterior).
       set({ projectName: name, projectLocation: undefined, projectRenamed: true });
       return true;
@@ -251,7 +255,7 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
       if (get().projectBusy || !canChangeDocument()) return false;
       set({ projectBusy: true });
       try {
-        // Lee el borrador v2 (manifiesto + bloques) o uno antiguo v1 (un .kura entero).
+        // Lee el borrador v2 (manifiesto + bloques) o uno antiguo v1 (un .kongroth entero).
         const stored = await loadRecoveryDocument(draft.id);
         if (!stored || stored.updatedAt !== draft.updatedAt) {
           throw new Error(tr('recovery.status.changedElsewhere'));
@@ -326,7 +330,9 @@ export function createDocumentSlice(ctx: StoreContext): Partial<KuraStoreState> 
         const withDate = compactInfo({ ...state.projectInfo, workSeconds: state.projectWorkSeconds, modifiedAt: infoNow() });
         const dated = (doc: ProjectDocument): ProjectDocument => ({ ...doc, ...(withDate ? { info: withDate } : {}) });
         const prepared: { document?: ProjectDocument } = {};
-        const name = state.projectName ?? `${tr('app.untitled')}.kura`;
+        const current = state.projectName ?? tr('app.untitled');
+        // «Guardar» sigue con el nombre abierto (también un `.kongroth`); «Guardar como» propone la extensión vigente.
+        const name = saveAs ? newProjectFileName(current) : current;
         const saved = await saveProjectFile(
           name,
           async () => {

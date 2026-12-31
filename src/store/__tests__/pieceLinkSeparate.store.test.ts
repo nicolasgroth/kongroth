@@ -3,7 +3,7 @@
  * @description «Mantener juntas las partes de cada pieza» desmarcada en Repartir (lote feat/repartir-separar-partes,
  * criterios 2 a 4): con «una placa por color» y el 3MF fijo de piezas de dos colores, ninguna placa queda con dos
  * colores; al aplicar, las partes movidas pierden el vínculo en el mismo paso de Deshacer (Rehacer las vuelve a
- * soltar); la vista previa no toca nada; después, Repartir trata esas partes como sueltas; guardar y reabrir el `.kura`
+ * soltar); la vista previa no toca nada; después, Repartir trata esas partes como sueltas; guardar y reabrir el `.kongroth`
  * y exportar a 3MF de escena y reimportar conservan el resultado. Con `.eval-tmp/modelos/llaveros.3mf` (modelo de
  * terceros, solo lectura, fuera de git) se repite la comprobación de colores; si el archivo no está, se salta.
  * @author Nicolás Groth <ngroth@gmail.com>

@@ -2,7 +2,7 @@
  * @file src/store/slices/splitPrefsSlice.ts
  * @description Preferencias del usuario de "Dividir para imprimir" y del corte por plano (conector y
  * holgura por defecto, refuerzo de uniones débiles). Persisten en localStorage; el panel y el diálogo
- * las leen al abrirse y cambiarlas ahí no las modifica. Fuera del historial y del archivo `.kura`.
+ * las leen al abrirse y cambiarlas ahí no las modifica. Fuera del historial y del archivo `.kongroth`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/historyFileFit.test.ts
- * @description Recorte del historial para el `.kura` que además cabe en el archivo (`fitHistoryForFile`): con el tope
+ * @description Recorte del historial para el `.kongroth` que además cabe en el archivo (`fitHistoryForFile`): con el tope
  * de importación reducido a 1000 triángulos (total del archivo: 4000), los trazos de pintura que no caben se descartan
  * del más antiguo del pasado al más lejano del futuro, quedan los más recientes que caben (y no uno menos), puede quedar
  * en cero pasos, y si la escena sola no cabe se devuelve el recorte habitual con el exceso de siempre. Si cabe, devuelve

@@ -77,7 +77,7 @@ test.describe('1. Panel Proyecto', () => {
     await campo.fill('x'.repeat(300));
     expect((await campo.inputValue()).length).toBeLessThanOrEqual(120);
     await campo.press('Enter');
-    await expect.poll(() => st(page, 'projectName')).toMatch(/^x+\.kura$/);
+    await expect.poll(() => st(page, 'projectName')).toMatch(/^x+\.kongroth$/);
     const largo = (await st(page, 'projectName')) as string;
     expect(largo.length).toBeLessThanOrEqual(130);
     await page.screenshot({ path: `${OUT}/nombre-largo-1440.png` });
@@ -99,7 +99,7 @@ test.describe('1. Panel Proyecto', () => {
     const campo = panel(page).getByRole('textbox', { name: 'Nombre del proyecto' });
     await campo.fill('a/b:c*d?e"f<g>h|i\\j');
     await campo.press('Enter');
-    await expect.poll(() => st(page, 'projectName')).toMatch(/\.kura$/);
+    await expect.poll(() => st(page, 'projectName')).toMatch(/\.kongroth$/);
     const nombre = (await st(page, 'projectName')) as string;
     expect(nombre).not.toMatch(/[\\/:*?"<>|]/);
     expect(nombre.length).toBeGreaterThan(4);
@@ -111,9 +111,9 @@ test.describe('1. Panel Proyecto', () => {
     expect(await st(page, 'projectName')).toBe(nombre);
     // Nombre con extensión escrita a mano no se duplica.
     await lapiz.click();
-    await campo.fill('pieza.kura');
+    await campo.fill('pieza.kongroth');
     await campo.press('Enter');
-    expect(await st(page, 'projectName')).toBe('pieza.kura');
+    expect(await st(page, 'projectName')).toBe('pieza.kongroth');
     // Deshacer no revierte el nombre ni borra el cubo por sorpresa.
     expect(await nObjs(page)).toBe(1);
   });

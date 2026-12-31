@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/projectLayout.test.ts
- * @description `.kura` con las dos poses: `restPose` y `layout` = 'assembly' obligan a la versión 4 (también si solo
+ * @description `.kongroth` con las dos poses: `restPose` y `layout` = 'assembly' obligan a la versión 4 (también si solo
  * están en el historial), la ida y vuelta las conserva, un v3 que las trae se rechaza y valores fuera de forma o
  * de límites se rechazan (validación estricta). Sin poses ni modo armado sigue la versión 3.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -33,7 +33,7 @@ const versionOf = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOf
 const rest = { position: [10, 20, 30] as [number, number, number], rotation: [0, 1, 0] as [number, number, number] };
 type Manifest = { current: { objects: Array<Record<string, unknown>>; layout?: unknown } };
 
-describe('.kura con dos poses', () => {
+describe('.kongroth con dos poses', () => {
   it('sin restPose ni modo armado sigue en v3 (layout "print" no cuenta)', () => {
     const bytes = encodeProjectImage(doc([obj('a')], { layout: 'print' }));
     expect(versionOf(bytes)).toBe(ROLE_FORMAT_VERSION);

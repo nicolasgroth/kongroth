@@ -5,7 +5,7 @@ Estado: propuesta (23-nov-2026). Tercer tipo de objeto: se ve, no se imprime ni 
 ## 1. Qué hay hoy
 
 - **Tipo de objeto:** `SceneObject.isHole: boolean` (`src/types/kura.ts:720`). No hay más tipos. Unas 100 lecturas fuera de pruebas. Casi todas usan `!o.isHole` para decir "se imprime": **si se agrega un tercer tipo como bandera aparte, todas esas lecturas lo tratarían como sólido sin avisar**.
-- **Formato `.kura`:** `src/project/projectSchema.ts` valida con `shape()` **estricto** (rechaza claves desconocidas) y `projectCodec.ts` lee las versiones `{1, 2}`. Un campo nuevo obliga a pasar a la versión 3; una versión anterior de Kongroth rechazará el archivo con "versión no soportada" (no lo lee mal: es el comportamiento que conviene).
+- **Formato `.kongroth`:** `src/project/projectSchema.ts` valida con `shape()` **estricto** (rechaza claves desconocidas) y `projectCodec.ts` lee las versiones `{1, 2}`. Un campo nuevo obliga a pasar a la versión 3; una versión anterior de Kongroth rechazará el archivo con "versión no soportada" (no lo lee mal: es el comportamiento que conviene).
 - **3MF de escena completa:** `threeMfExport.ts` deja lo no impreso (oculto, negativos) como recurso sin ítem de `<build>`, y `kuraSceneMeta.ts` / `threeMfKuraScene.ts` guardan `isHole`. **Una versión antigua leería una referencia como sólido.**
 - **Detección de solapes:**
   - `src/core/scene/overlap.ts`: solo cajas envolventes (rápido, impreciso).
@@ -28,7 +28,7 @@ Estado: propuesta (23-nov-2026). Tercer tipo de objeto: se ve, no se imprime ni 
 **Recomendación: A.** Se acompaña de los predicados `isPrintable / isNegative / isReference` en `src/core/scene/objectRole.ts`, para que ningún sitio compare cadenas a mano.
 
 **Migración:**
-- `.kura` v3 escribe `role`. Al leer v1 y v2, `isHole` se traduce a `role`.
+- `.kongroth` v3 escribe `role`. Al leer v1 y v2, `isHole` se traduce a `role`.
 - `kura_scene.json` del 3MF escribe `role` y, para que una versión vieja no la imprima, la referencia va además con `isHole: false, visible: false`: el lector viejo la restaura como oculta, y una oculta no se exporta. El lector nuevo usa `role` y `referenceVisible`.
 - Bus y MCP aceptan `isHole` como alias obsoleto de `role` durante una versión.
 - Los borradores de recuperación usan el mismo codec y no necesitan trabajo aparte.
@@ -86,7 +86,7 @@ pairs: [{ referenceId, partId, interferes, interferenceMm3, approximate,
 - La zona que choca se dibuja en rojo encima, como el resaltado de voladizos (`renderOrder 7`).
 - La holgura mínima se muestra como un segmento con su cota, reutilizando el overlay de Medir.
 - Un panel lista los pares; al hacer clic se encuadra el par (`cameraFraming`).
-- Es un resultado derivado: no se guarda en `.kura`.
+- Es un resultado derivado: no se guarda en `.kongroth`.
 
 **MCP:**
 - `kura_check_fit({ referenceIds?, partIds?, searchMm?, minClearanceMm?, applyNegatives? })`, de solo lectura en `COMMAND_ACCESS`, con la misma operación en modo headless.
@@ -121,7 +121,7 @@ pairs: [{ referenceId, partId, interferes, interferenceMm3, approximate,
 | Lote | Agente | Objetivos |
 |---|---|---|
 | R1 Predicados | dev-mecanico | `objectRole.ts`; reemplazar las lecturas de `isHole` por los predicados, sin cambiar comportamiento; pruebas de los predicados |
-| R2 Modelo y formato | dev-motor | `role` en lugar de `isHole`; `.kura` v3 con migración v1/v2; meta 3MF con compatibilidad; alias en bus y MCP; todas las exclusiones de riesgo ALTO de la tabla |
+| R2 Modelo y formato | dev-motor | `role` en lugar de `isHole`; `.kongroth` v3 con migración v1/v2; meta 3MF con compatibilidad; alias en bus y MCP; todas las exclusiones de riesgo ALTO de la tabla |
 | R3 Interfaz | dev-ui | Control de tres posiciones, menú, árbol, importar como referencia, material, conteos, i18n en 6 idiomas, glosario |
 | R4 Motor de encaje | dev-motor | `src/engine/fit/*`, worker, límites, caché, holgura por lado y sugerencia de desplazamiento |
 | R5 Encaje en el visor | dev-ui | Panel, resaltado de la zona, cota y encuadre |
@@ -131,7 +131,7 @@ pairs: [{ referenceId, partId, interferes, interferenceMm3, approximate,
 **Pruebas imprescindibles:**
 - Escena con referencia, en STL, 3MF (ítems de build), OBJ, GLB, PLY y headless: los triángulos exportados son exactamente los de los sólidos.
 - Aplicar restas, Combinar, booleana y envolvente con una referencia: la referencia queda intacta o la operación se rechaza.
-- `.kura`: ida y vuelta en v3, lectura de fixtures v1/v2, y una versión vieja rechaza la v3.
+- `.kongroth`: ida y vuelta en v3, lectura de fixtures v1/v2, y una versión vieja rechaza la v3.
 - Ida y vuelta por 3MF.
 - Encaje: cubo de 10 mm dentro de una carcasa con 1 mm de holgura da holgura 1,00 ± 0,01 y sin choque; cubos desplazados 2 mm dan 200 mm³ exactos; referencia abierta da `approximate`; asimetría de 0,5/1,5 mm da Δ = 0,5 mm.
 - Rendimiento con 500 mil triángulos.
@@ -139,7 +139,7 @@ pairs: [{ referenceId, partId, interferes, interferenceMm3, approximate,
 
 ## Preguntas para el autor
 
-1. ¿La referencia se guarda con su malla completa en el `.kura` (archivo más pesado pero portátil) o como enlace al archivo original?
+1. ¿La referencia se guarda con su malla completa en el `.kongroth` (archivo más pesado pero portátil) o como enlace al archivo original?
 2. ¿Opacidad global en Ajustes o por objeto?
 3. ¿La referencia importada queda bloqueada por defecto?
 4. ¿Comprobar encaje debe aplicar las restas pendientes por defecto (más fiel, más lento)?

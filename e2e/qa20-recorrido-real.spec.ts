@@ -2,7 +2,7 @@
  * @file e2e/qa20-recorrido-real.spec.ts
  * @description QA20: recorrido principal con la interfaz nueva y modelos reales (solo lectura desde
  * `QA20_MODELOS`, por defecto `.eval-tmp/modelos`): importar un 3MF y un STL, reparar, exportar 3MF y
- * reimportar (mismo número de piezas y volumen), guardar `.kura` y reabrir, y recuperar el borrador tras
+ * reimportar (mismo número de piezas y volumen), guardar `.kongroth` y reabrir, y recuperar el borrador tras
  * recargar (el aviso debe decir cuántos objetos trae). Cero errores de consola. Se omite sin los archivos.
  * Ejecuta con `KURA_URL=… npx playwright test e2e/qa20-recorrido-real.spec.ts`.
  * @author Nicolás Groth <ngroth@gmail.com>

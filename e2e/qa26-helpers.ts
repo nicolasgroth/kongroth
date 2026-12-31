@@ -1,7 +1,7 @@
 /**
  * @file e2e/qa26-helpers.ts
  * @description Ayudantes de los recorridos QA26 (lote 7, interfaz Clásica): abre la web sin selector nativo de guardado,
- * recoge errores de consola, guarda/abre `.kura` por los botones reales del panel Proyecto y resume la escena en números
+ * recoge errores de consola, guarda/abre `.kongroth` por los botones reales del panel Proyecto y resume la escena en números
  * (posiciones, escalas, colores, estados, triángulos, volumen, grupos, placas, unidades, cama) para comparar antes/después.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -69,7 +69,7 @@ export async function yaLoGuarde(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Ya lo guardé', exact: true }).click();
 }
 
-/** Abre un `.kura` por el botón Abrir (selector de archivos real). Con cambios sin guardar el diálogo se atiende aparte. */
+/** Abre un `.kongroth` por el botón Abrir (selector de archivos real). Con cambios sin guardar el diálogo se atiende aparte. */
 export async function abrirKuraPorBoton(page: Page, archivo: string | { name: string; mimeType: string; buffer: Buffer }) {
   const chooser = page.waitForEvent('filechooser');
   await (await botonArchivo(page, 'Abrir proyecto…')).click();

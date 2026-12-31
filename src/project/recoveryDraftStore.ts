@@ -4,7 +4,7 @@
  * geometría se guarda una sola vez (binario, clave por huella de contenido) y el borrador solo lleva
  * un manifiesto que lo referencia. Respeta la cuota real del navegador (`navigator.storage.estimate`),
  * escribe por lotes (una transacción por lote de hasta `WRITE_BATCH_BYTES`) y limpia bloques huérfanos y
- * borradores viejos. Lee también los borradores v1 (un .kura entero) para migrarlos.
+ * borradores viejos. Lee también los borradores v1 (un .kongroth entero) para migrarlos.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -160,7 +160,7 @@ export async function loadRecoveryDocument(id: string): Promise<LoadedRecoveryDr
   });
   if (!v2.info) return null;
   if (v2.manifest === undefined) {
-    // Borrador v1: un .kura completo. Al recuperarlo, el autoguardado lo reescribe en v2.
+    // Borrador v1: un .kongroth completo. Al recuperarlo, el autoguardado lo reescribe en v2.
     const legacy = await readRecoveryDraft(id);
     if (!legacy) return null;
     const { bytes, ...info } = legacy;

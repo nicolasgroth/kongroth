@@ -3,7 +3,7 @@
  * @description Mediciones del resultado de los agregados negativos con el motor real (ojo de cerradura, paso de
  * cable): volumen de la intersección de dos piezas (¿un cilindro de prueba choca con el material?), cilindro de prueba
  * orientado en coordenadas locales de un agregado, género de una malla cerrada (agujeros pasantes) y el documento
- * mínimo para codificar un `.kura`.
+ * mínimo para codificar un `.kongroth`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -73,7 +73,7 @@ export function genusOf(mesh: MeshData): number {
   return (2 - chi) / 2;
 }
 
-/** Documento mínimo del estado actual del store (para codificar un `.kura`). */
+/** Documento mínimo del estado actual del store (para codificar un `.kongroth`). */
 export function docOf(objects: SceneObject[] = store().objects): ProjectDocument {
   const s = store();
   return {

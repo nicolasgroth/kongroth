@@ -97,7 +97,7 @@ Tipo de unión `magnet` de Dividir para imprimir (`src/engine/split/splitMagnet.
 
 ### Registro y polaridad
 
-- `SplitJoint.magnets` y `SplitJointRecord.magnets` (guardado en `.kura`, validado por `projectSchema.ts`): imán, cantidad, diámetro y profundidad del alojamiento y `polarity: 'opposite'`. Las posiciones son `connectorCenters`; el conector guardado lleva `magnet`.
+- `SplitJoint.magnets` y `SplitJointRecord.magnets` (guardado en `.kongroth`, validado por `projectSchema.ts`): imán, cantidad, diámetro y profundidad del alojamiento y `polarity: 'opposite'`. Las posiciones son `connectorCenters`; el conector guardado lleva `magnet`.
 - La app no puede fijar la polaridad física. El panel y la sección Uniones muestran «pega los imanes de cada par con polos opuestos; prueba el par antes de pegar» (`splitMagnet.polarity`); el resumen del MCP trae el mismo texto. Las marcas de pareja grabadas no cambian (los imanes las evitan como a cualquier conector).
 
 ### Armado y Comprobar encaje
@@ -120,7 +120,7 @@ Criterio de diseño propio, **por verificar**: la fuerza real depende del grado 
 
 ### Pruebas
 
-`src/engine/__tests__/splitMagnetJoint.test.ts` (motor real): bloque en dos (2 pares, coaxiales ±0,01 mm, bocas en el plano, profundidad 2,2, piezas cerradas, volumen quitado = 4 huecos ±1 %), barra 6 × 6 (5 × 2 no cabe, con aviso; 3 × 1 sí, un par), H con dos islas (un par por isla), pieza girada 25°/20° (cada hueco mide Ø5,2 de lado y 2,2 a lo largo de la normal del plano), torre en ≥ 3 piezas (cada unión con sus 2 pares) y cantidad fija (4 imanes; uno solo en sección grande es débil). `splitMagnetFit.test.ts`: Comprobar encaje («unión del corte»), registro y `.kura` de ida y vuelta, revalidación sin trabas. Los huecos se miden en el armado como (sólido original ∩ lado de la pieza) − pieza, recortado alrededor de cada centro.
+`src/engine/__tests__/splitMagnetJoint.test.ts` (motor real): bloque en dos (2 pares, coaxiales ±0,01 mm, bocas en el plano, profundidad 2,2, piezas cerradas, volumen quitado = 4 huecos ±1 %), barra 6 × 6 (5 × 2 no cabe, con aviso; 3 × 1 sí, un par), H con dos islas (un par por isla), pieza girada 25°/20° (cada hueco mide Ø5,2 de lado y 2,2 a lo largo de la normal del plano), torre en ≥ 3 piezas (cada unión con sus 2 pares) y cantidad fija (4 imanes; uno solo en sección grande es débil). `splitMagnetFit.test.ts`: Comprobar encaje («unión del corte»), registro y `.kongroth` de ida y vuelta, revalidación sin trabas. Los huecos se miden en el armado como (sólido original ∩ lado de la pieza) − pieza, recortado alrededor de cada centro.
 
 ### Límites
 
@@ -135,7 +135,7 @@ La interfaz no calcula reglas: muestra lo que el motor ya midió y usa el mismo 
 ### Qué expone el motor
 
 - `BedSplitPlan.jointPreview` (`SplitPreviewJoint[]`, `src/engine/split/splitJointPreview.ts`): una entrada por unión con su `SplitJointStrength` (nivel, motivos, cantidad, radio, profundidad, área, qué se achicó y qué islas quedaron para pegar), el tipo de conector, el ancho típico de la sección y, si el armado la marca débil, el radio medido y el recomendado. Sale de la **misma corrida** que `assemblyPreview` (la previa ejecuta el plan con las opciones del panel, tamaño automático incluido), así que lo que se promete es lo que el corte produce. Solo existe si la previa se midió (≤ 27 celdas y ≤ 50 000 triángulos); si no, el resumen lo dice y se mide al dividir.
-- `SplitJointRecord.strength`: la misma firmeza viaja con cada pieza, se guarda en el `.kura` (validada en `projectSchema.ts`) y la lee el informe del inspector. Ausente en proyectos anteriores: esas uniones se ven como antes.
+- `SplitJointRecord.strength`: la misma firmeza viaja con cada pieza, se guarda en el `.kongroth` (validada en `projectSchema.ts`) y la lee el informe del inspector. Ausente en proyectos anteriores: esas uniones se ven como antes.
 - Nada cambió en las reglas ni en los resultados del motor: solo se copian datos que ya existían.
 
 ### Vocabulario único (`src/core/scene/jointFirmness.ts`)

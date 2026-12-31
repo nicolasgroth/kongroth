@@ -1,7 +1,7 @@
 /**
  * @file src/project/projectRecoveryStorage.ts
  * @description Almacenamiento local en IndexedDB de borradores de recuperación de proyectos. Esquema v2:
- * `drafts` (metadatos), `projectBytes` (borradores antiguos: un .kura entero, solo lectura y migración),
+ * `drafts` (metadatos), `projectBytes` (borradores antiguos: un .kongroth entero, solo lectura y migración),
  * `draftManifests` (borrador nuevo: escena e historial sin geometría) y `meshBlocks` (cada bloque de
  * geometría una sola vez, binario, con clave por huella de contenido; ver `recoveryDraftStore.ts`).
  * @author Nicolás Groth <ngroth@gmail.com>

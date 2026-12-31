@@ -1,6 +1,6 @@
 /**
  * @file src/project/codecLimits.ts
- * @description Topes compartidos por el códec `.kura` y el borrador de recuperación (defensa en profundidad: un
+ * @description Topes compartidos por el códec `.kongroth` y el borrador de recuperación (defensa en profundidad: un
  * archivo o un borrador dañado no puede pedir trabajo sin cota): objetos por escena, pasos de historial, mallas y
  * geometría por malla y total. Los topes de geometría salen del de importación (`MODEL_IO_LIMITS.maxTriangles`): todo
  * lo que la app deja importar y dividir se puede guardar y reabrir.
@@ -17,7 +17,7 @@ import { check, limit } from './projectSchema';
 export const MAX_HISTORY = FILE_HISTORY_MAX_STEPS;
 export const MAX_OBJECTS = 10000;
 export const MAX_MESHES = 20000;
-/** Manifiesto (JSON de objetos, instantáneas y ajustes) de un `.kura`. */
+/** Manifiesto (JSON de objetos, instantáneas y ajustes) de un `.kongroth`. */
 export const MAX_MANIFEST_BYTES = 16 * 1024 * 1024;
 /**
  * Triángulos de una malla: el doble de lo que se puede importar, porque una pieza de la malla más grande suma las tapas

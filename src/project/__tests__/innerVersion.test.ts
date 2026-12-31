@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/innerVersion.test.ts
- * @description Versión interior del `.kura`: una versión más nueva que la conocida se informa como «versión no
+ * @description Versión interior del `.kongroth`: una versión más nueva que la conocida se informa como «versión no
  * admitida» (`unsupported`) con y sin el sobre comprimido v6; un archivo dañado (magia mala, versión 0, un sobre
  * anidado o una imagen truncada) sigue siendo `invalid` con y sin sobre.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -51,7 +51,7 @@ const codeOf = (bytes: Uint8Array) => {
 };
 const NEWER = HOLE_OWNER_FORMAT_VERSION + 1;
 
-describe('versión interior del .kura', () => {
+describe('versión interior del .kongroth', () => {
   it('la imagen válida abre con y sin sobre (control)', () => {
     const image = encodeProjectImage(doc());
     expect(codeOf(image)).toBe('ok');

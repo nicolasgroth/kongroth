@@ -34,6 +34,7 @@ import { TopBar } from './components/TopBar';
 import { Viewport3D } from './components/Viewport3D';
 import { t } from './i18n';
 import { useProjectRecovery } from './project/useProjectRecovery';
+import { useStartupProject } from './project/useStartupProject';
 import { useWorkTimer } from './utils/workTimer';
 import { isProjectDirty, useKuraStore } from './store/useKuraStore';
 import type { TransformMode } from './types/kura';
@@ -87,7 +88,8 @@ export const App: React.FC = () => {
   const foco = useFocoWorkspace();
   const visibleNarrowPanel = sheets.visible;
   const recovery = useProjectRecovery();
-  // Tiempo de trabajo del proyecto (solo local, se guarda en el .kura): ver `utils/workTimer.ts`.
+  useStartupProject();
+  // Tiempo de trabajo del proyecto (solo local, se guarda en el .kongroth): ver `utils/workTimer.ts`.
   useWorkTimer();
   // Texto 3D y Asistentes comparten hueco: el arranque explícito de su exclusión mutua (una sola vez).
   useEffect(() => startPanelExclusion(), []);

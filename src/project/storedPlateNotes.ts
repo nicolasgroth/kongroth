@@ -1,6 +1,6 @@
 /**
  * @file src/project/storedPlateNotes.ts
- * @description Notas de placa más largas que el máximo en un proyecto guardado (`.kura` o borrador): se recortan entre
+ * @description Notas de placa más largas que el máximo en un proyecto guardado (`.kongroth` o borrador): se recortan entre
  * caracteres completos antes de validar, en vez de rechazar el archivo entero, y se recuerda de qué placas eran.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

@@ -418,7 +418,7 @@ describe('hueco suelto movido en armado', () => {
     const settled = poses();
     const bytes = encodeProjectImage(captureProject(store()));
     await resetStore();
-    expect(await store().openProject(async () => ({ name: 'x.kura', bytes }))).toBe(true);
+    expect(await store().openProject(async () => ({ name: 'x.kongroth', bytes }))).toBe(true);
     expect(poses()).toEqual(settled);
     store().setLayout('print');
     expectPlace(piece, hole, place);
@@ -526,7 +526,7 @@ describe('hueco suelto movido en armado', () => {
     const seen = store().objects.map((o) => o.position);
     const bytes = encodeProjectImage(captureProject(store()));
     await resetStore();
-    expect(await store().openProject(async () => ({ name: 'x.kura', bytes }))).toBe(true);
+    expect(await store().openProject(async () => ({ name: 'x.kongroth', bytes }))).toBe(true);
     expect(store().objects.map((o) => o.position)).toEqual(seen);
     expect(hasProjectChanged(store().savedProject!, store())).toBe(false);
     store().setLayout('print');
@@ -744,7 +744,7 @@ describe('hueco suelto movido en armado', () => {
       move([0, 0, 40], piece);
       const bytes = encodeProjectImage(captureProject(store()));
       await resetStore();
-      expect(await store().openProject(async () => ({ name: 'x.kura', bytes }))).toBe(true);
+      expect(await store().openProject(async () => ({ name: 'x.kongroth', bytes }))).toBe(true);
       expect(owner(hole)).toBe(piece);
       store().undo();
       expect(poses()).toEqual(settled);
@@ -761,7 +761,7 @@ describe('hueco suelto movido en armado', () => {
       move([0, 0, 40], piece);
       const bytes = encodeProjectImage(captureProject(store()));
       await resetStore();
-      expect(await store().openProject(async () => ({ name: 'x.kura', bytes }))).toBe(true);
+      expect(await store().openProject(async () => ({ name: 'x.kongroth', bytes }))).toBe(true);
       const dirty = () => hasProjectChanged(store().savedProject!, store());
       expect(dirty()).toBe(false);
       store().undo();

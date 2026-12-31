@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectLimits.test.ts
- * @description El .kura valida position/rotation/scale con los límites compartidos de
+ * @description El .kongroth valida position/rotation/scale con los límites compartidos de
  * transformación al codificar y decodificar, guardar con una selección huérfana la filtra en vez de
  * fallar, y el error de códec trae la causa.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -35,7 +35,7 @@ function doc(patch: Partial<SceneObject> = {}): ProjectDocument {
 
 const over = TRANSFORM_LIMITS.maxAbsCoordinate * 10;
 
-describe('Límites de transformación en .kura', () => {
+describe('Límites de transformación en .kongroth', () => {
   it.each<[string, Partial<SceneObject>]>([
     ['posición fuera de rango', { position: [over, 0, 0] as Vec3 }],
     ['rotación fuera de rango', { rotation: [0, TRANSFORM_LIMITS.maxAbsRotation * 2, 0] as Vec3 }],

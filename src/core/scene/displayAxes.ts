@@ -2,7 +2,7 @@
  * @file src/core/scene/displayAxes.ts
  * @description Capa única de conversión entre el sistema de ejes interno (three.js: X derecha, Y arriba,
  * Z hacia el frente) y el sistema que ve el usuario y el contrato externo (como en los slicers: X derecha,
- * Y hacia el fondo, Z arriba; mano derecha). El núcleo, el motor y el archivo .kura siguen en el sistema
+ * Y hacia el fondo, Z arriba; mano derecha). El núcleo, el motor y el archivo .kongroth siguen en el sistema
  * interno; la interfaz, el bus de comandos y las herramientas de IA convierten aquí, en el borde.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

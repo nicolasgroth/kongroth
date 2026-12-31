@@ -1,6 +1,6 @@
 /**
  * @file src/store/__tests__/busSplitPersistenceAxes.test.ts
- * @description QA ronda 6 sin interfaz. (B) Persistencia: dividir → guardar `.kura` → abrir →
+ * @description QA ronda 6 sin interfaz. (B) Persistencia: dividir → guardar `.kongroth` → abrir →
  * `validate_assembly` da lo mismo; deshacer/rehacer conserva `metadata.split`. (C) Ejes del usuario (Z = altura):
  * las mismas entradas dan las mismas salidas en el Command Bus y en el motor headless del MCP (transform,
  * `plane_cut` con los tres `keepMode` en los tres ejes, `align_objects`, `mirror_object`, molde, proyección,

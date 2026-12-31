@@ -13,7 +13,7 @@ import { FALLBACK_FILE_BASE } from '../brand';
 export function sanitizeFileBase(raw: string): string {
   return raw
     .normalize('NFC')
-    .replace(/\.(kura|stl|3mf|obj|glb|ply|mtl)$/i, '')
+    .replace(/\.(kongroth|kura|stl|3mf|obj|glb|ply|mtl)$/i, '')
     .replace(/[\\/:*?"<>|\u0000-\u001f\u007f-\u009f]+/g, '_')
     .replace(/\s+/g, '_')
     // Separadores tipográficos de nombres compuestos ("Cilindro 1 · A1") no van en un archivo.

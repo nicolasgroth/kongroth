@@ -111,40 +111,40 @@ describe('memoria de descripción y fecha de recientes', () => {
 
   it('guarda solo descripción corta y fecha, por nombre, la más reciente primero', () => {
     const s = store();
-    rememberRecentInfo('A.kura', { description: 'Una', modifiedAt: '2026-11-23T14:05:00Z' }, s);
-    rememberRecentInfo('B.kura', { description: 'Dos' }, s);
-    rememberRecentInfo('A.kura', { description: 'Una v2', modifiedAt: '2026-11-24T10:00:00Z' }, s);
-    expect(Object.keys(loadRecentInfo(s))).toEqual(['A.kura', 'B.kura']);
-    expect(loadRecentInfo(s)['A.kura']).toEqual({ description: 'Una v2', modifiedAt: '2026-11-24T10:00:00Z' });
+    rememberRecentInfo('A.kongroth', { description: 'Una', modifiedAt: '2026-11-23T14:05:00Z' }, s);
+    rememberRecentInfo('B.kongroth', { description: 'Dos' }, s);
+    rememberRecentInfo('A.kongroth', { description: 'Una v2', modifiedAt: '2026-11-24T10:00:00Z' }, s);
+    expect(Object.keys(loadRecentInfo(s))).toEqual(['A.kongroth', 'B.kongroth']);
+    expect(loadRecentInfo(s)['A.kongroth']).toEqual({ description: 'Una v2', modifiedAt: '2026-11-24T10:00:00Z' });
     expect(s.raw()).not.toContain('notes');
   });
 
   it('acota la descripción, la cantidad de entradas y descarta fechas inválidas', () => {
     const s = store();
-    rememberRecentInfo('L.kura', { description: 'x'.repeat(1000), modifiedAt: 'ayer' }, s);
-    expect(loadRecentInfo(s)['L.kura']).toEqual({ description: 'x'.repeat(140) });
-    for (let i = 0; i < MAX_RECENT_INFO + 10; i++) rememberRecentInfo(`P${i}.kura`, { description: `d${i}` }, s);
+    rememberRecentInfo('L.kongroth', { description: 'x'.repeat(1000), modifiedAt: 'ayer' }, s);
+    expect(loadRecentInfo(s)['L.kongroth']).toEqual({ description: 'x'.repeat(140) });
+    for (let i = 0; i < MAX_RECENT_INFO + 10; i++) rememberRecentInfo(`P${i}.kongroth`, { description: `d${i}` }, s);
     expect(Object.keys(loadRecentInfo(s))).toHaveLength(MAX_RECENT_INFO);
-    expect(loadRecentInfo(s)[`P${MAX_RECENT_INFO + 9}.kura`]).toBeDefined();
+    expect(loadRecentInfo(s)[`P${MAX_RECENT_INFO + 9}.kongroth`]).toBeDefined();
   });
 
   it('sin descripción ni fecha borra la entrada y no guarda nombres vacíos', () => {
     const s = store();
-    rememberRecentInfo('A.kura', { description: 'Una' }, s);
-    rememberRecentInfo('A.kura', {}, s);
+    rememberRecentInfo('A.kongroth', { description: 'Una' }, s);
+    rememberRecentInfo('A.kongroth', {}, s);
     rememberRecentInfo('   ', { description: 'x' }, s);
     expect(loadRecentInfo(s)).toEqual({});
   });
 
   it('tolera datos dañados o hostiles en el almacenamiento', () => {
-    for (const raw of ['no es json', '{"a":1}', '[[1,2]]', '[["A.kura", null]]', `[["${'n'.repeat(500)}", {"description":"x"}]]`, 'null']) {
+    for (const raw of ['no es json', '{"a":1}', '[[1,2]]', '[["A.kongroth", null]]', `[["${'n'.repeat(500)}", {"description":"x"}]]`, 'null']) {
       const s = store();
       s.setItem(RECENT_INFO_KEY, raw);
       expect(loadRecentInfo(s)).toEqual({});
     }
     const s = store();
-    s.setItem(RECENT_INFO_KEY, JSON.stringify([['A.kura', { description: 'a\u0000b\nc', modifiedAt: '1970-01-01T00:00:00Z' }]]));
-    expect(loadRecentInfo(s)).toEqual({ 'A.kura': { description: 'ab c' } });
+    s.setItem(RECENT_INFO_KEY, JSON.stringify([['A.kongroth', { description: 'a\u0000b\nc', modifiedAt: '1970-01-01T00:00:00Z' }]]));
+    expect(loadRecentInfo(s)).toEqual({ 'A.kongroth': { description: 'ab c' } });
     clearRecentInfo(s);
     expect(s.raw()).toBeUndefined();
   });

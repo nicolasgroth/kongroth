@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectFileFit.test.ts
- * @description ¿Cabe la escena en un `.kura`? Los topes del formato no quedan bajo lo que la app deja importar y
+ * @description ¿Cabe la escena en un `.kongroth`? Los topes del formato no quedan bajo lo que la app deja importar y
  * dividir (y Rust usa el mismo tope de bytes); la estimación detecta cada límite real (bytes, triángulos por pieza y
  * totales, objetos), cuenta una vez la malla compartida y cada trazo de pintura del historial como malla nueva; guardar
  * una escena que no cabe termina al tiro, con el motivo, y un Worker colgado da un mensaje claro.
@@ -41,7 +41,7 @@ const object = (id: string, mesh: MeshData): SceneObject => ({
 const snapshot = (objects: SceneObject[]): HistoryStep => ({ objects, selectedIds: [] });
 const MAX_IMPORT = MODEL_IO_LIMITS.maxTriangles;
 
-describe('topes del .kura frente a lo que la app deja importar', () => {
+describe('topes del .kongroth frente a lo que la app deja importar', () => {
   it('la malla más grande importable, dividida y con la original en el historial, cabe', () => {
     expect(MAX_TRIANGLES_PER_MESH).toBeGreaterThanOrEqual(MAX_IMPORT);
     expect(MAX_TOTAL_TRIANGLES).toBeGreaterThanOrEqual(2 * MAX_IMPORT);

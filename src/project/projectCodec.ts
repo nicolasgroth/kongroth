@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectCodec.ts
- * @description Códec binario del formato de proyecto .kura: escribe v6 (sobre comprimido, ver `kuraEnvelope.ts`) con una
+ * @description Códec binario del formato de proyecto .kongroth: escribe v6 (sobre comprimido, ver `kuraEnvelope.ts`) con una
  * imagen interior v3, v4 con placas, v5 con datos del proyecto, v7 con vínculos de partes, v8 con descripciones
  * de placas o v9 con la pieza de un hueco. Lee v1 a v9. Serializa y valida escena, historial y mallas con CRC-32 y límites de tamaño.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -31,7 +31,7 @@ import { compressImage, compressImageSync, COMPRESSED_FORMAT_VERSION, hasKuraMag
 export { MAX_PROJECT_BYTES, ProjectCodecError, type ProjectDocument, type ProjectSceneSnapshot } from './projectSchema';
 export { COMPRESSED_FORMAT_VERSION } from './kuraEnvelope';
 /**
- * Pasos de historial (pasado + futuro) que admite el formato .kura. El store conserva más (por
+ * Pasos de historial (pasado + futuro) que admite el formato .kongroth. El store conserva más (por
  * presupuesto de memoria, ver `historyBudget.ts`); al guardar se recortan a los más recientes que
  * caben en `FILE_HISTORY_MAX_STEPS` pasos o `FILE_HISTORY_BUDGET_MB` MB. Los archivos ya escritos
  * (máximo 40 pasos) siguen leyéndose igual.
@@ -171,7 +171,7 @@ function imageVersion(doc: ProjectDocument, info: ProjectInfo | undefined): numb
   return snapshots.some(usesPlates) ? PLATES_FORMAT_VERSION : VERSION;
 }
 
-/** Guarda un proyecto como .kura v6 comprimido con fflate (síncrono; el Worker usa `encodeProjectCompressed`). */
+/** Guarda un proyecto como .kongroth v6 comprimido con fflate (síncrono; el Worker usa `encodeProjectCompressed`). */
 export function encodeProject(doc: ProjectDocument): Uint8Array {
   return compressImageSync(encodeProjectImage(doc));
 }
@@ -182,7 +182,7 @@ export type EncodeProgress = (percent: number, phase: 'encode' | 'compress') => 
 const ENCODE_SHARE = 25;
 
 /**
- * Guarda un proyecto como .kura v6 con el deflate nativo de la plataforma, o fflate si no lo hay. `onProgress`
+ * Guarda un proyecto como .kongroth v6 con el deflate nativo de la plataforma, o fflate si no lo hay. `onProgress`
  * recibe 0 al empezar a preparar, 25 al tener la imagen y luego los bytes entregados al compresor hasta 100.
  */
 export async function encodeProjectCompressed(doc: ProjectDocument, onProgress?: EncodeProgress): Promise<Uint8Array> {
@@ -197,7 +197,7 @@ export async function encodeProjectCompressed(doc: ProjectDocument, onProgress?:
   }));
 }
 
-/** Imagen .kura sin comprimir (v3, v4, v5, v7, v8 o v9): el contenido del sobre v6 y el formato que escribían versiones anteriores. */
+/** Imagen .kongroth sin comprimir (v3, v4, v5, v7, v8 o v9): el contenido del sobre v6 y el formato que escribían versiones anteriores. */
 export function encodeProjectImage(doc: ProjectDocument): Uint8Array {
   const { unitSystem, printerProfile, customBedDimensions, sectionPlane, snapGridMm } = doc;
   const settings = { unitSystem, printerProfile, customBedDimensions, sectionPlane, snapGridMm };
@@ -319,7 +319,7 @@ export function encodeProjectImage(doc: ProjectDocument): Uint8Array {
   return bytes;
 }
 
-/** Abre un .kura v1 a v9. Lanza siempre `ProjectCodecError` ante datos dañados, truncados o fuera de límites. */
+/** Abre un .kongroth v1 a v9. Lanza siempre `ProjectCodecError` ante datos dañados, truncados o fuera de límites. */
 export function decodeProject(bytes: Uint8Array): OpenedProjectDocument {
   limit(bytes.byteLength <= MAX_PROJECT_BYTES);
   check(hasKuraMagic(bytes));
@@ -328,7 +328,7 @@ export function decodeProject(bytes: Uint8Array): OpenedProjectDocument {
   const image = inflateImage(bytes);
   // Sin anidar: dentro de un v6 solo va una imagen v1 a v5 o v7 a v9. El sobre ya pasó su CRC, así que una versión
   // interior mayor que la última conocida es un archivo de una app más nueva («no admitida», como sin sobre); una
-  // versión 0, otro sobre o algo que no sea .kura es un archivo dañado.
+  // versión 0, otro sobre o algo que no sea .kongroth es un archivo dañado.
   check(hasKuraMagic(image), 'inner-magic');
   const inner = kuraVersion(image);
   if (inner > LATEST_READABLE_VERSION) throw new ProjectCodecError('unsupported', 'inner-version');

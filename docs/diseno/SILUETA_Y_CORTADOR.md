@@ -111,7 +111,7 @@ Las imágenes: la lista fija del prototipo (37), 400 al azar con semilla nueva (
 
 - **Costo:** un lote de unas 3 horas, con dos evaluaciones. Tope: una ronda de corrección.
 - **Si no pasa,** `main` queda como está, con la limitación escrita en la guía.
-- **Archivos:** `generators.ts`, `imageInput.ts`, uno nuevo para el contorno, el diálogo de Imagen a 3D, los textos y las pruebas de imagen. No toca el formato `.kura` ni las herramientas MCP.
+- **Archivos:** `generators.ts`, `imageInput.ts`, uno nuevo para el contorno, el diálogo de Imagen a 3D, los textos y las pruebas de imagen. No toca el formato `.kongroth` ni las herramientas MCP.
 - **Lo que notarás:** casi toda pieza nueva sale algo más delgada y con más detalle. Falta revisar si recalcular una pieza ya creada la cambia.
 - **Riesgo principal:** solo se midieron dibujos sintéticos. No se probaron imágenes reales, fotos, JPG con ruido ni la reducción que hace el navegador. Lo cubre la comparación, que va primero.
 

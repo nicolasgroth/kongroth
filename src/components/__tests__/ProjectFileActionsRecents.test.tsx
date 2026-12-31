@@ -47,8 +47,8 @@ import { RecentProjectsSettings } from '../settings/RecentProjectsSettings';
 import { ProjectFileActions } from '../contextPanel/ProjectFileActions';
 
 const ITEMS: NativeRecentList['items'] = [
-  { id: 'id-1', name: 'Estatua.kura', folder: 'C:\\Users\\ana\\Documentos\\Modelos', openedAt: 1_700_000_000_000, exists: true },
-  { id: 'id-2', name: 'Perdido.kura', folder: '/home/ana/viejo', openedAt: 1_600_000_000_000, exists: false },
+  { id: 'id-1', name: 'Estatua.kongroth', folder: 'C:\\Users\\ana\\Documentos\\Modelos', openedAt: 1_700_000_000_000, exists: true },
+  { id: 'id-2', name: 'Perdido.kongroth', folder: '/home/ana/viejo', openedAt: 1_600_000_000_000, exists: false },
 ];
 
 describe('Proyectos recientes en escritorio', () => {
@@ -59,9 +59,9 @@ describe('Proyectos recientes en escritorio', () => {
 
   it('muestra nombre, carpeta abreviada y marca los que ya no existen', async () => {
     render(<ProjectFileActions />);
-    const open = await screen.findByRole('button', { name: /^Estatua\.kura/ });
+    const open = await screen.findByRole('button', { name: /^Estatua\.kongroth/ });
     expect(open.textContent).toContain('…/Documentos/Modelos');
-    const lost = screen.getByRole('button', { name: /^Perdido\.kura/ });
+    const lost = screen.getByRole('button', { name: /^Perdido\.kongroth/ });
     expect(lost).toHaveProperty('disabled', true);
     expect(lost.textContent).toContain(t('es', 'project.recent.missingTag'));
   });
@@ -74,17 +74,17 @@ describe('Proyectos recientes en escritorio', () => {
     useKuraStore.setState({ openProject } as never);
     const user = userEvent.setup();
     render(<ProjectFileActions />);
-    await user.click(await screen.findByRole('button', { name: /^Estatua\.kura/ }));
-    await waitFor(() => expect(nativeRecents.openNativeRecent).toHaveBeenCalledWith('id-1', 'Estatua.kura'));
+    await user.click(await screen.findByRole('button', { name: /^Estatua\.kongroth/ }));
+    await waitFor(() => expect(nativeRecents.openNativeRecent).toHaveBeenCalledWith('id-1', 'Estatua.kongroth'));
     expect(openProject).toHaveBeenCalledTimes(1);
   });
 
   it('permite quitar una entrada de la lista', async () => {
     const user = userEvent.setup();
     render(<ProjectFileActions />);
-    await user.click(await screen.findByRole('button', { name: t('es', 'project.recent.removeOne', { name: 'Perdido.kura' }) }));
+    await user.click(await screen.findByRole('button', { name: t('es', 'project.recent.removeOne', { name: 'Perdido.kongroth' }) }));
     expect(nativeRecents.removeNativeRecent).toHaveBeenCalledWith('id-2');
-    await waitFor(() => expect(screen.queryByRole('button', { name: /^Perdido\.kura/ })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Perdido\.kongroth/ })).toBeNull());
   });
 
   it('el ajuste Recordar proyectos recientes está activado y al desactivarlo borra el registro', async () => {

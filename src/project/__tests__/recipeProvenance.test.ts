@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/recipeProvenance.test.ts
- * @description `metadata.recipe` en el `.kura`: los objetos generados por una receta se guardan y se vuelven a
+ * @description `metadata.recipe` en el `.kongroth`: los objetos generados por una receta se guardan y se vuelven a
  * abrir con su procedencia; un proyecto sin ella sigue abriendo igual; y una procedencia hostil (huella mal
  * formada, respuestas no simples o demasiadas, campos desconocidos) se rechaza.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -20,7 +20,7 @@ const doc = (objects: SceneObject[]) => ({
 
 const roundTrip = (objects: SceneObject[]) => decodeProject(encodeProject(doc(objects))).objects;
 
-describe('procedencia de recetas en el .kura', () => {
+describe('procedencia de recetas en el .kongroth', () => {
   beforeEach(() => resetStore());
 
   it('una caja de receta se guarda y se reabre con metadata.recipe', async () => {
@@ -31,7 +31,7 @@ describe('procedencia de recetas en el .kura', () => {
     expect(reopened[0].metadata?.recipe).toMatchObject({ id: 'kura.caja-tapa', answers: { w: 60, fix: 'press' }, output: 'box' });
   });
 
-  it('la ejecución, el nombre y la huella de la malla viajan en el .kura y se reabren', async () => {
+  it('la ejecución, el nombre y la huella de la malla viajan en el .kongroth y se reabren', async () => {
     const box = await addBox(10);
     const recipe = { id: 'kura.caja-tapa', version: '1.0.0', hash: 'a'.repeat(64), answers: { w: 60 }, output: 'box', run: 'run_1', name: 'Caja', meshFingerprint: '12:0badc0de' };
     expect(roundTrip([{ ...box, metadata: { recipe } }])[0].metadata?.recipe).toEqual(recipe);

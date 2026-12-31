@@ -1,7 +1,7 @@
 /**
  * @file src/store/projectDocument.ts
  * @description Documento del proyecto a partir del estado del store: revisiones de escena para
- * detectar cambios sin comparar mallas, captura del documento `.kura`, marca de cambios sin
+ * detectar cambios sin comparar mallas, captura del documento `.kongroth`, marca de cambios sin
  * guardar e instantáneas Undo/Redo. El historial que viaja en el archivo es el recorte habitual (40 pasos / 64 MB) y,
  * si con él la escena no cabe, los pasos más recientes que sí caben (`fitHistoryForFile`): guardar nunca se niega por
  * el historial. `captureProjectAsync` arma el mismo documento cediendo el hilo entre trozos.
@@ -68,7 +68,7 @@ interface FileHistoryEntry {
 const fileHistoryCache = new WeakMap<HistoryStep[], FileHistoryEntry>();
 
 /**
- * Historial que viaja en el `.kura` (los pasos más recientes que caben en su presupuesto y en el archivo), memoizado
+ * Historial que viaja en el `.kongroth` (los pasos más recientes que caben en su presupuesto y en el archivo), memoizado
  * por historial y escena. Al mover una pieza cambia solo la escena: se reutiliza el recorte habitual y, si cabe, cuesta
  * un recorrido de `projectFileExcess` (como antes); si no, unos pocos más (búsqueda binaria).
  */
@@ -90,7 +90,7 @@ export function fileHistoryFitOf(state: FitState): FileHistoryFit {
 }
 
 /**
- * Primer límite del `.kura` que supera la escena con el historial que viajaría en el archivo, o `null` si cabe. Como el
+ * Primer límite del `.kongroth` que supera la escena con el historial que viajaría en el archivo, o `null` si cabe. Como el
  * historial se recorta hasta caber, solo hay exceso cuando la escena sola no cabe.
  */
 export function projectFileExcessOf(state: FitState): ProjectFileExcess | null {

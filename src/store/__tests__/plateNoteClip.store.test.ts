@@ -1,7 +1,7 @@
 /**
  * @file src/store/__tests__/plateNoteClip.store.test.ts
  * @description Nota de placa recortada a 500 unidades (m3 del QA de Clásico): por código o por MCP, un emoji en el
- * borde no queda partido (el corte cae entre caracteres completos), el tope no cambia y un `.kura` guardado con la
+ * borde no queda partido (el corte cae entre caracteres completos), el tope no cambia y un `.kongroth` guardado con la
  * nota la devuelve igual; el 3MF que la trae también.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -66,7 +66,7 @@ describe('nota con emoji en el borde por el store', () => {
     useKuraStore.setState({ plates: [], activePlateId: null, groups: [] });
   });
 
-  it('queda bien formada y un .kura guardado con ella la devuelve igual', async () => {
+  it('queda bien formada y un .kongroth guardado con ella la devuelve igual', async () => {
     await addBox(10);
     expect(store().editPlateDetails(null, 'Placa 1', 'x'.repeat(499) + '🙂 fin')).toBe(true);
     const note = store().plates[0].description!;

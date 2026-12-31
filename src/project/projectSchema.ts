@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectSchema.ts
- * @description Esquema, tipos y validadores del documento de proyecto .kura y sus errores.
+ * @description Esquema, tipos y validadores del documento de proyecto .kongroth y sus errores.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -23,7 +23,7 @@ import type { PlateBed, RestPose, SceneLayout, ScenePlate } from '../types/plate
 import { MATERIAL_PRESETS, type PrinterProfile, type SceneGroup, type SceneObject, type UnitSystem } from '../types/kura';
 
 /**
- * Tope de un `.kura` en bytes: el archivo y la imagen descomprimida que lleva dentro (el lector nunca reserva más).
+ * Tope de un `.kongroth` en bytes: el archivo y la imagen descomprimida que lleva dentro (el lector nunca reserva más).
  * 512 MiB, igual que lo descomprimido de un 3MF (`MODEL_IO_LIMITS.maxUncompressedBytes`): cabe la malla más grande que
  * se puede importar ya dividida (~100 MB de piezas) más el paso de historial que el archivo conserva siempre (la malla
  * original, otro tanto), con holgura para colores por cara. Con 128 MiB no cabían. Abrir uno de 512 MiB pide del orden
@@ -91,7 +91,7 @@ const str = (v: unknown): v is string => typeof v === 'string' && v.length <= 65
 export const id = (v: unknown): v is string => str(v) && v.length > 0 && v.length <= 1024;
 export const color = (v: unknown): v is string => typeof v === 'string' && /^#[\da-f]{6}$/i.test(v);
 const vec3 = (v: unknown) => Array.isArray(v) && v.length === 3 && finite(v[0]) && finite(v[1]) && finite(v[2]);
-// Mismos límites que la escena (`operationLimits`): un .kura no puede traer transformaciones que la UI rechazaría.
+// Mismos límites que la escena (`operationLimits`): un .kongroth no puede traer transformaciones que la UI rechazaría.
 const withinAbs = (max: number) => (v: unknown) => vec3(v) && (v as number[]).every((n) => Math.abs(n) <= max);
 const scaleVec = (v: unknown) =>
   vec3(v) && (v as number[]).every((n) => Math.abs(n) >= TRANSFORM_LIMITS.minScale && Math.abs(n) <= TRANSFORM_LIMITS.maxScale);

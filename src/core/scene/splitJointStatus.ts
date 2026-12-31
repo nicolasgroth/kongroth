@@ -18,7 +18,7 @@ import type { SplitGroup } from './splitGroups';
 
 export type SplitJointStatus = 'ok' | 'weak' | 'glue' | 'changed' | 'blocked';
 
-/** Lo que el motor dijo al dividir el grupo (se conserva en la sesión; no va al archivo .kura). */
+/** Lo que el motor dijo al dividir el grupo (se conserva en la sesión; no va al archivo .kongroth). */
 export interface SplitGroupNotes {
   warnings: EngineWarning[];
   suggestions: AssemblySuggestion[];

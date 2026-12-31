@@ -82,7 +82,7 @@ Un hueco (una pieza en modo resta) es de la primera pieza que perfora, aunque no
 - **Las copias llevan el suyo.** Al repetir, duplicar o reflejar una pieza con su hueco, cada copia sale con su propio hueco.
 - **Un hueco que atraviesa dos piezas armadas se imprime solo en la suya.** Por ejemplo, un pasador que cruza ambas. Para perforar las dos, aplica la resta en Armado. También puedes duplicar el hueco, pero lleva primero la copia a un lugar donde perfore **solo** la otra pieza: así queda de ella, aunque después la pongas junto al original.
 - **Antes de dividir una pieza con un hueco, aplica la resta.** Si divides con el hueco suelto y queda sobre el corte, perfora solo una de las partes y la otra sale entera. Si ya dividiste, revisa las partes en Imprimir.
-- **El proyecto guarda de qué pieza es cada hueco,** así que al abrirlo todo sigue igual. Por eso un `.kura` con huecos sueltos **no se abre en la versión 0.6.9 ni en las anteriores**: ahí verás que necesita una versión compatible.
+- **El proyecto guarda de qué pieza es cada hueco,** así que al abrirlo todo sigue igual. Por eso un proyecto con huecos sueltos **no se abre en la versión 0.6.9 ni en las anteriores**: ahí verás que necesita una versión compatible.
 - **Si borras la pieza y dejas su hueco,** el hueco queda donde lo ves, en las dos vistas. Revisa en Imprimir que no haya quedado sobre otra pieza.
 
 ![El selector Imprimir / Armado / Libre al inicio de la tira de placas](img/placas-08-vistas.png)
@@ -141,7 +141,7 @@ El diálogo **Exportar** sabe de placas: con piezas en dos o más, ofrece un 3MF
 
 ## Guardar
 
-Las placas se guardan dentro del proyecto `.kura` y en el borrador de recuperación. Un proyecto sin placas se guarda exactamente como antes, así que se abre en cualquier versión.
+Las placas se guardan dentro del proyecto `.kongroth` y en el borrador de recuperación. Un proyecto sin placas se guarda exactamente como antes, así que se abre en cualquier versión.
 
 ## Qué todavía no existe
 

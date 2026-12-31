@@ -798,7 +798,7 @@ export interface SceneObject {
     volumeMm3: number;
     dimensionsMm: Vec3;
   };
-  /** Datos auxiliares de operaciones (p. ej. pieza de "dividir para imprimir"); se guardan en `.kura`. */
+  /** Datos auxiliares de operaciones (p. ej. pieza de "dividir para imprimir"); se guardan en `.kongroth`. */
   metadata?: SceneObjectMetadata;
   /** Grupo de organización al que pertenece (`SceneGroup.id`). No confundir con `metadata.split.groupId`. */
   groupRef?: string;
@@ -818,7 +818,7 @@ export interface SceneObject {
   restPose?: RestPose;
   /**
    * Pieza de este hueco (`core/scene/holeOwner.ts`); `null` = ninguna, ausente = aún no se decide (un
-   * proyecto de una versión anterior: se recupera de las dos poses). El `.kura` lo guarda (`project/storedHoleOwner.ts`).
+   * proyecto de una versión anterior: se recupera de las dos poses). El `.kongroth` lo guarda (`project/storedHoleOwner.ts`).
    */
   holeOf?: string | null;
 }
@@ -1005,7 +1005,7 @@ export interface SplitPartMetadata {
    */
   joints?: SplitJointRecord[];
   /**
-   * Avisos y arreglos que dijo el motor al dividir el grupo, para verlos al reabrir el `.kura`. Solo la
+   * Avisos y arreglos que dijo el motor al dividir el grupo, para verlos al reabrir el `.kongroth`. Solo la
    * pieza de menor código del grupo los lleva (no se repiten). Ausente en proyectos anteriores.
    */
   groupNotes?: SplitStoredNotes;
@@ -1087,7 +1087,7 @@ export interface SplitJointRecordStrength {
   islandsCovered: number;
   /**
    * Lo que el motor achicó. Con `reason: 'count'`, `fromMm`/`toMm` guardan CANTIDADES de conectores, no mm: el nombre
-   * se conserva porque es el del formato `.kura` guardado (renombrarlo rompería los archivos existentes).
+   * se conserva porque es el del formato `.kongroth` guardado (renombrarlo rompería los archivos existentes).
    */
   shrunk: Array<{ reason: 'section-width' | 'count' | 'depth'; fromMm: number; toMm: number }>;
   discarded: Array<{ island: number; reason: 'section-narrow'; measuredMm: number }>;
@@ -1111,7 +1111,7 @@ export interface PrinterProfile {
   purgeZoneMm?: number;
   /**
    * Margen por lado (mm) para "Ajustar a la impresora". Solo en camas del usuario; ausente = 5 mm.
-   * Se escribe en el `.kura` únicamente si está definido (proyectos con camas de fábrica no cambian).
+   * Se escribe en el `.kongroth` únicamente si está definido (proyectos con camas de fábrica no cambian).
    */
   marginMm?: number;
 }

@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectPrimitiveParams.test.ts
- * @description Los parámetros de primitiva de un .kura se acotan a los rangos del motor
+ * @description Los parámetros de primitiva de un .kongroth se acotan a los rangos del motor
  * (`primitiveLimits.ts`) al leer y al guardar: un proyecto con valores fuera de rango se abre
  * (la malla guardada no cambia) y sus parámetros quedan dentro de lo que la interfaz acepta.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -53,7 +53,7 @@ function withRawParams(bytes: Uint8Array, params: Record<string, unknown>): Uint
   return out;
 }
 
-describe('parámetros de primitiva del .kura dentro de rango', () => {
+describe('parámetros de primitiva del .kongroth dentro de rango', () => {
   it('acota por tipo, redondea enteros y no toca lo que ya es válido', () => {
     const p = { radius: 5, height: 12, segments: 24 };
     expect(boundPrimitiveParams('cylinder', p)).toBe(p);
@@ -80,7 +80,7 @@ describe('parámetros de primitiva del .kura dentro de rango', () => {
     expect(() => decodeProject(bytes)).toThrow(expect.objectContaining({ name: 'ProjectCodecError', code: 'invalid' }));
   });
 
-  it('al guardar también se acota (un .kura nuevo nunca trae valores fuera de rango)', async () => {
+  it('al guardar también se acota (un .kongroth nuevo nunca trae valores fuera de rango)', async () => {
     const doc = await documentWith({ radius: 5, segments: 4096 });
     const back = decodeProject(encodeProjectImage(doc));
     expect(back.objects[0].primitiveParams).toEqual({ radius: 5, segments: 256 });

@@ -1,7 +1,7 @@
 // Autor: Nicolás Groth <ngroth@gmail.com>
 // Organización: ISGROTH — Innovación y Soluciones GROTH
 // Licencia: AGPL-3.0-or-later
-// Descripción: Comandos nativos de Tauri para abrir y guardar proyectos .kura con
+// Descripción: Comandos nativos de Tauri para abrir y guardar proyectos .kongroth con
 // autorización de rutas por sesión, escritura atómica y límite de tamaño.
 
 use serde::{Deserialize, Serialize};
@@ -19,6 +19,8 @@ use uuid::Uuid;
 // Keep this limit in sync with MAX_PROJECT_BYTES in the web project codec.
 pub(crate) const MAX_PROJECT_BYTES: usize = 512 * 1024 * 1024;
 const MAX_METADATA_BYTES: usize = 64 * 1024;
+/// `.kura` is the extension used before the app was renamed: opened and overwritten, never proposed.
+const EXTENSIONS: [&str; 2] = ["kongroth", "kura"];
 const TOO_LARGE: &str = "kura-project-too-large";
 
 /// Tracks files chosen in the main window for the lifetime of the desktop process.
@@ -97,11 +99,12 @@ pub struct ProjectFile {
 
 fn project_dialog(
     window: &WebviewWindow,
+    suggested: &str,
 ) -> Result<tauri_plugin_dialog::FileDialogBuilder<tauri::Wry>, String> {
     if window.label() != "main" {
         return Err("El diálogo de proyectos requiere la ventana principal.".into());
     }
-    let dialog = window.dialog().file().add_filter("Kongroth", &["kura"]);
+    let dialog = window.dialog().file().add_filter("Kongroth", &dialog_extensions(suggested));
     #[cfg(desktop)]
     let dialog = dialog.set_parent(window);
     Ok(dialog)
@@ -109,10 +112,20 @@ fn project_dialog(
 
 pub(crate) fn is_project_path(path: &Path) -> bool {
     path.extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("kura"))
+        .is_some_and(|ext| EXTENSIONS.iter().any(|known| ext.eq_ignore_ascii_case(known)))
 }
 
-/// The suggested name may only be a bare `*.kura` file name: no directories,
+/// Extensions for the native dialog, starting with the one the suggested name already has:
+/// Windows completes a typed name with the first one, and a `.kura` project must keep its own.
+fn dialog_extensions(suggested: &str) -> Vec<&'static str> {
+    let mut extensions = EXTENSIONS.to_vec();
+    extensions.sort_by_key(|ext| {
+        !Path::new(suggested).extension().is_some_and(|own| own.eq_ignore_ascii_case(ext))
+    });
+    extensions
+}
+
+/// The suggested name may only be a bare project file name: no directories,
 /// drive prefixes or traversal components.
 fn validate_new_project_name(name: &str) -> Result<(), String> {
     let path = Path::new(name);
@@ -120,7 +133,7 @@ fn validate_new_project_name(name: &str) -> Result<(), String> {
         || path.file_name() != Some(path.as_os_str())
         || !is_project_path(path)
     {
-        return Err("El nombre del proyecto debe tener extensión .kura.".into());
+        return Err("El nombre del proyecto debe tener extensión .kongroth o .kura.".into());
     }
     Ok(())
 }
@@ -128,7 +141,7 @@ fn validate_new_project_name(name: &str) -> Result<(), String> {
 fn selected_path(selected: FilePath) -> Result<PathBuf, String> {
     let path = selected.into_path().map_err(|err| err.to_string())?;
     if !is_project_path(&path) {
-        return Err("Elige un archivo con extensión .kura.".into());
+        return Err("Elige un archivo con extensión .kongroth o .kura.".into());
     }
     let parent = path.parent().ok_or("El archivo no tiene directorio.")?;
     let name = path.file_name().ok_or("El archivo no tiene nombre.")?;
@@ -185,7 +198,7 @@ pub(crate) fn write_atomically(
     Ok(())
 }
 
-/// Checks that `target` is a regular `.kura` file within the size cap. Errors are stable
+/// Checks that `target` is a regular `.kongroth` file within the size cap. Errors are stable
 /// codes the web UI maps to messages (`kura-project-missing`, `kura-project-invalid`,
 /// `kura-project-too-large`).
 pub(crate) fn validate_project_file(target: &Path, max_bytes: u64) -> Result<fs::Metadata, String> {
@@ -242,7 +255,7 @@ pub(crate) fn project_response(
 
 #[tauri::command]
 pub async fn open_kura_project(window: WebviewWindow) -> Result<Response, String> {
-    let Some(selected) = project_dialog(&window)?.blocking_pick_file() else {
+    let Some(selected) = project_dialog(&window, "")?.blocking_pick_file() else {
         return Ok(Response::new(Vec::<u8>::new()));
     };
     project_response(&window, selected_path(selected)?, false)
@@ -253,8 +266,8 @@ pub async fn save_kura_project(
     window: WebviewWindow,
     request: Request<'_>,
 ) -> Result<Option<ProjectFile>, String> {
-    let dialog = project_dialog(&window)?;
     let (request, bytes) = read_save_request(request.body())?;
+    let dialog = project_dialog(&window, &request.name)?;
     let locations = window.state::<ProjectLocations>();
     let target = if let Some(location) = request.location {
         let target = locations.resolve(&location)?;
@@ -291,7 +304,7 @@ mod tests {
     #[test]
     fn partial_write_preserves_previous_project_and_removes_temporary_file() {
         let directory = tempfile::tempdir().unwrap();
-        let project = directory.path().join("modelo.kura");
+        let project = directory.path().join("modelo.kongroth");
         fs::write(&project, b"original").unwrap();
 
         let result = write_atomically(&project, |file| {
@@ -307,7 +320,7 @@ mod tests {
     #[test]
     fn successful_write_replaces_existing_project() {
         let directory = tempfile::tempdir().unwrap();
-        let project = directory.path().join("modelo.kura");
+        let project = directory.path().join("modelo.kongroth");
         fs::write(&project, b"original").unwrap();
 
         write_atomically(&project, |file| file.write_all(b"new")).unwrap();
@@ -322,7 +335,7 @@ mod tests {
         use std::os::windows::fs::OpenOptionsExt;
 
         let directory = tempfile::tempdir().unwrap();
-        let project = directory.path().join("modelo.kura");
+        let project = directory.path().join("modelo.kongroth");
         fs::write(&project, b"original").unwrap();
         let lock = fs::OpenOptions::new()
             .read(true)
@@ -340,21 +353,22 @@ mod tests {
 
     #[test]
     fn suggested_project_names_cannot_escape_the_dialog() {
-        for valid in ["modelo.kura", "Modelo Final.KURA", "pieza-2.kura"] {
+        for valid in ["modelo.kongroth", "Modelo Final.KONGROTH", "pieza-2.kura", "Vieja.KURA"] {
             assert!(validate_new_project_name(valid).is_ok(), "{valid}");
         }
         let mut invalid_names = vec![
             "",
             "modelo",
             "modelo.stl",
+            "modelo.kongroth.exe",
             "modelo.kura.exe",
-            "../modelo.kura",
+            "../modelo.kongroth",
             "..",
-            "carpeta/modelo.kura",
-            "/tmp/modelo.kura",
+            "carpeta/modelo.kongroth",
+            "/tmp/modelo.kongroth",
         ];
         if cfg!(windows) {
-            invalid_names.extend(["carpeta\\modelo.kura", "C:\\modelo.kura", "C:modelo.kura"]);
+            invalid_names.extend(["carpeta\\modelo.kongroth", "C:\\modelo.kongroth", "C:modelo.kongroth"]);
         }
         for invalid in invalid_names {
             assert!(validate_new_project_name(invalid).is_err(), "{invalid}");
@@ -364,26 +378,26 @@ mod tests {
     #[test]
     fn selected_paths_must_be_kura_files_in_an_existing_directory() {
         let directory = tempfile::tempdir().unwrap();
-        let chosen = directory.path().join("modelo.kura");
+        let chosen = directory.path().join("modelo.kongroth");
         let resolved = selected_path(FilePath::Path(chosen)).unwrap();
         assert!(resolved.is_absolute());
-        assert_eq!(resolved.file_name().unwrap(), "modelo.kura");
+        assert_eq!(resolved.file_name().unwrap(), "modelo.kongroth");
 
         let wrong_extension = directory.path().join("modelo.stl");
         assert!(selected_path(FilePath::Path(wrong_extension)).is_err());
-        let missing_parent = directory.path().join("no-existe").join("modelo.kura");
+        let missing_parent = directory.path().join("no-existe").join("modelo.kongroth");
         assert!(selected_path(FilePath::Path(missing_parent)).is_err());
     }
 
     #[test]
     fn oversized_or_malformed_save_requests_are_rejected() {
-        let metadata = br#"{"name":"modelo.kura","location":null}"#;
+        let metadata = br#"{"name":"modelo.kongroth","location":null}"#;
         let mut body = (metadata.len() as u32).to_le_bytes().to_vec();
         body.extend_from_slice(metadata);
         body.extend_from_slice(b"bytes");
         let body = InvokeBody::Raw(body);
         let (request, bytes) = read_save_request(&body).unwrap();
-        assert_eq!(request.name, "modelo.kura");
+        assert_eq!(request.name, "modelo.kongroth");
         assert_eq!(bytes, b"bytes");
 
         let mut lying_length = (u32::MAX).to_le_bytes().to_vec();
@@ -396,8 +410,8 @@ mod tests {
     #[test]
     fn location_has_to_match_a_previously_selected_file() {
         let locations = ProjectLocations::default();
-        let path = PathBuf::from("modelo.kura");
-        assert!(locations.resolve("modelo.kura").is_err());
+        let path = PathBuf::from("modelo.kongroth");
+        assert!(locations.resolve("modelo.kongroth").is_err());
         let location = locations.remember(path.clone()).unwrap();
         assert_eq!(locations.resolve(&location).unwrap(), path);
         assert_eq!(locations.remember(path).unwrap(), location);
@@ -406,20 +420,20 @@ mod tests {
     #[test]
     fn recent_locations_are_flagged_until_confirmed_or_chosen_in_a_dialog() {
         let locations = ProjectLocations::default();
-        let recent = locations.remember_from_recent(PathBuf::from("a.kura")).unwrap();
+        let recent = locations.remember_from_recent(PathBuf::from("a.kongroth")).unwrap();
         assert!(locations.needs_confirmation(&recent));
         locations.confirm(&recent);
         assert!(!locations.needs_confirmation(&recent));
 
-        let other = locations.remember_from_recent(PathBuf::from("b.kura")).unwrap();
+        let other = locations.remember_from_recent(PathBuf::from("b.kongroth")).unwrap();
         assert!(locations.needs_confirmation(&other));
         // Picking the same file in a native dialog confirms it.
-        assert_eq!(locations.remember(PathBuf::from("b.kura")).unwrap(), other);
+        assert_eq!(locations.remember(PathBuf::from("b.kongroth")).unwrap(), other);
         assert!(!locations.needs_confirmation(&other));
 
         // Reopening from Recents never downgrades a dialog-chosen path.
-        let chosen = locations.remember(PathBuf::from("c.kura")).unwrap();
-        assert_eq!(locations.remember_from_recent(PathBuf::from("c.kura")).unwrap(), chosen);
+        let chosen = locations.remember(PathBuf::from("c.kongroth")).unwrap();
+        assert_eq!(locations.remember_from_recent(PathBuf::from("c.kongroth")).unwrap(), chosen);
         assert!(!locations.needs_confirmation(&chosen));
     }
 }

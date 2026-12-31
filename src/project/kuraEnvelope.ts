@@ -1,7 +1,7 @@
 /**
  * @file src/project/kuraEnvelope.ts
- * @description Sobre comprimido del formato .kura 6. Cabecera de 16 bytes sin comprimir ("KURA", uint32 versión 6,
- * uint32 largo descomprimido, uint32 CRC-32 de los bytes comprimidos; little-endian) y, después, una imagen .kura
+ * @description Sobre comprimido del formato .kongroth 6. Cabecera de 16 bytes sin comprimir ("KURA", uint32 versión 6,
+ * uint32 largo descomprimido, uint32 CRC-32 de los bytes comprimidos; little-endian) y, después, una imagen .kongroth
  * completa v3/v4/v5/v7/v8 (con su propia cabecera y CRC) comprimida con deflate sin envoltorio. Comprime con el deflate
  * nativo de la plataforma (`CompressionStream('deflate-raw')`) y, si no existe o falla, con fflate nivel 1.
  * Descomprime con fflate y con tope: nunca produce más bytes que los declarados, y lo declarado está acotado por
@@ -63,7 +63,7 @@ function concat(chunks: Uint8Array[], size: number): Uint8Array {
   return out;
 }
 
-/** Comprime una imagen .kura (v1 a v5, v7 o v8) con fflate por partes: síncrono y determinista. */
+/** Comprime una imagen .kongroth (v1 a v5, v7 o v8) con fflate por partes: síncrono y determinista. */
 export function compressImageSync(image: Uint8Array, onProgress?: CompressProgress): Uint8Array {
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -146,7 +146,7 @@ function inflateBounded(data: Uint8Array, expected: number): Uint8Array {
 }
 
 /**
- * Valida la cabecera de un .kura v6 y devuelve la imagen interior descomprimida (sin validar su contenido,
+ * Valida la cabecera de un .kongroth v6 y devuelve la imagen interior descomprimida (sin validar su contenido,
  * eso lo hace el códec). Lanza `ProjectCodecError`: `too-large` si lo declarado pasa el tope o es imposible
  * para el tamaño comprimido, `invalid` ante CRC, largo o flujo deflate dañados.
  */

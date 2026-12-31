@@ -84,7 +84,7 @@ describe('datos del proyecto en el store', () => {
     vi.setSystemTime(new Date('2026-11-23T14:05:09Z'));
     get().setProjectInfo({ description: 'Caja', notes: 'Pendiente: tapa', author: 'Ana' });
     get().addProjectWorkSeconds(8100);
-    vi.mocked(saveProjectFile).mockResolvedValue({ name: 'Caja.kura', location: 'loc' });
+    vi.mocked(saveProjectFile).mockResolvedValue({ name: 'Caja.kongroth', location: 'loc' });
     expect(await get().saveProject()).toBe(true);
     expect(get().projectInfo.modifiedAt).toBe('2026-11-23T14:05:09Z');
     expect(isProjectDirty(get())).toBe(false);
@@ -96,7 +96,7 @@ describe('datos del proyecto en el store', () => {
 
     // Un día después, abrir el archivo no toca las fechas ni el tiempo; tampoco marca cambios.
     vi.setSystemTime(new Date('2026-11-24T09:00:00Z'));
-    vi.mocked(openProjectFile).mockResolvedValue({ name: 'Caja.kura', location: 'loc', bytes });
+    vi.mocked(openProjectFile).mockResolvedValue({ name: 'Caja.kongroth', location: 'loc', bytes });
     expect(await get().openProject()).toBe(true);
     expect(get().projectInfo).toEqual({
       description: 'Caja', notes: 'Pendiente: tapa', author: 'Ana', createdAt: '2026-11-20T10:00:00Z', modifiedAt: '2026-11-23T14:05:09Z',
@@ -112,7 +112,7 @@ describe('datos del proyecto en el store', () => {
 
   it('un proyecto sin fecha abre sin inventarla y el reloj de trabajo no marca cambios', async () => {
     const bytes = encodeProject({ ...get().savedProject!, info: undefined, objects: [], selectedIds: [], past: [], future: [] });
-    vi.mocked(openProjectFile).mockResolvedValue({ name: 'Viejo.kura', bytes });
+    vi.mocked(openProjectFile).mockResolvedValue({ name: 'Viejo.kongroth', bytes });
     expect(await get().openProject()).toBe(true);
     expect(get().projectInfo).toEqual({});
     expect(get().projectWorkSeconds).toBe(0);
@@ -123,7 +123,7 @@ describe('datos del proyecto en el store', () => {
     expect(get().projectWorkSeconds).toBe(600);
     expect(isProjectDirty(get())).toBe(false);
 
-    vi.mocked(saveProjectFile).mockResolvedValue({ name: 'Viejo.kura' });
+    vi.mocked(saveProjectFile).mockResolvedValue({ name: 'Viejo.kongroth' });
     await get().saveProject();
     const info = decodeProject(await savedBytes()).info!;
     expect(info.createdAt).toBeUndefined();
@@ -143,11 +143,11 @@ describe('datos del proyecto en el store', () => {
 
   it('avisa que hay notas al abrir (con «Ver notas») y calla si no las hay', async () => {
     get().setProjectInfo({ notes: 'Imprimir en PETG' });
-    vi.mocked(saveProjectFile).mockResolvedValue({ name: 'N.kura' });
+    vi.mocked(saveProjectFile).mockResolvedValue({ name: 'N.kongroth' });
     await get().saveProject();
     const bytes = await savedBytes();
     useKuraStore.setState({ toasts: [] });
-    vi.mocked(openProjectFile).mockResolvedValue({ name: 'N.kura', bytes });
+    vi.mocked(openProjectFile).mockResolvedValue({ name: 'N.kongroth', bytes });
     await get().openProject();
     const notice = get().toasts.find((toast) => toast.text === 'Este proyecto tiene notas.');
     expect(notice).toBeDefined();
@@ -157,7 +157,7 @@ describe('datos del proyecto en el store', () => {
     await get().saveProject();
     const plain = await savedBytes();
     useKuraStore.setState({ toasts: [] });
-    vi.mocked(openProjectFile).mockResolvedValue({ name: 'S.kura', bytes: plain });
+    vi.mocked(openProjectFile).mockResolvedValue({ name: 'S.kongroth', bytes: plain });
     await get().openProject();
     expect(get().toasts.some((toast) => toast.text === 'Este proyecto tiene notas.')).toBe(false);
   });
@@ -166,7 +166,7 @@ describe('datos del proyecto en el store', () => {
 describe('comandos get_project_info / set_project_info', () => {
   beforeAll(async () => { await get().initEngine(); });
   beforeEach(() => {
-    useKuraStore.setState({ projectName: 'Caja.kura', projectInfo: { createdAt: '2026-11-20T10:00:00Z' }, projectWorkSeconds: 61.7, projectBusy: false, language: 'en', toasts: [] });
+    useKuraStore.setState({ projectName: 'Caja.kongroth', projectInfo: { createdAt: '2026-11-20T10:00:00Z' }, projectWorkSeconds: 61.7, projectBusy: false, language: 'en', toasts: [] });
   });
 
   it('leer es de lectura; escribir es de escritura', () => {
@@ -178,7 +178,7 @@ describe('comandos get_project_info / set_project_info', () => {
     const res = await run('get_project_info');
     expect(res.ok).toBe(true);
     expect(res.result).toEqual({
-      name: 'Caja.kura', description: '', notes: '', author: '', createdAt: '2026-11-20T10:00:00Z', modifiedAt: null, workSeconds: 61,
+      name: 'Caja.kongroth', description: '', notes: '', author: '', createdAt: '2026-11-20T10:00:00Z', modifiedAt: null, workSeconds: 61,
     });
   });
 

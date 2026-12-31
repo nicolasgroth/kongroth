@@ -164,7 +164,7 @@ test.describe('Patrón', () => {
     expect(errs).toEqual([]);
   });
 
-  test('el patrón (grupo, colores, giro) sobrevive a guardar, recargar y reabrir el .kura', async ({ page }) => {
+  test('el patrón (grupo, colores, giro) sobrevive a guardar, recargar y reabrir el .kongroth', async ({ page }) => {
     const errs = await abrirWeb(page);
     const id = await piezaAsimetrica(page);
     await pintar(page, id, '#ff0000');
@@ -179,7 +179,7 @@ test.describe('Patrón', () => {
     const { bytes } = await guardarDescarga(page);
     await recargar(page, true);
     expect(await st(page, (s) => s.objects.length)).toBe(0);
-    await abrirKuraPorBoton(page, { name: 'patron.kura', mimeType: 'application/octet-stream', buffer: bytes });
+    await abrirKuraPorBoton(page, { name: 'patron.kongroth', mimeType: 'application/octet-stream', buffer: bytes });
     await expect.poll(() => st(page, (s) => s.objects.length), { timeout: 30_000 }).toBe(3);
     const despues = await resumenEscena(page);
     expect(despues.objetos).toEqual(antes.objetos);

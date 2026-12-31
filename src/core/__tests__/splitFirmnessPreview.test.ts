@@ -64,7 +64,7 @@ describe('la previa de firmeza es lo que produce el corte', () => {
       expect(p.connectorType).toBe(j.connector?.type ?? null);
       expect(p.strength.sizeMm).toBe(j.connector!.size);
       expect(p.strength.count).toBe(j.connectorCenters.length);
-      // El registro que viaja con la pieza (y al .kura) lleva la misma firmeza
+      // El registro que viaja con la pieza (y al .kongroth) lleva la misma firmeza
       expect(jointRecord(j).strength).toEqual(j.strength);
     }
   }, 120_000);

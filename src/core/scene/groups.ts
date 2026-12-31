@@ -12,7 +12,7 @@
 
 import type { SceneGroup, SceneObject } from '../../types/kura';
 
-/** Máximo de grupos por escena y de niveles de anidación (también lo valida el `.kura`). */
+/** Máximo de grupos por escena y de niveles de anidación (también lo valida el `.kongroth`). */
 export const MAX_GROUPS = 1024;
 export const MAX_GROUP_DEPTH = 16;
 export const MAX_GROUP_NAME = 80;

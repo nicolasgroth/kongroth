@@ -464,7 +464,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
         reportExport(run, targets, holes);
         const zipName = `${base}.zip`;
         // Dentro del ZIP: <proyecto>_<código>; sin proyecto, el nombre del modelo original. Un grupo usa el
-        // nombre elegido (el del grupo). Nunca arrastra la extensión del proyecto («grupos.kura»).
+        // nombre elegido (el del grupo). Nunca arrastra la extensión del proyecto («grupos.kongroth»).
         const firstPart = targets.find((o) => o.metadata?.split);
         const pieceBase = request.perObject && !hasSplitParts(targets)
           ? base
@@ -507,7 +507,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
       const layoutTargets = splitMode === 'printLayout' && is3mf ? printLayoutTargets(targets, gridBed.widthMm) : targets;
       const filters = [EXPORT_FILTERS[request.format]];
       // 3MF de la escena completa: viajan los objetos (ocultos y negativos sin ítem de build) y los grupos,
-      // para que Kongroth la restaure tal cual al volver a abrirla. Las referencias nunca: solo en el `.kura`.
+      // para que Kongroth la restaure tal cual al volver a abrirla. Las referencias nunca: solo en el `.kongroth`.
       const fullScene = is3mf && request.scope === 'scene' && !splitMode && !request.plateId;
       const single = byPlate ? singleFilePlan(targets, plates, fullScene ? fullSceneObjects(state) : undefined) : null;
       const fileTargets = single ? single.targets : layoutTargets;

@@ -47,7 +47,7 @@ describe('guardar con el códec real', () => {
     let written: Uint8Array | undefined;
     vi.mocked(saveProjectFile).mockImplementation(async (name, data) => {
       written = typeof data === 'function' ? await data() : data;
-      return { name, location: 'C:/pieza.kura' };
+      return { name, location: 'C:/pieza.kongroth' };
     });
     expect(await get().saveProject()).toBe(true);
     expect(written).toEqual(expected);
@@ -59,5 +59,19 @@ describe('guardar con el códec real', () => {
     get().undo();
     expect(get().objects[0].name).toBe('pieza');
     expect(get().objects[0].mesh.positions.length).toBe(30_000);
+  });
+
+  it('«Guardar» sobre un `.kura` escribe en ese archivo y «Guardar como» propone `.kongroth`', async () => {
+    useKuraStore.setState({ projectName: 'viejo.kura', projectLocation: 'C:/viejo.kura' });
+    const asked: Array<[string, string | undefined]> = [];
+    vi.mocked(saveProjectFile).mockImplementation(async (name, data, location) => {
+      if (typeof data === 'function') await data();
+      asked.push([name, location]);
+      return { name, location: location ?? `C:/${name}` };
+    });
+    expect(await get().saveProject()).toBe(true);
+    expect(await get().saveProject(true)).toBe(true);
+    expect(await get().saveProject()).toBe(true);
+    expect(asked).toEqual([['viejo.kura', 'C:/viejo.kura'], ['viejo.kongroth', undefined], ['viejo.kongroth', 'C:/viejo.kongroth']]);
   });
 });

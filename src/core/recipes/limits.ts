@@ -57,7 +57,7 @@ export const RECIPE_LIMITS = {
 
 /**
  * Tope por tipo de recurso embebido, en bytes ya decodificados. Igual al del importador correspondiente, recortado a
- * `maxAssetsTotalBytes` (una receta viaja dentro del `.kura` y no debe pesar como un STL de 256 MiB). El SVG usa el
+ * `maxAssetsTotalBytes` (una receta viaja dentro del `.kongroth` y no debe pesar como un STL de 256 MiB). El SVG usa el
  * mismo tope de `import_svg` (`SVG_MAX` en `commandSchemas.ts`).
  */
 export const RECIPE_ASSET_MAX_BYTES = {

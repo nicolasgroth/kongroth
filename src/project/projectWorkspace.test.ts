@@ -124,16 +124,16 @@ describe('local project workspace', () => {
     get().updateObjectMeta(cube.id, { name: 'Tapa', color: '#ff8210' });
     get().setObjectTransform(cube.id, { position: [22, 0, 17] }, true);
     get().undo();
-    vi.mocked(saveProjectFile).mockResolvedValue({ name: 'Tapa.kura', location: 'chosen-file' });
+    vi.mocked(saveProjectFile).mockResolvedValue({ name: 'Tapa.kongroth', location: 'chosen-file' });
     expect(await get().saveProject()).toBe(true);
     const bytes = await requestedBytes();
     expect(isProjectDirty(get())).toBe(false);
     expect(get().newProject()).toBe(true);
     expect(get().objects).toHaveLength(0);
 
-    vi.mocked(openProjectFile).mockResolvedValue({ name: 'Tapa.kura', location: 'reopened-file', bytes });
+    vi.mocked(openProjectFile).mockResolvedValue({ name: 'Tapa.kongroth', location: 'reopened-file', bytes });
     expect(await get().openProject()).toBe(true);
-    expect(get().projectName).toBe('Tapa.kura');
+    expect(get().projectName).toBe('Tapa.kongroth');
     expect(get().unitSystem).toBe('cm');
     expect(get().objects[0]).toMatchObject({ id: cube.id, name: 'Tapa', color: '#ff8210' });
     expect(get().selectedIds).toEqual([cube.id]);
@@ -152,7 +152,7 @@ describe('local project workspace', () => {
   });
 
   it('preserves the active document after a corrupt file or a cancelled picker', async () => {
-    vi.mocked(saveProjectFile).mockResolvedValueOnce({ name: 'Original.kura' });
+    vi.mocked(saveProjectFile).mockResolvedValueOnce({ name: 'Original.kongroth' });
     await get().saveProject();
     const bytes = await requestedBytes();
     const [cube] = get().objects;
@@ -160,12 +160,12 @@ describe('local project workspace', () => {
 
     // La confirmación de cambios sin guardar vive en `guardUnsavedChanges` (diálogo propio), no en el store.
     vi.mocked(openProjectFile)
-      .mockResolvedValueOnce({ name: 'Dañado.kura', bytes: new Uint8Array([7, 7]) })
+      .mockResolvedValueOnce({ name: 'Dañado.kongroth', bytes: new Uint8Array([7, 7]) })
       .mockResolvedValueOnce(null);
     expect(await get().openProject()).toBe(false);
     expect(await get().openProject()).toBe(false);
     expect(get().objects[0].name).toBe('Sin guardar');
-    expect(get().projectName).toBe('Original.kura');
+    expect(get().projectName).toBe('Original.kongroth');
     expect(get().projectBusy).toBe(false);
     expect(isProjectDirty(get())).toBe(true);
   });
@@ -180,14 +180,14 @@ describe('local project workspace', () => {
     const bytes = await requestedBytes();
     get().updateObjectMeta(cube.id, { name: 'Edición durante guardado' });
     expect(get().newProject()).toBe(false);
-    complete({ name: 'Escena.kura' });
+    complete({ name: 'Escena.kongroth' });
     expect(await saving).toBe(true);
     expect(decodeProject(bytes).objects[0].name).toBe('Antes de guardar');
     expect(isProjectDirty(get())).toBe(true);
 
     vi.mocked(saveProjectFile).mockRejectedValueOnce(new Error('Disco lleno'));
     expect(await get().saveProject()).toBe(false);
-    expect(get().projectName).toBe('Escena.kura');
+    expect(get().projectName).toBe('Escena.kongroth');
     expect(get().objects[0].name).toBe('Edición durante guardado');
     expect(get().projectBusy).toBe(false);
     expect(isProjectDirty(get())).toBe(true);
@@ -195,7 +195,7 @@ describe('local project workspace', () => {
 
   it('keeps discard protection when the browser only requests a download', async () => {
     get().updateObjectMeta(get().objects[0].id, { name: 'Versión única' });
-    vi.mocked(saveProjectFile).mockResolvedValueOnce({ name: 'Escena.kura', viaDownload: true });
+    vi.mocked(saveProjectFile).mockResolvedValueOnce({ name: 'Escena.kongroth', viaDownload: true });
 
     expect(await get().saveProject()).toBe(true);
     expect(isProjectDirty(get())).toBe(true);

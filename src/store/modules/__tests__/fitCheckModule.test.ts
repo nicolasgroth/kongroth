@@ -4,7 +4,7 @@
  * responde como siempre y la acción está en «Analizar» tras «Detectar»; apagado `check_fit` responde
  * `module-disabled` con un mensaje traducido que nombra el módulo (los demás comandos siguen), la acción sale del menú,
  * su panel abierto se cierra y una comprobación en curso se cancela; volver a encenderlo la devuelve sin recargar. La
- * preferencia se guarda solo como diferencia en `kura3d-modules` y nunca entra al `.kura`.
+ * preferencia se guarda solo como diferencia en `kura3d-modules` y nunca entra al `.kongroth`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -108,7 +108,7 @@ describe('preferencia', () => {
     expect(localStorage.getItem(STORAGE_MODULES_KEY)).toBeNull();
   });
 
-  it('no entra al .kura, ni al guardar ni al abrir', async () => {
+  it('no entra al .kongroth, ni al guardar ni al abrir', async () => {
     await addBox(10);
     setModuleEnabled(ID, false);
     const saved = captureProject(store());

@@ -3,7 +3,7 @@
  * @description Pasos del historial de deshacer: instantánea completa de la escena o delta de colores
  * por cara de un objeto (un trazo de pintura). El delta se aplica sobre el estado vecino (deshacer:
  * hacia atrás desde el estado siguiente; rehacer: hacia adelante desde el anterior), así un trazo no
- * retiene una copia de todos los colores. Para el archivo `.kura` los deltas se convierten en
+ * retiene una copia de todos los colores. Para el archivo `.kongroth` los deltas se convierten en
  * instantáneas, de una vez o en trozos que ceden el hilo (`materializeHistoryAsync`).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

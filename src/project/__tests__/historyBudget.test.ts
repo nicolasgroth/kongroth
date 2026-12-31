@@ -1,7 +1,7 @@
 /**
  * @file src/project/__tests__/historyBudget.test.ts
  * @description Pruebas de la estimación de memoria del historial (buffers contados una vez por
- * identidad), el recorte por presupuesto y máximo duro, y el recorte propio del archivo `.kura`.
+ * identidad), el recorte por presupuesto y máximo duro, y el recorte propio del archivo `.kongroth`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

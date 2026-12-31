@@ -13,7 +13,7 @@ import {
 } from './projectRecoveryStorage';
 import { MAX_PROJECT_BYTES } from './projectSchema';
 
-const info: RecoveryDraftInfo = { id: 'session-a', name: 'modelo.kura', updatedAt: 100 };
+const info: RecoveryDraftInfo = { id: 'session-a', name: 'modelo.kongroth', updatedAt: 100 };
 
 // Drive the commit and abort events independently of individual requests.
 // Browser integration exercises actual IndexedDB locking, persistence and rollback.
@@ -129,7 +129,7 @@ describe('local project recovery storage', () => {
   it('rejects paths, oversize buffers and unavailable storage', async () => {
     vi.stubGlobal('indexedDB', undefined);
     const bytes = new Uint8Array(1);
-    await expect(writeRecoveryDraft({ ...info, name: 'folder/file.kura', bytes })).rejects.toThrow('metadata');
+    await expect(writeRecoveryDraft({ ...info, name: 'folder/file.kongroth', bytes })).rejects.toThrow('metadata');
     Object.defineProperty(bytes, 'byteLength', { value: MAX_PROJECT_BYTES + 1 });
     await expect(writeRecoveryDraft({ ...info, bytes })).rejects.toMatchObject({ code: 'too-large' });
     await expect(listRecoveryDrafts()).rejects.toThrow('unavailable');

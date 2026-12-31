@@ -66,7 +66,7 @@ async function roundTrip(label: string, doc: ProjectDocument) {
   const t1 = performance.now();
   const back = decodeProject(bytes);
   const openMs = performance.now() - t1;
-  console.log(`[${label}] .kura ${(bytes.length / 1e6).toFixed(1)} MB; guardar ${Math.round(saveMs)} ms; abrir ${Math.round(openMs)} ms`);
+  console.log(`[${label}] .kongroth ${(bytes.length / 1e6).toFixed(1)} MB; guardar ${Math.round(saveMs)} ms; abrir ${Math.round(openMs)} ms`);
   expect(bytes.length).toBeLessThanOrEqual(MAX_PROJECT_BYTES);
   expect(saveMs + openMs).toBeLessThan(60_000);
   expect(back.objects).toHaveLength(doc.objects.length);
@@ -79,7 +79,7 @@ async function roundTrip(label: string, doc: ProjectDocument) {
   return back;
 }
 
-describe('.kura: guardar y reabrir proyectos grandes', () => {
+describe('.kongroth: guardar y reabrir proyectos grandes', () => {
   it('la malla más grande importable, dividida y con la original en el historial', async () => {
     const max = MODEL_IO_LIMITS.maxTriangles;
     const v = Math.ceil(max / 2 / 2000);

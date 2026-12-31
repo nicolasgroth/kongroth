@@ -71,7 +71,7 @@ for (const tema of ['light', 'dark'] as const) {
     // Reabrir el archivo guardado: ni la fecha de creación ni la de modificación cambian; avisa que hay notas.
     const bytes = (await (await archivo.createReadStream())!.toArray()).map((c) => Array.from(c as Buffer)).flat();
     await page.evaluate(async (data) => {
-      await (window as any).__s.getState().openProject(async () => ({ name: 'Soporte.kura', bytes: new Uint8Array(data) }));
+      await (window as any).__s.getState().openProject(async () => ({ name: 'Soporte.kongroth', bytes: new Uint8Array(data) }));
     }, bytes);
     const aviso = page.getByText('Este proyecto tiene notas.');
     await expect(aviso).toBeVisible();

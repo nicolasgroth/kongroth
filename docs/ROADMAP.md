@@ -132,7 +132,7 @@ El 21 de noviembre de 2026 se cruzó `KURA_3D_ESPECIFICACION_MAESTRA.md` (seccio
 | MEAS-02 | Restricciones paramétricas básicas (dimensionales) | F13 |
 | AI-02 | Recordar preferencias dentro del proyecto solo con consentimiento | F15 |
 | API-03 | Modo propuesta y permisos por proyecto, herramienta y operación en MCP | F16, §10.5 |
-| FILE-03 | Política de compatibilidad de `.kura`: avisar campos desconocidos, hash de integridad, versionado del esquema separado del programa, exportar nunca sobrescribe el proyecto | §8.2, §11.5 |
+| FILE-03 | Política de compatibilidad de `.kongroth`: avisar campos desconocidos, hash de integridad, versionado del esquema separado del programa, exportar nunca sobrescribe el proyecto | §8.2, §11.5 |
 | DIAG-01 | Registros locales y exportación de diagnósticos | §11.3 |
 | DOC-01 | `DECISIONS.md`, `ARCHITECTURE.md`, `DATA_FORMAT.md`, `MCP_API.md`, `UX_GUIDELINES.md` | §14.1, §15 |
 | TUT-01 | Mini tutoriales interactivos dentro del producto y modelos de ejemplo | §6.6 idea 14 |
@@ -147,7 +147,7 @@ Diferencias con la especificación que requieren decisión del autor:
 - **Estimación de material.** La especificación (§1.5) deja fuera el cálculo de filamento, duración y costo; la app ya muestra peso y metros. Se mantiene como extra mientras no se indique lo contrario.
 - **Soportes de impresión.** La especificación (§1.5) los deja fuera como módulo. Siguen fuera de alcance.
 - **Tecnología.** La especificación sugería evaluar Qt y un núcleo C++/Rust con prototipos; el proyecto continúa sobre React, Tauri y Manifold, y solo se reabriría ante una limitación medida.
-- **Formato `.kura`.** La especificación proponía ZIP con JSON; la versión 1 usa un contenedor binario propio con manifiesto y CRC-32.
+- **Formato `.kongroth`.** La especificación proponía ZIP con JSON; la versión 1 usa un contenedor binario propio con manifiesto y CRC-32.
 - **Agregados que no estaban en la especificación:** imagen a 3D, voz, GLB, proveedores compatibles con OpenAI, CLI y capturas sin ventana.
 
 ## Fuera de alcance

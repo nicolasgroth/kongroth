@@ -195,7 +195,7 @@ function meshRefsOf(snapshots: unknown[], meshCount: number): Set<number> {
 }
 
 /**
- * Rearma y valida el documento a partir del manifiesto y sus bloques ya leídos, con los topes del códec `.kura`
+ * Rearma y valida el documento a partir del manifiesto y sus bloques ya leídos, con los topes del códec `.kongroth`
  * (objetos por escena, mallas, geometría total; `codecLimits.ts`). La escena actual manda: si excede, el
  * borrador se rechaza (`too-large`). Si lo que excede es solo el historial (más pasos que el tope, o geometría
  * que usan solo sus instantáneas), se descarta el historial y la escena actual se recupera igual, como hace el

@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectInfo.ts
- * @description Datos del proyecto (`info` del .kura, desde la versión 5): descripción, notas, autor, fechas de
+ * @description Datos del proyecto (`info` del .kongroth, desde la versión 5): descripción, notas, autor, fechas de
  * creación y de última modificación (ISO 8601 UTC) y tiempo de trabajo. Funciones puras: topes, limpieza de texto
  * (siempre texto plano, nunca HTML), validación estricta para lo que viene de un archivo o del borrador, y
  * normalización (un campo vacío no se guarda). El autor lo escribe la persona: nada se rellena solo.

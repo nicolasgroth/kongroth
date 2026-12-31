@@ -178,7 +178,7 @@ export function exportSceneTo3MF(
 ): Uint8Array {
   const solidObjects = exportableObjects(objects);
   // Escena completa: lo no impreso (oculto, negativos) se escribe después, sin ítem de build. Las
-  // referencias se omiten siempre: solo viven en el `.kura` (una versión vieja las leería como sólidos).
+  // referencias se omiten siempre: solo viven en el `.kongroth` (una versión vieja las leería como sólidos).
   const extraObjects = sceneOptions ? objects.filter((o) => !solidObjects.includes(o) && !isReference(o)) : [];
   const bed = slicer && validSlicerBed(slicer.bed) ? slicer.bed : undefined;
   // Con placas reales, ellas definen las placas del laminador; sin ellas, los grupos raíz de la escena completa

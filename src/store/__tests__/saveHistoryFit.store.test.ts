@@ -115,13 +115,13 @@ describe('guardar con un historial que no cabe entero', () => {
   it('guardar funciona y avisa cuántos pasos conservó, en es y en', async () => {
     const { steps, states } = strokes(1000, 15);
     setScene([states[15]], steps);
-    useKuraStore.setState({ projectName: 'pintada.kura' });
+    useKuraStore.setState({ projectName: 'pintada.kongroth' });
     expect(await get().saveProject()).toBe(true);
     expect(written).toBeDefined();
     expect(decodeProject(written!).past).toHaveLength(3);
     const last = get().toasts.at(-1)!;
     expect(last.kind).toBe('success');
-    expect(last.text).toBe('Proyecto guardado: pintada.kura. Se conservaron los últimos 3 pasos de Deshacer; los anteriores no caben en el archivo.');
+    expect(last.text).toBe('Proyecto guardado: pintada.kongroth. Se conservaron los últimos 3 pasos de Deshacer; los anteriores no caben en el archivo.');
     expect(get().savedProject?.past).toHaveLength(3);
     // Guardado: sin cambios pendientes aunque el historial de la sesión sea más largo.
     expect(get().past).toHaveLength(15);
@@ -129,28 +129,28 @@ describe('guardar con un historial que no cabe entero', () => {
     useKuraStore.setState({ language: 'en', toasts: [] });
     setScene([states[15]], [...steps]);
     expect(await get().saveProject()).toBe(true);
-    expect(get().toasts.at(-1)!.text).toBe('Saved project: pintada.kura. The last 3 Undo steps were kept; earlier ones do not fit in the file.');
+    expect(get().toasts.at(-1)!.text).toBe('Saved project: pintada.kongroth. The last 3 Undo steps were kept; earlier ones do not fit in the file.');
   });
 
   it('uno y cero pasos conservados con su forma', async () => {
     const one = strokes(1500, 4);
     setScene([one.states[4]], one.steps);
-    useKuraStore.setState({ projectName: 'uno.kura' });
+    useKuraStore.setState({ projectName: 'uno.kongroth' });
     expect(await get().saveProject()).toBe(true);
-    expect(get().toasts.at(-1)!.text).toBe('Proyecto guardado: uno.kura. Se conservó el último paso de Deshacer; los anteriores no caben en el archivo.');
+    expect(get().toasts.at(-1)!.text).toBe('Proyecto guardado: uno.kongroth. Se conservó el último paso de Deshacer; los anteriores no caben en el archivo.');
 
     const none = strokes(2000, 3);
     setScene([none.states[3], object('otra', strip(1000, 9000))], none.steps);
     expect(await get().saveProject()).toBe(true);
-    expect(get().toasts.at(-1)!.text).toBe('Proyecto guardado: uno.kura. No se conservaron pasos de Deshacer: no caben en el archivo.');
+    expect(get().toasts.at(-1)!.text).toBe('Proyecto guardado: uno.kongroth. No se conservaron pasos de Deshacer: no caben en el archivo.');
   });
 
   it('sin recorte por no caber, el aviso de siempre (también con el recorte habitual de 40 pasos)', async () => {
     const { steps, states } = strokes(50, 45);
     setScene([states[45]], steps);
-    useKuraStore.setState({ projectName: 'chica.kura' });
+    useKuraStore.setState({ projectName: 'chica.kongroth' });
     expect(await get().saveProject()).toBe(true);
-    expect(get().toasts.at(-1)!.text).toBe('Proyecto guardado: chica.kura');
+    expect(get().toasts.at(-1)!.text).toBe('Proyecto guardado: chica.kongroth');
     expect(decodeProject(written!).past).toHaveLength(40);
   });
 });

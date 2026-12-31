@@ -27,7 +27,7 @@ describe('abrir un proyecto con placas solapadas', () => {
   it('no mueve placas ni piezas y avisa con los nombres', async () => {
     const bytes = await projectWithPlates([[0, 0], [50, 0]]);
     await resetStore();
-    expect(await store().openProject(async () => ({ name: 'solapadas.kura', bytes }))).toBe(true);
+    expect(await store().openProject(async () => ({ name: 'solapadas.kongroth', bytes }))).toBe(true);
     expect(store().plates.map((p) => p.origin)).toEqual([[0, 0], [50, 0]]);
     expect(store().objects[0]).toMatchObject({ plateRef: 'p1', position: [50, 0, 0] });
     const info = store().toasts.filter((t) => t.kind === 'info').map((t) => t.text).join(' ');
@@ -37,7 +37,7 @@ describe('abrir un proyecto con placas solapadas', () => {
   it('sin solapes no avisa', async () => {
     const bytes = await projectWithPlates([[0, 0], [1000, 0]]);
     await resetStore();
-    expect(await store().openProject(async () => ({ name: 'separadas.kura', bytes }))).toBe(true);
+    expect(await store().openProject(async () => ({ name: 'separadas.kongroth', bytes }))).toBe(true);
     expect(store().toasts.some((t) => t.text.includes('Placa 1 /'))).toBe(false);
   });
 });

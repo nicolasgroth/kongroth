@@ -2,7 +2,7 @@
  * @file src/store/__tests__/groups.store.test.ts
  * @description Grupos en el store: agrupar/desagrupar con un paso de deshacer, clic que elige el grupo,
  * entrar y salir, ojo y candado heredados, duplicar la estructura, transformación rígida del conjunto,
- * combinar (volumen = suma) y separar cuerpos, herencia de grupo en operaciones y guardado .kura.
+ * combinar (volumen = suma) y separar cuerpos, herencia de grupo en operaciones y guardado .kongroth.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

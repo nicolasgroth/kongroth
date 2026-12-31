@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/projectCodecV6.test.ts
- * @description Pruebas del formato .kura 6 (sobre comprimido): ida y vuelta completa, los dos caminos de
+ * @description Pruebas del formato .kongroth 6 (sobre comprimido): ida y vuelta completa, los dos caminos de
  * compresión (nativo `CompressionStream` y respaldo fflate), lectura de imágenes v3/v4/v5 del escritor
  * anterior, bomba de descompresión, truncado, bits cambiados y versión futura.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -42,7 +42,7 @@ const base = (extra: Partial<ProjectDocument> = {}): ProjectDocument => ({
   sectionPlane: { enabled: false, heightMm: 25 }, snapGridMm: 0, ...extra,
 });
 
-/** Escena, historial, placas, datos del proyecto y pintura: todo lo que guarda un `.kura`. */
+/** Escena, historial, placas, datos del proyecto y pintura: todo lo que guarda un `.kongroth`. */
 function fullDocument(): ProjectDocument {
   const mesh = paintedMesh();
   const a = obj('a', mesh, { plateRef: 'p1' });
@@ -76,7 +76,7 @@ const codeOf = (fn: () => unknown) => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('.kura v6: sobre comprimido', () => {
+describe('.kongroth v6: sobre comprimido', () => {
   it('todo guardado sale v6 y la ida y vuelta es idéntica (escena, historial, placas, datos y pintura)', () => {
     const doc = fullDocument();
     const bytes = encodeProject(doc);
@@ -133,7 +133,7 @@ describe('.kura v6: sobre comprimido', () => {
     expect(codeOf(() => decodeProject(bytes))).toBe('unsupported');
   });
 
-  it('la imagen interior no puede ser otro v6 ni algo que no sea .kura', () => {
+  it('la imagen interior no puede ser otro v6 ni algo que no sea .kongroth', () => {
     const inner = encodeProject(fullDocument());
     expect(codeOf(() => decodeProject(envelope(deflateSync(inner), inner.length)))).toBe('invalid');
     const junk = new TextEncoder().encode('no es un proyecto, solo texto suficiente para pasar la cabecera');

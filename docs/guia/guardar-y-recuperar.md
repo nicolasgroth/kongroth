@@ -1,6 +1,6 @@
 # Guardar y recuperar
 
-Tu trabajo se guarda en un **proyecto `.kura`**, que conserva la escena, los materiales, la pintura y el historial de deshacer. Además, Kongroth hace un **borrador automático** por si cierras o se cae algo.
+Tu trabajo se guarda en un **proyecto `.kongroth`**, que conserva la escena, los materiales, la pintura y el historial de deshacer. Además, Kongroth hace un **borrador automático** por si cierras o se cae algo.
 
 ## Guardar un proyecto
 
@@ -12,7 +12,7 @@ El archivo se guarda **comprimido**, así que pesa bastante menos que antes; Kon
 
 Con un modelo muy grande y muchos trazos de pintura, el historial completo puede no caber en el archivo. La escena se guarda siempre; el aviso dice cuántos pasos de **Deshacer** se conservaron.
 
-En la versión web, guardar descarga el archivo `.kura` a tu carpeta de descargas y un aviso lo confirma; para abrirlo, usa **Abrir** o arrástralo al visor. Debajo de los botones, el panel lista los **Proyectos recientes** (se puede desactivar en *Ajustes*).
+En la versión web, guardar descarga el archivo `.kongroth` a tu carpeta de descargas y un aviso lo confirma; para abrirlo, usa **Abrir** o arrástralo al visor. Debajo de los botones, el panel lista los **Proyectos recientes** (se puede desactivar en *Ajustes*).
 
 ![Panel Proyecto con nuevo, abrir, guardar y guardar como](img/guardar-y-recuperar-01-menu.png)
 
@@ -25,7 +25,7 @@ Más abajo en el mismo panel **Proyecto** (sin ningún objeto seleccionado) est�
 - **Autor:** opcional. Lo escribes tú; Kongroth nunca lo rellena sola.
 - **Creado**, **Modificado** y **Tiempo de trabajo:** los pone la app. El tiempo cuenta solo mientras trabajas con la ventana en primer plano y hay actividad reciente.
 
-Todo se guarda dentro del archivo `.kura`. Editarlo marca el proyecto como modificado, pero no entra en el historial de **Deshacer** (igual que el nombre). Si un proyecto tiene notas, al abrirlo te lo avisa.
+Todo se guarda dentro del archivo `.kongroth`. Editarlo marca el proyecto como modificado, pero no entra en el historial de **Deshacer** (igual que el nombre). Si un proyecto tiene notas, al abrirlo te lo avisa.
 
 ![La sección Datos del proyecto con descripción, notas y autor](img/guardar-y-recuperar-01-datos-del-proyecto.png)
 
@@ -43,7 +43,8 @@ Con escenas muy pesadas el borrador se guarda por bloques; si no cabe, Kongroth 
 
 ## Problemas frecuentes
 
-- **No encuentro mi archivo guardado en la web:** busca `.kura` en la carpeta de descargas del navegador.
+- **Tengo proyectos `.kura`:** son de cuando la app se llamaba Kurra Studio y se abren igual (con **Abrir**, arrastrándolos, desde los recientes o con doble clic en la app de escritorio). **Guardar** escribe en el mismo `.kura`; **Guardar como** propone un `.kongroth`. El contenido es el mismo.
+- **No encuentro mi archivo guardado en la web:** busca `.kongroth` en la carpeta de descargas del navegador.
 - **No aparece el aviso de borrador:** los borradores son locales a ese navegador y perfil; no los verás en otro navegador, en modo privado ni tras borrar los datos del sitio.
 - **Guardé pero el punto rojo sigue:** hubo cambios después de guardar; guarda otra vez.
 - **Abrí un proyecto y perdí el actual:** Kongroth pregunta antes; si lo descartaste, mira si queda un borrador.

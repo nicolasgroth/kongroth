@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/projectPlates.test.ts
- * @description Placas en el `.kura`: sin placas se sigue escribiendo la versión 3 (la abre una versión anterior),
+ * @description Placas en el `.kongroth`: sin placas se sigue escribiendo la versión 3 (la abre una versión anterior),
  * con placas la 4 y con descripciones de placa la 8 (también en el historial). Pruebas de ida y vuelta, saneo de referencias rotas sin
  * perder la pieza, rechazo de campos de placas en archivos anteriores a v4 y de placas malformadas, índice de
  * placa virtual de Dividir acotado (archivo malicioso) y el borrador de recuperación con placas y notas.
@@ -43,7 +43,7 @@ const doc = (objects: SceneObject[], extra: Partial<ProjectDocument> = {}): Proj
 const versionOf = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset).getUint32(4, true);
 const withPlates = () => doc([obj('a', { plateRef: 'p1' }), obj('b', { plateRef: 'p2' }), obj('ref', { role: 'reference' })], { plates: PLATES });
 
-describe('versión del .kura según las placas', () => {
+describe('versión del .kongroth según las placas', () => {
   it('un proyecto sin placas se sigue escribiendo en v3 y vuelve igual', () => {
     const plain = doc([obj('a'), obj('b')]);
     const bytes = encodeProjectImage(plain);

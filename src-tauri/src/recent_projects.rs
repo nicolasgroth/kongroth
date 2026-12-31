@@ -1,9 +1,9 @@
 // Autor: Nicolás Groth <ngroth@gmail.com>
 // Organización: ISGROTH — Innovación y Soluciones GROTH
 // Licencia: AGPL-3.0-or-later
-// Descripción: Registro persistente de rutas de proyectos .kura abiertos o guardados con el
+// Descripción: Registro persistente de rutas de proyectos .kongroth abiertos o guardados con el
 // diálogo nativo, para reabrirlos con un clic. Vive en el directorio de datos de la app, guarda
-// como máximo 12 rutas `.kura` y la webview nunca envía una ruta: solo el id de la entrada.
+// como máximo 12 rutas `.kongroth` y la webview nunca envía una ruta: solo el id de la entrada.
 
 use crate::project_files::{self, is_project_path, write_atomically, MAX_PROJECT_BYTES};
 use serde::{Deserialize, Serialize};
@@ -66,7 +66,7 @@ pub struct RecentList {
 }
 
 impl Registry {
-    /// Drops malformed entries (not `.kura`, duplicated paths or ids) and caps the list.
+    /// Drops malformed entries (not `.kongroth`, duplicated paths or ids) and caps the list.
     fn sanitized(mut self) -> Self {
         let mut seen_paths: Vec<String> = Vec::new();
         let mut seen_ids: Vec<String> = Vec::new();
@@ -86,7 +86,7 @@ impl Registry {
     }
 
     /// Moves (or adds) `path` to the front, keeping its id. No-op when remembering is off,
-    /// the path is not a `.kura` file or it is not valid UTF-8.
+    /// the path is not a `.kongroth` file or it is not valid UTF-8.
     fn record(&mut self, path: &Path, now: u64) {
         let Some(text) = path.to_str() else { return };
         if !self.enabled || !is_project_path(path) {
@@ -245,7 +245,7 @@ pub async fn recent_projects_list(window: WebviewWindow) -> Result<RecentList, S
 }
 
 /// Reopens an entry by id. The path comes from the registry, never from the webview, and is
-/// validated again (still exists, regular `.kura` file, within the size cap) before reading.
+/// validated again (still exists, regular `.kongroth` file, within the size cap) before reading.
 #[tauri::command]
 pub async fn recent_project_open(window: WebviewWindow, id: String) -> Result<Response, String> {
     let store = store(&window)?;
@@ -292,7 +292,7 @@ mod tests {
     #[test]
     fn records_most_recent_first_and_keeps_the_id_of_a_repeated_path() {
         let dir = tempfile::tempdir().unwrap();
-        let (a, b) = (project(dir.path(), "a.kura"), project(dir.path(), "b.kura"));
+        let (a, b) = (project(dir.path(), "a.kongroth"), project(dir.path(), "b.kongroth"));
         let mut registry = Registry::default();
         registry.record(&a, 1);
         registry.record(&b, 2);
@@ -309,15 +309,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut registry = Registry::default();
         for n in 0..15 {
-            registry.record(&project(dir.path(), &format!("p{n}.kura")), n);
+            registry.record(&project(dir.path(), &format!("p{n}.kongroth")), n);
         }
         assert_eq!(registry.entries.len(), MAX_RECENT);
-        assert!(registry.entries[0].path.ends_with("p14.kura"));
-        assert!(!registry.entries.iter().any(|e| e.path.ends_with("p0.kura")));
+        assert!(registry.entries[0].path.ends_with("p14.kongroth"));
+        assert!(!registry.entries.iter().any(|e| e.path.ends_with("p0.kongroth")));
     }
 
     #[test]
-    fn only_kura_paths_are_recorded_or_loaded() {
+    fn only_project_paths_are_recorded_or_loaded() {
         let dir = tempfile::tempdir().unwrap();
         let mut registry = Registry::default();
         registry.record(&project(dir.path(), "modelo.stl"), 1);
@@ -345,7 +345,7 @@ mod tests {
     #[test]
     fn missing_file_is_flagged_and_cannot_be_opened() {
         let dir = tempfile::tempdir().unwrap();
-        let path = project(dir.path(), "a.kura");
+        let path = project(dir.path(), "a.kongroth");
         let mut registry = Registry::default();
         registry.record(&path, 1);
         assert!(registry.view().items[0].exists);
@@ -359,10 +359,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let renamed = project(dir.path(), "a.txt");
         assert_eq!(project_files::validate_project_file(&renamed, 1024).unwrap_err(), "kura-project-invalid");
-        let folder = dir.path().join("carpeta.kura");
+        let folder = dir.path().join("carpeta.kongroth");
         fs::create_dir(&folder).unwrap();
         assert_eq!(project_files::validate_project_file(&folder, 1024).unwrap_err(), "kura-project-invalid");
-        let big = dir.path().join("grande.kura");
+        let big = dir.path().join("grande.kongroth");
         fs::write(&big, vec![0u8; 2048]).unwrap();
         assert_eq!(project_files::validate_project_file(&big, 1024).unwrap_err(), "kura-project-too-large");
         assert!(project_files::validate_project_file(&big, 4096).is_ok());
@@ -385,11 +385,11 @@ mod tests {
         let mut registry = Registry::default();
         registry.entries.push(Entry {
             id: Uuid::new_v4().to_string(),
-            path: "C:\\Users\\ana\\Documentos\\Modelos\\a.kura".into(),
+            path: "C:\\Users\\ana\\Documentos\\Modelos\\a.kongroth".into(),
             opened_at: 1,
         });
         let item = &registry.view().items[0];
-        assert_eq!(item.name, "a.kura");
+        assert_eq!(item.name, "a.kongroth");
         assert_eq!(item.folder, "…/Documentos/Modelos");
         let json = serde_json::to_string(&registry.view().items).unwrap();
         assert!(!json.contains("Users") && !json.contains("ana"));
@@ -401,13 +401,13 @@ mod tests {
     fn disabling_erases_paths_and_stops_recording() {
         let dir = tempfile::tempdir().unwrap();
         let mut registry = Registry::default();
-        registry.record(&project(dir.path(), "a.kura"), 1);
+        registry.record(&project(dir.path(), "a.kongroth"), 1);
         registry.set_enabled(false);
         assert!(registry.entries.is_empty());
-        registry.record(&project(dir.path(), "b.kura"), 2);
+        registry.record(&project(dir.path(), "b.kongroth"), 2);
         assert!(registry.entries.is_empty());
         registry.set_enabled(true);
-        registry.record(&project(dir.path(), "b.kura"), 3);
+        registry.record(&project(dir.path(), "b.kongroth"), 3);
         assert_eq!(registry.entries.len(), 1);
     }
 
@@ -415,14 +415,14 @@ mod tests {
     fn store_persists_across_instances_and_survives_a_corrupt_file() {
         let data = tempfile::tempdir().unwrap();
         let projects = tempfile::tempdir().unwrap();
-        let path = project(projects.path(), "a.kura");
+        let path = project(projects.path(), "a.kongroth");
         let store = RecentStore::new(data.path().join("sub"));
         store.update(|r| { r.record(&path, 5); Ok(()) }).unwrap();
 
         let again = RecentStore::new(data.path().join("sub"));
         let list = again.read(Registry::view).unwrap();
         assert_eq!(list.items.len(), 1);
-        assert_eq!(list.items[0].name, "a.kura");
+        assert_eq!(list.items[0].name, "a.kongroth");
         assert_eq!(list.items[0].opened_at, 5);
 
         fs::write(data.path().join("sub").join(REGISTRY_FILE), b"{not json").unwrap();

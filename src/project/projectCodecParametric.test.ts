@@ -1,7 +1,7 @@
 /**
  * @file src/project/projectCodecParametric.test.ts
- * @description Formato .kura v2: el origen paramétrico (`parametric`) se guarda y se recupera; un
- * .kura v1 anterior (sin el campo) sigue abriendo, y un v1 que trajera el campo se rechaza.
+ * @description Formato .kongroth v2: el origen paramétrico (`parametric`) se guarda y se recupera; un
+ * .kongroth v1 anterior (sin el campo) sigue abriendo, y un v1 que trajera el campo se rechaza.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -38,7 +38,7 @@ const doc = (objects: SceneObject[], past: SceneObject[][] = []): ProjectDocumen
 
 const versionOf = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset).getUint32(4, true);
 
-describe('.kura v2: parámetros de origen', () => {
+describe('.kongroth v2: parámetros de origen', () => {
   it('escribe v2 y recupera parámetros y huella en escena e historial', () => {
     const bytes = encodeProjectImage(doc([cyl, thread], [[cyl]]));
     expect(versionOf(bytes)).toBe(3);
@@ -51,7 +51,7 @@ describe('.kura v2: parámetros de origen', () => {
     expect(parametricStateOf(back.objects[1]).status).toBe('thread');
   });
 
-  it('abre un .kura v1 anterior sin el campo (los objetos no quedan paramétricos)', () => {
+  it('abre un .kongroth v1 anterior sin el campo (los objetos no quedan paramétricos)', () => {
     const { parametric: _omit, ...legacy } = cyl;
     // Fixture v1: misma estructura con `isHole` en vez de `role` y versión 1 en la cabecera.
     const bytes = toLegacyKura(encodeProjectImage(doc([legacy as SceneObject])), 1);

@@ -121,7 +121,7 @@ test('cuota del navegador insuficiente: el pie explica el motivo y ofrece guarda
   await expect(notice).toContainText(/\d+ MB de 8,8 MB libres/);
   const save = notice.getByRole('button', { name: 'Guardar proyecto ahora' });
   await expect(save).toBeVisible();
-  await expect(save).toHaveAttribute('title', /\.kura/);
+  await expect(save).toHaveAttribute('title', /\.kongroth/);
   await save.focus();
   await expect(save).toBeFocused();
   await page.screenshot({ path: `${SHOTS}/borrador-cuota-1280.png` });

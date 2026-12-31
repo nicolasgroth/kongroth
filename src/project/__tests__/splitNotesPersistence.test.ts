@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/splitNotesPersistence.test.ts
- * @description Los avisos de las uniones de "dividir para imprimir" (`splitNotes`) viajan en el `.kura`
+ * @description Los avisos de las uniones de "dividir para imprimir" (`splitNotes`) viajan en el `.kongroth`
  * (`metadata.split.groupNotes`): tras dividir, guardar y reabrir se recuperan los mismos avisos y el mismo
  * estado del armado; un archivo anterior sin el campo sigue abriendo; un campo corrupto o desmedido se
  * rechaza.
@@ -22,7 +22,7 @@ const doc = (objects: SceneObject[]) => ({
   customBedDimensions: null, sectionPlane: { enabled: false, heightMm: 0 }, snapGridMm: 1,
 });
 
-describe('avisos de uniones en el .kura', () => {
+describe('avisos de uniones en el .kongroth', () => {
   beforeEach(() => resetStore());
 
   it('dividir → guardar → abrir: mismos avisos por unión y mismo estado del armado', async () => {

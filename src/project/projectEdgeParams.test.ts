@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectEdgeParams.test.ts
- * @description Bordes de primitivas en el .kura: los campos `edgeStyle`/`edgeSize`/`edgeScope` se
+ * @description Bordes de primitivas en el .kongroth: los campos `edgeStyle`/`edgeSize`/`edgeScope` se
  * guardan y se recuperan; un proyecto anterior sin ellos abre igual, sigue paramétrico y regenera
  * aristas rectas idénticas (misma huella); valores inválidos se rechazan o se acotan como el resto.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -36,7 +36,7 @@ const doc = (objects: SceneObject[]): ProjectDocument => ({
   sectionPlane: { enabled: false, heightMm: 10 }, snapGridMm: 0,
 });
 
-describe('.kura: bordes de primitivas', () => {
+describe('.kongroth: bordes de primitivas', () => {
   it('guarda y recupera estilo, tamaño y alcance; el objeto sigue paramétrico', async () => {
     const params: PrimitiveParams = { width: 40, depth: 30, height: 20, edgeStyle: 'round', edgeSize: 5, edgeScope: 'vertical' };
     const box = await primitive('b1', 'box', params);

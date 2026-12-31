@@ -121,12 +121,12 @@ describe('secretos fuera de localStorage y de los logs', () => {
 
   it('lo que src/ai y src/utils sí guardan en localStorage no es secreto', async () => {
     await saveAllowedHosts(['api.example.com']);
-    addRecentProject('pieza.kura');
+    addRecentProject('pieza.kongroth');
     const persisted = persistableAiConfig({ ...useKuraStore.getState().aiConfig, apiKey: AI_KEY, keyStored: true });
     expect(Object.keys(persisted)).not.toContain('apiKey');
     expect(Object.keys(persisted)).not.toContain('keyStored');
     expect(localStorage.getItem('kura3d-ai-allowed-hosts')).toBe('["api.example.com"]');
-    expect(localStorage.getItem('kura3d-recent-projects')).toContain('pieza.kura');
+    expect(localStorage.getItem('kura3d-recent-projects')).toContain('pieza.kongroth');
     expectNoSecrets(localStorageDump());
   });
 });

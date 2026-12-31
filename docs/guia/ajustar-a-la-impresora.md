@@ -45,7 +45,7 @@ Si tu impresora no está en la lista, crea tu propia cama:
 
 ![Editor de Mis camas](img/ajustar-a-la-impresora-03-mis-camas.png)
 
-Tus camas se guardan en este equipo. El proyecto `.kura` guarda la cama activa: al abrir un proyecto hecho con otra cama, Kongroth te avisa y puedes elegir **Usar mi cama** o **Mantener la del proyecto**.
+Tus camas se guardan en este equipo. El proyecto `.kongroth` guarda la cama activa: al abrir un proyecto hecho con otra cama, Kongroth te avisa y puedes elegir **Usar mi cama** o **Mantener la del proyecto**.
 
 ## Problemas frecuentes
 

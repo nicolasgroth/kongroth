@@ -3,7 +3,7 @@
  * @description «Dividir por zonas» con dos cuerpos sueltos en la app (consulta 18): el comando `detect_zones` da lo mismo
  * que el camino sin app (`detectZonesInProcess`, el del servidor MCP), con la base entera y el aviso
  * `ZONES_BODIES_KEPT_WHOLE`, y al volver a dividirla, sin aviso. La receta (con sus ediciones) vive solo en la sesión
- * del panel: el `.kura` que se guarda no la lleva, así que una receta vieja nunca vuelve desde un archivo.
+ * del panel: el `.kongroth` que se guarda no la lleva, así que una receta vieja nunca vuelve desde un archivo.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -26,7 +26,7 @@ useModuleTestEnvironment();
 type Report = { zones: Array<{ id: string }>; warnings: Array<{ code: string; zones?: string[]; params?: Record<string, unknown> }> };
 
 describe('detect_zones con dos cuerpos sueltos en la app', () => {
-  it('da lo mismo que sin la app, con la base entera y su aviso, y el .kura no guarda la receta', async () => {
+  it('da lo mismo que sin la app, con la base entera y su aviso, y el .kongroth no guarda la receta', async () => {
     useKuraStore.setState({ objects: [makeObject('dos', concatMeshes(await coarseMannequinMesh(), await reliefBaseMesh()))] });
     setModuleEnabled('kura.split-zones', true);
     const first = await runCommand('detect_zones', { objectId: 'dos' });
@@ -41,7 +41,7 @@ describe('detect_zones con dos cuerpos sueltos en la app', () => {
     expect((again.result as Report).warnings.some((w) => w.code === 'ZONES_BODIES_KEPT_WHOLE')).toBe(false);
     expect(useSplitZonesSession.getState().result?.recipe.edits).toEqual(params.edits);
 
-    // Lo que se guarda en el `.kura`: ni la receta, ni sus ediciones, ni el aviso, ni la huella de la detección.
+    // Lo que se guarda en el `.kongroth`: ni la receta, ni sus ediciones, ni el aviso, ni la huella de la detección.
     const saved = decodeProject(encodeProject(captureProject(store())));
     const json = JSON.stringify(saved, (_k, v: unknown) => (ArrayBuffer.isView(v) ? undefined : v));
     expect(json).not.toMatch(/redivide|ZONES_BODIES_KEPT_WHOLE|branches/);

@@ -1,6 +1,6 @@
 /**
  * @file src/project/historyFitText.ts
- * @description Textos de los pasos de Deshacer que viajan en el `.kura` cuando el historial no cabe entero: la frase
+ * @description Textos de los pasos de Deshacer que viajan en el `.kongroth` cuando el historial no cabe entero: la frase
  * que se suma al aviso de guardado («Se conservaron los últimos N pasos…») y el aviso anticipado de modelo grande, con
  * su forma para uno y para ningún paso, en el idioma activo.
  * @author Nicolás Groth <ngroth@gmail.com>

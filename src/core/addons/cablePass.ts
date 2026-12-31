@@ -46,7 +46,7 @@ export function invalidCablePassFields(p: CablePassParams): CablePassNumericFiel
   return bad;
 }
 
-/** Parámetros válidos a partir de datos no confiables (preferencias, `.kura`); null si no sirven. */
+/** Parámetros válidos a partir de datos no confiables (preferencias, `.kongroth`); null si no sirven. */
 export function sanitizeCablePassParams(raw: unknown): CablePassParams | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;

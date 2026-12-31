@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/jointStrengthFile.test.ts
- * @description Firmeza de uniones leída de un `.kura`: un archivo malicioso o dañado (más islas cubiertas que islas,
+ * @description Firmeza de uniones leída de un `.kongroth`: un archivo malicioso o dañado (más islas cubiertas que islas,
  * cantidades no enteras o desmedidas) se rechaza al leer, y el cálculo de lo que va pegado nunca da negativo aunque
  * llegue un dato incoherente por otra vía.
  * @author Nicolás Groth <ngroth@gmail.com>

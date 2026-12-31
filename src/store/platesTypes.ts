@@ -17,7 +17,7 @@ export interface PlatesSliceState {
   plates: ScenePlate[];
   /**
    * Placa activa (donde cae lo nuevo y a la que se refiere la cama activa). Estado de vista: no es un paso
-   * de deshacer ni se guarda en el `.kura`. Un id que ya no existe equivale a la primera placa.
+   * de deshacer ni se guarda en el `.kongroth`. Un id que ya no existe equivale a la primera placa.
    */
   activePlateId: string | null;
   /** Agrega una placa en un hueco libre y la deja activa. Un paso de deshacer. null si no se pudo. */
@@ -86,7 +86,7 @@ export interface PlatesSliceState {
   settleDraggedPieces: (before: SceneObject[], step: HistoryStep) => void;
   /**
    * Modo de vista de la escena: poses de impresión o de armado (`core/scene/layoutPoses.ts`). Entra en la
-   * instantánea del historial (cada paso recuerda su modo) y en el `.kura` v4; 'print' = el de siempre.
+   * instantánea del historial (cada paso recuerda su modo) y en el `.kongroth` v4; 'print' = el de siempre.
    */
   layout: SceneLayout;
   /**

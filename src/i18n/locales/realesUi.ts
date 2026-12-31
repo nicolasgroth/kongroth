@@ -47,12 +47,12 @@ const REALES_UI_TABLE = {
   ],
   'realesUi.recovery.saveNow': ['Guardar proyecto ahora', 'Save project now', 'Projekt jetzt speichern', 'Enregistrer le projet maintenant', 'प्रोजेक्ट अभी सहेजें', '立即保存项目'],
   'realesUi.recovery.saveNowTip': [
-    'Guarda el proyecto en un archivo .kura para no perder los cambios (Ctrl+S)',
-    'Save the project to a .kura file so you do not lose your changes (Ctrl+S)',
-    'Speichere das Projekt als .kura-Datei, damit keine Änderungen verloren gehen (Strg+S)',
-    'Enregistrez le projet dans un fichier .kura pour ne pas perdre vos modifications (Ctrl+S)',
-    'बदलाव न खोने के लिए प्रोजेक्ट को .kura फ़ाइल में सहेजें (Ctrl+S)',
-    '将项目保存为 .kura 文件,以免丢失更改(Ctrl+S)',
+    'Guarda el proyecto en un archivo .kongroth para no perder los cambios (Ctrl+S)',
+    'Save the project to a .kongroth file so you do not lose your changes (Ctrl+S)',
+    'Speichere das Projekt als .kongroth-Datei, damit keine Änderungen verloren gehen (Strg+S)',
+    'Enregistrez le projet dans un fichier .kongroth pour ne pas perdre vos modifications (Ctrl+S)',
+    'बदलाव न खोने के लिए प्रोजेक्ट को .kongroth फ़ाइल में सहेजें (Ctrl+S)',
+    '将项目保存为 .kongroth 文件,以免丢失更改(Ctrl+S)',
   ],
   'realesUi.recovery.reminder': [
     'Llevas {count} {count?cambio|cambios} sin guardar y el borrador automático no funciona. Guarda el proyecto para no {count?perderlo|perderlos}.',

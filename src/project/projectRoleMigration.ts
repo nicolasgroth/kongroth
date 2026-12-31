@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectRoleMigration.ts
- * @description Migración del rol de objeto en `.kura`: hasta la versión 2 cada objeto guardaba
+ * @description Migración del rol de objeto en `.kongroth`: hasta la versión 2 cada objeto guardaba
  * `isHole: boolean`; desde la 3 guarda `role` ('solid' | 'negative' | 'reference') y, si es
  * referencia, `referenceOpacity`. Aislada en su propia función para reconciliar fácilmente con otras
  * subidas de versión del formato.
@@ -12,7 +12,7 @@
 import { isObjectRole, roleFromLegacy } from '../core/scene/objectRole';
 import { check, record } from './projectSchema';
 
-/** Primera versión del `.kura` que guarda `role` en lugar de `isHole`. */
+/** Primera versión del `.kongroth` que guarda `role` en lugar de `isHole`. */
 export const ROLE_FORMAT_VERSION = 3;
 
 /**

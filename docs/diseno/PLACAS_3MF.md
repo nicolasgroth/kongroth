@@ -99,7 +99,7 @@ Sin perfil, el archivo sigue siendo el mismo de hoy, byte a byte. De tu laminado
 ## Costo, impacto y riesgos
 
 - **Costo:** un lote de unas 2 horas, con dos evaluaciones. Tope: una ronda de corrección.
-- **Archivos:** `slicerProjectSample.ts`, `threeMfExport.ts`, `plateExportFlow.ts`, `modelIoActions.ts`, `exportCommands.ts`, `headlessExport.ts`, `SlicerProjectSection.tsx`, los textos, `docs/guia/exportar.md`, `docs/guia/placas.md` y `docs/MCP.md`. No toca el formato `.kura`.
+- **Archivos:** `slicerProjectSample.ts`, `threeMfExport.ts`, `plateExportFlow.ts`, `modelIoActions.ts`, `exportCommands.ts`, `headlessExport.ts`, `SlicerProjectSection.tsx`, los textos, `docs/guia/exportar.md`, `docs/guia/placas.md` y `docs/MCP.md`. No toca el formato `.kongroth`.
 - **Pruebas que toca:** `threeMfSlicerPlates`, `threeMfSlicerProject`, `slicerProjectSample`, `slicerProjectExport.store`, `SlicerProjectSection`, `ExportDialogPlates` y `headlessEquivalence`.
 - **Recorridos que toca:** `qa25e-exportar-placas`, `qa26-laminador-3mf` y `capturas-exportar-placas`.
 - **Riesgo: perfil no instalado.** Si el laminador no tiene esa impresora, crea una genérica con cama de 200 mm y las placas quedan corridas. Por eso el diálogo nombra la impresora.

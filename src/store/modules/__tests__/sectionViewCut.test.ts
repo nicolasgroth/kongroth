@@ -68,7 +68,7 @@ describe('set_section_view (lote 2)', () => {
   it('cambia orientación, posición, inclinación, giro, lado y relleno; la sesión no toca el proyecto', async () => {
     const res = await run('set_section_view', { enabled: true, orientation: 'tilted', positionMm: -4.5, tiltDeg: 45, turnDeg: 270, flipped: true, fill: false });
     expect(res.result).toEqual({ enabled: true, orientation: 'tilted', positionMm: -4.5, tiltDeg: 45, turnDeg: 270, flipped: true, fill: false });
-    // El proyecto guarda solo encendido y altura (el `.kura` no cambia).
+    // El proyecto guarda solo encendido y altura (el `.kongroth` no cambia).
     expect(store().sectionPlane).toEqual({ enabled: true, heightMm: 25 });
     // heightMm vuelve al horizontal aunque la vista estuviera inclinada (un cliente de antes no se rompe).
     const back = await run('set_section_view', { heightMm: 8 });

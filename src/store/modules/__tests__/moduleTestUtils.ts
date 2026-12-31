@@ -2,7 +2,7 @@
  * @file src/store/modules/__tests__/moduleTestUtils.ts
  * @description Ayudas compartidas por las pruebas de módulos del store: ejecutar un comando por el bus como lo haría
  * un origen (`mcp` por defecto), la preferencia de módulos en un `localStorage` en memoria (el entorno de pruebas es
- * Node) que se limpia antes y después de cada prueba junto con el store, y las rutas de un documento `.kura` que
+ * Node) que se limpia antes y después de cada prueba junto con el store, y las rutas de un documento `.kongroth` que
  * guardan estado de un módulo (para comprobar que no se filtra al proyecto), y encender módulos experimentales en un
  * bloque de pruebas (`useModulesOn`).
  * @author Nicolás Groth <ngroth@gmail.com>

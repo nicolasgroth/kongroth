@@ -4,7 +4,7 @@
  * `split_for_bed` funciona como antes, pero `cuts` y `strategy: 'natural'` responden `module-disabled` nombrando
  * «Cortes a mano» y «Por las partes de la figura» (criterio 3 y decisión 3a); encendidos, pasan. Con Dividir apagado
  * desaparecen la acción y Shift+C, se cierra el panel, `split_for_bed` responde `module-disabled` y sus formas se apagan
- * con aviso (criterio 4). Los proyectos abren igual con cualquier combinación y el `.kura` no cambia (criterio 7).
+ * con aviso (criterio 4). Los proyectos abren igual con cualquier combinación y el `.kongroth` no cambia (criterio 7).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -122,7 +122,7 @@ describe('Dividir apagado (criterio 4)', () => {
 });
 
 describe('proyectos (criterio 7)', () => {
-  it('un proyecto con piezas divididas abre igual con cualquier combinación de los módulos de Dividir, y el .kura no cambia', async () => {
+  it('un proyecto con piezas divididas abre igual con cualquier combinación de los módulos de Dividir, y el .kongroth no cambia', async () => {
     const box = await addBox(300);
     expect((await split({ id: box.id, ...BED })).ok).toBe(true);
     const saved = captureProject(store());
@@ -131,7 +131,7 @@ describe('proyectos (criterio 7)', () => {
     for (let mask = 0; mask < 1 << SPLIT_IDS.length; mask++) {
       SPLIT_IDS.forEach((id, i) => setRequestedModule(id, Boolean(mask & (1 << i))));
       const before = [...disabledModules()].sort();
-      const opened = await store().openProject(async () => ({ name: 'Dividido.kura', bytes }));
+      const opened = await store().openProject(async () => ({ name: 'Dividido.kongroth', bytes }));
       expect(opened, `combinación ${mask}`).toBe(true);
       // Mismas piezas, con sus uniones; el documento que se guardaría es el mismo y los interruptores no cambian.
       expect(decodeProject(encodeProject(captureProject(store()))), `combinación ${mask}`).toEqual(decodeProject(bytes));

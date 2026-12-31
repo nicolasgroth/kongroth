@@ -3,7 +3,7 @@
  * @description Módulo Vista de corte (`kura.section-view`, antes «Rayos X») en el store y el bus: `set_section_view` hace lo mismo que el
  * botón y el deslizador y valida su rango; apagado responde `module-disabled` nombrando el módulo y los demás comandos
  * siguen; apagarlo apaga la vista; el estado se guarda como preferencia (solo diferencias, tolera basura), sobrevive a
- * recargar, no entra al `.kura`, y abrir un proyecto con la vista guardada activa no la enciende ni cambia el
+ * recargar, no entra al `.kongroth`, y abrir un proyecto con la vista guardada activa no la enciende ni cambia el
  * interruptor; «Ver interior» de Ahuecar funciona con el módulo apagado.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -126,7 +126,7 @@ describe('preferencia (criterio 6)', () => {
     }
   });
 
-  it('no aparece en el .kura: ni en lo que se guarda ni en lo que se abre; y la comprobación detecta una fuga', async () => {
+  it('no aparece en el .kongroth: ni en lo que se guarda ni en lo que se abre; y la comprobación detecta una fuga', async () => {
     await addBox(10);
     setModuleEnabled(ID, false);
     const saved = captureProject(store());
@@ -142,7 +142,7 @@ describe('preferencia (criterio 6)', () => {
     setModuleEnabled(ID, false);
     const document = { ...captureProject(store()), sectionPlane: { enabled: true, heightMm: 7 } };
     const bytes = encodeProject(document);
-    const opened = await store().openProject(async () => ({ name: 'Con vista.kura', bytes }));
+    const opened = await store().openProject(async () => ({ name: 'Con vista.kongroth', bytes }));
     expect(opened).toBe(true);
     expect(store().sectionPlane).toEqual({ enabled: false, heightMm: 7 });
     expect(isModuleEnabled(ID)).toBe(false);

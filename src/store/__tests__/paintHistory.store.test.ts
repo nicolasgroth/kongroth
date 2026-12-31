@@ -3,7 +3,7 @@
  * @description Historial de pintura en el store: un trazo en vivo = UN paso guardado como delta,
  * deshacer/rehacer restauran exactamente (incluido "sin pintar"), un trazo sin cambios no deja paso
  * ni colores, pintar de una vez (relleno, MCP) también guarda delta, mezcla de deltas con
- * instantáneas y guardado `.kura` con deltas convertidos en instantáneas.
+ * instantáneas y guardado `.kongroth` con deltas convertidos en instantáneas.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -95,7 +95,7 @@ describe('pintar de una vez', () => {
   });
 });
 
-describe('archivo .kura con deltas', () => {
+describe('archivo .kongroth con deltas', () => {
   it('se guardan como instantáneas y el proyecto queda sin cambios tras guardar', async () => {
     const box = await addBox(10);
     liveStroke(box.id, topPoints, '#ff0000');

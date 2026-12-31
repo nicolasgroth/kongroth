@@ -2,7 +2,7 @@
  * @file e2e/qa25c-placas.spec.ts
  * @description QA independiente de la interfaz de placas (lote P2): una placa = interfaz de siempre, piezas que nacen
  * en la placa activa, duplicar/cortar en la placa 2, seleccionar activa la placa, mover a placa (deshacer en un paso),
- * fuera de volumen por placa, persistencia `.kura` y borrador, textos en es/en/de sin claves crudas ni el nombre anterior,
+ * fuera de volumen por placa, persistencia `.kongroth` y borrador, textos en es/en/de sin claves crudas ni el nombre anterior,
  * teclado solo, consola sin errores. Evidencia en `.eval-tmp/qa25c/`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -208,7 +208,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }])
 test.describe('qa25c placas: persistencia', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('guardar y reabrir .kura conserva placas, nombres y asignaciones; sin placas se guarda como antes', async ({ page }) => {
+  test('guardar y reabrir .kongroth conserva placas, nombres y asignaciones; sin placas se guarda como antes', async ({ page }) => {
     const errs = await abrir(page);
     await page.addInitScript(() => { delete (window as any).showSaveFilePicker; });
     await page.evaluate(() => { delete (window as any).showSaveFilePicker; (window as any).showSaveFilePicker = undefined; });
@@ -217,7 +217,7 @@ test.describe('qa25c placas: persistencia', () => {
     await cmd(page, 'create_primitive', { type: 'box', width: 30, depth: 30, height: 30, name: 'Solo' });
     const dl0 = page.waitForEvent('download');
     await page.evaluate(() => void (window as any).__s.getState().saveProject(true));
-    const f0 = join(dir, 'sin.kura');
+    const f0 = join(dir, 'sin.kongroth');
     await (await dl0).saveAs(f0);
     const v0 = await page.evaluate(async (bytes) => {
       const { decodeProject } = await import('/src/project/projectCodec.ts');
@@ -231,12 +231,12 @@ test.describe('qa25c placas: persistencia', () => {
     const antes = await st(page, (s) => ({ pl: s.plates.map((p: any) => [p.name, p.origin]), ob: s.objects.map((o: any) => [o.name, o.plateRef, [...o.position]]) }));
     const dl = page.waitForEvent('download');
     await page.evaluate(() => void (window as any).__s.getState().saveProject(true));
-    const f1 = join(dir, 'con.kura');
+    const f1 = join(dir, 'con.kongroth');
     await (await dl).saveAs(f1);
     await page.evaluate(() => (window as any).__s.getState().clearScene());
     const ch = page.waitForEvent('filechooser');
     await page.evaluate(() => void (window as any).__s.getState().openProject());
-    (await ch).setFiles({ name: 'con.kura', mimeType: 'application/octet-stream', buffer: readFileSync(f1) });
+    (await ch).setFiles({ name: 'con.kongroth', mimeType: 'application/octet-stream', buffer: readFileSync(f1) });
     const toasts = await st(page, (s) => (s.toasts ?? []).map((t: any) => t.message ?? t.text ?? JSON.stringify(t)));
     await expect.poll(() => st(page, (s) => s.objects.length), { timeout: 30000, message: `toasts: ${JSON.stringify(toasts)}` }).toBe(2);
     const despues = await st(page, (s) => ({ pl: s.plates.map((p: any) => [p.name, p.origin]), ob: s.objects.map((o: any) => [o.name, o.plateRef, [...o.position]]) }));

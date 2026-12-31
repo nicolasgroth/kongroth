@@ -3,7 +3,7 @@
  * @description Identidad de un paso del historial. Deshacer y rehacer cambian la instantánea que lo guarda, así que ni la
  * referencia ni la cantidad de pasos dicen si «este paso» sigue aplicado: la identidad acompaña al paso en ese cambio
  * y recuerda si está deshecho. La usan el «Deshacer» de los avisos y los paneles que muestran un resultado aplicado. Vive solo en
- * memoria (muere con el paso, sin retener la escena) y no entra en el `.kura`.
+ * memoria (muere con el paso, sin retener la escena) y no entra en el `.kongroth`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

@@ -50,6 +50,10 @@
       "icons/icon.ico",
       "icons/icon.png"
     ],
+    "fileAssociations": [
+      { "ext": ["kongroth"], "name": "Kongroth.Project", "description": "Proyecto de Kongroth", "role": "Editor" },
+      { "ext": ["kura"], "name": "Kongroth.LegacyProject", "description": "Proyecto de Kongroth (.kura)", "role": "Editor" }
+    ],
     "publisher": "ISGROTH — Innovación y Soluciones GROTH",
     "copyright": "Copyright (c) 2026 Nicolás Groth — ISGROTH (Innovación y Soluciones GROTH)"
   }

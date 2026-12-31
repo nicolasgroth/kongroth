@@ -213,7 +213,7 @@ function semanticIssues(recipe: Recipe): { issues: RecipeIssue[]; value?: Valida
   return { issues: [], work, value: { recipe, exprs, params, paramOrder, deriveOrder, stepIndex } };
 }
 
-/** Valida un objeto ya leído (por ejemplo desde un `.kura` o desde el MCP). */
+/** Valida un objeto ya leído (por ejemplo desde un `.kongroth` o desde el MCP). */
 export function validateRecipe(input: unknown): ValidationResult {
   if (input !== null && typeof input === 'object' && !Array.isArray(input)) {
     const format = (input as { format?: unknown }).format;

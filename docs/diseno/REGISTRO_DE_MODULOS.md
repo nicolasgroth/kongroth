@@ -62,7 +62,7 @@ Respecto de `docs/EXTENSIONES.md`: mismos campos de identidad y la misma clave `
 - No aparece en menú, paleta, barra de vista ni ayuda de atajos; su tecla no hace nada. Si su panel o su vista estaban activos, se cierran al apagarlo.
 - Sus comandos responden `ok: false` con el código nuevo `module-disabled` (se agrega a `CommandErrorCode`) y un mensaje traducido que nombra el módulo.
 - Su herramienta MCP no se lista; si un cliente la llama igual, recibe el mismo código.
-- Los proyectos abren igual: un módulo no guarda nada propio en el `.kura`.
+- Los proyectos abren igual: un módulo no guarda nada propio en el `.kongroth`.
 - Apagar un módulo apaga los que lo declaran en `requires`, con aviso.
 - **Dónde se guarda:** preferencias (`localStorage`, clave `kura3d-modules`, por `preferencesStorage.ts`), solo las diferencias respecto de `defaultEnabled`. Nunca en el proyecto.
 - **Servidor MCP (propuesta):** con la app conectada, la app envía por el puente la lista de apagados al conectar y en cada cambio. Sin la app, valen los `defaultEnabled` (estables activos, experimentales apagados) y una variable de entorno permite cambiarlo.
@@ -110,7 +110,7 @@ Visor                                Panel «Vista de corte»
 - La parte de un lado del plano no se dibuja; la sección se ve rellena, con borde y un color distinto del de la pieza. Los huecos interiores quedan vacíos.
 - **No cambia la geometría:** no agrega pasos a deshacer y exportar con la vista activa da el mismo archivo.
 - El recorte en sí (los planos de recorte de los materiales en `SceneContent.tsx` y `SceneMeshItem.tsx`) queda en el núcleo, porque «Ver interior» de Ahuecar lo necesita aunque el módulo esté apagado. El módulo aporta controles, tapa, comandos y herramientas.
-- La orientación, los ángulos y la tapa son estado de la sesión y no se guardan. `sectionPlane` sigue en el proyecto como hoy (activo y altura): así no cambia el formato `.kura` ni sus cerca de 20 pruebas.
+- La orientación, los ángulos y la tapa son estado de la sesión y no se guardan. `sectionPlane` sigue en el proyecto como hoy (activo y altura): así no cambia el formato `.kongroth` ni sus cerca de 20 pruebas.
 - Aporta al bus y al MCP: `set_section_view` (cambia la vista; exige la app conectada) y `measure_section` (lectura; por pieza: área, perímetro, contornos y si la sección cierra; funciona sin la app).
 
 Dos caminos para dibujar la tapa:
@@ -142,7 +142,7 @@ Criterios de aceptación:
 3. Al apagarlo desaparecen su botón y su entrada de la paleta, la tecla X no hace nada y, si la vista estaba activa, se apaga.
 4. Apagado, `set_section_view` responde `ok: false` con `errorCode: 'module-disabled'` y un mensaje que nombra el módulo; los demás comandos siguen respondiendo.
 5. Apagado, `kura_set_section_view` no está en la lista de herramientas y llamarla da `module-disabled`; al encenderlo vuelve a la lista sin reiniciar el servidor.
-6. El estado sobrevive a recargar la página, no aparece en el `.kura`, y abrir un proyecto con el módulo apagado no falla ni cambia el interruptor.
+6. El estado sobrevive a recargar la página, no aparece en el `.kongroth`, y abrir un proyecto con el módulo apagado no falla ni cambia el interruptor.
 7. «Ver interior» de Ahuecar funciona con el módulo apagado.
 8. La prueba de paridad falla si un manifiesto declara un comando, herramienta, acción o panel sin su enlace, o al revés.
 9. `dependencyRules.test.ts` pasa con una regla nueva: los manifiestos de `src/core/modules/**` no importan el motor ni la escena (los lee `core/commands`, que es contrato puro), además de la regla general de `src/core`.

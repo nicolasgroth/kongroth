@@ -35,7 +35,7 @@ import type { Plane } from './zoneLinalg';
 import { repairZonePieces, ZONES_DEFAULT_ON_OPEN_PIECES, type ZoneOpenPiece, type ZonesOnOpenPieces } from './zonePieceRepair';
 
 const AXES: SplitAxis[] = ['x', 'y', 'z'];
-/** Largo máximo del código de una pieza (el de `metadata.split.code` en el `.kura`). */
+/** Largo máximo del código de una pieza (el de `metadata.split.code` en el `.kongroth`). */
 const MAX_CODE_LENGTH = 16;
 
 export interface ZoneSplitOptions extends BedSplitExecuteOptions {

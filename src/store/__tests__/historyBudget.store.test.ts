@@ -1,7 +1,7 @@
 /**
  * @file src/store/__tests__/historyBudget.store.test.ts
  * @description Historial por presupuesto de memoria en el store: descarte de pasos antiguos, máximo
- * duro, aviso único por sesión, preferencia persistida y compatibilidad del archivo `.kura`
+ * duro, aviso único por sesión, preferencia persistida y compatibilidad del archivo `.kongroth`
  * (recorte al guardar y lectura de archivos con el tope anterior de 40 pasos).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -126,7 +126,7 @@ describe('Preferencia del historial', () => {
   });
 });
 
-describe('Archivo .kura con historial largo', () => {
+describe('Archivo .kongroth con historial largo', () => {
   beforeEach(() => resetStore());
 
   it('guarda solo los pasos más recientes (máx. 40) y se vuelve a leer', async () => {

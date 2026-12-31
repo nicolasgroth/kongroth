@@ -485,7 +485,7 @@ function reglasExtra(disposicion: f.Disposicion) {
       if (await d.isEnabled()) expect(quedo).toBe(origen);
       await p.evaluate(() => (window as any).__s.getState().redo());
     });
-    test('cargar un .kura desde el selector de archivos no deja el foco en BODY', async () => {
+    test('cargar un .kongroth desde el selector de archivos no deja el foco en BODY', async () => {
       const p = await reponer();
       const { bytes } = await guardarDescarga(p);
       const ya = p.getByRole('button', { name: 'Ya lo guardé', exact: true });
@@ -512,11 +512,11 @@ function reglasExtra(disposicion: f.Disposicion) {
       await f.esperarFocoEn(p, 'dialog[open]');
       expect(await llegarA(p, /^Descartar$/, { max: 8 }), 'botón Descartar').toBe(true);
       await p.keyboard.press('Enter');
-      await (await chooser).setFiles({ name: 'vuelta.kura', mimeType: 'application/octet-stream', buffer: bytes });
+      await (await chooser).setFiles({ name: 'vuelta.kongroth', mimeType: 'application/octet-stream', buffer: bytes });
       await expect.poll(() => f.nPiezas(p), { timeout: 30_000 }).toBe(guardadas);
       await expect.poll(() => f.nPiezas(p)).toBeGreaterThan(0);
       const quedo = await f.focoAsentado(p);
-      test.info().annotations.push({ type: 'foco tras abrir .kura', description: quedo });
+      test.info().annotations.push({ type: 'foco tras abrir .kongroth', description: quedo });
       expect(quedo).not.toBe('BODY');
     });
     test('sin errores de consola', () => { expect(sinRuido28(c.errs())).toEqual([]); });

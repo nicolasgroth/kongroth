@@ -165,7 +165,7 @@ test('abrir: al armar la escena Cancelar está apagado con su motivo y Esc no qu
       w.__armando.aceptado = s.requestCancelBusyOperation();
     });
   });
-  const abierto = await page.evaluate(() => (window as any).__s.getState().openProject(async () => ({ name: 'fenix.kura', bytes: (window as any).__bytes })));
+  const abierto = await page.evaluate(() => (window as any).__s.getState().openProject(async () => ({ name: 'fenix.kongroth', bytes: (window as any).__bytes })));
   expect(abierto).toBe(true);
   expect(await page.evaluate(() => (window as any).__armando)).toEqual({ apagado: true, motivo: 'progress.blocked.scene', aceptado: false });
   const reparada = await page.evaluate(async () => {

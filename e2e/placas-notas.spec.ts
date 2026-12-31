@@ -1,7 +1,7 @@
 /**
  * @file e2e/placas-notas.spec.ts
  * @description Notas por placa a 1024 px: crear, editar y borrar la nota con el lápiz de la tira de placas sin mover
- * ninguna pieza, un paso de Deshacer por cambio; guardar el `.kura` y reabrirlo (la nota vuelve idéntica), exportar el
+ * ninguna pieza, un paso de Deshacer por cambio; guardar el `.kongroth` y reabrirlo (la nota vuelve idéntica), exportar el
  * 3MF de la escena completa e importarlo (la nota vuelve) y recuperar el borrador tras recargar.
  * Ejecuta con `KURA_URL=http://127.0.0.1:5212/ npx playwright test e2e/placas-notas.spec.ts`.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -40,7 +40,7 @@ async function bytesDe(download: import('@playwright/test').Download): Promise<n
 
 test.use({ viewport: { width: 1024, height: 768 } });
 
-test('nota de placa: crear, editar, borrar, deshacer, .kura, 3MF y borrador', async ({ page }) => {
+test('nota de placa: crear, editar, borrar, deshacer, .kongroth, 3MF y borrador', async ({ page }) => {
   test.setTimeout(180_000);
   await page.addInitScript(() => { delete (window as any).showSaveFilePicker; (window as any).showSaveFilePicker = undefined; });
   await abrir(page);
@@ -81,7 +81,7 @@ test('nota de placa: crear, editar, borrar, deshacer, .kura, 3MF y borrador', as
   expect(await notas(page)).toEqual([['Placa 1', NOTA], ['Placa 2', NOTA_2]]);
   expect(await poses(page)).toEqual(inicio);
 
-  // Guardar el .kura (descarga en la web) y reabrirlo: la nota vuelve idéntica.
+  // Guardar el .kongroth (descarga en la web) y reabrirlo: la nota vuelve idéntica.
   const kura = page.waitForEvent('download');
   await page.evaluate(() => void (window as any).__s.getState().saveProject(true));
   const kuraBytes = await bytesDe(await kura);
@@ -89,7 +89,7 @@ test('nota de placa: crear, editar, borrar, deshacer, .kura, 3MF y borrador', as
   const guardadas = await notas(page);
   await S(page, (s) => s.newProject?.());
   expect(await page.evaluate(async (data) =>
-    (window as any).__s.getState().openProject(async () => ({ name: 'notas.kura', bytes: new Uint8Array(data) })), kuraBytes)).toBe(true);
+    (window as any).__s.getState().openProject(async () => ({ name: 'notas.kongroth', bytes: new Uint8Array(data) })), kuraBytes)).toBe(true);
   expect(await notas(page)).toEqual(guardadas);
   expect(await poses(page)).toEqual(inicio);
 

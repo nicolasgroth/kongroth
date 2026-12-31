@@ -94,7 +94,7 @@ describe('exportación desde el store', () => {
   beforeEach(async () => {
     await get().createPrimitive('box', { width: 10, height: 10, depth: 10 });
     await get().createPrimitive('sphere', { radius: 5 });
-    useKuraStore.setState({ projectName: 'Soporte cámara.kura' });
+    useKuraStore.setState({ projectName: 'Soporte cámara.kongroth' });
   });
 
   it('usa el nombre del proyecto y exporta OBJ con su MTL', async () => {

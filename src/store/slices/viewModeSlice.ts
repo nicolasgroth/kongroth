@@ -2,7 +2,7 @@
  * @file src/store/slices/viewModeSlice.ts
  * @description Selector de modos de vista Imprimir / Armado / Libre (lote P4). `setViewMode` cambia la disposición real
  * con `setLayout` (que no agrega paso de deshacer) y, para «Libre», activa la preferencia de sesión `freeView` (no entra
- * en el `.kura` ni en el historial). Si la escena está ocupada o hay un trazo de pintura abierto, no cambia nada y
+ * en el `.kongroth` ni en el historial). Si la escena está ocupada o hay un trazo de pintura abierto, no cambia nada y
  * devuelve el motivo. También guarda la separación visual de la figura (`figureExplode`, solo dibujo, fuera del
  * historial): vuelve a 0 al volver a Imprimir.
  * @author Nicolás Groth <ngroth@gmail.com>

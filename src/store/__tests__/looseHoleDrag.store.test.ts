@@ -166,7 +166,7 @@ it('cancelar, deshacer y rehacer reponen el lugar que un proyecto viejo traía a
   const bytes = encodeProjectImage(captureProject(store()));
   expect(decodeProject(bytes).objects).toHaveLength(2);
   await resetStore();
-  expect(await store().openProject(async () => ({ name: 'x.kura', bytes }))).toBe(true);
+  expect(await store().openProject(async () => ({ name: 'x.kongroth', bytes }))).toBe(true);
   const opened = poses();
   expect(byId(hole)!.restPose?.position).toEqual([8, -10, -4]);
   // La pieza llega a su hueco: desde ahí se imprimen como se ven juntos.

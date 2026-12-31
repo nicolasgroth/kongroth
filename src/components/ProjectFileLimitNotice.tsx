@@ -1,6 +1,6 @@
 /**
  * @file src/components/ProjectFileLimitNotice.tsx
- * @description Aviso en el pie de página cuando la escena no cabe en un archivo de proyecto `.kura`: aparece apenas
+ * @description Aviso en el pie de página cuando la escena no cabe en un archivo de proyecto `.kongroth`: aparece apenas
  * la escena supera el límite (al importar o al terminar una operación), queda a la vista mientras dure y dice qué
  * hacer. Al aparecer también deja un mensaje en el centro de mensajes, así no se descubre recién al guardar. Como el
  * historial se recorta hasta caber, el aviso del pie solo sale por la escena. Aparte, la primera vez en cada proyecto

@@ -4,7 +4,7 @@
  * sobre una pieza escalada; al aplicar las restas el poste se une a la pieza y el agujero la corta: un solo cuerpo
  * cerrado, volumen agregado y removido según poste y agujero (± 1 %) y agujero del diámetro y la profundidad
  * pedidos. También: un solo paso de deshacer, seguir a la pieza al moverla y escalarla conservando medidas,
- * duplicar y borrar con la pieza, metadatos en el .kura y no colocar si el poste es más ancho que la cara.
+ * duplicar y borrar con la pieza, metadatos en el .kongroth y no colocar si el poste es más ancho que la cara.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -184,7 +184,7 @@ describe('torreta: ciclo de vida con su pieza', () => {
     expect(bosses()).toHaveLength(2);
   });
 
-  it('los metadatos viajan en el .kura', async () => {
+  it('los metadatos viajan en el .kongroth', async () => {
     const host = await box30();
     const placed = (await store().addScrewBoss({ hostId: host.id, params: M3, point: [0, 30, 0], normal: [0, 1, 0] }))!;
     const s = store();
@@ -197,7 +197,7 @@ describe('torreta: ciclo de vida con su pieza', () => {
     expect(back.find((o) => o.id === placed.hole.id)!.metadata?.addon).toEqual(placed.hole.metadata?.addon);
   });
 
-  it('un .kura con medidas de torreta fuera de rango se rechaza', async () => {
+  it('un .kongroth con medidas de torreta fuera de rango se rechaza', async () => {
     const host = await box30();
     const placed = (await store().addScrewBoss({ hostId: host.id, params: M3, point: [0, 30, 0], normal: [0, 1, 0] }))!;
     const bad = { ...placed.post, metadata: { addon: { ...placed.post.metadata!.addon!, params: { ...M3, outerDiameterMm: 2 } } } } as SceneObject;

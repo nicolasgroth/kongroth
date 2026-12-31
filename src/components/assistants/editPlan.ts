@@ -2,7 +2,7 @@
  * @file src/components/assistants/editPlan.ts
  * @description «Editar con el asistente»: a partir de una pieza creada por una receta, arma la sesión de edición
  * (receta, piezas del juego, respuestas y variante guardadas) o explica por qué no se puede (la receta ya no existe o
- * cambió de versión mayor). Las respuestas guardadas vienen del `.kura`, o sea que no son de fiar: solo pasan las que
+ * cambió de versión mayor). Las respuestas guardadas vienen del `.kongroth`, o sea que no son de fiar: solo pasan las que
  * corresponden a un parámetro de la receta con el tipo correcto (el rango lo sigue juzgando el motor en el
  * formulario). Puro y sin React.
  * @author Nicolás Groth <ngroth@gmail.com>

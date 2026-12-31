@@ -1,6 +1,6 @@
 /**
  * @file src/components/ProjectDropTarget.tsx
- * @description Zona de arrastrar y soltar sobre la ventana: abre un proyecto .kura o importa un lote
+ * @description Zona de arrastrar y soltar sobre la ventana: abre un proyecto o importa un lote
  * de modelos (STL, 3MF, OBJ+MTL, PLY) de forma parcial, con validación de tamaño, en navegador y en Tauri.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -12,6 +12,7 @@ import { FileUp } from 'lucide-react';
 import { t } from '../i18n';
 import * as engine from '../engine';
 import { MODEL_IO_LIMITS } from '../engine/operationLimits';
+import { isProjectFileName } from '../project/projectExtension';
 import { MAX_PROJECT_BYTES, ProjectCodecError } from '../project/projectSchema';
 import { useKuraStore } from '../store/useKuraStore';
 import { exactArrayBuffer, isTauriRuntime } from '../utils/platformBridge';
@@ -46,7 +47,7 @@ async function acceptDrop(files: DroppedFile[]) {
     state.addToast(t(state.language, 'fileProject.busy'), 'info');
     return;
   }
-  if (files.length === 1 && /\.kura$/i.test(files[0].name)) {
+  if (files.length === 1 && isProjectFileName(files[0].name)) {
     if (!state.engineReady) {
       state.addToast(t(state.language, 'fileProject.busy'), 'info');
       return;

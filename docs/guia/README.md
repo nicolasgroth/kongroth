@@ -35,7 +35,7 @@ Guías paso a paso, pensadas para quien imprime en 3D y no programa. Cada una ti
 | [Avance y cancelar](avance-y-cancelar.md) | El cuadro de avance de las operaciones largas, cómo cancelarlas y su ajuste |
 | [Módulos](modulos.md) | Encender o apagar funciones; Dividir por zonas y Detallar, en prueba |
 | [Exportar](exportar.md) | STL, 3MF con grupos y colores, selección o escena |
-| [Guardar y recuperar](guardar-y-recuperar.md) | Proyecto `.kura`, datos del proyecto (descripción, notas, autor) y borrador de recuperación |
+| [Guardar y recuperar](guardar-y-recuperar.md) | Proyecto `.kongroth`, datos del proyecto (descripción, notas, autor) y borrador de recuperación |
 
 Para conectar un asistente de IA a Kongroth, mira el [servidor MCP](../MCP.md).
 

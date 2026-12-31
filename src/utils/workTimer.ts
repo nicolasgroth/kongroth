@@ -2,7 +2,7 @@
  * @file src/utils/workTimer.ts
  * @description Contador sobrio del tiempo de trabajo del proyecto: suma segundos solo mientras la app está en primer
  * plano (pestaña visible y con foco) y hubo actividad (puntero, teclado, rueda o toque) en los últimos 2 minutos.
- * Sin telemetría: el total solo se guarda en el `.kura` (`info.workSeconds`) y en el borrador de recuperación.
+ * Sin telemetría: el total solo se guarda en el `.kongroth` (`info.workSeconds`) y en el borrador de recuperación.
  * El reloj es inyectable para probarlo sin esperar. `useWorkTimer` lo conecta al store y a los eventos del navegador.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

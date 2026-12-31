@@ -1,6 +1,6 @@
 /**
  * @file src/project/primitiveParamsBounds.ts
- * @description Acota los parámetros de primitiva de un proyecto .kura a los rangos del motor
+ * @description Acota los parámetros de primitiva de un proyecto .kongroth a los rangos del motor
  * (`primitiveLimits.ts`). Se acota en vez de rechazar: la malla va guardada aparte, así que un
  * proyecto antiguo o editado a mano con un valor fuera de rango se sigue abriendo igual y solo
  * sus parámetros editables quedan dentro de lo que la interfaz y el motor aceptan.

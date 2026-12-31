@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectCodec.worker.ts
- * @description Web Worker que codifica (v6, con el deflate nativo si existe) y decodifica proyectos .kura fuera del hilo principal,
+ * @description Web Worker que codifica (v6, con el deflate nativo si existe) y decodifica proyectos .kongroth fuera del hilo principal,
  * transfiriendo los buffers de geometría; al guardar, envía el avance (`{ progress }`) antes de la respuesta. Es un
  * Worker compartido: cada respuesta lleva el `id` de su petición.
  * @author Nicolás Groth <ngroth@gmail.com>

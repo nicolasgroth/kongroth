@@ -61,7 +61,7 @@ describe('guardar: tramo previo al códec', () => {
     let start = 0;
     vi.mocked(saveProjectFile).mockImplementation(async (name, data) => {
       if (typeof data === 'function') await data();
-      return { name, location: 'C:/esfera.kura' };
+      return { name, location: 'C:/esfera.kongroth' };
     });
     const unsubscribe = useKuraStore.subscribe((s) => {
       if (Number.isNaN(firstProgressMs) && s.busyProgress?.name === 'project_save') firstProgressMs = performance.now() - start;

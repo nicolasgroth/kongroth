@@ -5,7 +5,7 @@
  * izquierda (visible u oculta; se recuerda entre sesiones como preferencia de interfaz; el antiguo estado
  * «compacta» guardado se lee como visible, porque la barra ya solo lleva el árbol de Escena) y el ancho
  * del panel derecho contextual. Ninguna
- * entra en el historial ni en el `.kura`, ni cambia la geometría. Independientes del modo sin distracciones.
+ * entra en el historial ni en el `.kongroth`, ni cambia la geometría. Independientes del modo sin distracciones.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

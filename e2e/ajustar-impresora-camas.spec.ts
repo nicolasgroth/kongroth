@@ -64,7 +64,7 @@ test('proyecto con otra cama: aviso con Usar mi cama y Mantener la del proyecto'
   });
   const abrirProyecto = () => page.evaluate(async (b) => {
     const s = (window as any).__s;
-    return s.getState().openProject(async () => ({ bytes: new Uint8Array(b), name: 'otra-cama.kura' }));
+    return s.getState().openProject(async () => ({ bytes: new Uint8Array(b), name: 'otra-cama.kongroth' }));
   }, bytes);
 
   expect(await abrirProyecto()).toBe(true);

@@ -206,7 +206,7 @@ test.describe('2. módulos', () => {
     expect(errs.filter((e) => !/GL Driver|ReadPixels/.test(e))).toEqual([]);
   });
 
-  test('un .kura con piezas divididas abre igual con Dividir apagado', async ({ page }) => {
+  test('un .kongroth con piezas divididas abre igual con Dividir apagado', async ({ page }) => {
     test.setTimeout(240_000);
     const errs = await abrirWeb(page);
     const id = await crearPrimitiva(page, 'box', 'Barra', [0, 0, 0], { width: 300, height: 30, depth: 30 });

@@ -108,8 +108,8 @@ describe('Datos del proyecto (panel)', () => {
 
   it('en recientes (web) se ven descripción y fecha de modificación, pero no las notas', () => {
     const modifiedAt = new Date(Date.now() - 2 * 3_600_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
-    localStorage.setItem(RECENT_PROJECTS_KEY, JSON.stringify([{ name: 'Caja.kura', openedAt: Date.now() }]));
-    localStorage.setItem(RECENT_INFO_KEY, JSON.stringify([['Caja.kura', { description: 'Caja con tapa', modifiedAt, notes: 'SECRETO' }]]));
+    localStorage.setItem(RECENT_PROJECTS_KEY, JSON.stringify([{ name: 'Caja.kongroth', openedAt: Date.now() }]));
+    localStorage.setItem(RECENT_INFO_KEY, JSON.stringify([['Caja.kongroth', { description: 'Caja con tapa', modifiedAt, notes: 'SECRETO' }]]));
     render(<ProjectFileActions />);
     const group = screen.getByRole('group', { name: t('es', 'project.recent.title') });
     expect(within(group).getByTestId('recent-description').textContent).toBe('Caja con tapa');
@@ -124,7 +124,7 @@ describe('Datos del proyecto (panel)', () => {
     const group = screen.getByRole('group', { name: t('es', 'project.recent.title') });
     expect(within(group).queryByTestId('recent-description')).toBeNull();
     await act(async () => {
-      useKuraStore.setState({ projectName: 'Soporte.kura', projectInfo: { ...useKuraStore.getState().projectInfo, description: 'Soporte de auriculares' } } as never);
+      useKuraStore.setState({ projectName: 'Soporte.kongroth', projectInfo: { ...useKuraStore.getState().projectInfo, description: 'Soporte de auriculares' } } as never);
       useKuraStore.setState({ savedProject: { ...(useKuraStore.getState().savedProject as object) } } as never);
     });
     expect(within(screen.getByRole('group', { name: t('es', 'project.recent.title') })).getByTestId('recent-description').textContent).toBe('Soporte de auriculares');

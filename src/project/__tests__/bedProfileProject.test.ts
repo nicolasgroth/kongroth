@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * @file src/project/__tests__/bedProfileProject.test.ts
- * @description La cama activa del proyecto en el `.kura`: una cama del usuario con margen viaja y
+ * @description La cama activa del proyecto en el `.kongroth`: una cama del usuario con margen viaja y
  * vuelve igual (sin subir la versión del formato), un margen fuera de rango se rechaza, y los perfiles
  * guardados en preferencias se validan y sanean.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -23,12 +23,12 @@ const doc = (printerProfile = userBed): ProjectDocument => ({
   customBedDimensions: null, sectionPlane: { enabled: false, heightMm: 25 }, snapGridMm: 1,
 });
 
-describe('cama del proyecto en el .kura', () => {
+describe('cama del proyecto en el .kongroth', () => {
   it('una cama del usuario con margen viaja y vuelve igual', () => {
     expect(decodeProject(encodeProject(doc())).printerProfile).toEqual(userBed);
   });
 
-  it('una cama de fábrica no escribe margen (los .kura siguen legibles por versiones anteriores)', () => {
+  it('una cama de fábrica no escribe margen (los .kongroth siguen legibles por versiones anteriores)', () => {
     const bytes = encodeProject(doc(DEFAULT_PRINTER_PROFILES[0]));
     expect(new TextDecoder().decode(bytes)).not.toContain('marginMm');
     expect(decodeProject(bytes).printerProfile).toEqual(DEFAULT_PRINTER_PROFILES[0]);

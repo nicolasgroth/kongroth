@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/recoveryDraftPlates.test.ts
- * @description El borrador de recuperación valida placas y `restPose` con el mismo rigor que el `.kura`: rechaza las
+ * @description El borrador de recuperación valida placas y `restPose` con el mismo rigor que el `.kongroth`: rechaza las
  * mismas placas malformadas y poses fuera de forma, sanea igual (ids repetidos, referencias rotas) y, como al abrir
  * un archivo, repara un nombre de placa vacío con uno por defecto sin perder la placa.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -90,7 +90,7 @@ describe('borrador de recuperación: placas y poses malformadas', () => {
     expect(back.objects[0].restPose).toEqual(rest);
   });
 
-  it('placas con id repetido se reducen a la primera, como en el .kura', async () => {
+  it('placas con id repetido se reducen a la primera, como en el .kongroth', async () => {
     const back = (await assembleEdited((c) => { c.plates.push({ ...c.plates[0], name: 'copia' }); }))();
     expect(back.plates!.map((p) => p.name)).toEqual(['Placa 1', 'Cabeza']);
   });
@@ -104,7 +104,7 @@ describe('nombre de placa vacío al abrir', () => {
     expect(back.objects.map((o) => o.plateRef)).toEqual(['p1', 'p2']);
   });
 
-  it('el .kura lo repara igual', () => {
+  it('el .kongroth lo repara igual', () => {
     const bytes = repackKura(encodeProjectImage(doc()), 4, (m) => { (m.current as unknown as Scene).plates[0].name = ''; });
     const back = decodeProject(bytes);
     expect(back.plates!.map((p) => p.id)).toEqual(['p1', 'p2']);

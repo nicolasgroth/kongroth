@@ -56,7 +56,7 @@ const pieceColors = (page: Page) => page.evaluate(() => (window as any).__s.getS
 test('dividir una esfera pintada por cama: las piezas se ven pintadas, deshacer, rehacer y reabrir el proyecto', async ({ page }) => {
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1280, height: 800 });
-  // Sin selector de archivos: Guardar descarga el .kura (como en ux-escena-guardar)
+  // Sin selector de archivos: Guardar descarga el .kongroth (como en ux-escena-guardar)
   await page.addInitScript(() => {
     (window as any).showSaveFilePicker = undefined;
   });
@@ -125,7 +125,7 @@ test('dividir una esfera pintada por cama: las piezas se ven pintadas, deshacer,
   await page.getByRole('button', { name: 'Ya lo guardé' }).click({ timeout: 5000 }).catch(() => undefined);
   const bytes = (await (await archivo.createReadStream())!.toArray()).map((c) => Array.from(c as Buffer)).flat();
   await page.evaluate(async (data) => {
-    await (window as any).__s.getState().openProject(async () => ({ name: 'bola-pintada.kura', bytes: new Uint8Array(data) }));
+    await (window as any).__s.getState().openProject(async () => ({ name: 'bola-pintada.kongroth', bytes: new Uint8Array(data) }));
   }, bytes);
   await expect.poll(() => pieces(page), { timeout: 60_000 }).toBe(n);
   await page.evaluate(() => (window as any).__s.getState().clearSelection());

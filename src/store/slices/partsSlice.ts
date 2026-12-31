@@ -161,7 +161,7 @@ export function createPartsSlice(ctx: StoreContext): Partial<KuraStoreState> {
         }
         const { result, change } = await runEngine('splitForBed', { obj, plan, options: { ...request.execute, bed: request.bed } });
         assertCurrent([obj]);
-        // Lo que dijo el motor viaja con el grupo (se guarda en el .kura) y se muestra junto a cada unión.
+        // Lo que dijo el motor viaja con el grupo (se guarda en el .kongroth) y se muestra junto a cada unión.
         const notes = buildGroupNotes(change.warnings, result.assembly);
         const step = commitChange({ ...change, added: attachNotesToParts(change.added ?? [], notes) }, { select: result.parts.map((p) => p.id) });
         // El grupo dividido se encuadra siempre (aunque haya otros objetos en escena).

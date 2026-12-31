@@ -1,6 +1,6 @@
 /**
  * @file src/project/historyFileFit.ts
- * @description Historial que viaja en el `.kura` y además cabe en el archivo. Primero el recorte habitual (40 pasos o
+ * @description Historial que viaja en el `.kongroth` y además cabe en el archivo. Primero el recorte habitual (40 pasos o
  * 64 MB, `trimHistoryForFile`); si con él la escena no cabe, descarta más pasos en el mismo orden (los más antiguos del
  * pasado hasta dejar uno, luego los más lejanos del futuro y al final el último del pasado) hasta que
  * `projectFileExcess` diga que cabe, con esa misma cuenta (una sola fuente de verdad). Como se descarta siempre el paso

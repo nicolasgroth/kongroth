@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/projectCodecV6.perf.test.ts
- * @description Tiempo de guardar y abrir un .kura v6 grande (solo con `npm run test:perf`): esfera de 500 mil
+ * @description Tiempo de guardar y abrir un .kongroth v6 grande (solo con `npm run test:perf`): esfera de 500 mil
  * triángulos, guardado por el camino nativo (`CompressionStream`) y por el respaldo (fflate), y apertura.
  * Umbrales holgados, en ms; los tiempos medidos quedan en la salida.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -46,7 +46,7 @@ async function timed<T>(fn: () => T | Promise<T>): Promise<[T, number]> {
   return [value, performance.now() - t0];
 }
 
-describe('.kura v6: rendimiento', () => {
+describe('.kongroth v6: rendimiento', () => {
   it('guarda y abre 500 mil triángulos dentro de umbral por los dos caminos', async () => {
     const doc = sphereDocument(250, 1000);
     expect(doc.objects[0].mesh.indices.length / 3).toBe(500_000);

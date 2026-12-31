@@ -2,7 +2,7 @@
  * @file src/core/recipes/run/provenance.ts
  * @description Procedencia de los objetos generados (`metadata.recipe`): huella SHA-256 del JSON canónico de la
  * receta (claves ordenadas, sin espacios) y las respuestas explícitas simples. Archivos y objetos elegidos no se
- * guardan (se nombran en `omitted`). La copia de la receta en el `.kura` es del lote RCP-03.
+ * guardan (se nombran en `omitted`). La copia de la receta en el `.kongroth` es del lote RCP-03.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

@@ -130,7 +130,7 @@ describe('Actualizar reemplaza el juego en un paso', () => {
   });
 });
 
-describe('robustez de lo guardado en el .kura', () => {
+describe('robustez de lo guardado en el .kongroth', () => {
   const withProvenance = async (patch: Record<string, unknown>) => {
     await create({ w: 70 });
     const [box] = pieces();

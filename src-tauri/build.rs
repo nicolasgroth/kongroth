@@ -8,6 +8,7 @@
 const COMMANDS: &[&str] = &[
     "open_kura_project",
     "save_kura_project",
+    "startup_project_open",
     "recent_projects_list",
     "recent_project_open",
     "recent_projects_remove",

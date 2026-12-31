@@ -1,6 +1,6 @@
 /**
  * @file src/project/__tests__/longPlateNote.test.ts
- * @description Un `.kura` o un borrador con una nota de placa de más de 500 caracteres abre: la nota queda recortada entre
+ * @description Un `.kongroth` o un borrador con una nota de placa de más de 500 caracteres abre: la nota queda recortada entre
  * caracteres completos, con un aviso que nombra la placa, y no se pierde nada más (piezas, placas, historial). Lo que se
  * guarda después nunca pasa de 500. En `main` el mismo archivo se rechazaba entero («no es válido o está dañado»).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -47,7 +47,7 @@ describe('nota de placa de más de 500 caracteres en un proyecto guardado', () =
     const doc = await twoPlates();
     const bytes = withLongNote(encodeProjectImage(doc));
     useKuraStore.setState({ toastHistory: [] });
-    expect(await store().openProject(async () => ({ bytes, name: 'larga.kura' }) as never)).toBe(true);
+    expect(await store().openProject(async () => ({ bytes, name: 'larga.kongroth' }) as never)).toBe(true);
 
     expect(store().plates[1].description).toBe('n'.repeat(MAX_PLATE_DESCRIPTION - 4));
     expect(store().plates.map(({ description: _d, ...p }) => p)).toEqual(doc.plates!.map(({ description: _d, ...p }) => p));
@@ -67,7 +67,7 @@ describe('nota de placa de más de 500 caracteres en un proyecto guardado', () =
     const exact = 'x'.repeat(MAX_PLATE_DESCRIPTION);
     const bytes = repackKura(encodeProjectImage(doc), 8, (m) => { (m.current as unknown as Stored).plates[1].description = exact; });
     useKuraStore.setState({ toastHistory: [] });
-    expect(await store().openProject(async () => ({ bytes, name: 'justa.kura' }) as never)).toBe(true);
+    expect(await store().openProject(async () => ({ bytes, name: 'justa.kongroth' }) as never)).toBe(true);
     expect(store().plates[1].description).toBe(exact);
     expect(store().toastHistory.some((t) => t.text.includes('500'))).toBe(false);
   });

@@ -1,6 +1,6 @@
 /**
  * @file src/project/projectRoleMigration.test.ts
- * @description `.kura` v3: escribe `role` (y la opacidad propia de una referencia), lee v1/v2 migrando
+ * @description `.kongroth` v3: escribe `role` (y la opacidad propia de una referencia), lee v1/v2 migrando
  * `isHole` → `role` en escena e historial, rechaza mezclas inválidas y una versión más nueva.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -32,7 +32,7 @@ const doc = (objects: SceneObject[], past: SceneObject[][] = []): ProjectDocumen
 
 const versionOf = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset).getUint32(4, true);
 
-describe('.kura v3: rol del objeto', () => {
+describe('.kongroth v3: rol del objeto', () => {
   it('escribe la versión 3 con role y conserva la referencia y su opacidad', () => {
     const scene = [obj('s', 'solid'), obj('n', 'negative'), obj('r', 'reference', { referenceOpacity: 0.5 })];
     const bytes = encodeProjectImage(doc(scene, [[obj('r', 'reference')]]));
