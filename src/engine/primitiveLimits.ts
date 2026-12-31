@@ -23,6 +23,12 @@ export const PRIMITIVE_LIMITS = {
 /** Texto de ejemplo del texto 3D cuando no se pide otro: el nombre del producto. */
 export const DEFAULT_TEXT_3D = BRAND.name;
 
+/**
+ * Palabra de un texto 3D guardado sin la suya: las versiones anteriores no la anotaban si no se pedía otra, y al
+ * cambiarle una medida la pieza debe seguir diciendo lo mismo. Los textos nuevos siempre guardan la palabra.
+ */
+export const UNSAVED_TEXT_3D = 'KURA';
+
 /** Rango numérico cerrado `[min, max]`. */
 export interface ParamRange {
   min: number;

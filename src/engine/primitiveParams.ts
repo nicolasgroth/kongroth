@@ -11,7 +11,6 @@
 import type { PrimitiveParams } from '../types/kura';
 import { EngineError, requireNumberInRange } from './engineErrors';
 import {
-  DEFAULT_TEXT_3D,
   MIN_SEGMENTS_BY_TYPE,
   PRIMITIVE_LIMITS,
   PRIMITIVE_PARAM_RANGES,
@@ -20,6 +19,7 @@ import {
   TORUS_MIN_MAJOR_RADIUS,
   type TextAlignOption,
   TUBE_MIN_OUTER_RADIUS,
+  UNSAVED_TEXT_3D,
 } from './primitiveLimits';
 
 export { PRIMITIVE_LIMITS } from './primitiveLimits';
@@ -86,7 +86,7 @@ function resolveTextAlign(value: unknown): TextAlignOption {
 }
 
 export function resolveText(p: PrimitiveParams) {
-  const text = p.text ?? DEFAULT_TEXT_3D;
+  const text = p.text ?? UNSAVED_TEXT_3D;
   if (typeof text !== 'string' || text.trim().length === 0 || text.length > PRIMITIVE_LIMITS.maxTextLength) {
     throw new EngineError('INVALID_PARAMETER', {
       name: 'text',

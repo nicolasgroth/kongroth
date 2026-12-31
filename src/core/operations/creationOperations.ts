@@ -33,6 +33,11 @@ export type PlaceMesh = (mesh: MeshData) => Vec3;
 /** Color de los objetos hueco (negativos) creados como ayuda. */
 export const HOLE_HELPER_COLOR = '#f97316';
 
+/** Parámetros con que nace una primitiva: un texto 3D pedido sin palabra guarda la de ejemplo. */
+export function newPrimitiveParams(type: PrimitiveType, params?: PrimitiveParams): PrimitiveParams | undefined {
+  return type === 'text' && params?.text === undefined ? { ...params, text: DEFAULT_TEXT_3D } : params;
+}
+
 /** Crea una primitiva paramétrica apoyada en la cama. */
 export async function createPrimitive(
   ctx: OperationContext,
@@ -48,11 +53,12 @@ export async function createPrimitive(
     scale?: Vec3;
     role?: ObjectRole;
     materialPreset?: MaterialPresetId;
-    /** Malla ya generada con `primitiveMesh` (p. ej. en el Worker); si falta se genera aquí. */
+    /** Malla ya generada con `primitiveMesh` y `newPrimitiveParams` (p. ej. en el Worker); si falta se genera aquí. */
     mesh?: MeshData;
   },
 ): Promise<SceneObject> {
-  const mesh = input.mesh ?? (await primitiveMesh(input.type, input.params));
+  const params = newPrimitiveParams(input.type, input.params);
+  const mesh = input.mesh ?? (await primitiveMesh(input.type, params));
   return buildWith(ctx, {
     name: input.name,
     source: 'primitive',
@@ -64,7 +70,7 @@ export async function createPrimitive(
     materialPreset: input.materialPreset,
     role: input.role,
     primitiveType: input.type,
-    primitiveParams: input.params,
+    primitiveParams: params,
     parametric: parametricOrigin('primitive', mesh),
   });
 }

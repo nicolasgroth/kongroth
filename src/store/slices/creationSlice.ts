@@ -7,7 +7,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { createModulePrimitive, createPrimitive } from '../../core/operations';
+import { createModulePrimitive, createPrimitive, newPrimitiveParams } from '../../core/operations';
 import { announceFreePlacement, createFreePlacer, type FreePlacer } from '../freePlacement';
 import { activePlateBed } from '../../core/scene/activePlateBed';
 import { parametricStateOf } from '../../core/scene/parametric';
@@ -63,8 +63,9 @@ export function createCreationSlice(ctx: StoreContext): Partial<KuraStoreState> 
   };
 
   return {
-    createPrimitive: async (type, params, options) =>
+    createPrimitive: async (type, asked, options) =>
       runExclusive(type, null, async () => {
+        const params = newPrimitiveParams(type, asked);
         await get().initEngine();
         const op = opCtx();
         const count = get().objects.length;

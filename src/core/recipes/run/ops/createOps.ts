@@ -8,7 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { createPrimitive, createThread, importSvg, primitiveMesh } from '../../../operations/creationOperations';
+import { createPrimitive, createThread, importSvg } from '../../../operations/creationOperations';
 import { parseCreatePrimitive, parseImportSvg, parseThread } from '../../../bus/commandSchemas';
 import { readVec3 } from '../../../bus/commandValidation';
 import { plainArgs } from '../args';
@@ -19,7 +19,6 @@ const DEFAULT_COLOR = '#94a3b8';
 export const createPrimitiveOp: OpRunner = async (call) => {
   const raw = plainArgs(call.args, call.at);
   const input = await guarded(call, () => parseCreatePrimitive(raw));
-  const mesh = await guarded(call, () => primitiveMesh(input.type, input.params));
   const obj = await guarded(call, () => createPrimitive(call.ctx, {
     type: input.type,
     params: input.params,
@@ -28,7 +27,6 @@ export const createPrimitiveOp: OpRunner = async (call) => {
     position: positionFromUser(input.position),
     rotation: rotationFromUserDeg(input.rotation),
     scale: scaleFromUserAxes(input.scale),
-    mesh,
   }));
   return [obj];
 };

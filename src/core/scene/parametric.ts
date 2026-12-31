@@ -10,7 +10,7 @@
 
 import { computeMeshFingerprint } from '../../engine/meshFingerprint';
 import { OPERATION_RANGES } from '../../engine/operationLimits';
-import { DEFAULT_TEXT_3D, PRIMITIVE_LIMITS, primitiveRangeFor, TEXT_ALIGN_OPTIONS, type ParamRange } from '../../engine/primitiveLimits';
+import { PRIMITIVE_LIMITS, primitiveRangeFor, TEXT_ALIGN_OPTIONS, UNSAVED_TEXT_3D, type ParamRange } from '../../engine/primitiveLimits';
 import { defaultThreadClearance } from '../../engine/threadIsoTables';
 import type { MeshData, ParametricOrigin, PrimitiveParams, PrimitiveType, SceneObject, ThreadOptions } from '../../types/kura';
 
@@ -59,7 +59,7 @@ export function primitiveParamFields(type: PrimitiveType): ParamField[] {
     case 'torus': return [len(type, 'outerRadius', 14), len(type, 'tubeRadius', 4), count(type, 'segments', 32)];
     case 'prism': return [len(type, 'radius', 12), len(type, 'height', 20), count(type, 'sides', 6)];
     case 'text': return [
-      { key: 'text', kind: 'text', maxLength: PRIMITIVE_LIMITS.maxTextLength, defaultValue: DEFAULT_TEXT_3D, multiline: true },
+      { key: 'text', kind: 'text', maxLength: PRIMITIVE_LIMITS.maxTextLength, defaultValue: UNSAVED_TEXT_3D, multiline: true },
       len(type, 'fontSize', 16),
       len(type, 'height', 4),
       len(type, 'letterSpacing', 0),
