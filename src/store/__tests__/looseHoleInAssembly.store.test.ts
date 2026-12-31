@@ -86,6 +86,21 @@ describe('hueco suelto movido en armado', () => {
     expect(byId(neighbour)!.position).toEqual([200, 0, 0]);
   });
 
+  it.each(['assembly', 'print'] as const)('en %s, movido con las dos piezas que perfora sigue siendo de la suya', async (layout) => {
+    const pieces = [(await addBox(40, [0, 0, 0])).id, (await addBox(40, [0, 0, 41])).id];
+    await addBox(40, [200, 0, 0]);
+    const hole = (await store().createPrimitive('box', { width: 10, height: 60, depth: 30 }, { position: [0, -10, 20.5], role: 'negative' }))!.id;
+    store().setLayout('assembly');
+    // De la segunda, que no es la primera de la lista: se la apunta sacándolo y volviendo a ponerlo desde su lado.
+    move([0, 0, 25], hole);
+    move([0, 0, -25], hole);
+    expect(byId(hole)!.holeOf).toBe(pieces[1]);
+    store().setLayout(layout);
+    move([200, 0, -5], ...pieces, hole);
+    expect(pieces.map((p) => subtractContact(byId(p)!, byId(hole)!))).toEqual(['cuts', 'cuts']);
+    expect(byId(hole)!.holeOf).toBe(pieces[1]);
+  });
+
   const AWAY: Vec3 = [80, 0, 60];
   const ways: Array<[string, (piece: string, hole: string) => void]> = [
     ['juntos', (piece, hole) => void move(AWAY, piece, hole)],

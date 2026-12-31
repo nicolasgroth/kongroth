@@ -7,7 +7,7 @@
 -->
 # El hueco suelto sigue en su pieza
 
-Estado: **aprobado por el autor el 29-dic-2026, con la opción A en las tres decisiones** (consulta 72). Lote 7b de [PLAN_CORRECCIONES.md](../PLAN_CORRECCIONES.md). Carril funcional. Reemplaza la idea de la rama `fix/lote-7b-hueco`.
+Estado: **aprobado por el autor el 29-dic-2026, con la opción A en las tres decisiones** (consulta 72). Unido el 30-dic-2026, con código 87 y funcional 88. Lote 7b de [PLAN_CORRECCIONES.md](../PLAN_CORRECCIONES.md). Carril funcional. Reemplaza la idea de la rama `fix/lote-7b-hueco`.
 
 ## El problema
 

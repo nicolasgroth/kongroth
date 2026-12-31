@@ -4862,22 +4862,22 @@ El dato va en todo hueco suelto, también cuando no es de ninguna pieza, en la e
 Sesión de lote: Opus 5.6, sin otros agentes en esta parte.
 
 
-#### Ronda Â«dividir y placasÂ» (30-dic, autorizada por el autor: Â«Otra rondaÂ»)
+#### Ronda «dividir y placas» (30-dic, autorizada por el autor: «Otra ronda»)
 
-**Primero la bÃºsqueda, despuÃ©s el arreglo.** Se listÃ³ todo lo que cambia el lugar, la forma, el rol, la placa o la existencia de una pieza o un hueco (54 acciones del store, los comandos del bus y las herramientas `kura_*`, que llaman a las mismas acciones) y se marcÃ³ quÃ© lo cubre.
+**Primero la búsqueda, después el arreglo.** Se listó todo lo que cambia el lugar, la forma, el rol, la placa o la existencia de una pieza o un hueco (54 acciones del store, los comandos del bus y las herramientas `kura_*`, que llaman a las mismas acciones) y se marcó qué lo cubre.
 
 | Operaciones | Antes de esta ronda | Ahora |
 |---|---|---|
-| Mover, girar, escalar, arrastrar, agrupar, desagrupar, sacar del grupo, restar, unir, PatrÃ³n, duplicar, espejo con copia, borrar, deshacer, rehacer, cambiar de vista, mover a otra placa | Secuencias | Secuencias |
+| Mover, girar, escalar, arrastrar, agrupar, desagrupar, sacar del grupo, restar, unir, Patrón, duplicar, espejo con copia, borrar, deshacer, rehacer, cambiar de vista, mover a otra placa | Secuencias | Secuencias |
 | Dividir, cortar, separar cuerpos, ordenar lo dividido | Nada | Secuencias y `looseHoleDivided` |
 | Crear, borrar y quitar placas, cambiar su cama, asignar, una placa por pieza, repartir, grupos en placas, cambiar de impresora | Nada en Armado | Secuencias y `looseHoleDivided` |
 | Convertir en hueco o en pieza, hueco nuevo, duplicar solo el hueco o la pieza, borrar un hueco, copiar con Alt, mover como bloque | Prueba propia o nada | Secuencias |
 | Ahuecar, espejo sin conservar, alinear, centrar, apoyar, quitar el giro, orientar, reescalar, cambiar medidas, restar todos | Prueba propia o nada | Secuencias |
-| Detallar, simplificar, suavizar, textura, pintar, reparar (rehacen la malla en su lugar) | Sin secuencia | Igual: el hueco compara la malla nueva como en Â«cambiar medidasÂ» |
-| Imanes, torretas, ojales, pasos de cable, roscas, moldes, envolvente, SVG, importar, recetas | Sus pruebas | Igual: los agregados tienen su propio seguimiento, y lo demÃ¡s crea piezas por el mismo camino |
-| Reordenar placas | No existe esa operaciÃ³n | No existe |
+| Detallar, simplificar, suavizar, textura, pintar, reparar (rehacen la malla en su lugar) | Sin secuencia | Igual: el hueco compara la malla nueva como en «cambiar medidas» |
+| Imanes, torretas, ojales, pasos de cable, roscas, moldes, envolvente, SVG, importar, recetas | Sus pruebas | Igual: los agregados tienen su propio seguimiento, y lo demás crea piezas por el mismo camino |
+| Reordenar placas | No existe esa operación | No existe |
 
-Cada operaciÃ³n nueva se hace en Armado o, 3 de cada 10 veces, en Imprimir. Se revisa lo impreso tras cada uno de los cinco pasos, no solo al final.
+Cada operación nueva se hace en Armado o, 3 de cada 10 veces, en Imprimir. Se revisa lo impreso tras cada uno de los cinco pasos, no solo al final.
 
 **Lo que encontraron solas.** Con el código anterior, 2.000 secuencias dieron el bloqueo sin que se les dijera dónde mirar: dividir y después crear o quitar una placa, repartir o cambiar de impresora. Las versiones anteriores de la sonda no lo veían.
 
@@ -4893,6 +4893,17 @@ Cada operaciÃ³n nueva se hace en Armado o, 3 de cada 10 veces, en Imprimir. Se
 - **El hueco perdido (20278)** es una parte de Dividir convertida en hueco, que el diseño deja fuera de las siete reglas. En `main` pasa lo mismo.
 - **Las 21 sin regla:** en 20, el hueco no estaba en su pieza en `main` y el paso siguiente (restar, unir, alinear, repartir, dividir) partió desde ahí. En la otra (10359), un hueco cruza dos piezas encimadas y cada versión lo imprime en una.
 - **Menores de código corregidos:** un objeto nulo da el error de proyecto dañado, la versión 9 se escribe solo si queda un dato que guardar, y están las dos pruebas que faltaban.
+
+Semillas de las 21, en lista aparte de las 10 que aceptó el autor:
+
+| Causa | Semillas |
+|---|---|
+| «Reunido» que arrastra al paso siguiente: en `main` el hueco no estaba en su pieza | 10295, 10942, 11133, 11214, 11993, 12462, 12484, 12539 (3), 12589 (2), 13230, 21185, 21358, 22778, 23025, 23466 (2), 23524 |
+| «Cruza dos»: perfora dos piezas encimadas y sale en una | 10359 |
+
+El comparador no las reconoce solo: hacerlo pedía aceptar cualquier diferencia posterior a un hueco reunido, y eso taparía fallas reales.
+
+**Las 700 con huecos agrupados:** 0 sin regla y ningún hueco perdido. **Prueba inversa del arreglo 2:** un hueco movido junto con las dos piezas que perfora sigue siendo de la suya; falla si se rompe la regla.
 
 **Reabrir en las dos vistas:** 0 diferencias y 0 rechazos en 5.000 (4.000 nuevas y 1.000 de los otros juegos). **Las 9.000 de antes, sin cerrar:** solo las 10 excepciones aceptadas; las 1.000 solo en Imprimir, idénticas a `main`. **150 proyectos viejos:** 268 → 334 piezas perforadas, ninguna perdida, ninguno modificado al abrir. **Sin huecos:** 150 archivos y 150 borradores iguales a los de `main`, byte a byte. **Guardar** 300 pares con 40 pasos: 382 a 394 ms contra 366 a 385 en `main`; la primera vez, 490 contra 474 a 478.
 
