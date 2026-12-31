@@ -34,7 +34,7 @@ test('crear texto 3D: validación, contador, fuente y aviso de cama', async ({ p
   const alto = card.locator('input[role=spinbutton]');
   const crear = card.getByRole('button', { name: 'Crear texto' });
   await expect(card).toContainText('Fuente: Roboto Bold');
-  await expect(card).toContainText('6 de 200 caracteres');
+  await expect(card).toContainText('8 de 200 caracteres');
 
   for (const malo of ['abc', '-5', '0', '9999']) {
     await alto.fill(malo);
