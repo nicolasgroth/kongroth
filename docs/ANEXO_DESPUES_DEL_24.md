@@ -701,3 +701,5 @@ Ya pasa en `main`:
 - **La carpeta de exportación del MCP está mal documentada.** Por defecto escribe en `~/Kura3D/exports` (`mcp-server/src/config.ts`), y `docs/MCP.md` y `mcp-server/README.md` dicen `~/Kurra Studio/exports`. Corregir los documentos, o la carpeta junto con el cambio de nombre.
 - **Rutas equivalentes de Clásico y Foco** en la guía, y un solo nombre para Distribuir (lo sugiere Foco 41 de Codex). Carril de interfaz.
 - **Cambio de nombre:** el autor eligió nombre el 30-dic. Va después de las correcciones; el plan está en `.eval-tmp/cambio-de-nombre/`.
+- **Pulsar una cara del cubo cambia la distancia si la pieza está lejos del origen** (evaluación de Foco 42): con una pieza de 20 mm en X=100, la cámara pasa de 89,7 a 171,2 mm. Según la evaluación, la librería del cubo mide desde el origen.
+- **«Ya se aplicó» junto a un paso que sigue vigente** (evaluación de Foco 38): deshacer X desde Mensajes, rehacer X e Y, volver a X y espejar en Z. Mirarlo después del punto 4 del lote 13.

@@ -1,10 +1,15 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 30 de diciembre de 2026, 22:35 (lotes 3 a 12, 7b y placas del 3MF, y Foco 30 y 33 a 35 de Codex unidos; 0.6.9 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 31 de diciembre de 2026, 03:05 (lotes 3 a 12, 7b y placas del 3MF, y Foco 30, 33 a 35, 37, 38 y 42 de Codex unidos; 0.6.9 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
-- **30-dic, 22:35, hueco suelto unido y noche en marcha (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+- **31-dic, 03:05, Foco 37, 38 y 42 unidos y parte el lote 13 (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+  - **Unidos:** Foco 37 (91 y 93), Foco 38 (86 y 95) y Foco 42 (87 y 91).
+  - **Foco 36 sin unir:** cambia Clásico. Vuelve a Codex (`CLAUDE-037`); la integración queda en `integra/foco-36`, con su copia.
+  - **En curso:** lote 13 (`.eval-tmp/encargos/lote-13.md`) en `local_6a6121bf-688e-4476-8e51-380953c0c838`, con límite 06:05.
+  - **Después:** preparar la 0.6.10, a más tardar a las 07:30 con lo unido y en verde, y avisar a `local_7e3c91a5`. Informe al autor a las 10:00.
+- **30-dic, 22:35, hueco suelto unido y noche en marcha (ver arriba lo que cambió).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
   - **Hueco suelto unido** (`816e2a30`), código 87 y funcional 88.
   - **En curso:** Foco 37, 38, 36 y 42 (`.eval-tmp/encargos/foco-36-38.md`) y después el lote 13 (`lote-13.md`), de a uno, en `local_6a6121bf-688e-4476-8e51-380953c0c838`.
   - **0.6.10:** aprobada por el autor en `local_7e3c91a5`, que la publica. El orquestador la prepara al cerrar la cola, o a las 07:30 del 31-dic con lo unido y en verde.
