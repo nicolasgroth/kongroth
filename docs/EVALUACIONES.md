@@ -5008,3 +5008,91 @@ Entrega de Codex en `codex/foco-38-historial` `f1b696ab`: `e2e/foco-espejar.spec
 |---|---|---|---|
 | `eval-codigo` | Opus | 2 min | 116 mil |
 | `eval-funcional` | Opus | 12 min | 122 mil |
+
+## 30-dic-2026 · Foco 36 (Codex), renombrar desde Buscar y F8: código 89, con un bloqueo en Clásico; SIN UNIR
+
+Entrega de Codex en `codex/foco-36-teclado` `b05fb4ba`: nueve archivos de `src/components/foco/` y `e2e/foco-*`, y `docs/FOCO_36.md`. Se integró sobre `main` en la rama propia `integra/foco-36`, sin choques. **No se une y vuelve a Codex:** cambia lo que pasa al salir de Clásico, y el encargo lo define como bloqueo.
+
+**El bloqueo.** Antes de evaluar se comparó Clásico entre `main` y la unión: 114 casos a 1024 y 1440 px con F2, F2 mantenida, Alt+F2 y F8, desde el cuerpo, Buscar vacío y con texto, el árbol, la barra flotante y Mover X, con la pieza libre y bloqueada, más valores a medias en Mover X, Orientar y Comprobar encaje. **102 dan lo mismo y 12 no.** Los 12 son el mismo defecto:
+
+- **Pasos:** en Clásico, abre «Orientar para imprimir…», escribe `7+` en el ángulo o déjalo vacío, y pulsa F8 o el botón de disposición. Pasa igual con la holgura de «Comprobar encaje…» y F8.
+- **En `main`:** cambia de disposición sin aviso. **En la rama:** sale «El valor no válido no se aplicó. La pieza conserva su último valor válido.», que además es falso, porque ni el ángulo ni la holgura son valores de la pieza.
+- **Causa:** `FocoDesignSwitch.tsx:34-37` pasó de buscar `input[role="spinbutton"]` en el inspector a buscar todo campo numérico inválido.
+
+| Evaluador | Nota | Bloqueos |
+|---|---|---|
+| `eval-codigo` | 89 | Ninguno, pero su primer hallazgo es el que llevó al bloqueo |
+| `eval-funcional` | No corrió | Con un bloqueo confirmado no podía unirse |
+
+**Suites y recorridos sobre la unión:** `npx vitest run` 8.682 en verde, 1 omitida y 1 por tiempo agotado con el equipo cargado (`realVolume.store.test.ts`; a solas, su archivo pasa 20 de 20); `npm run build` correcto. Recorridos: todos los `foco-*`, `qa-foco-clasico` y `menores-interfaz`, 76 de 77; la que falló (`foco-reinicio:177`, espera agotada) pasa 2 de 2 a solas. `avisos-visor`, 10 de 10. **Sin correr:** `qa28-teclado-*` y `qa29-foco-dialogos`, 243 casos; con el bloqueo confirmado se dio el puerto a Foco 42.
+
+**Otros hallazgos para Codex, del evaluador de código.**
+
+1. **Baja: `isLayoutShortcutField` se usa como «campo numérico»** (`FocoDesignSwitch.tsx:36`), pero dice qué campos dejan pasar F8, incluido Buscar. Si cambia el atajo, cambian los avisos. Conviene un criterio propio.
+2. **Baja: faltan pruebas** de texto en Buscar con el filtro vacío (`useFocoPanelKeys.ts:79`) y de F2 con un diálogo o una ventana modal abiertos (`:51-54`).
+3. **Baja: tras ocultar rótulos, el tirador solo se mide en español,** y no se compara su posición antes y después (`e2e/foco-rotulos.spec.ts:77-105`).
+4. **Cosmética:** `F2` se comprueba en tres lugares (`useFocoPanelKeys.ts:57,76,89`).
+
+**Alcance que se dio al evaluador:**
+
+> En Foco, a 1024 px o más, salvo el punto 6: 1. Con una pieza seleccionada, abrir la lista con O o desde el contador y, con Buscar vacío, pulsar F2: se edita el nombre de esa pieza; confirmar crea un paso de historial, y Esc al cerrar la lista devuelve el foco a donde estaba. Con texto en Buscar, F2 no renombra. 2. Con la pieza bloqueada, F2 avisa cuál es, sin repetir el aviso al mantener la tecla; Alt+F2 no hace nada propio. El nombre en la tarjeta se anuncia con «Bloqueada», está deshabilitado y no ofrece F2. 3. Placa, Proyecto y árbol conservan sus editores con F2. 4. F8 desde Buscar y desde Mover X cambia de disposición: un valor válido se aplica una sola vez; uno a medias (`7+`) se descarta, se conserva el anterior y se avisa. 5. Al ocultar rótulos a 1024 px con la lista abierta, el tirador izquierdo no se mueve ni queda tapado, en los seis idiomas. 6. Clásico se comporta igual que antes y sigue siendo la disposición inicial.
+
+**Limitaciones conocidas que se dieron:** la ayuda que reaparece a los 650 ms bajo el cursor quieto y se lleva un Esc; F2 general con selección múltiple o con Mayús; Esc en campos del inspector; F8 justo después de crear un texto con Intro; la pestaña «Ocultar la escena» puede tapar el borde derecho de Escalar; dos Esc instantáneos durante el cambio de foco; la tecla O con el foco en «Aplicar automáticamente»; lo escrito a medias para un grupo en Clásico no se ve en Foco.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 2 min | 120 mil |
+
+## 31-dic-2026 · Foco 42 (Codex), el cubo de orientación no redibuja sus rótulos: código 87, funcional 91; unido a `main` local, sin subir
+
+Entrega de Codex en `codex/foco-42-cubo` `b3ffea5a`: `src/components/viewport/SceneContent.tsx` (los rótulos del cubo se guardan por idioma), `e2e/foco-cubo.mjs` y `docs/FOCO_42.md`. El visor es común a Clásico y Foco. Se integró sobre `main` `ea123169` (con Foco 37 y 38) en la rama propia `integra/foco-42`, sin choques. Una sola evaluación, sin rondas.
+
+| Evaluador | Nota | Bloqueos |
+|---|---|---|
+| `eval-codigo` | 87 | Ninguno |
+| `eval-funcional` | 91 | Ninguno |
+
+**Suites y recorridos sobre la unión:** `npx vitest run` 8.675 en verde, 1 omitida y 1 falla con el equipo cargado (`PlaneCutConnectorCheck.test.tsx`; a solas, su archivo pasa 32 de 32); `npm run build` correcto. Recorridos, 121 casos en verde y ninguno omitido: `visor-al-dia` 18, `visor-reposo` y `avisos-visor` 18, los de cámara, barra flotante y teclado (`qa28-teclado-orden`, `ux-escena-vista`, `qa22-ajustes`, `qa25a-barra-flotante`, `ux6-vista-barra`) 63, y los 22 de `qa29-foco-dialogos` que recorren el orden de Tab y el cubo.
+
+**La prueba del cubo detecta el defecto.** `e2e/foco-cubo.mjs`, desde una copia temporal con el puerto 5189: en la rama, 0 rótulos redibujados al mover una pieza tres veces, en Clásico y en Foco; con el código sin el cambio, 36 en cada uno y la prueba falla.
+
+**El cierre de página que vio Codex no se repitió:** la serie de seis casos de `visor-al-dia` (cámara, mover y entorno), completa y en su orden, 6 de 6; y `mover (Foco)`, 5 de 5. La causa sigue abierta.
+
+**Tiempo de importación de `llaveros.3mf`** (95 piezas), con el programa de Codex adaptado al 5189, Edge con tarjeta gráfica, alternando `main` y la rama y sin contar la primera carga de cada perfil:
+
+| Serie | `main`, mediana | Rama, mediana | Diferencia |
+|---|---|---|---|
+| 1 (parte `main`) | 3.834,5 ms | 4.030 ms | +195,5 ms |
+| 2 (parte la rama) | 3.264,5 ms | 2.972 ms | −292,5 ms |
+| Las dos, 16 cargas por lado | 3.577,5 ms | 3.511,5 ms | −66 ms |
+
+El signo se invirtió entre series y cada lado varía más de 1,7 s, así que no hay una demora repetida. Las dos series coincidieron en parte con una compilación de otra sesión: descartan una demora grande, no una de pocos milisegundos.
+
+**Hallazgos para Codex, del evaluador de código.** Ninguno bloquea.
+
+1. **Media: `e2e/foco-cubo.mjs` no corre con la suite.** No es `.spec.ts` y ningún comando de `package.json` lo llama: el defecto puede volver sin aviso.
+2. **Media: solo prueba mover.** Faltan girar, importar y deshacer (`:91-111`).
+3. **Media: no demuestra «al día» ni «cero dibujos»** (`:104-107`): un dibujo pendiente puede subir la cuenta, y el reposo se infiere de 350 ms. Eso lo cubren `visor-al-dia` y `visor-reposo`.
+4. **Baja: rehace a mano ayudas que ya existen** en `visor-helpers.ts` y `visor-sonda.ts`; prueba el clic solo en Frente; y depende de medidas internas de la librería del cubo.
+5. **Ya estaba en `main`:** con el tema «sistema», si cambia el del equipo, el cubo espera a otro dibujo para tomarlo (`SceneContent.tsx:113-117`).
+
+**Hallazgos del evaluador funcional.** Ninguno nace en este cambio, que solo guarda los rótulos: se comprobó por el diff, sin repetirlos en `main`.
+
+6. **Media: el cubo no sigue el tema del sistema.** Con el tema en «sistema», si el equipo pasa de oscuro a claro, la interfaz se aclara y el cubo queda oscuro hasta otro cambio. Es el hallazgo 5 visto en pantalla.
+7. **Media: el clic en una cara cambia la distancia si la pieza no está en el origen.** Pieza de 20 mm en X=100, tecla 3 y clic en Frente: la cámara pasa de 89,7 a 171,2 mm y la pieza se ve a la mitad. La librería del cubo mide desde el origen.
+8. **Baja: con la cama a la vista, Inferior queda a unos 14° de la vertical** por el límite de la órbita; sin cama llega exacta. Una vez, en Clásico sin cama, quedó girada unos 22° en pantalla.
+
+**Motivo de la nota funcional.** Por punto: 87, 87, 99 y 97. Las 24 combinaciones de disposición, idioma y tema con texto y color correctos; 0 redibujos al mover, girar, importar, deshacer, rehacer, borrar y con F8; 0 dibujos en 5 s de reposo y consola sin errores.
+
+**Alcance que se dio a los evaluadores:**
+
+> En Clásico y en Foco, a 1024 px o más, en los seis idiomas y en tema claro y oscuro: 1. El cubo de orientación muestra sus seis caras con el texto y el color correctos, y cambia al instante al cambiar idioma o tema. 2. Un clic en una cara y el teclado llevan la cámara a la vista que corresponde. 3. Mover, girar, importar y deshacer no redibujan los rótulos del cubo. 4. El visor queda al día después de cada acción y en cero dibujos en reposo.
+
+**Limitaciones conocidas que se dieron:** las sombras y los controles de transformación siguen reservando geometrías en cada importación; sin comprobar Windows nativo ni WebView2.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 1 min | 100 mil |
+| `eval-funcional` | Opus | 14 min | 167 mil |
+
+Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto, la misma de Foco 37, 38 y 36.
