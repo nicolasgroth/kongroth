@@ -1,8 +1,9 @@
 /**
  * @file src/store/__tests__/importBedNotice.store.test.ts
  * @description Aviso de cama al importar cuando hay placas: cada pieza se mide contra la cama de su placa, tanto si las
- * placas vienen en la escena guardada como si el proyecto ya las tenía, y se avisa una sola vez. Además, las medidas del
- * aviso nunca se contradicen por redondeo.
+ * placas vienen en la escena guardada como si el proyecto ya las tenía, y se avisa una sola vez. Con y sin placas la
+ * respuesta es la misma: una pieza girada se mide por sus vértices y un hueco no cuenta. Además, las medidas del aviso
+ * nunca se contradicen por redondeo.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -101,5 +102,55 @@ describe('medidas del aviso', () => {
     expect(more).toEqual([]);
     const [, w, bed] = /miden ([\d.,]+) × [\d.,]+ mm y no caben en la cama \(([\d.,]+) ×/.exec(text)!;
     expect(w).not.toBe(bed);
+  });
+});
+
+describe.each([['sin placas', false], ['con placas', true]])('la misma respuesta %s', (_, withPlates) => {
+  /** Importa el archivo en un proyecto sin piezas, con o sin placas de la misma cama. */
+  async function importAlone(file: ArrayBuffer): Promise<string[]> {
+    await reset();
+    if (withPlates) store().createPlate();
+    useKuraStore.setState({ toastHistory: [] });
+    await importFile('escena.3mf', file);
+    expect(store().plates.length > 0).toBe(withPlates);
+    return bedNotices();
+  }
+  const reimport = async () => importAlone(await sceneFile());
+  const expected = (withoutPlates: string, plated: string) => [withPlates ? plated : withoutPlates];
+  const turn45 = (id: string) => store().setObjectTransform(id, { rotation: [0, Math.PI / 4, 0] });
+
+  it('un disco de 200 mm girado 45° cabe en la cama de 256 y no avisa', async () => {
+    const disc = (await store().createPrimitive('cylinder', { radius: 100, height: 10, segments: 128 }, { name: 'Disco' }))!;
+    turn45(disc.id);
+    expect(await reimport()).toEqual([]);
+    expect(store().objects[0].rotation[1]).toBeCloseTo(Math.PI / 4);
+  });
+
+  it('un cubo de 200 mm girado 45° no cabe y avisa con sus medidas reales', async () => {
+    turn45((await addBox(200, [0, 0, 0], { name: 'Cubo' })).id);
+    expect(await reimport()).toEqual(expected(
+      'Lo importado mide 282,84 × 282,84 mm y no cabe en la cama (256 × 256 mm).', 'Cubo se sale de la cama de su placa.'));
+  });
+
+  it('un hueco solo, más grande que la cama, no avisa', async () => {
+    const file = pack3mf({
+      '3D/3dmodel.model': modelXml(`<object id="1" type="model">${cubeMeshXml(300)}</object><object id="2" type="model"><components><component objectid="1"/></components></object>`, '<item objectid="2"/>'),
+      'Metadata/model_settings.config': '<?xml version="1.0"?><config><object id="2"><part id="1" subtype="negative_part"/></object></config>',
+    });
+    expect(await importAlone(file)).toEqual([]);
+    expect(store().objects.map((o) => o.role)).toEqual(['negative']);
+  });
+
+  it('un hueco más grande que la cama no agranda la pieza que lo acompaña', async () => {
+    await addBox(50, [0, 0, 0], { name: 'Pieza' });
+    await addBox(300, [0, 0, 0], { role: 'negative', name: 'Hueco' });
+    expect(await reimport()).toEqual([]);
+  });
+
+  it('si la pieza tampoco cabe, avisa con la medida de la pieza y no la del hueco', async () => {
+    await addBox(280, [0, 0, 0], { name: 'Viga' });
+    await addBox(300, [0, 0, 0], { role: 'negative', name: 'Hueco' });
+    expect(await reimport()).toEqual(expected(
+      'Lo importado mide 280 × 280 mm y no cabe en la cama (256 × 256 mm).', 'Viga se sale de la cama de su placa.'));
   });
 });
