@@ -5097,7 +5097,21 @@ El signo se invirtió entre series y cada lado varía más de 1,7 s, así que no
 
 Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto, la misma de Foco 37, 38 y 36.
 
-## 31-dic-2026 · Lote 13: avisos y ayuda dicen la verdad, carril funcional: no llega (última de código 58, con bloqueo); fuera de la 0.6.10
+## 31-dic-2026 · Lote 13: avisos y ayuda dicen la verdad, carril funcional: sin cerrar (código 90; falta la funcional); fuera de la 0.6.10
+
+**Ronda del aviso de cama y el MCP (autorizada por el autor, consulta 88): sin unir por la hora.** Código final en `7364f392`, con la 0.6.10 ya unida en la rama. `eval-codigo` nuevo: **90, sin bloqueos**. El límite de uso cortó el trabajo de 10:45 a 12:50 y a las 13:15 venció el plazo. **Falta:** `eval-funcional` y seis tandas de recorridos (placas, Mensajes, Foco, ayudas, avisos de motor y diálogos de Foco).
+
+1. **MCP:** `headlessPlates.ts` usa `outsideOwnBed`. La prueba que lo ejecuta ya existía (`mcp-server/src/__tests__/patternTools.test.ts`, «avisa cuántas copias no caben en la cama»): 12 de 32 fallaban, ahora ninguna. Se buscó en `src`, `mcp-server`, `e2e` y `scripts` todo nombre exportado que cambió respecto de `origin/main`: no quedan usos del anterior.
+2. **Piezas giradas:** el aviso mide por los vértices, con la misma función que la exportación (`jointSize`, `bedFootprint.ts`). Un disco de 200 mm girado 45° no avisa; un cubo de 200 mm girado sí, con 282,84 mm.
+3. **Huecos:** no avisan ni agrandan la medida, con placas ni sin ellas.
+
+Los puntos 2 y 3 están en `importBedNotice.store.test.ts`, cinco casos con placas y los mismos sin ellas. Antes del arreglo fallaban cuatro, todos sin placas.
+
+**Suites sobre `7364f392`:** vitest 8.712 en verde y 1 omitida; `mcp:test` 772; tipos de la app y del MCP, `build` y `docs:enlaces` correctos. En la primera pasada falló una prueba que mide por reloj (`connectorCheckSlice`, «una ráfaga larga…»: 8 reinicios donde pide menos de 8), en código que el lote no toca. Pasó tres veces sola y al repetir su mitad entera; no se probó en `origin/main`. **Recorridos:** avisos (42) e importar, cama y flujo principal (46), en verde.
+
+**Lo que halló `eval-codigo`:** un defecto menor de la ayuda, en el [anexo](ANEXO_DESPUES_DEL_24.md); el aviso con placas no da medidas; `importModelFiles` es muy larga y decide cuándo callar; `exceededSize` mezcla medir y dar formato; `outsideOwnBed` podría estar en un módulo neutro. El evaluador vio títulos de commits que decían «lote 13 detenido», sin notas. Opus, 20 min desde que se reanudó, 188 mil tokens.
+
+**Lo que sigue es el registro de las rondas anteriores.**
 
 **Estado.** La última ronda (`fddf20fb`, rama `fix/lote-13-avisos`) **no se une**: rompe el servidor MCP. Una versión anterior (`8ff6b021`) sí está en `main` local, sin subir (`de8f75eb`): se unió con código 88 y funcional 90, antes de que llegara una tercera nota de código, **84**, porque los mensajes entre sesiones se cruzaron. Esa versión no rompe el MCP, pero tiene los defectos que halló la tercera evaluación y el aviso falso con piezas giradas.
 
@@ -5123,6 +5137,7 @@ Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto, la misma de Foco 
 | Segunda, evaluadores nuevos (`a2d8309e` código, `015a9b10` funcional) | 88 | 90 | Ninguno |
 | Tercera, del orquestador (`8ff6b021`) | 84 | — | Ninguno |
 | Cuarta, evaluador nuevo (`fddf20fb`) | 58 | No se corrió | **Rompe el servidor MCP** |
+| Quinta, evaluador nuevo (`7364f392`) | 90 | Pendiente | Ninguno |
 
 **Por qué hubo dos de código antes de unir.** La primera daba el mínimo, pero halló dos defectos nacidos en el lote y se corrigieron: si otro control perdía el foco, la ayuda no volvía al mover el ratón; y la ayuda de otro botón podía quedar pegada. La segunda halló un aviso doble al importar juntos un modelo y una escena de la app: se corrigió con su prueba (`af14acee`) antes de la evaluación funcional. Ese último cambio lo vio recién la tercera evaluación.
 

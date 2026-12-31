@@ -716,6 +716,7 @@ Nace en el lote, menor:
 
 - **Rehacer una importación no devuelve el aviso de que no cabe en la cama.**
 - **Repetir unas 50 veces la misma operación saca de Mensajes las advertencias anteriores:** cada paso ocupa un lugar y salen los más antiguos.
+- **La ayuda puede salir tras un clic si antes hubo un Esc con el cursor quieto.** Esc, aparece un control bajo el cursor, clic sin mover y luego mover 2 px: la ayuda se abre. Falta borrar la espera en `onDown` (`HelpTooltipLayer.tsx:225`). Lo reprodujo `eval-codigo` fuera del navegador.
 - **Sin placas, el aviso mira si lo importado cabe por tamaño, no dónde quedó.** Una pieza que cabe pero llega corrida (una escena guardada así, o una pieza al borde de un hueco más grande que la cama, que se centran juntos) queda fuera sin aviso; el visor la marca. Con placas sí avisa.
 - **Otros avisos de la misma importación pueden sacar el de la cama de la pantalla.** Queda en Mensajes. Leído en el código, sin comprobar.
 
@@ -727,3 +728,5 @@ Ya estaba, leído en el código:
 Código:
 
 - **La política de repetidos de `addToast` (`uiSlice.ts`)** cabe como función pura en `toastCenter.ts`.
+- **Aviso de cama:** decidir cuándo callar fuera de `importModelFiles`; separar medida y formato en `exceededSize`; mover `outsideOwnBed` a un módulo neutro; dar medidas también con placas.
+- **`connectorCheckSlice.test.ts` («una ráfaga larga…») depende del reloj** y falla a veces con el equipo cargado.
