@@ -35,6 +35,8 @@ export const OLD_NAME_EXCEPTIONS: readonly OldNameException[] = [
   { files: /^src\/store\/__tests__\/leftSidebarAutoFold\.test\.tsx$/, text: /kura3d\.leftSidebar/, reason: 'clave de almacenamiento antigua' },
   { files: /^src-tauri\/(tauri\.conf\.json|src\/(ai|mcp)_credentials\.rs)$/, text: /com\.nicolasgroth\.kura3d/, reason: 'identificador de la app y almacén de claves' },
 
+  { files: /^src-tauri\/windows\/previous-version\.(nsh|wxs)$/, text: /Kurra Studio|kura3d\.exe/, reason: 'los instaladores quitan la app con su nombre anterior' },
+
   // Contratos y nombres internos.
   { files: /^(src\/core\/recipes\/schema\/jsonSchema\.ts|docs\/recetas\/kura\.recipe-1\.schema\.json)$/, text: /github\.com\/nicolasgroth\/kura3d/, reason: '$id del esquema de recetas: es un identificador' },
   { files: /^src-tauri\/(Cargo\.(toml|lock)|src\/main\.rs)$/, text: /\bkura3d(_lib)?\b/, reason: 'paquete y librería de Rust: nombre interno' },

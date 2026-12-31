@@ -1,6 +1,6 @@
 {
   "name": "kongroth-mcp-server",
-  "version": "0.6.10",
+  "version": "0.7.0",
   "description": "Servidor MCP open-source nativo para Kongroth (stdio + WebSocket bridge). Desarrollado para ISGROTH (Innovación y Soluciones GROTH).",
   "author": "Nicolás Groth <ngroth@gmail.com> (ISGROTH — Innovación y Soluciones GROTH)",
   "license": "AGPL-3.0-or-later",

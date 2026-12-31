@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versi%C3%B3n-0.6.10--beta-7c3aed?style=for-the-badge" alt="Versión 0.6.10 beta" />
+  <img src="https://img.shields.io/badge/versi%C3%B3n-0.7.0--beta-7c3aed?style=for-the-badge" alt="Versión 0.7.0 beta" />
   <img src="https://img.shields.io/badge/licencia-AGPL--3.0--or--later-0d9488?style=for-the-badge" alt="Licencia AGPL-3.0-or-later" />
   <img src="https://img.shields.io/badge/web_%2B_escritorio-Tauri_v2-0284c7?style=for-the-badge" alt="Web y escritorio" />
   <img src="https://img.shields.io/badge/motor-Manifold_WASM-f97316?style=for-the-badge" alt="Motor Manifold" />
@@ -61,6 +61,7 @@ Pantalla mínima: **1024 px** de ancho; bajo eso la app avisa y sigue funcionand
 **Proyecto**
 - **Acerca de** (en revisión): qué es el programa, cómo se construyó, su licencia y las bibliotecas abiertas que usa (desde Ajustes, la paleta de comandos o la insignia de versión junto al logo).
 - **Datos del proyecto** (en revisión): descripción, notas, autor, fechas y tiempo de trabajo, guardados en el archivo y visibles en recientes.
+- **En la app de escritorio, doble clic en un proyecto lo abre** (en revisión).
 - Proyectos `.kongroth` (los `.kura` de versiones anteriores se abren y se guardan igual) con escena, materiales, pintura e historial de deshacer, guardados **comprimidos** (la app sigue abriendo los formatos anteriores) y, en guardados largos, con el cuadro de avance. Se guardan y reabren proyectos grandes (todo lo que se puede importar y dividir); si una escena llega a no caber, la barra de estado lo avisa apenas pasa. Un modelo grande muy pintado se puede guardar siempre: el archivo lleva los pasos de Deshacer más recientes que caben (en la sesión el historial sigue completo) y la app lo avisa. Autoguardado y recuperación de borradores. En escritorio, la lista de recientes recuerda las rutas y reabre con un clic (se puede desactivar en Ajustes).
 - Importar **STL, 3MF, OBJ y PLY**, varios archivos a la vez, por diálogo o arrastrando. Si un OBJ no dice qué eje va hacia arriba, el aviso ofrece **Enderezar**, que no toca lo que ya giraste a mano; si falta alguno de sus archivos de materiales, dice cuál. Lee los 3MF de slicers (componentes, instancias, colores de filamento) conservando las posiciones.
 - **Ida y vuelta por 3MF exacta:** piezas, grupos, colores y posiciones se conservan al exportar y volver a abrir.

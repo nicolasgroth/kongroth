@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Autor: Nicolás Groth <ngroth@gmail.com>
+  Organización: ISGROTH — Innovación y Soluciones GROTH
+  Licencia: AGPL-3.0-or-later
+  Descripción: El MSI reemplaza solo al MSI anterior (mismo código de actualización). Si la app con su nombre anterior se
+  instaló con el .exe, el MSI no puede quitarla y quedarían las dos: se detiene y dice qué hacer. El grupo vacío solo
+  sirve para que Tauri incluya este fragmento.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <Property Id="PREVIOUSEXEINSTALL">
+      <RegistrySearch Id="PreviousExeInstall" Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\Kurra Studio" Name="UninstallString" Type="raw" />
+    </Property>
+    <Condition Message="Kurra Studio (the previous name of Kongroth) is installed with its .exe installer. Use the Kongroth .exe installer, which replaces it, or uninstall Kurra Studio first. Your projects and settings are kept either way.">
+      <![CDATA[Installed OR NOT PREVIOUSEXEINSTALL]]>
+    </Condition>
+    <!-- El acceso directo del escritorio se conserva con el nombre nuevo: Tauri solo busca el de la versión actual. -->
+    <Property Id="PREVIOUSDESKTOPSHORTCUT">
+      <DirectorySearch Id="PreviousDesktopShortcutSearch" Path="[DesktopFolder]" Depth="0">
+        <FileSearch Id="PreviousDesktopShortcutFile" Name="Kurra Studio.lnk" />
+      </DirectorySearch>
+    </Property>
+    <SetProperty Id="DESKTOPSHORTCUTEXISTS" Value="1" After="AppSearch">PREVIOUSDESKTOPSHORTCUT</SetProperty>
+    <ComponentGroup Id="PreviousVersionCheck" />
+  </Fragment>
+</Wix>

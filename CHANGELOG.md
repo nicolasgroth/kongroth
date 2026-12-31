@@ -1,4 +1,4 @@
-# Historial de Versiones (Changelog) — Kurra Studio
+# Historial de Versiones (Changelog) — Kongroth (antes Kurra Studio)
 
 **Autor:** Nicolás Groth (`ngroth@gmail.com`)  
 **Organización:** **ISGROTH** — *Innovación y Soluciones GROTH*  
@@ -9,6 +9,25 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 ---
 
 ## [Sin publicar]
+
+## [0.7.0] — sin fecha
+
+La app pasa a llamarse **Kongroth** (antes Kurra Studio), con logo, ícono y ventana de inicio nuevos. Es la misma app: tus proyectos, preferencias, borradores y claves siguen donde estaban, y los `.kura` se abren igual.
+
+**Antes de actualizar en Windows:** usa el mismo tipo de instalador que ya tenías. El `.exe` quita «Kurra Studio», instalado con cualquiera de los dos, y deja solo Kongroth; el MSI reemplaza al MSI, y si la versión anterior se instaló con el `.exe` se detiene y te lo dice. Al desinstalar a mano, no marques «Delete the application data».
+
+**Antes de actualizar si usas el servidor MCP:** copia otra vez la configuración desde Ajustes › Servidor MCP. Los nombres antiguos ya no funcionan.
+
+### Cambiado
+
+- **Los proyectos se guardan como `.kongroth`.** Los `.kura` se siguen abriendo con Abrir, arrastrándolos y desde los recientes. «Guardar» escribe en el mismo `.kura` y «Guardar como» propone la extensión nueva. El contenido del archivo no cambia.
+- **Las herramientas del servidor MCP pasan de `kura_*` a `kongroth_*`,** y las variables `KURA_BRIDGE_*`, `KURA_EXPORT_DIR` y `KURA_MODULES` a `KONGROTH_*`. Una herramienta con el nombre antiguo responde cuál es la nueva sin ejecutar nada; con una variable antigua, el servidor no arranca y dice cuál cambiar.
+- El servidor MCP exporta por defecto a `~/Kongroth/exports`. Lo que ya exportaste sigue en `~/Kura3D/exports`.
+- El tema «Kura Prism» se llama «Violet Prism» y el emblema de ejemplo, «Emblema hexagonal». El texto 3D nuevo dice «Kongroth».
+
+### Agregado
+
+- En la app de escritorio, **doble clic en un proyecto `.kongroth` o `.kura` lo abre.**
 
 ### Corregido
 

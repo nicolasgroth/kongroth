@@ -28,7 +28,7 @@ export function createKuraMcpServer(
   const server = new ModuleGatedMcpServer(
     {
       name: 'kongroth-mcp-server',
-      version: '0.6.10',
+      version: '0.7.0',
     },
     {
       capabilities: {
