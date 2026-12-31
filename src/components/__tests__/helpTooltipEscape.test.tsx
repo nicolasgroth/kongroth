@@ -73,3 +73,71 @@ describe('Escape y tooltip (QA28-5)', () => {
     expect(tip()).toBeNull();
   });
 });
+
+describe('ayuda bajo el cursor quieto tras un Escape', () => {
+  /** jsdom no tiene `PointerEvent`: se arma con un evento de ratón, que sí lleva las coordenadas. */
+  const pointer = (type: string, target: Element, x: number, y: number) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+    Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+    act(() => void target.dispatchEvent(event));
+  };
+  const wait = () => act(async () => { await new Promise((r) => setTimeout(r, 450)); });
+
+  it('un control que aparece bajo el cursor no abre su ayuda, y el siguiente Escape llega a su destino', async () => {
+    mount();
+    const list = screen.getByRole('listbox');
+    pointer('pointermove', list, 50, 50);
+    expect(escapeSeenByList().reached).toBe(true);
+    pointer('pointerover', screen.getByRole('button', { name: 'Botón' }), 50, 50);
+    await wait();
+    expect(tip()).toBeNull();
+    expect(escapeSeenByList().reached).toBe(true);
+  });
+
+  it('al mover el puntero dentro del control la ayuda aparece, y Escape la cierra como siempre', async () => {
+    mount();
+    const button = screen.getByRole('button', { name: 'Botón' });
+    pointer('pointermove', screen.getByRole('listbox'), 50, 50);
+    escapeSeenByList();
+    pointer('pointerover', button, 50, 50);
+    // El navegador repite el movimiento con las mismas coordenadas al cambiar la pantalla: no cuenta.
+    pointer('pointermove', button, 50, 50);
+    await wait();
+    expect(tip()).toBeNull();
+    pointer('pointermove', button, 52, 50);
+    await wait();
+    expect(tip()).not.toBeNull();
+    expect(escapeSeenByList().reached).toBe(false);
+    expect(tip()).toBeNull();
+    // Cerrada a propósito: moverse dentro del mismo control no la vuelve a abrir.
+    pointer('pointermove', button, 54, 50);
+    await wait();
+    expect(tip()).toBeNull();
+  });
+
+  it('un Escape antes de que salga la ayuda la deja pendiente del próximo movimiento', async () => {
+    mount();
+    const button = screen.getByRole('button', { name: 'Botón' });
+    pointer('pointermove', button, 50, 50);
+    pointer('pointerover', button, 50, 50);
+    expect(escapeSeenByList().reached).toBe(true);
+    await wait();
+    expect(tip()).toBeNull();
+    pointer('pointermove', button, 51, 50);
+    await wait();
+    expect(tip()).not.toBeNull();
+  });
+
+  it('con el cursor quieto, Tab sigue abriendo la ayuda', async () => {
+    mount();
+    const button = screen.getByRole('button', { name: 'Botón' });
+    pointer('pointermove', screen.getByRole('listbox'), 50, 50);
+    escapeSeenByList();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    const matches = button.matches.bind(button);
+    vi.spyOn(button, 'matches').mockImplementation(((selector: string) => selector === ':focus-visible' || matches(selector)) as never);
+    act(() => button.focus());
+    await wait();
+    expect(tip()).not.toBeNull();
+  });
+});
