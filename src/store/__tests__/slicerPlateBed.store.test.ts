@@ -1,9 +1,9 @@
 /**
  * @file src/store/__tests__/slicerPlateBed.store.test.ts
  * @description 3MF con varias placas para el laminador. Con perfil, el paquete lleva la lista de placas, el perfil y cada
- * pieza en la celda de su placa según la cama del perfil, mida lo que mida la de Kurra Studio. Sin perfil, con camas
+ * pieza en la celda de su placa según la cama del perfil, mida lo que mida la de Kongroth. Sin perfil, con camas
  * iguales o con un perfil guardado antes de leer la cama, el archivo sale byte a byte como en la versión 0.6.9 (huellas
- * tomadas de `main` en `fa969500`). Kurra Studio reabre cada archivo con sus placas, nombres, colores y posiciones.
+ * tomadas de `main` en `fa969500`). Kongroth reabre cada archivo con sus placas, nombres, colores y posiciones.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -69,7 +69,7 @@ describe('con perfil del laminador', () => {
     }
   });
 
-  describe.each([180, 220, 256, 300])('cama de Kurra Studio de %i mm y perfil de 256', (bedMm) => {
+  describe.each([180, 220, 256, 300])('cama de Kongroth de %i mm y perfil de 256', (bedMm) => {
     it.each([1, 2, 5, 10])('%i placas: cada pieza en su placa, a la misma distancia del centro, y se reabre igual', async (count) => {
       loadProfile(256);
       await platesScene(count, { bedMm });
@@ -94,7 +94,7 @@ describe('con perfil del laminador', () => {
   });
 });
 
-describe('export_3mf con perfil de 256 y Kurra Studio de 180', () => {
+describe('export_3mf con perfil de 256 y Kongroth de 180', () => {
   async function command(params: Record<string, unknown> = {}) {
     const res = await store().executeCommand({ id: 'x', command: 'export_3mf', params: { returnBytes: true, ...params } }, 'mcp') as { ok: boolean; error?: string; result?: { bytesBase64: string } };
     expect(res.ok, res.error).toBe(true);
@@ -154,9 +154,9 @@ describe('byte a byte como en la 0.6.9', () => {
     ['sin perfil, selección de 3 placas, cama de 300', () => platesScene(3, { bedMm: 300 }), 'selection', '53acdd15bf00ddc39ea64d56'],
     ['sin perfil, 1 placa', () => platesScene(1), 'scene', 'ecdd13f47591ba22ad0fa516'],
     ['sin perfil, bandejas de grupos', traysScene, 'scene', 'ced06ff3c1a26d85a4a81a94'],
-    ['perfil y Kurra Studio de 256, 3 placas', () => { loadProfile(256); return platesScene(3); }, 'scene', '791a3f822f7d64800c981d6d'],
-    ['perfil y Kurra Studio de 220, selección de 2 placas', () => { loadProfile(220); return platesScene(2, { bedMm: 220 }); }, 'selection', '49bdc2bd84a4b6d0e853d1bd'],
-    ['perfil guardado antes de leer la cama, Kurra Studio de 180, 5 placas', () => { oldProfile(); return platesScene(5, { bedMm: 180 }); }, 'scene', 'b74d793cc19f64c7f41baf47'],
+    ['perfil y Kongroth de 256, 3 placas', () => { loadProfile(256); return platesScene(3); }, 'scene', '791a3f822f7d64800c981d6d'],
+    ['perfil y Kongroth de 220, selección de 2 placas', () => { loadProfile(220); return platesScene(2, { bedMm: 220 }); }, 'selection', '49bdc2bd84a4b6d0e853d1bd'],
+    ['perfil guardado antes de leer la cama, Kongroth de 180, 5 placas', () => { oldProfile(); return platesScene(5, { bedMm: 180 }); }, 'scene', 'b74d793cc19f64c7f41baf47'],
   ];
   it.each(GOLDEN)('%s', async (_name, arrange, scope, hash) => {
     await arrange();

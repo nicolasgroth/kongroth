@@ -10,7 +10,7 @@ import type { SegmentationOptions } from '../../types/kura';
 
 /** Paleta de 12 colores de alto contraste para distinguir sub-estructuras y exportar 3MF multicolor. */
 export const STRUCTURAL_COLOR_PALETTE: string[] = [
-  '#38bdf8', // Azul Kura
+  '#38bdf8', // Azul
   '#f97316', // Naranja PLA
   '#22c55e', // Verde Esmeralda
   '#a855f7', // Violeta

@@ -132,7 +132,7 @@ function boundedWarnings(raw: unknown): UiWarning[] | undefined {
   return kept.length > 0 ? kept : undefined;
 }
 
-/** Respuesta de la UI de Kurra Studio a un comando del Command Bus. */
+/** Respuesta de la UI de Kongroth a un comando del Command Bus. */
 export const uiCommandResponseSchema = z.object({
   id: z.string().min(1).max(128),
   ok: z.boolean(),

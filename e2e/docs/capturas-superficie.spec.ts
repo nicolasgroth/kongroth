@@ -35,7 +35,7 @@ test('proyectar texto en una cara', async ({ page }) => {
   await inspector(page).getByRole('button', { name: 'Proyectar texto o SVG en la superficie' }).click();
   const dlg = page.getByRole('dialog');
   await expect(dlg.getByText('Proyectar texto o SVG').first()).toBeVisible();
-  await dlg.getByRole('textbox', { name: 'Texto', exact: true }).fill('KURRA');
+  await dlg.getByRole('textbox', { name: 'Texto', exact: true }).fill('KONGROTH');
   await page.waitForTimeout(600);
   await captura(page, 'superficie-01-proyectar', dlg);
   await dlg.locator('select').nth(2).selectOption({ index: 0 });

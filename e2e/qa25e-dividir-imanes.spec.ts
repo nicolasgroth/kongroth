@@ -12,6 +12,7 @@ import { existsSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { itemAccion } from './acciones-helpers';
 import { abrir, libre, seleccionar } from './qa25a-helpers';
+import { NOMBRE_ANTERIOR } from './nombre-anterior';
 
 const EV = 'G:/proyectos/kura3d/.eval-tmp/qa25e';
 const REAL = process.env.QA_MODELO ?? 'G:/proyectos/kura3d/.eval-tmp/modelos/obj_1_OcarinaDeluxe.stl';
@@ -56,7 +57,7 @@ for (const esquema of ['light', 'dark'] as const) {
     // «hasta N con imán» aparece cuando alguna unión se pega; si todas llevan imán el resumen dice «todas con conector».
     if (/se pega|para pegar|pegar/i.test(txt.slice(txt.indexOf('RESUMEN')))) expect(txt).toMatch(/hasta \d+ con im[aá]n/i);
     else console.log('QA25E nota: todas las uniones llevan conector; no se pudo ver el texto «hasta N con imán»');
-    expect(txt).not.toMatch(/Kura3D/);
+    expect(txt).not.toMatch(NOMBRE_ANTERIOR);
     await dividir.click();
     await expect.poll(() => S(page, (s) => s.objects.length), { timeout: 240_000 }).toBeGreaterThan(1);
     await libre(page);

@@ -174,7 +174,7 @@ describe('3MF de escena con una nota hostil', () => {
     expect(store().objects.map((o) => [o.name, ...o.position]).sort()).toEqual(poses);
   });
 
-  it('lo impreso es idéntico con y sin nota: solo cambian los datos de Kurra', async () => {
+  it('lo impreso es idéntico con y sin nota: solo cambian los datos de Kongroth', async () => {
     const plain = (await scene3mf(null)).entries;
     const noted = (await scene3mf('PETG\n<azul> & 文')).entries;
     expect(Object.keys(noted).sort()).toEqual(Object.keys(plain).sort());

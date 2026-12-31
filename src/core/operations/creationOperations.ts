@@ -9,6 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { DEFAULT_TEXT_3D } from '../../engine/primitiveLimits';
 import * as engine from '../../engine';
 import type {
   ImageTo3DOptions,
@@ -88,7 +89,7 @@ export function moduleParamsFor(type: PrimitiveType, target: SceneObject): { par
     const outer = Math.max(4, Math.min(sx, sz) * 0.35);
     params = { outerRadius: outer, tubeRadius: Math.max(1.5, outer * 0.3), segments: 28 };
   } else if (type === 'text') {
-    params = { text: 'KURA', fontSize: Math.max(6, sx * 0.32), height: Math.max(3, sy * 0.25) };
+    params = { text: DEFAULT_TEXT_3D, fontSize: Math.max(4, sx * 0.19), height: Math.max(3, sy * 0.25) };
   } else {
     params = { width: Math.max(4, sx * 0.62), height: Math.max(4, sy * 0.62), depth: Math.max(4, sz * 0.62) };
   }

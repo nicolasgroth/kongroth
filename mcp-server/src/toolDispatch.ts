@@ -13,6 +13,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { BRAND } from '../../src/brand';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { isEngineError, type EngineWarning } from '../../src/engine/engineErrors';
 import { isEngineModuleBroken, runGuardedEngineOperation, takeImplicitWeldWarning } from '../../src/engine/manifoldKernel';
@@ -55,7 +56,7 @@ export function enforceSecurityPolicy(ctx: KuraToolContext, command: KuraCommand
   if (ctx.bridge.isReadOnly() && !isReadCommand(command)) {
     throw new ToolError(
       'read-only',
-      `Operation denied: Kurra Studio MCP is in Read-only mode. Only inspection commands are allowed (${READ_COMMANDS.join(', ')}).`
+      `Operation denied: ${BRAND.name} MCP is in Read-only mode. Only inspection commands are allowed (${READ_COMMANDS.join(', ')}).`
     );
   }
   ctx.bridge.consumeRateLimit();
@@ -65,7 +66,7 @@ export function enforceSecurityPolicy(ctx: KuraToolContext, command: KuraCommand
 const ONE_AT_A_TIME: ReadonlySet<KuraCommandName> = new Set<KuraCommandName>(['check_fit', 'fit_to_bed']);
 
 /**
- * Ejecuta un comando priorizando el puente WebSocket vivo de Kurra Studio y cayendo
+ * Ejecuta un comando priorizando el puente WebSocket vivo de Kongroth y cayendo
  * automáticamente al motor Headless cuando la interfaz gráfica no está conectada.
  */
 export async function dispatchWithFallback(
@@ -84,7 +85,7 @@ export async function dispatchWithFallback(
       // El tope de tiempo de cada comando corre desde que se envía: quien espera su turno espera, a lo más, los de antes.
       const response = await (ONE_AT_A_TIME.has(command) ? ctx.bridge.analyses.run(send) : send());
       if (!response.ok) {
-        return failResponse(response, `The command '${command}' failed in the Kurra Studio UI.`);
+        return failResponse(response, `The command '${command}' failed in the ${BRAND.name} UI.`);
       }
       const { warnings } = response;
       const raw = response.result ?? { ok: true };

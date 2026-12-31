@@ -147,7 +147,7 @@ describe('llaveros.3mf (modelo real)', () => {
     useKuraStore.setState({ customBedDimensions: { width: BED.widthMm, depth: BED.depthMm, height: 256 } });
     const original = trayBoxes(fs.readFileSync(MODEL), BED);
     await importLlaveros();
-    // Cubo de 10 mm en el centro de la cama de Kurra Studio, fuera de los grupos: en la placa 1 cae en 123..133.
+    // Cubo de 10 mm en el centro de la cama de Kongroth, fuera de los grupos: en la placa 1 cae en 123..133.
     await addBox(10, [0, 0, 0], { name: 'Cubo suelto' });
     expect(store().objects.find((o) => o.name === 'Cubo suelto')!.groupRef).toBeUndefined();
     const bytes = await exportBothAndReopen();

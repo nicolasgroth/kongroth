@@ -42,7 +42,7 @@ export interface ThreeMfSlicerOptions {
   piecesAsObjects?: boolean;
 }
 
-/** Opciones de la exportación de escena completa (ida y vuelta exacta con Kurra Studio). */
+/** Opciones de la exportación de escena completa (ida y vuelta exacta con Kongroth). */
 export interface ThreeMfSceneOptions {
   /**
    * Árbol de grupos de la escena. Si se pasa, `objects` es la escena entera: lo visible y sólido va al
@@ -281,7 +281,7 @@ export function exportSceneTo3MF(
       model.write(`          <triangle v1="${idx[t * 3]}" v2="${idx[t * 3 + 1]}" v3="${idx[t * 3 + 2]}"${props} />\n`);
     }
     model.write(`        </triangles>\n      </mesh>\n    </object>\n`);
-    if (!printed) return; // oculto o hueco: solo Kurra Studio lo restaura (los laminadores no lo ven)
+    if (!printed) return; // oculto o hueco: solo Kongroth lo restaura (los laminadores no lo ven)
     // Mapeo de extrusores (base 1..N) para Bambu/Orca/Elegoo/FlashForge/Snapmaker.
     const extruder = baseIdx + 1;
     const slotList = [...slots].map((i) => i + 1);

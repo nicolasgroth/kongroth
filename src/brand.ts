@@ -21,5 +21,11 @@ export const BRAND = {
   version: '0.6.10',
 } as const;
 
+/** Nombre de archivo cuando no hay otro (ni proyecto ni pieza con nombre). */
+export const FALLBACK_FILE_BASE = BRAND.shortName.toLowerCase();
+
 /** Prefijo de los mensajes de consola de la app. */
 export const LOG_TAG = `[${BRAND.shortName}]`;
+
+/** Prefijo de los mensajes de consola del servidor MCP. */
+export const MCP_LOG_TAG = `[${BRAND.shortName}-MCP]`;

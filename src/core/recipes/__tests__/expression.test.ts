@@ -17,7 +17,7 @@ import { EXPRESSION_LIMITS } from '../limits';
 const ALL: ExprScope = { roots: new Set(['p', 'd', 's', 'bed']), locals: new Set(['i', 'n', 'x', 'y', 'z']) };
 const PARAMS_ONLY: ExprScope = { roots: new Set(['p']), locals: new Set() };
 
-const VALUES: Record<string, ExprValue> = { 'p.w': 80, 'p.dp': 60, 'p.fix': 'screw', 'p.vents': true, 'p.text': 'Kura', 'd.pr': 4 };
+const VALUES: Record<string, ExprValue> = { 'p.w': 80, 'p.dp': 60, 'p.fix': 'screw', 'p.vents': true, 'p.text': 'Kongroth', 'd.pr': 4 };
 
 function env(overrides: Partial<ExprEnv> = {}): ExprEnv {
   return {
@@ -73,8 +73,8 @@ describe('expresiones: ruta feliz', () => {
   });
 
   it('texto, len, has, lookup y variables de patrón', () => {
-    expect(run('=len(p.text)')).toBe(4);
-    expect(run("=p.text + '!'")).toBe('Kura!');
+    expect(run('=len(p.text)')).toBe(8);
+    expect(run("=p.text + '!'")).toBe('Kongroth!');
     expect(run("=len(trim('  a b  '))")).toBe(3);
     expect(run("=trim('   ') == ''")).toBe(true);
     expect(() => run('=trim(3)')).toThrow();

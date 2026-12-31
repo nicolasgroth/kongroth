@@ -2,7 +2,7 @@
 
 **Orientar para imprimir** te dice cómo apoyar una pieza en la cama para que necesite **menos soporte**. Compara la orientación actual con las que se pueden obtener apoyando la pieza sobre cada una de sus caras planas, las ordena y te explica cada una en palabras. Tú eliges.
 
-Kurra Studio **no genera soportes ni lamina**: solo orienta y mide. Mirar las opciones no cambia la escena; la pieza solo se mueve cuando pulsas **Aplicar orientación**.
+Kongroth **no genera soportes ni lamina**: solo orienta y mide. Mirar las opciones no cambia la escena; la pieza solo se mueve cuando pulsas **Aplicar orientación**.
 
 ![Una «T» de pie: la lista de orientaciones a la derecha y, en el visor, en naranja, las zonas que hoy necesitarían soporte](img/orientar-01-lista.png)
 
@@ -30,7 +30,7 @@ Las orientaciones sin **base de apoyo** (la pieza no queda apoyada sobre una car
 
 1. Elige una opción distinta de la actual (la recomendada ya viene elegida).
 2. Decide si quieres **Conservar posición en la cama** (viene marcada: la pieza gira sobre su sitio) o centrarla en la cama (desmarcada).
-3. Pulsa **Aplicar orientación** (Enter sobre una opción solo la elige). La pieza gira, queda apoyada en la cama y es **un solo paso de deshacer** (**Ctrl+Z**). Después de apoyarla, Kurra Studio la gira además sobre la vertical para dejarla **alineada con la cama**, con la huella de menor caja (un cubo que estaba girado queda con sus lados paralelos a los bordes de la cama).
+3. Pulsa **Aplicar orientación** (Enter sobre una opción solo la elige). La pieza gira, queda apoyada en la cama y es **un solo paso de deshacer** (**Ctrl+Z**). Después de apoyarla, Kongroth la gira además sobre la vertical para dejarla **alineada con la cama**, con la huella de menor caja (un cubo que estaba girado queda con sus lados paralelos a los bordes de la cama).
 4. La lista se calcula de nuevo, la orientación aplicada pasa a ser la **Actual** y el foco queda sobre ella, así que puedes seguir con el teclado o pasar a otra pieza.
 
 Los alojamientos de imán de la pieza la siguen al girar.

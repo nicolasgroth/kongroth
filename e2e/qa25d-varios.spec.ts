@@ -3,13 +3,14 @@
  * @description QA de la ronda 25-nov (D): «Dividir» con imanes (resumen sin «mínimo de 0 mm», código A1/B1 completo
  * en la lista de escena, corte oblicuo con varios imanes), «Acerca de» (abre arriba, zona desplazable con teclado,
  * frase distinta entre aperturas) y tooltips globales (aparecen con Tab en la barra superior y la de herramientas,
- * no por foco automático), sin «Kura3D» en pantalla.
+ * no por foco automático), sin el nombre anterior en pantalla.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
 import { expect, test, type Page } from '@playwright/test';
 import { abrir, cmd, libre, pasos, seleccionar } from './qa25a-helpers';
+import { NOMBRE_ANTERIOR } from './nombre-anterior';
 
 const EV = 'G:/proyectos/kura3d/.eval-tmp/qa25d';
 const tooltip = (page: Page) => page.locator('[role="tooltip"]#kura-help-tooltip');
@@ -71,7 +72,7 @@ test('dividir con imanes en un corte oblicuo: se colocan varios imanes', async (
   expect(errs, errs.join('\n')).toEqual([]);
 });
 
-test('Acerca de: abre arriba tras desplazar, zona desplazable por teclado, frase cambia, sin «Kura3D»', async ({ page }) => {
+test('Acerca de: abre arriba tras desplazar, zona desplazable por teclado, frase cambia, sin el nombre anterior', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errs = await abrir(page);
   const abrirAcerca = async () => {
@@ -116,7 +117,7 @@ test('Acerca de: abre arriba tras desplazar, zona desplazable por teclado, frase
   expect(frases.size, 'la frase no cambia entre aperturas').toBeGreaterThan(1);
   await abrirAcerca();
   await page.screenshot({ path: `${EV}/acerca-arriba.png` });
-  expect(await page.locator('body').innerText()).not.toMatch(/Kura3D/);
+  expect(await page.locator('body').innerText()).not.toMatch(NOMBRE_ANTERIOR);
   expect(errs, errs.join('\n')).toEqual([]);
 });
 

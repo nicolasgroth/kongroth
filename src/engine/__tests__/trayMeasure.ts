@@ -3,7 +3,7 @@
  * @description Medición de bandejas de un 3MF para las pruebas de «bandejas centradas al exportar a 3MF»: la caja XY de
  * lo impreso de cada placa del laminador, en coordenadas de su cama (mm, Z arriba, origen en la esquina de la cama de
  * la placa, según la rejilla de `slicerPlateGrid.ts`). Lee el archivo con el lector de la app sin los metadatos de
- * escena de Kurra Studio, es decir, como lo lee un laminador: ítems de build con su transformación y placas de
+ * escena de Kongroth, es decir, como lo lee un laminador: ítems de build con su transformación y placas de
  * `Metadata/model_settings.config`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

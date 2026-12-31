@@ -1,7 +1,7 @@
 /**
  * @file src/utils/aiBadges.ts
  * @description Helper centralizado para distinguir explícitamente entre modo 100% Local,
- * IA Local (Ollama) e IA Externa (Gemini / OpenAI / Anthropic) en toda la interfaz de Kurra Studio.
+ * IA Local (Ollama) e IA Externa (Gemini / OpenAI / Anthropic) en toda la interfaz de Kongroth.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

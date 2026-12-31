@@ -78,7 +78,7 @@ describe('export con objectIds (app conectada)', () => {
     expect(stlBody(bytesOf(res))).toEqual(stlBody(exportSceneToBinarySTL([byId(a.id)!, byId(c.id)!], stlBrandHeader(BRAND))));
   });
 
-  it('3MF: solo las dos pedidas y sin los datos de escena de Kurra Studio', async () => {
+  it('3MF: solo las dos pedidas y sin los datos de escena de Kongroth', async () => {
     const { a, c } = await threeBoxes();
     const res = await run('export_3mf', { returnBytes: true, objectIds: [a.id, c.id] });
     expect(res.ok, res.error).toBe(true);

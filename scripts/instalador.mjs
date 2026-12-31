@@ -37,7 +37,7 @@ if (!args['solo-copiar']) {
   if (build.status !== 0) fail('la compilación falló; `instaladores/` queda como estaba.');
 }
 
-// El nombre de los archivos lo pone Tauri con estos dos datos: «Kurra Studio_0.6.1_x64-setup.exe».
+// El nombre de los archivos lo pone Tauri con estos dos datos: «Kongroth_0.6.1_x64-setup.exe».
 const { productName, version } = JSON.parse(readFileSync(join(root, 'src-tauri', 'tauri.conf.json'), 'utf8'));
 const KINDS = [{ dir: 'nsis', ext: '.exe' }, { dir: 'msi', ext: '.msi' }];
 const isInstaller = (name) => name.startsWith(`${productName}_`) && KINDS.some((k) => name.endsWith(k.ext));

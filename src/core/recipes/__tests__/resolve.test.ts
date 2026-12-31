@@ -102,7 +102,7 @@ describe('resolveRecipe: llavero', () => {
       $deferred: '=s.art2.size.x + p.size + p.ring + 3',
       path: 'steps[6].args.params.width',
     });
-    expect(result.outputs).toEqual([{ ref: 'out', name: 'Kura' }]);
+    expect(result.outputs).toEqual([{ ref: 'out', name: 'Kongroth' }]);
     expect(result.steps).toMatchSnapshot();
   });
 

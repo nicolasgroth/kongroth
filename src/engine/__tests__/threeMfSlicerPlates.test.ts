@@ -148,7 +148,7 @@ describe('3MF con placas para el laminador', () => {
         minZ = Math.min(minZ, p[v + 2]); maxZ = Math.max(maxZ, p[v + 2]);
       }
       const [cx, cy] = slicerPlateCorner(i, 3, BED);
-      // Mundo Kurra (Y arriba): X = X del archivo, Z = −Y del archivo; centro de la cama de la celda.
+      // Mundo Kongroth (Y arriba): X = X del archivo, Z = −Y del archivo; centro de la cama de la celda.
       const bedCenter = [cx + BED.widthMm / 2, -(cy + BED.depthMm / 2)];
       const t = part.translation ?? [0, 0, 0];
       expect((minX + maxX) / 2 + t[0] - bedCenter[0]).toBeCloseTo(objects[i].position[0], 4);

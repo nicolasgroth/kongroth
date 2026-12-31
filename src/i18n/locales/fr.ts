@@ -1,6 +1,6 @@
 /**
  * @file src/i18n/locales/fr.ts
- * @description Diccionario completo en francés (Français) para Kurra Studio.
+ * @description Diccionario completo en francés (Français) para Kongroth.
  * Tipado estrictamente con `Record<TranslationKey, string>` para garantizar paridad 1:1 en compilación.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -182,7 +182,7 @@ export const TRANSLATIONS_FR: Record<TranslationKey, string> = {
   ...INSTRUCCIONES_ARMADO_FR,
   // Marca y shell principal
   'app.tagline': 'Studio de Modélisation 3D Natif et Impression 3D',
-  'app.docTitle': 'Kurra Studio v{version} — Studio de Modélisation 3D Natif',
+  'app.docTitle': '{app} v{version} — Studio de Modélisation 3D Natif',
   'app.untitled': 'Scène sans titre',
   'recovery.status.working': 'Enregistrement du brouillon…',
   'recovery.status.ready': 'Brouillon local enregistré',
@@ -212,7 +212,7 @@ export const TRANSLATIONS_FR: Record<TranslationKey, string> = {
   'fileProject.busy': 'Attendez la fin de l’opération en cours.',
   'fileProject.working': 'Ouverture ou enregistrement du projet…',
   'fileProject.invalid': 'Le fichier .kura est invalide ou endommagé.',
-  'fileProject.unsupported': 'Ce fichier .kura nécessite une version compatible de Kurra Studio.',
+  'fileProject.unsupported': 'Ce fichier .kura nécessite une version compatible de {app}.',
   'fileProject.tooLarge': 'Le projet dépasse les limites de taille ou de géométrie.',
   'common.close': 'Fermer',
 
@@ -512,7 +512,7 @@ export const TRANSLATIONS_FR: Record<TranslationKey, string> = {
   'ctx.delete': 'Supprimer',
 
   // Paleta de comandos (Ctrl+K)
-  'cmd.title': 'Palette de Commandes Kurra Studio',
+  'cmd.title': 'Palette de Commandes {app}',
   'cmd.placeholder': 'Tapez une commande, primitive, opération ou paramètre...',
   'cmd.empty': 'Aucune commande correspondante trouvée.',
   'cmd.badgeLocal': 'Local',
@@ -533,13 +533,13 @@ export const TRANSLATIONS_FR: Record<TranslationKey, string> = {
   'palette.cmd.appearance': 'Changer le thème de couleurs (Apparence)',
 
   // Panel de Chat IA (AiChatDrawer)
-  'ai.title': 'Assistant IA Kurra Studio',
+  'ai.title': 'Assistant IA {app}',
   'ai.configureKey': 'Configurer l’IA',
   'ai.placeholder': 'Ex. : « Crée un cylindre de 40 mm de haut et évide-le à 2 mm »...',
   'ai.send': 'Envoyer',
   'ai.clearChat': 'Effacer la discussion',
   'ai.thinking': 'Traitement de la géométrie...',
-  'ai.welcome': 'Bonjour, je suis l’assistant de Kurra Studio. Hors ligne, je peux créer des primitives et des filetages ISO (vis, écrou ou trou taraudé : « ajoute un trou taraudé M6 »), les déplacer, les mettre à l’échelle, les évider, les couper avec goujons, unir ou soustraire la sélection, vérifier l’imprimabilité (« est-ce imprimable ? ») et exporter en STL/3MF. Configurez Gemini, OpenAI, Anthropic ou Ollama dans Réglages pour des demandes plus libres.',
+  'ai.welcome': 'Bonjour, je suis l’assistant de {app}. Hors ligne, je peux créer des primitives et des filetages ISO (vis, écrou ou trou taraudé : « ajoute un trou taraudé M6 »), les déplacer, les mettre à l’échelle, les évider, les couper avec goujons, unir ou soustraire la sélection, vérifier l’imprimabilité (« est-ce imprimable ? ») et exporter en STL/3MF. Configurez Gemini, OpenAI, Anthropic ou Ollama dans Réglages pour des demandes plus libres.',
   'ai.chip.box': 'Cube 40 mm',
   'ai.chip.hollow': 'Évider 2,5 mm',
   'ai.chip.cylinder': 'Cylindre 20×50 mm',
@@ -674,7 +674,7 @@ export const TRANSLATIONS_FR: Record<TranslationKey, string> = {
   'dialog.svg.upload': 'Charger un fichier .SVG',
   'dialog.svg.presetLabel': 'Modèles rapides',
   'dialog.svg.presetStar': 'Étoile',
-  'dialog.svg.presetBadge': 'Emblème Kura',
+  'dialog.svg.presetBadge': 'Emblème hexagonal',
   'dialog.svg.presetGear': 'Engrenage simple',
   'dialog.svg.name': 'Nom de l’objet',
   'dialog.svg.depth': 'Hauteur d’extrusion',
@@ -776,7 +776,7 @@ export const TRANSLATIONS_FR: Record<TranslationKey, string> = {
   // Modal Exportar 3MF Multi-Slicer
 
   // Modal Ajustes & MCP
-  'dialog.settings.title': 'Paramètres Kurra Studio',
+  'dialog.settings.title': 'Paramètres {app}',
   'dialog.settings.tab.ai': 'Fournisseur IA',
   'dialog.settings.tab.mcp': 'Serveur MCP',
   'dialog.settings.tab.appearance': 'Apparence & Thèmes',
@@ -786,11 +786,11 @@ export const TRANSLATIONS_FR: Record<TranslationKey, string> = {
   'dialog.settings.themeDefaultBadge': 'Par défaut',
   'dialog.settings.themeActiveBadge': 'Actif',
   'dialog.settings.themePreviewBadge': 'Aperçu en direct',
-  'dialog.settings.brandVariants': 'Identité visuelle Kurra Studio',
+  'dialog.settings.brandVariants': 'Identité visuelle {app}',
   'theme.obsidian.name': 'Obsidian Cyan',
   'theme.obsidian.desc': 'Studio ardoise profond avec cyan technique (thème par défaut).',
-  'theme.kura_prism.name': 'Kura Prism',
-  'theme.kura_prism.desc': 'Inspiré du logo officiel : violet profond et menthe turquoise.',
+  'theme.kura_prism.name': 'Violet Prism',
+  'theme.kura_prism.desc': 'Violet profond et menthe turquoise.',
   'theme.studio_pro.name': 'Carbon',
   'theme.studio_pro.desc': 'Graphite industriel neutre avec bleu acier pour les longues sessions.',
   'theme.nordic_frost.name': 'Nordic Slate',
@@ -1116,7 +1116,7 @@ export const TRANSLATIONS_FR: Record<TranslationKey, string> = {
   'import.fromFile': 'Importer des fichiers…',
   'cmd.import.original': 'Importer en conservant la position d’origine',
   'cmd.import.bed': 'Importer en posant sur le plateau',
-  'export.defaultName': 'kura3d_scene',
+  'export.defaultName': '{app}_scene',
   'export.saveFailed': 'Impossible d’enregistrer {name} : {message}',
   'dialog.export.title': 'Exporter le modèle',
   'dialog.export.desc': 'Choisissez le format, ce qu’il faut exporter et le nom du fichier.',
@@ -1223,10 +1223,10 @@ export const TRANSLATIONS_FR: Record<TranslationKey, string> = {
   'dialog.settings.test.desktopKey': 'Sur ordinateur, la clé est lue dans le trousseau : enregistrez les réglages avant de tester.',
   'dialog.settings.test.url': 'Une URL de base valide est requise.',
   'dialog.settings.test.local': 'Mode local : aucune connexion externe à tester.',
-  'mcp.setup.pathLabel': 'Chemin de votre copie de Kurra Studio (facultatif)',
-  'mcp.setup.pathNote': 'L’application ne connaît pas l’emplacement de votre copie de Kurra Studio. Saisissez le chemin ici ou remplacez <REPO_PATH> à la main.',
+  'mcp.setup.pathLabel': 'Chemin de votre copie de {app} (facultatif)',
+  'mcp.setup.pathNote': 'L’application ne connaît pas l’emplacement de votre copie de {app}. Saisissez le chemin ici ou remplacez <REPO_PATH> à la main.',
   'mcp.setup.helpTitle': 'Le serveur MCP ne répond pas encore : étapes',
-  'mcp.setup.step1': '1. Compilez le serveur une fois, depuis le dossier Kurra Studio :',
+  'mcp.setup.step1': '1. Compilez le serveur une fois, depuis le dossier {app} :',
   'mcp.setup.step2': '2. Enregistrez-le dans votre client MCP. Avec Claude Code (remplacez <TOKEN> par le jeton ci-dessus) :',
   'mcp.setup.step3': '3. Redémarrez le client MCP ; l’état passe à Connecté quand le serveur démarre.',
   'mcp.setup.copyCommand': 'Copier la commande',
@@ -1374,7 +1374,7 @@ export const TRANSLATIONS_FR: Record<TranslationKey, string> = {
   'split.continueWith': 'Continuer avec {count} pièces',
   'split.noticeCollapse': 'Replier l’avis',
   'split.noticeExpand': 'Ne tient pas sur le plateau : afficher l’avis',
-  'mcp.setup.pathPlaceholder': 'Exemple : C:\\chemin\\vers\\kura3d',
+  'mcp.setup.pathPlaceholder': 'Exemple : C:\\chemin\\vers\\{app}',
   'ai.local.failed': 'Je n’ai pas pu {action} : {error}. Je me suis arrêté là.',
   'ai.local.failedNoReason': 'Je n’ai pas pu {action}. Je me suis arrêté là.',
   'ai.local.error.badValue': 'une des valeurs sort de ce que permet cette opération',

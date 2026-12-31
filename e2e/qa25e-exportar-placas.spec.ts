@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { strFromU8, unzipSync, zipSync } from 'fflate';
 import { expect, test, type Page } from '@playwright/test';
 import { abrir, cmd } from './qa25a-helpers';
+import { NOMBRE_ANTERIOR } from './nombre-anterior';
 
 const EV = 'G:/proyectos/kura3d/.eval-tmp/qa25e';
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -81,7 +82,8 @@ test('dos placas: el diálogo ofrece las dos salidas con ayuda, y el ZIP de STL 
   await expect(dlg.getByText(/Se exporta un archivo STL por placa, en un ZIP/)).toBeVisible();
   await expect(dlg.getByRole('button', { name: /\.zip$/ })).toBeVisible();
   const txt = await dlg.innerText();
-  expect(txt).not.toMatch(/dialog\.export\.plates|Kura3D/);
+  expect(txt).not.toMatch(/dialog\.export\.plates/);
+  expect(txt).not.toMatch(NOMBRE_ANTERIOR);
   await page.screenshot({ path: `${EV}/export-stl-claro.png` });
 
   const { file, sugerido } = await descargar(page, dlg, 'stl.zip');
@@ -184,7 +186,7 @@ test('3MF de dos placas del laminador importado: la selección de una bandeja co
   let dlg = await abrirDialogo(page);
   await dlg.getByRole('radio', { name: /^3MF/ }).check();
   const comb = await descargar(page, dlg, 'comb.3mf');
-  // Sin los datos de escena de Kurra es el archivo de un laminador: cada placa vuelve como una bandeja, una junto a otra.
+  // Sin los datos de escena de Kongroth es el archivo de un laminador: cada placa vuelve como una bandeja, una junto a otra.
   const partes = unzipSync(readFileSync(comb.file));
   delete partes['Metadata/kura_scene.json'];
   await page.evaluate(() => (window as any).__s.setState({ objects: [], groups: [], selectedIds: [] }));

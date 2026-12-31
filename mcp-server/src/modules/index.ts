@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/modules/index.ts
- * @description Herramientas MCP de los módulos de Kurra Studio. Registra las de cada módulo y las habilita o
+ * @description Herramientas MCP de los módulos de Kongroth. Registra las de cada módulo y las habilita o
  * deshabilita según qué módulos están apagados (`ModuleStateChannel` del puente): una herramienta deshabilitada no se
  * lista y el SDK avisa el cambio de lista (`notifications/tools/list_changed`), sin reiniciar el servidor. El SDK
  * responde a una herramienta deshabilitada con un error genérico; para que el cliente reciba `module-disabled`, la

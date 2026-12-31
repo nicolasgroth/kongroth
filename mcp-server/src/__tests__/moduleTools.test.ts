@@ -79,7 +79,7 @@ describe('estado de los módulos sin la app (criterio 10)', () => {
     expect(await names(client)).toContain(TOOL);
     const res = await client.callTool({ name: TOOL, arguments: { enabled: true } });
     expect(res.isError).toBe(true);
-    expect(text(res)).toMatch(/not supported in headless.*Kurra Studio UI/);
+    expect(text(res)).toMatch(/not supported in headless.*Kongroth UI/);
   });
 
   it('con el módulo apagado por entorno no se lista y llamarla da module-disabled', async () => {

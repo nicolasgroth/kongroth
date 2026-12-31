@@ -1,6 +1,6 @@
 /**
  * @file src/components/CommandPalette.tsx
- * @description Paleta rápida de comandos (Ctrl+K) de Kurra Studio sobre <dialog> nativo
+ * @description Paleta rápida de comandos (Ctrl+K) de Kongroth sobre <dialog> nativo
  * con filtrado en vivo, navegación por teclado (↑/↓/Enter), comandos Maker Pro, selector de
  * apariencia y temas WCAG AA/AAA, ciclo de 6 idiomas, modos de densidad (Compacto/Zen),
  * controles de vista de los módulos activos (Vista de corte) y badges explícitos Local vs IA.
@@ -61,6 +61,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { BRAND } from '../brand';
+import { DEFAULT_TEXT_3D } from '../engine/primitiveLimits';
 import { showModalTracked, useModalFocus } from './shell/modalFocus';
 import { focusWithRing } from './shell/focusRing';
 import { viewPrefsPaletteItems } from './viewPrefsPaletteItems';
@@ -233,7 +234,7 @@ export const CommandPalette: React.FC = () => {
         id: 'project-open',
         label: t(language, 'fileProject.open'),
         category: catProj,
-        keywords: 'abrir proyecto kura open project',
+        keywords: 'abrir proyecto open project',
         shortcut: `${MOD}+O`,
         kind: 'local',
         icon: <FolderOpen size={15} />,
@@ -243,7 +244,7 @@ export const CommandPalette: React.FC = () => {
         id: 'project-save',
         label: t(language, 'fileProject.save'),
         category: catProj,
-        keywords: 'guardar proyecto kura save project',
+        keywords: 'guardar proyecto save project',
         shortcut: `${MOD}+S`,
         kind: 'local',
         icon: <Save size={15} />,
@@ -334,12 +335,12 @@ export const CommandPalette: React.FC = () => {
       },
       {
         id: 'prim-text',
-        label: `${t(language, 'sidebar.primitive.text')} ("KURA3D")`,
+        label: `${t(language, 'sidebar.primitive.text')} ("${DEFAULT_TEXT_3D}")`,
         category: catPrim,
         keywords: 'texto 3d text letra',
         kind: 'local',
         icon: <Type size={15} />,
-        run: () => void createPrimitive('text', { text: 'KURA3D', fontSize: 18, height: 6 }, { placement: 'free' }),
+        run: () => void createPrimitive('text', { text: DEFAULT_TEXT_3D, fontSize: 18, height: 6 }, { placement: 'free' }),
       },
       {
         id: 'gen-thread',

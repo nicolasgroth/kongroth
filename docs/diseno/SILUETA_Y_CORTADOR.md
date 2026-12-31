@@ -11,9 +11,9 @@ Estado: **aprobado por el autor el 29-dic-2026, con la opción A en las tres dec
 
 ## El problema
 
-La pieza no sale con la forma del dibujo. Ejemplo reproducido hoy: la palabra «Kurra» en letra fina, sobre transparente, a 70 mm de ancho. Con el programa actual sale con 41 % más de superficie y las cinco letras pegadas en un solo bloque. Un marco con el centro transparente responde «No se detectó ninguna figura», y una sombra difusa agranda la pieza.
+La pieza no sale con la forma del dibujo. Ejemplo reproducido hoy: la palabra «Kongroth» en letra fina, sobre transparente, a 70 mm de ancho. Con el programa actual sale con 41 % más de superficie y las cinco letras pegadas en un solo bloque. Un marco con el centro transparente responde «No se detectó ninguna figura», y una sombra difusa agranda la pieza.
 
-**Lo que no sabíamos:** el defecto más grande no es la transparencia. Es el alisado del contorno, que rellena toda separación de hasta unos 7 puntos de la imagen (3,5 mm en una pieza de 70 mm). Pega letras y tapa huecos, también sobre fondo blanco. Estaba anotado como limitación y la rama no lo tocó: con ella, «Kurra» todavía sale en 3 partes y con 11 % de más.
+**Lo que no sabíamos:** el defecto más grande no es la transparencia. Es el alisado del contorno, que rellena toda separación de hasta unos 7 puntos de la imagen (3,5 mm en una pieza de 70 mm). Pega letras y tapa huecos, también sobre fondo blanco. Estaba anotado como limitación y la rama no lo tocó: con ella, «Kongroth» todavía sale en 3 partes y con 11 % de más.
 
 ## Por qué fallaron las tres rondas
 

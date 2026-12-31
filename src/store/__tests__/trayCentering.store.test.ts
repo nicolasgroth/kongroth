@@ -1,7 +1,7 @@
 /**
  * @file src/store/__tests__/trayCentering.store.test.ts
  * @description Bandejas centradas al exportar a 3MF desde la app (`docs/diseno/CENTRAR_BANDEJAS_3MF.md`): con dos
- * bandejas de grupos raíz sin convertir en placas, el 3MF de escena centra cada una en su cama y, al reabrirlo en Kurra
+ * bandejas de grupos raíz sin convertir en placas, el 3MF de escena centra cada una en su cama y, al reabrirlo en Kongroth
  * Studio, la escena queda igual (criterio 3: posiciones, grupos anidados y plegados, estado, piezas, ocultas y
  * negativas). El comando `export_3mf` con bytes sobre la escena completa (lo que usa MCP con la app conectada) da el
  * mismo archivo que la app. Lo impreso sin grupo va con la primera bandeja, sin moverse ni contar para su centro.
@@ -65,7 +65,7 @@ describe('bandejas centradas: app y comando con bytes', () => {
   });
 
   it('un objeto impreso sin grupo va con la primera bandeja, sin moverse ni contar para su centro', async () => {
-    // Cubo de 10 mm fuera de los grupos, en X −100 y Z 100 de la cama de Kurra Studio (centrada en el origen).
+    // Cubo de 10 mm fuera de los grupos, en X −100 y Z 100 de la cama de Kongroth (centrada en el origen).
     useKuraStore.setState({ objects: [...store().objects, part('Suelto', 10, '#123456', [-100, 0, 100])] });
     const bytes = await exportAndReopen(true);
     // El cubo cae en la placa 1 donde estaba respecto de la cama (X 23..33, Y 23..33): amplía la caja de la placa 1 sin

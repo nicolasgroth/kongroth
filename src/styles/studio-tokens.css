@@ -123,7 +123,7 @@
  * 1b. Paletas Conmutables en Caliente (WCAG AA / AAA en Claro y Oscuro)
  * ============================================================================ */
 
-/* Kura Prism: inspirado en el isotipo oficial (violeta profundo + menta turquesa) */
+/* Violet Prism: violeta profundo y menta turquesa */
 :root[data-theme="kura_prism"] {
   --bg-canvas-light: #f1eefb;
   --bg-canvas-dark: #0d0919;

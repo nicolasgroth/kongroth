@@ -21,13 +21,13 @@ Con «Convertir en placas» antes de exportar, las dos bandejas ya salen bien (m
 
 ## Qué se propone
 
-Cuando las bandejas del 3MF salen de los grupos raíz, cada una se centra en su cama según la caja de lo que imprime. Todo lo del grupo se mueve junto. El corrimiento se descuenta de los datos de escena del archivo, para que al abrirlo en Kurra Studio nada cambie de lugar.
+Cuando las bandejas del 3MF salen de los grupos raíz, cada una se centra en su cama según la caja de lo que imprime. Todo lo del grupo se mueve junto. El corrimiento se descuenta de los datos de escena del archivo, para que al abrirlo en Kongroth nada cambie de lugar.
 
 ## Criterios de aceptación (fijos)
 
 1. Con `llaveros.3mf` importado y exportado sin convertir en placas, cada bandeja queda en la misma posición que en el archivo original (diferencia menor que 0,01 mm) y ninguna pieza sale de la cama. Vale con la casilla de piezas marcada y desmarcada.
 2. Con placas reales o con una sola bandeja, el archivo exportado es byte a byte el de antes del cambio.
-3. Al volver a abrir el 3MF en Kurra Studio, la escena queda igual que antes de exportar: posiciones, grupos, estado, y piezas ocultas y negativas.
+3. Al volver a abrir el 3MF en Kongroth, la escena queda igual que antes de exportar: posiciones, grupos, estado, y piezas ocultas y negativas.
 
 ## Fuera del lote
 

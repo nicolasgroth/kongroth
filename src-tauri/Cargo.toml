@@ -1,12 +1,12 @@
 # Autor: Nicolás Groth <ngroth@gmail.com>
 # Organización: ISGROTH — Innovación y Soluciones GROTH
 # Licencia: AGPL-3.0-or-later
-# Descripción: Manifiesto de Cargo para la aplicación nativa de escritorio Kurra Studio (Tauri v2).
+# Descripción: Manifiesto de Cargo para la aplicación nativa de escritorio Kongroth (Tauri v2).
 
 [package]
 name = "kura3d"
 version = "0.6.10"
-description = "Kurra Studio — Native 3D Modeling Studio — ISGROTH (Innovación y Soluciones GROTH)"
+description = "Kongroth — Native 3D Modeling Studio — ISGROTH (Innovación y Soluciones GROTH)"
 authors = ["Nicolás Groth <ngroth@gmail.com>"]
 repository = "https://github.com/nicolasgroth/kurra3d"
 license = "AGPL-3.0-or-later"

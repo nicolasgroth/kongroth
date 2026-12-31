@@ -11,6 +11,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { abrir } from './qa25a-helpers';
+import { NOMBRE_ANTERIOR } from './nombre-anterior';
 
 const RAIZ = 'G:/proyectos/kura3d';
 const EVID = `${RAIZ}/.eval-tmp/qa25g`;
@@ -72,8 +73,8 @@ test('favicon: el enlace del index responde con un SVG y el sistema (modo del SO
   const r = await request.get(new URL(href!, process.env.KURA_URL).toString());
   expect(r.status()).toBe(200);
   expect(r.headers()['content-type']).toMatch(/svg/);
-  expect(await page.title()).toMatch(/Kurra Studio/);
-  expect(await page.title()).not.toMatch(/Kura3D/);
+  expect(await page.title()).toMatch(/Kongroth/);
+  expect(await page.title()).not.toMatch(NOMBRE_ANTERIOR);
 });
 
 test('carpeta del proyecto: README apunta a archivos que existen y no quedan referencias a los PNG borrados', async () => {

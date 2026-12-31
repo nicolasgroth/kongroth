@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LOG_TAG } from '../brand';
 import { t } from '../i18n';
 import { guardUnsavedChanges } from '../utils/unsavedGuard';
 import { useKuraStore } from '../store/useKuraStore';
@@ -131,7 +132,7 @@ export function useProjectRecovery() {
       await controllerRef.current?.discardOnClose();
     } catch (error) {
       // A storage failure must not leave a user trapped in the window.
-      console.warn('[Kurra Studio] Recovery cleanup:', error);
+      console.warn(`${LOG_TAG} Recovery cleanup:`, error);
     }
   }, []);
 

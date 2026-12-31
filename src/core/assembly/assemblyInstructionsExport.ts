@@ -9,7 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
-import { BRAND } from '../../brand';
+import { BRAND, FALLBACK_FILE_BASE } from '../../brand';
 import { t } from '../../i18n';
 import type { LanguageCode } from '../../types/kura';
 import type { AssemblyInstructions } from './assemblyInstructionsTypes';
@@ -39,7 +39,7 @@ export function escapeMarkdown(text: string): string {
 /** Nombre de archivo ASCII: `<modelo>_armado.<ext>`. */
 export function instructionsFileName(model: string, ext: 'md' | 'html'): string {
   const base = model.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/[^A-Za-z0-9.-]+/g, '_').replace(/^[_.]+|[_.]+$/g, '').slice(0, 80);
-  return `${base || 'kura3d'}_armado.${ext}`;
+  return `${base || FALLBACK_FILE_BASE}_armado.${ext}`;
 }
 
 const titleOf = (lang: LanguageCode, model: string, esc: (s: string) => string) => t(lang, 'asmInstr.doc.title', { name: esc(model || BRAND.name) });

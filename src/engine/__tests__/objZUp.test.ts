@@ -1,7 +1,7 @@
 /**
  * @file src/engine/__tests__/objZUp.test.ts
  * @description OBJ con Z arriba: la exportación usa la misma conversión que el STL (posiciones y
- * normales), la caja de un OBJ y de un STL de la misma escena coinciden, un OBJ de Kurra vuelve a la
+ * normales), la caja de un OBJ y de un STL de la misma escena coinciden, un OBJ de Kongroth vuelve a la
  * misma posición con sus colores, y los OBJ con cabecera `Y-up` o sin cabecera se leen como antes.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -121,7 +121,7 @@ describe('OBJ con Z arriba', () => {
     });
   });
 
-  it('ida y vuelta de un OBJ de Kurra: misma caja de mundo, colores y triángulos', () => {
+  it('ida y vuelta de un OBJ de Kongroth: misma caja de mundo, colores y triángulos', () => {
     const { obj, mtl } = exportSceneToOBJ(scene, 'escena', BRAND);
     const model = readOBJ(obj, 'escena.obj', { mtlText: mtl });
     expect(model.parts.length).toBe(2);

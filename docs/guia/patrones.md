@@ -16,7 +16,7 @@ Sin nada seleccionado el panel no abre y un aviso te lo dice. **Volver** o **Esc
 
 1. **Piezas en total**: cuántas habrá contando la original (con el deslizador o escribiendo). Con 1 no se crea ninguna copia: el panel lo dice y «Aplicar patrón» queda apagado.
 2. **Eje**: X (derecha), Y (fondo) o Z (altura).
-3. **La distancia es**: *Entre copias* (el paso) o *Total* (de la primera a la última). Un valor negativo va en sentido contrario. Al abrir, Kurra Studio propone el tamaño de la pieza más 5 mm.
+3. **La distancia es**: *Entre copias* (el paso) o *Total* (de la primera a la última). Un valor negativo va en sentido contrario. Al abrir, Kongroth propone el tamaño de la pieza más 5 mm.
 4. Para una **rejilla** marca *Formar una rejilla* y elige las filas, su eje y la distancia entre filas.
 
 ![Una rejilla de 5 × 2](img/patrones-02-rejilla.png)

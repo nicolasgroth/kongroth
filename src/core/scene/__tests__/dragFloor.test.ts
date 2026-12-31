@@ -12,7 +12,7 @@ import type { Vec3 } from '../../../types/kura';
 import { dragMoveDeltaVertical } from '../dragPlaneChoice';
 import { floorDeltaY } from '../dragFloor';
 
-/** Cubo de 30 mm con el origen en la base (como los primitivos de Kura): Y de 0 a 30. */
+/** Cubo de 30 mm con el origen en la base (como los primitivos de Kongroth): Y de 0 a 30. */
 const cube = (id: string) => ({ id, mesh: { positions: [0, 0, 0, 30, 0, 0, 0, 30, 0, 0, 0, 30, 30, 30, 30] } as never });
 const pose = (id: string, y: number, rotation: Vec3 = [0, 0, 0]) => ({ id, position: [0, y, 0] as Vec3, rotation, scale: [1, 1, 1] as Vec3 });
 

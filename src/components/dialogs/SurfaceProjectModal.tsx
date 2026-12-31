@@ -10,6 +10,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import '../../styles/surfaceProject.css';
 import { Crosshair, FileUp, Type } from 'lucide-react';
+import { DEFAULT_TEXT_3D } from '../../engine/primitiveLimits';
 import { t } from '../../i18n';
 import { suggestProjectionFace, suggestProjectionWidth } from '../../engine/projectionSuggest';
 import { useKuraStore } from '../../store/useKuraStore';
@@ -49,7 +50,7 @@ export const SurfaceProjectModal: React.FC<{ open: boolean; onClose: () => void 
   const projectOnObjectSurface = useKuraStore((s) => s.projectOnObjectSurface);
 
   const [kind, setKind] = useState<'text' | 'svg'>('text');
-  const [text, setText] = useState('KURA3D');
+  const [text, setText] = useState<string>(DEFAULT_TEXT_3D);
   const [svgContent, setSvgContent] = useState(SVG_PRESETS.star);
   const [mode, setMode] = useState<SurfaceProjectionMode>('emboss');
   const [axis, setAxis] = useState<SurfaceProjectionAxis>('+z');
@@ -101,7 +102,7 @@ export const SurfaceProjectModal: React.FC<{ open: boolean; onClose: () => void 
   useEffect(() => {
     if (!open || !target || kind !== 'text' || widthEdited.current) return;
     let cancelled = false;
-    void suggestProjectionWidth(target, axis, textRef.current.trim() || 'KURA3D')
+    void suggestProjectionWidth(target, axis, textRef.current.trim() || DEFAULT_TEXT_3D)
       .then((w) => { if (!cancelled && !widthEdited.current) setWidthMm(w); })
       .catch(() => { /* sin sugerencia: se conserva el ancho actual */ });
     return () => { cancelled = true; };

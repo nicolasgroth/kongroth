@@ -1,6 +1,6 @@
 /**
  * @file src/engine/engineErrors.ts
- * @description Errores y avisos tipados del motor geométrico de Kurra Studio. Cada error lleva un
+ * @description Errores y avisos tipados del motor geométrico de Kongroth. Cada error lleva un
  * código estable (`EngineErrorCode`) y parámetros numéricos; el mensaje se resuelve por i18n
  * (`engineError.<código>` / `engineWarning.<código>`) en los 6 idiomas; un error con `reason` usa el texto propio
  * de ese motivo (`engineError.<código>.<motivo>`) si existe. `message` queda en

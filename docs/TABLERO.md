@@ -1,4 +1,4 @@
-# Tablero de Kurra Studio
+# Tablero de Kongroth
 
 **Actualizado el 26 de diciembre de 2026.** Muestra qué funciona hoy, qué le falta a cada función y qué viene. El historial de lotes, pruebas y evaluaciones está en otros archivos (ver el final).
 
@@ -70,7 +70,7 @@ Lo que ya puede usar cualquiera. Las guías con capturas están en `guia/`.
 - **Aviso de unidades dudosas** al importar, con la escala sugerida y un solo deshacer.
 - **Exportar** en 3MF, STL, OBJ con colores (con Z o Y hacia arriba), GLB y PLY, la escena completa o solo la selección. Un grupo, como un archivo o uno por objeto. [Exportar](guia/exportar.md)
 - **3MF para el laminador:** en Exportar › 3MF, la sección Laminador abre el archivo con sus bandejas, nombres, filamento y colores. Probado en Elegoo Slicer y abierto en OrcaSlicer. Cada pieza sale como un objeto con sus partes, y un 3MF de varias bandejas importado y exportado sin convertir en placas deja cada bandeja en su lugar de la cama (lote 1, 17-dic: código 87, funcional 87), también al exportar solo una, y lo que queda fuera de la cama se avisa (lote 5, 26-dic: código 90, funcional 92). Las placas se ubican según la cama del perfil, se avisa si el laminador las va a juntar y se ofrece el perfil de un proyecto importado (30-dic: código 89, funcional 93).
-- **Placas de laminador:** un 3MF de Bambu Studio u OrcaSlicer con placas se puede convertir en placas de Kurra Studio.
+- **Placas de laminador:** un 3MF de Bambu Studio u OrcaSlicer con placas se puede convertir en placas de Kongroth.
 
 ### Formas y asistentes
 

@@ -12,14 +12,13 @@ import React, { useId, useMemo, useState } from 'react';
 import { Type } from 'lucide-react';
 import { t, type TranslationKey } from '../../i18n';
 import { primitiveParamFields } from '../../core/scene/parametric';
-import { PRIMITIVE_LIMITS } from '../../engine/primitiveLimits';
+import { DEFAULT_TEXT_3D, PRIMITIVE_LIMITS } from '../../engine/primitiveLimits';
 import { useKuraStore } from '../../store/useKuraStore';
 import { PrecisionNumberInput } from '../PrecisionNumberInput';
 import { useInvalidFields } from '../useInvalidFields';
 import { TextFitNotice } from './TextFitNotice';
 import { useTextFit } from './textFit';
 
-const DEFAULT_TEXT = 'KURA3D';
 const DEFAULT_SIZE_MM = 18;
 const DEFAULT_HEIGHT_MM = 6;
 
@@ -28,7 +27,7 @@ export const Text3DCreateCard: React.FC<{ onCreated: () => void }> = ({ onCreate
   const createPrimitive = useKuraStore((s) => s.createPrimitive);
   const invalid = useInvalidFields();
   const uid = useId();
-  const [text, setText] = useState(DEFAULT_TEXT);
+  const [text, setText] = useState<string>(DEFAULT_TEXT_3D);
   const [sizeMm, setSizeMm] = useState(DEFAULT_SIZE_MM);
   const sizeRange = useMemo(() => {
     const field = primitiveParamFields('text').find((f) => f.key === 'fontSize');

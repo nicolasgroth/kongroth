@@ -9,6 +9,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { abrir as abrirBase, aPixel } from './qa12-helpers';
+import { NOMBRE_ANTERIOR } from './nombre-anterior';
 
 type P3 = [number, number, number];
 const EV = 'G:/proyectos/kura3d/.eval-tmp/qa25b';
@@ -148,7 +149,7 @@ test('paso de cable: cara curva; idiomas sin claves crudas ni nombre antiguo', a
     const crudas = txt.match(/\b[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+){2,}\b/g) ?? [];
     console.log('QA25B cable idioma', lang, JSON.stringify(crudas));
     expect(crudas, lang).toEqual([]);
-    expect(await page.locator('body').innerText()).not.toMatch(/Kura3D(?![\w.])/);
+    expect(await page.locator('body').innerText()).not.toMatch(NOMBRE_ANTERIOR);
   }
   expect(errs, errs.join(' / ')).toEqual([]);
 });

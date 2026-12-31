@@ -123,7 +123,7 @@ describe('Asistentes ronda 3: contador de texto', () => {
     openForm('kura.llavero');
     const text = control('text');
     const counter = field('text').querySelector('.kura-asis-counter') as HTMLElement;
-    expect(counter.textContent).toBe('4 / 20');
+    expect(counter.textContent).toBe('8 / 20');
     expect(text.getAttribute('aria-describedby')).toContain(counter.id);
     const live = field('text').querySelector('[role="status"]') as HTMLElement;
     expect(live.textContent).toBe('');

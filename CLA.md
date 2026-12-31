@@ -1,10 +1,10 @@
-# Acuerdo de contribuyentes de Kurra Studio (CLA)
+# Acuerdo de contribuyentes de Kongroth (CLA)
 
 > **Estado: vigente.** Validado legalmente por el titular del proyecto el 26 de noviembre de 2026.
 
 Este acuerdo es una **adaptación del Individual Contributor License Agreement v2.2 de The Apache Software Foundation**. No es un texto original ni está avalado por esa fundación.
 
-**Para qué sirve.** Kurra Studio se distribuye bajo AGPL-3.0-or-later. Quien aporta código conserva la autoría de su aporte y concede al titular del proyecto una licencia amplia sobre él, que incluye sublicenciar. Con eso el titular conserva la facultad de decidir bajo qué licencia se distribuye el proyecto.
+**Para qué sirve.** Kongroth (antes Kurra Studio) se distribuye bajo AGPL-3.0-or-later. Quien aporta código conserva la autoría de su aporte y concede al titular del proyecto una licencia amplia sobre él, que incluye sublicenciar. Con eso el titular conserva la facultad de decidir bajo qué licencia se distribuye el proyecto.
 
 **Qué se cambió respecto del original:**
 
@@ -15,13 +15,13 @@ Este acuerdo es una **adaptación del Individual Contributor License Agreement v
 
 El resto del texto es el del original, en inglés.
 
-**Cómo se acepta.** En el primer pedido de cambios, la persona escribe un comentario con el texto: «I have read the Kurra Studio CLA and I agree to it.», con su nombre completo. Queda registrado en el propio pedido.
+**Cómo se acepta.** En el primer pedido de cambios, la persona escribe un comentario con el texto: «I have read the Kongroth CLA and I agree to it.», con su nombre completo. Queda registrado en el propio pedido.
 
 ---
 
 ## Individual Contributor License Agreement
 
-"Project Owner" shall mean Nicolás Groth (ISGROTH — Innovación y Soluciones GROTH), owner of the Kurra Studio project.
+"Project Owner" shall mean Nicolás Groth (ISGROTH — Innovación y Soluciones GROTH), owner of the Kongroth project.
 
 You accept and agree to the following terms and conditions for Your Contributions (present and future) that you submit to the Project Owner. Except for the license granted herein to the Project Owner and recipients of software distributed by the Project Owner, You reserve all right, title, and interest in and to Your Contributions.
 

@@ -27,7 +27,7 @@ describe('ejecutor: llavero', () => {
     const result = expectOk(await runRecipe(testContext(), { recipe: clone(EXAMPLES.llavero) }));
     expect(result.change.added).toHaveLength(1);
     const [key] = result.change.added;
-    expect(key.name).toBe('Kura');
+    expect(key.name).toBe('Kongroth');
     expect(computeMeshStats(key.mesh).isManifold).toBe(true);
     const m = worldManifold(wasm, key);
     expect(m.status()).toBe('NoError');

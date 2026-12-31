@@ -1,7 +1,7 @@
 /**
  * @file src/engine/primitiveLimits.ts
- * @description Fuente única de los rangos válidos de parámetros de primitivas. Sin dependencias,
- * para que el motor (`primitiveParams`), la IA (`toolSchemas`/`toolValidation`), el Command Bus
+ * @description Fuente única de los rangos válidos de parámetros de primitivas. Solo depende de la
+ * marca, para que el motor (`primitiveParams`), la IA (`toolSchemas`/`toolValidation`), el Command Bus
  * (`commandSchemas`) y el servidor MCP (`mcp-server/src/schemas.ts`) importen los mismos números.
  * Las restricciones cruzadas (radio interior < exterior, etc.) las sigue validando el motor.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -9,6 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { BRAND } from '../brand';
 import type { PrimitiveType } from '../types/kura';
 
 /** Límites globales de primitivas (mm y segmentos). */
@@ -18,6 +19,9 @@ export const PRIMITIVE_LIMITS = {
   maxSegments: 256,
   maxTextLength: 200,
 } as const;
+
+/** Texto de ejemplo del texto 3D cuando no se pide otro: el nombre del producto. */
+export const DEFAULT_TEXT_3D = BRAND.name;
 
 /** Rango numérico cerrado `[min, max]`. */
 export interface ParamRange {

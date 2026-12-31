@@ -164,8 +164,8 @@ Cruce con Foco: `HollowPanel.tsx` y `PrintCheckPanel.tsx` también los tocó Foc
 ### Criterios de aceptación
 
 1. **Exportar OBJ** escribe Z arriba con la misma conversión que el STL (`(x, y, z) → (x, −z, y)`), también las normales; la cabecera dice `Z-up`. La caja de un OBJ y la de un STL exportados de la misma escena coinciden. Vale para la app, los comandos y el servidor MCP.
-2. **Ida y vuelta.** Un OBJ exportado por Kurra con Z arriba vuelve a abrirse en la misma posición y orientación, con sus colores. La lectura reconoce nuestros archivos por la cabecera.
-3. **OBJ de otros programas y OBJ de Kurra anteriores** (cabecera `Y-up` o sin cabecera) se siguen leyendo como hoy, sin cambio.
+2. **Ida y vuelta.** Un OBJ exportado por Kongroth con Z arriba vuelve a abrirse en la misma posición y orientación, con sus colores. La lectura reconoce nuestros archivos por la cabecera.
+3. **OBJ de otros programas y OBJ de Kongroth anteriores** (cabecera `Y-up` o sin cabecera) se siguen leyendo como hoy, sin cambio.
 4. `docs/MCP.md`, la guía de exportar y el `CHANGELOG.md` dicen que el OBJ sale con Z arriba. Queda una muestra en `.eval-tmp/lote-i/` (un OBJ y el STL de la misma pieza) para que el autor la abra en su laminador.
 5. **Clavija cuadrada:** con tolerancia `t`, la holgura medida entre macho y hembra es `t` ± 0,02 mm por lado, para 0,2, 0,3 y 0,5 mm, igual que la cilíndrica. El `test.fail` de `e2e/qa26-dividir.spec.ts` pasa a `test`. La cilíndrica y el tarugo no cambian (misma malla que antes para los mismos parámetros).
 6. **Segmentación:** el porcentaje de cada parte se mide por volumen cuando todas las partes detectadas son cuerpos cerrados (dos cubos de 20 y 10 mm: 88,9 % y 11,1 %). Si alguna no es cerrada, todas se miden por área de superficie, nunca por triángulos. Los porcentajes suman 100 (± el redondeo). El resultado no cambia al subdividir la malla. La misma cifra sale en la app y en la herramienta MCP, y el conteo de triángulos sigue disponible como dato aparte.

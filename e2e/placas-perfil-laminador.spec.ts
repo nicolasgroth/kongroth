@@ -98,7 +98,7 @@ test('llaveros.3mf ofrece su perfil; aceptado, el archivo lleva el perfil y cada
   expect(visto.pieces.map((p) => `${p.cell}|${p.name}`).sort(), 'cada pieza en la celda de su placa').toEqual(enPlacas);
   if (process.env.KURA_SAMPLES_DIR) writeAuthorSample(process.env.KURA_SAMPLES_DIR, 'llaveros-dos-placas.3mf', datos);
 
-  // Kurra Studio lo reabre con las mismas placas, nombres, colores y posiciones dentro de cada placa.
+  // Kongroth lo reabre con las mismas placas, nombres, colores y posiciones dentro de cada placa.
   await recargar(page, true);
   await importarArchivos(page, [{ name: 'vuelta.3mf', buffer: bytes }]);
   await expect.poll(() => nObjetos(page), { timeout: 120_000 }).toBe(antes.length);

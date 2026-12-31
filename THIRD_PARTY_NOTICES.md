@@ -1,6 +1,6 @@
 # Avisos de terceros
 
-Kurra Studio se distribuye con licencia AGPL-3.0-or-later (las versiones hasta el commit 5bc2699 inclusive, con licencia MIT). Las dependencias conservan sus licencias, todas compatibles con AGPL-3.0-or-later. Incluye o empaqueta los siguientes componentes de terceros,
+Kongroth se distribuye con licencia AGPL-3.0-or-later (las versiones hasta el commit 5bc2699 inclusive, con licencia MIT). Las dependencias conservan sus licencias, todas compatibles con AGPL-3.0-or-later. Incluye o empaqueta los siguientes componentes de terceros,
 cada uno bajo su propia licencia. Las dependencias de npm instaladas como paquetes conservan su
 archivo de licencia en `node_modules/<paquete>/`; aquí se listan las que se copian dentro del
 repositorio o que tienen avisos que deben acompañar la distribución.
@@ -46,7 +46,7 @@ repositorio o que tienen avisos que deben acompañar la distribución.
 ### sharp y libvips
 
 - Uso: ninguno directo. Llega de forma indirecta por `manifold-3d` → `@gltf-transform/functions` →
-  `ndarray-pixels` → `sharp`. Kurra Studio no lo importa ni lo ejecuta.
+  `ndarray-pixels` → `sharp`. Kongroth no lo importa ni lo ejecuta.
 - Alcance: solo queda en `node_modules` al desarrollar. No entra en el paquete web, en el servidor
   MCP publicado ni en el instalador de escritorio.
 - Licencias: `sharp` es Apache-2.0. Sus binarios precompilados (`@img/sharp-win32-x64`,

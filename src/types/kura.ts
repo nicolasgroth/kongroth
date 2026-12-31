@@ -1,6 +1,6 @@
 /**
  * @file src/types/kura.ts
- * @description Contratos y tipos compartidos para Kurra Studio (Escena, Geometría, Moldes,
+ * @description Contratos y tipos compartidos para Kongroth (Escena, Geometría, Moldes,
  * Proyección en Superficies, Validador Estructural, Materiales PBR, Impresoras Multi-Marca,
  * Unidades, i18n, MCP y Chat IA).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -11,7 +11,7 @@
 import type { RecipeProvenance } from './recipeProvenance';
 import type { RestPose } from './plates';
 
-/** Idiomas soportados nativamente en Kurra Studio (6 idiomas internacionales). */
+/** Idiomas soportados nativamente en Kongroth (6 idiomas internacionales). */
 export type LanguageCode = 'es' | 'en' | 'de' | 'fr' | 'hi' | 'zh';
 
 /** Metadatos de idioma para selector compacto con nombre nativo. */
@@ -21,7 +21,7 @@ export interface LanguageSpec {
   nativeName: string;
 }
 
-/** Catálogo oficial de los 6 idiomas de Kurra Studio. */
+/** Catálogo oficial de los 6 idiomas de Kongroth. */
 export const SUPPORTED_LANGUAGES: LanguageSpec[] = [
   { code: 'es', shortLabel: 'ES', nativeName: 'Español' },
   { code: 'en', shortLabel: 'EN', nativeName: 'English' },
@@ -31,7 +31,7 @@ export const SUPPORTED_LANGUAGES: LanguageSpec[] = [
   { code: 'zh', shortLabel: 'ZH', nativeName: '中文' },
 ];
 
-/** Unidades de medida soportadas. Internamente Kurra Studio siempre almacena geometría en milímetros (mm). */
+/** Unidades de medida soportadas. Internamente Kongroth siempre almacena geometría en milímetros (mm). */
 export type UnitSystem = 'mm' | 'cm' | 'm' | 'in' | 'ft';
 
 /** Esquema de color visual de la interfaz. */
@@ -46,7 +46,7 @@ export type ThemePresetId =
   | 'solar_amber'
   | 'high_contrast';
 
-/** Definición visual y de accesibilidad de un tema de color de Kurra Studio. */
+/** Definición visual y de accesibilidad de un tema de color de Kongroth. */
 export interface ThemePresetSpec {
   id: ThemePresetId;
   wcagLevel: 'AA' | 'AAA';
@@ -237,7 +237,7 @@ export interface MaterialPresetSpec {
   densityGCm3: number;
 }
 
-/** Catálogo oficial de materiales PBR de Kurra Studio. */
+/** Catálogo oficial de materiales PBR de Kongroth. */
 export const MATERIAL_PRESETS: Record<MaterialPresetId, MaterialPresetSpec> = {
   pla_matte: {
     id: 'pla_matte',
@@ -750,7 +750,7 @@ export type ObjectSourceType =
 /** Rol de un objeto: se imprime, se resta o solo sirve de referencia visual. Ver `core/scene/objectRole.ts`. */
 export type ObjectRole = 'solid' | 'negative' | 'reference';
 
-/** Nodo de objeto 3D en la escena de Kurra Studio. */
+/** Nodo de objeto 3D en la escena de Kongroth. */
 export interface SceneObject {
   id: string;
   name: string;
@@ -1262,7 +1262,7 @@ export interface KuraCommandResponse {
 }
 
 /**
- * Presets oficiales de impresoras 3D integrados en Kurra Studio:
+ * Presets oficiales de impresoras 3D integrados en Kongroth:
  * Elegoo Centauri Carbon 1 & 2, Bambu Lab, Snapmaker, FlashForge y modos genéricos.
  */
 export const DEFAULT_PRINTER_PROFILES: PrinterProfile[] = [
@@ -1399,7 +1399,7 @@ export const DEFAULT_PRINTER_PROFILES: PrinterProfile[] = [
 
 /** Paleta multicolor estilo laminador / impresión 3D para pintado y separación por colores. */
 export const PRINT_COLOR_PALETTE: string[] = [
-  '#38bdf8', // Azul Kura
+  '#38bdf8', // Azul
   '#f97316', // Naranja PLA
   '#22c55e', // Verde Esmeralda
   '#eab308', // Amarillo

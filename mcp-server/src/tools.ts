@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/tools.ts
- * @description Registro de todas las herramientas y recursos MCP de Kurra Studio.
+ * @description Registro de todas las herramientas y recursos MCP de Kongroth.
  * Soporta ejecución dual transparente: Live Bridge WebSocket (UI viva en tiempo real)
  * y Headless Standalone (motor en memoria con exportación STL/3MF/OBJ directa a disco).
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -8,6 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { BRAND } from '../../src/brand';
 import { basename, dirname, join } from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -86,18 +87,18 @@ async function writeLiveExport(
 ): Promise<Record<string, unknown>> {
   const payload = exportPayloadSchema.safeParse(result ?? {});
   if (!payload.success) {
-    throw new ToolError('failed', 'The Kurra Studio UI returned an export payload with an invalid format.');
+    throw new ToolError('failed', `The ${BRAND.name} UI returned an export payload with an invalid format.`);
   }
   const { bytesBase64, text, mtlBase64, mtlFileName, upAxis, triangleCount, plateCount, skippedUnplaced } = payload.data;
   const raw = bytesBase64 ? Buffer.from(bytesBase64, 'base64') : Buffer.from(text ?? '', 'utf8');
   if (raw.byteLength === 0) {
-    throw new ToolError('failed', 'The Kurra Studio UI answered without the contents of the exported file; nothing was written to disk. Try again, or update the app if it keeps happening.');
+    throw new ToolError('failed', `The ${BRAND.name} UI answered without the contents of the exported file; nothing was written to disk. Try again, or update the app if it keeps happening.`);
   }
   if (!mtlPath) assertExportContent(label, raw, triangleCount);
   const buffer = convert ? convert(raw) : raw;
   if (mtlPath) {
     if (!mtlBase64 || mtlFileName !== basename(mtlPath)) {
-      throw new ToolError('failed', 'The Kurra Studio UI returned an OBJ without its matching materials (.mtl); nothing was written.');
+      throw new ToolError('failed', `The ${BRAND.name} UI returned an OBJ without its matching materials (.mtl); nothing was written.`);
     }
     const materials = Buffer.from(mtlBase64, 'base64');
     assertObjPair(raw, materials, basename(mtlPath), triangleCount);
@@ -146,7 +147,7 @@ async function exportToFile(
           { skipRateLimit: true }
         );
         if (!response.ok) {
-          return failResponse(response, `Error exporting ${opts.label} from the Kurra Studio UI.`);
+          return failResponse(response, `Error exporting ${opts.label} from the ${BRAND.name} UI.`);
         }
         const written = await writeLiveExport(opts.label, targetPath, response.result, opts.convertLive, mtlPath);
         return okJson(mergeWarnings({ mode: 'live-bridge', ...written }, response.warnings));
@@ -459,7 +460,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
 
   // 8b. Organizar: grupos y combinar (requieren la app abierta; el modo sin interfaz no guarda grupos)
   const needsApp = (what: string) => () => {
-    throw new ToolError('precondition', `${what} needs the Kurra Studio app connected through the local bridge (headless mode has no groups).`);
+    throw new ToolError('precondition', `${what} needs the ${BRAND.name} app connected through the local bridge (headless mode has no groups).`);
   };
   server.registerTool(
     'kura_group_objects',
@@ -632,7 +633,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
     'kura_set_units',
     {
       title: 'Set unit system',
-      description: 'Changes the Kurra Studio display unit (mm, cm, m, in, ft).',
+      description: `Changes the ${BRAND.name} display unit (mm, cm, m, in, ft).`,
       inputSchema: {
         units: z.enum(['mm', 'cm', 'm', 'in', 'ft']).describe('Desired unit of measure.'),
       },
@@ -725,7 +726,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         'cell and is listed in `otherBedPlates`. ' +
         '`plateId` exports a single plate. With the app connected and neither `plateId` nor `objectIds`, the file is the ' +
         'one the app saves for ' +
-        'the whole scene (groups and Kurra Studio scene data included); when the slicer plates come from root groups (the ' +
+        `the whole scene (groups and ${BRAND.name} scene data included); when the slicer plates come from root groups (the ` +
         'trays of an imported multi-plate 3MF, not converted into plates), each tray goes centered on its bed and loose ' +
         'parts go with the first one. A single tray, or the trays of the parts asked for or of a single plate, are centered only when something ' +
         'would fall outside the bed, everything belongs to a tray and every tray fits; otherwise nothing moves. `plateCount` is the number of plates with ' +
@@ -738,7 +739,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         'solids (hidden objects, negatives and references are never exported); an unknown id is an error and no file is ' +
         'written; only non-exportable objects give a nothing-to-export error; an empty list is the whole visible scene; ' +
         'with `plateId`, the requested objects on that plate. With `objectIds` the file is not the whole-scene one: it ' +
-        'carries no Kurra Studio scene data.',
+        `carries no ${BRAND.name} scene data.`,
       // La única que admite argumentos de más: `slicerTarget` quedó obsoleto y se ignora; otro cualquiera se rechaza abajo.
       inputSchema: z.looseObject({
         outputPath: outputPathSchema.describe('Destination path of the .3mf file on disk.'),
@@ -781,7 +782,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         'the .mtl written. `upAxis` is the axis that points up ' +
         "in the file: 'z' (default, 3D printing and slicers) or 'y' (modeling and animation programs; in a slicer the " +
         'part arrives lying down). Only OBJ has this choice: STL and 3MF are always Z up. The header ' +
-        'line states the axis, so Kurra Studio opens the file upright either way. An OBJ has no plates: when the parts ' +
+        `line states the axis, so ${BRAND.name} opens the file upright either way. An OBJ has no plates: when the parts ` +
         'are on two or more plates, pass `plateId` to export one plate (call once per plate); parts without a plate are ' +
         'skipped (`skippedUnplaced`). `objectIds` exports only those objects, in print pose: of them only visible solids ' +
         '(hidden objects, negatives and references are never exported); an unknown id is an error and no file is written; ' +
@@ -818,7 +819,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
     {
       title: 'Capture 3D viewport view',
       description:
-        'Captures a PNG image of the 3D viewport when the Kurra Studio graphical app is connected via Live Bridge.',
+        `Captures a PNG image of the 3D viewport when the ${BRAND.name} graphical app is connected via Live Bridge.`,
       inputSchema: {
         width: rangeSchema(OR.capture.sizePx).optional(),
         height: rangeSchema(OR.capture.sizePx).optional(),
@@ -839,7 +840,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
           skipRateLimit: true,
         });
         if (!response.ok) {
-          return failResponse(response, 'Could not capture the Kurra Studio viewport.');
+          return failResponse(response, `Could not capture the ${BRAND.name} viewport.`);
         }
 
         const payload = (response.result ?? {}) as {
@@ -851,7 +852,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
         const cleanBase64 = raw.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
 
         if (!cleanBase64) {
-          return failCoded('failed', 'The Kurra Studio UI did not return valid PNG data for the capture.', {});
+          return failCoded('failed', `The ${BRAND.name} UI did not return valid PNG data for the capture.`, {});
         }
 
         return {
@@ -863,7 +864,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
             },
             {
               type: 'text',
-              text: '3D viewport capture obtained successfully from Kurra Studio Live Bridge.',
+              text: `3D viewport capture obtained successfully from ${BRAND.name} Live Bridge.`,
             },
           ],
         };
@@ -1317,7 +1318,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
     'scene-state',
     'kura://scene/state',
     {
-      title: 'Current Kurra Studio scene state',
+      title: `Current ${BRAND.name} scene state`,
       description: 'JSON snapshot of the objects, units and active printer profile.',
       mimeType: 'application/json',
     },
@@ -1350,7 +1351,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
     'about-kura3d',
     'kura://info/about',
     {
-      title: 'Kurra Studio MCP information',
+      title: `${BRAND.name} MCP information`,
       description: 'Authorship metadata, AGPL-3.0-or-later license and WebSocket bridge connection status.',
       mimeType: 'application/json',
     },
@@ -1361,7 +1362,7 @@ export function registerKuraTools(mcpServer: McpServer, ctx: KuraToolContext): v
           mimeType: 'application/json',
           text: JSON.stringify(
             {
-              name: 'Kurra Studio MCP Server',
+              name: `${BRAND.name} MCP Server`,
               version: '0.6.10',
               author: 'Nicolás Groth <ngroth@gmail.com>',
               organization: 'ISGROTH — Innovación y Soluciones GROTH',

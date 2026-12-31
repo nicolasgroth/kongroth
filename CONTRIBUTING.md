@@ -1,6 +1,6 @@
-# Guía de Contribución — Kurra Studio
+# Guía de Contribución — Kongroth
 
-¡Gracias por tu interés en contribuir a **Kurra Studio**, un proyecto open-source creado por **Nicolás Groth (`ngroth@gmail.com`)** para **ISGROTH (Innovación y Soluciones GROTH)** bajo licencia **AGPL-3.0-or-later**!
+¡Gracias por tu interés en contribuir a **Kongroth**, un proyecto open-source creado por **Nicolás Groth (`ngroth@gmail.com`)** para **ISGROTH (Innovación y Soluciones GROTH)** bajo licencia **AGPL-3.0-or-later**!
 
 ---
 

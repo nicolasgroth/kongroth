@@ -1,8 +1,8 @@
-# Integración Continua (CI) — Kurra Studio
+# Integración Continua (CI) — Kongroth
 # Organización: ISGROTH — Innovación y Soluciones GROTH
 # Autor: Nicolás Groth <ngroth@gmail.com>
 
-name: Kurra Studio CI
+name: Kongroth CI
 
 on:
   push:

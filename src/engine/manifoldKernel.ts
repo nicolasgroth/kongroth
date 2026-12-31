@@ -1,6 +1,6 @@
 /**
  * @file src/engine/manifoldKernel.ts
- * @description Utilidades de conversión bidireccional entre MeshData de Kurra Studio (Y-up en mm) y Manifold, y
+ * @description Utilidades de conversión bidireccional entre MeshData de Kongroth (Y-up en mm) y Manifold, y
  * reexporta el ciclo de vida del módulo WASM (`manifoldLifecycle.ts`: carga perezosa, vigilancia de memoria, descarte).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -208,12 +208,12 @@ function constructManifold(wasm: ManifoldToplevel, mesh: ManifoldMesh): Manifold
 }
 
 /**
- * Convierte una malla `MeshData` de Kurra Studio (sistema Y-up en mm) a un sólido `Manifold`.
+ * Convierte una malla `MeshData` de Kongroth (sistema Y-up en mm) a un sólido `Manifold`.
  * Opcionalmente asocia IDs originales (`originalID`) agrupando triángulos por color para
  * preservar regiones multicolor tras operaciones booleanas o cortes.
  *
  * @param wasm Módulo Manifold inicializado.
- * @param mesh Malla de entrada en formato Kurra Studio.
+ * @param mesh Malla de entrada en formato Kongroth.
  * @param colorIdMap Mapa opcional de color hex ('#rrggbb') -> `originalID` reservado vía `Manifold.reserveIDs`.
  * @param fallbackColor Color por defecto si `mesh.faceColors` no está definido.
  * @returns Instancia válida de `Manifold`.
@@ -351,7 +351,7 @@ export function takeImplicitWeldWarning(): EngineWarning | null {
 }
 
 /**
- * Convierte un sólido `Manifold` de vuelta a `MeshData` de Kurra Studio (Y-up en mm),
+ * Convierte un sólido `Manifold` de vuelta a `MeshData` de Kongroth (Y-up en mm),
  * reconstruyendo opcionalmente `faceColors` a partir de los `runOriginalID` rastreados.
  *
  * @param manifold Sólido `Manifold` origen.

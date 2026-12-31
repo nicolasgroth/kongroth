@@ -22,9 +22,9 @@
 
 ---
 
-**Kurra Studio** (*kurra* es "piedra" en mapudungun) reúne en una sola herramienta lo que hoy está repartido en varias: importar o crear un modelo, cortarlo, ahuecarlo, unirlo con encajes, pintarlo por colores y exportarlo para tu slicer. Funciona en el navegador y como aplicación de escritorio, **100 % local**: la inteligencia artificial es opcional.
+**Kongroth** (antes Kurra Studio) reúne en una sola herramienta lo que hoy está repartido en varias: importar o crear un modelo, cortarlo, ahuecarlo, unirlo con encajes, pintarlo por colores y exportarlo para tu slicer. Funciona en el navegador y como aplicación de escritorio, **100 % local**: la inteligencia artificial es opcional.
 
-El trabajo del slicer (laminado, G-code, boquillas, soportes) queda fuera. Kurra Studio entrega archivos que los slicers abren sin sorpresas.
+El trabajo del slicer (laminado, G-code, boquillas, soportes) queda fuera. Kongroth entrega archivos que los slicers abren sin sorpresas.
 
 > **Estado: beta en desarrollo activo.** El avance de cada funcionalidad, con sus notas de calidad, está en el [tablero](docs/TABLERO.md). La versión web es la más probada; la aplicación de escritorio todavía tiene verificaciones pendientes.
 
@@ -203,7 +203,7 @@ Todas las dependencias tienen licencias compatibles con AGPL-3.0-or-later (MIT, 
 
 ## Cómo se construye
 
-Kurra Studio se desarrolla con agentes de IA organizados en tres equipos independientes: desarrollo, QA y evaluación. Cada funcionalidad recibe una nota de 1 a 100 en código y en funcionalidad, con evidencia, y la usabilidad se evalúa al cerrar una versión. El mínimo para darla por lista es 85; las excepciones las decide el autor y quedan anotadas. Las reglas están en [CLAUDE.md](CLAUDE.md) y las notas en [docs/EVALUACIONES.md](docs/EVALUACIONES.md).
+Kongroth se desarrolla con agentes de IA organizados en tres equipos independientes: desarrollo, QA y evaluación. Cada funcionalidad recibe una nota de 1 a 100 en código y en funcionalidad, con evidencia, y la usabilidad se evalúa al cerrar una versión. El mínimo para darla por lista es 85; las excepciones las decide el autor y quedan anotadas. Las reglas están en [CLAUDE.md](CLAUDE.md) y las notas en [docs/EVALUACIONES.md](docs/EVALUACIONES.md).
 
 ## Documentación
 
@@ -224,7 +224,7 @@ El proyecto es de código abierto y los aportes son bienvenidos: errores, traduc
 
 ## Licencia
 
-Kurra Studio se distribuye bajo **GNU AGPL-3.0-or-later** (ver [LICENSE](LICENSE) y [NOTICE](NOTICE)).
+Kongroth se distribuye bajo **GNU AGPL-3.0-or-later** (ver [LICENSE](LICENSE) y [NOTICE](NOTICE)).
 Puedes usar, estudiar, modificar y redistribuir el programa; si lo distribuyes o lo ofreces como servicio por red, debes entregar el código fuente de tus cambios bajo la misma licencia.
 
 Las versiones publicadas hasta el commit `5bc2699` inclusive se distribuyeron bajo licencia MIT.

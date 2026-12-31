@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/headlessExport.ts
- * @description Exportación a disco del modo headless de Kurra Studio usando los codificadores del
+ * @description Exportación a disco del modo headless de Kongroth usando los codificadores del
  * motor compartido (`exportSceneToBinarySTL`, `binaryStlToAscii`, `exportSceneTo3MF` y `exportSceneToOBJ` de
  * `src/engine`). El 3MF lleva
  * la paleta `<basematerials>` y el color por triángulo igual que la app, y con la cama del proyecto cada pieza va en

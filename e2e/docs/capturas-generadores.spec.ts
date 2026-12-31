@@ -13,7 +13,7 @@ import { URL, IMG_DIR, abrir, captura, cmd, encuadrar, seleccionar } from './hel
 test('generadores', async ({ page }) => {
   await abrir(page);
   // Texto 3D
-  const texto = await cmd(page, 'create_primitive', { primitiveType: 'text', type: 'text', text: 'Kurra', name: 'Texto' });
+  const texto = await cmd(page, 'create_primitive', { primitiveType: 'text', type: 'text', text: 'Kongroth', name: 'Texto' });
   await encuadrar(page, 'fit');
   await seleccionar(page, [texto.id]);
   await page.waitForTimeout(800);

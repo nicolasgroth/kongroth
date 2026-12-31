@@ -2,7 +2,7 @@
  * @file e2e/qa34-obj-eje.spec.ts
  * @description Recorrido del lote T: al exportar OBJ se elige el eje hacia arriba (Z o Y) también con el teclado, el
  * archivo descargado lo dice en su cabecera y trae la caja que corresponde, la elección se recuerda tras recargar, el
- * archivo con Y vuelve a Kurra en el mismo lugar, y un OBJ de otro programa avisa con qué eje se leyó y cómo enderezarlo.
+ * archivo con Y vuelve a Kongroth en el mismo lugar, y un OBJ de otro programa avisa con qué eje se leyó y cómo enderezarlo.
  * Ejecuta con la app en el puerto 5189: `npx playwright test qa34-obj-eje --workers=1 --headed --trace=off`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -74,7 +74,7 @@ test('exportar OBJ con Z y con Y: cabecera, caja, teclado, recuerdo y vuelta al 
   await expect(eje(page).getByRole('radio', { name: 'Y hacia arriba' })).toBeChecked();
   await page.keyboard.press('Escape');
 
-  // De vuelta en Kurra, en su posición original: el mismo lugar y tamaño, y sin aviso de eje.
+  // De vuelta en Kongroth, en su posición original: el mismo lugar y tamaño, y sin aviso de eje.
   await page.evaluate(() => {
     const s = (window as any).__s;
     s.setState({ objects: [], selectedIds: [], toastHistory: [] });

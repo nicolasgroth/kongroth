@@ -1,7 +1,7 @@
 /**
  * @file src/engine/io/importTypes.ts
  * @description Tipos comunes del resultado de importación de modelos: piezas en coordenadas de
- * archivo (mm, Y-up de Kurra Studio), procedencia de la posición y diagnóstico de cierre.
+ * archivo (mm, Y-up de Kongroth), procedencia de la posición y diagnóstico de cierre.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -16,7 +16,7 @@ import type { SlicerProjectSample } from './slicerProjectSample';
 import type { UnitHint } from './unitHint';
 import type { ImportedMeshAnalysis } from './importAnalysis';
 
-/** Formatos de modelo que Kurra Studio sabe leer. */
+/** Formatos de modelo que Kongroth sabe leer. */
 export type ModelImportFormat = 'stl' | 'obj' | '3mf' | 'ply';
 
 /** Pieza importada en coordenadas de escena del archivo (mm, Y-up), sin recentrar. */
@@ -36,7 +36,7 @@ export interface ImportedPart {
   openEdges: number;
   /** La malla trae triángulos con orientación mezclada: se avisa (`IMPORT_NORMALS_INCONSISTENT`) y no se modifica. */
   mixedOrientation?: true;
-  /** Estado exacto del objeto si el 3MF lo exportó Kurra Studio (`mesh` es entonces la malla LOCAL). */
+  /** Estado exacto del objeto si el 3MF lo exportó Kongroth (`mesh` es entonces la malla LOCAL). */
   kura?: KuraSceneObjectMeta;
   /**
    * Traslación (mm, Y-up) de esta pieza respecto de `mesh`, si la malla se comparte con otras piezas
@@ -72,12 +72,12 @@ export interface ImportedModel {
   /** Ajustes hechos al leer (p. ej. normales invertidas reorientadas), con el nombre del archivo. */
   warnings?: EngineWarning[];
   /**
-   * Escena exportada por Kurra Studio (metadatos `Metadata/kura_scene.json`): se restaura tal cual, sin
+   * Escena exportada por Kongroth (metadatos `Metadata/kura_scene.json`): se restaura tal cual, sin
    * reacomodo ni conjuntos. Cada pieza trae su estado en `part.kura`.
    */
   kuraScene?: { groups: KuraSceneGroupMeta[]; plates?: KuraScenePlateMeta[] };
   /**
-   * OBJ que no dice qué eje va hacia arriba (sin la cabecera de Kurra Studio): eje con que se leyó, para avisarlo. El
+   * OBJ que no dice qué eje va hacia arriba (sin la cabecera de Kongroth): eje con que se leyó, para avisarlo. El
    * formato no guarda ese dato, así que puede llegar acostado.
    */
   assumedUpAxis?: 'y';

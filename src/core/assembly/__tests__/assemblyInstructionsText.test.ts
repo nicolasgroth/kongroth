@@ -91,7 +91,7 @@ describe('exportar', () => {
 
   it('nombre de archivo seguro', () => {
     expect(instructionsFileName(hostile, 'html')).toMatch(/^[A-Za-z0-9._-]+\.html$/);
-    expect(instructionsFileName('', 'md')).toBe('kura3d_armado.md');
+    expect(instructionsFileName('', 'md')).toBe('kongroth_armado.md');
     expect(instructionsFileName('Pesa', 'md')).toBe('Pesa_armado.md');
   });
 });

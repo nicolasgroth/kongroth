@@ -11,6 +11,7 @@ import { existsSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { itemAccion } from './acciones-helpers';
 import { abrir, clavesCrudas, cmd, idioma, libre, pasos, seleccionar, volumen } from './qa25a-helpers';
+import { NOMBRE_ANTERIOR } from './nombre-anterior';
 
 const EV = 'G:/proyectos/kura3d/.eval-tmp/qa25b';
 const tris = (page: Page, id: string) =>
@@ -36,7 +37,7 @@ test('sin pérdida en un cubo: no cambia nada, no hay paso de historial, avisa',
   expect(await tris(page, c.id)).toBe(t0);
   await page.screenshot({ path: `${EV}/simp-cubo-sinperdida.png` });
   const texto = await page.locator('body').innerText();
-  expect(texto).not.toMatch(/Kura3D(?! )/);
+  expect(texto).not.toMatch(NOMBRE_ANTERIOR);
   expect(errs, errs.join('\n')).toEqual([]);
 });
 

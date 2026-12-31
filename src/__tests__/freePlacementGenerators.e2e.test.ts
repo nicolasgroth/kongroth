@@ -51,7 +51,7 @@ describe('lo nuevo cae en un hueco libre', () => {
 
   it('texto 3D y rosca junto a un cilindro: ninguno se solapa y todos quedan en la cama', async () => {
     await s().createPrimitive('cylinder', { radius: 14, height: 36 }, { placement: 'free' });
-    const text = await s().createPrimitive('text', { text: 'KURA3D', fontSize: 18, height: 6 }, { placement: 'free' });
+    const text = await s().createPrimitive('text', { text: 'KONGROTH', fontSize: 18, height: 6 }, { placement: 'free' });
     const bolt = await s().createThreadObject({ kind: 'bolt', diameterMm: 8, pitchMm: 1.25, lengthMm: 20, includeHead: true });
     expect(text && bolt).toBeTruthy();
     assertNoOverlaps();
@@ -60,7 +60,7 @@ describe('lo nuevo cae en un hueco libre', () => {
 
   it('con espacio al costado, lo nuevo va al lado (no detrás, donde la vista inicial lo esconde)', async () => {
     const cyl = await s().createPrimitive('cylinder', { radius: 14, height: 36 }, { placement: 'free' });
-    const text = await s().createPrimitive('text', { text: 'KURA3D', fontSize: 18, height: 6 }, { placement: 'free' });
+    const text = await s().createPrimitive('text', { text: 'KONGROTH', fontSize: 18, height: 6 }, { placement: 'free' });
     const bolt = await s().createThreadObject({ kind: 'bolt', diameterMm: 8, pitchMm: 1.25, lengthMm: 20, includeHead: true });
     const c = fp(cyl!);
     // Comparten la franja en Z del cilindro (misma fila): quedan a su lado en X, no delante ni detrás.
@@ -74,7 +74,7 @@ describe('lo nuevo cae en un hueco libre', () => {
   it('con un objeto seleccionado, el texto nuevo tampoco cae encima', async () => {
     const cyl = await s().createPrimitive('cylinder', { radius: 14, height: 36 }, { placement: 'free' });
     useKuraStore.setState({ selectedIds: [cyl!.id] });
-    await s().createPrimitive('text', { text: 'KURA3D', fontSize: 18, height: 6 }, { placement: 'free' });
+    await s().createPrimitive('text', { text: 'KONGROTH', fontSize: 18, height: 6 }, { placement: 'free' });
     assertNoOverlaps();
   });
 
@@ -87,7 +87,7 @@ describe('lo nuevo cae en un hueco libre', () => {
   it('si no cabe en la cama libre, queda al costado y avisa', async () => {
     useKuraStore.setState({ customBedDimensions: { width: 60, depth: 60, height: 60 } as never });
     await s().createPrimitive('box', { width: 50, height: 10, depth: 50 }, { placement: 'free' });
-    await s().createPrimitive('text', { text: 'KURA3D', fontSize: 18, height: 6 }, { placement: 'free' });
+    await s().createPrimitive('text', { text: 'KONGROTH', fontSize: 18, height: 6 }, { placement: 'free' });
     assertNoOverlaps();
     expect(JSON.stringify(s().toasts)).toMatch(/junto a ella/);
   });

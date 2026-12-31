@@ -2,7 +2,7 @@
  * @file src/engine/io/slicerProjectSample.ts
  * @description «Proyecto de ejemplo del laminador»: de un .3mf guardado por Bambu Studio / OrcaSlicer / Elegoo Slicer se
  * toman SOLO seis identificadores de perfil (versión, impresora, proceso, filamentos, modelo de impresora y proceso por
- * defecto) y el tamaño de la cama, para que el 3MF que exporta Kurra Studio abra con sus placas en esa instalación. Los
+ * defecto) y el tamaño de la cama, para que el 3MF que exporta Kongroth abra con sus placas en esa instalación. Los
  * nombres de perfil dependen de cada instalación: la app no los inventa. La cama no se escribe en el archivo: dice dónde
  * espera cada placa el laminador, que separa las placas según la cama de la impresora del perfil.
  *

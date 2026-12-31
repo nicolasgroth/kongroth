@@ -47,7 +47,7 @@ test.describe('1. Colocación', () => {
     await crear(page, 'box', { width: 60, height: 20, depth: 30 }, [60, 10, 0]);
     await page.evaluate(async () => {
       const s = (window as any).__s.getState();
-      await s.createPrimitive('text', { text: 'KURA3D', fontSize: 18, height: 6 }, { placement: 'free' });
+      await s.createPrimitive('text', { text: 'KONGROTH', fontSize: 18, height: 6 }, { placement: 'free' });
       await s.createThreadObject({ kind: 'bolt', diameterMm: 8, pitchMm: 1.25, lengthMm: 20, includeHead: true });
       await s.createThreadObject({ kind: 'nut', diameterMm: 8, pitchMm: 1.25, lengthMm: 8, includeHead: false });
     });

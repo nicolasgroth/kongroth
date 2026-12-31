@@ -1,6 +1,6 @@
 # Suavizar malla
 
-Suavizar quita el facetado y el ruido de una pieza importada o esculpida (por ejemplo un escaneo) moviendo sus vértices. **No cambia la cantidad de triángulos**, no abre la malla y no agranda la caja de la pieza. Las aristas marcadas (esquinas y chaflanes) se pueden proteger para que no se redondeen. Kurra Studio solo prepara la geometría; no lamina.
+Suavizar quita el facetado y el ruido de una pieza importada o esculpida (por ejemplo un escaneo) moviendo sus vértices. **No cambia la cantidad de triángulos**, no abre la malla y no agranda la caja de la pieza. Las aristas marcadas (esquinas y chaflanes) se pueden proteger para que no se redondeen. Kongroth solo prepara la geometría; no lamina.
 
 ## Abrir el panel
 
@@ -34,11 +34,11 @@ Un valor fuera de rango queda marcado junto a su campo y, mientras no lo corrija
 
 ![La esfera después de suavizar: la superficie sin ruido](img/suavizar-02-resultado.png)
 
-En modelos reales (escaneos, figuras) a veces unos pocos triángulos se invertirían o se cruzarían con otros, sobre todo los muy alargados o los de paredes finas. Kurra Studio protege **solo esos puntos problemáticos**: los deja quietos junto con una franja de dos anillos a su alrededor, y suaviza el resto de la pieza con la intensidad que pediste. No tienes que hacer nada, y el resultado nunca trae triángulos dañados nuevos. Cuando pasa, el informe lo cuenta: «N de M puntos quedaron sin suavizar para no dañar la malla (P % suavizado)». Si N es una fracción pequeña de M, casi no se nota; si es grande, esa zona seguirá facetada y conviene bajar la intensidad o proteger las aristas. Los volúmenes del informe se miden con la escala de la pieza (lo que se imprime).
+En modelos reales (escaneos, figuras) a veces unos pocos triángulos se invertirían o se cruzarían con otros, sobre todo los muy alargados o los de paredes finas. Kongroth protege **solo esos puntos problemáticos**: los deja quietos junto con una franja de dos anillos a su alrededor, y suaviza el resto de la pieza con la intensidad que pediste. No tienes que hacer nada, y el resultado nunca trae triángulos dañados nuevos. Cuando pasa, el informe lo cuenta: «N de M puntos quedaron sin suavizar para no dañar la malla (P % suavizado)». Si N es una fracción pequeña de M, casi no se nota; si es grande, esa zona seguirá facetada y conviene bajar la intensidad o proteger las aristas. Los volúmenes del informe se miden con la escala de la pieza (lo que se imprime).
 
 Avisos que puedes ver:
 
-- **Se redujo la intensidad** de 100 % a 25 %: el daño no estaba en unos pocos puntos sino repartido por toda la pieza (por ejemplo, ruido muy fuerte), así que como último recurso Kurra Studio bajó la intensidad de toda la pieza hasta que no hubiera daño. Si necesitas más alisado, protege las aristas o limita la zona.
+- **Se redujo la intensidad** de 100 % a 25 %: el daño no estaba en unos pocos puntos sino repartido por toda la pieza (por ejemplo, ruido muy fuerte), así que como último recurso Kongroth bajó la intensidad de toda la pieza hasta que no hubiera daño. Si necesitas más alisado, protege las aristas o limita la zona.
 - **El volumen cambió más de 2 %**: revisa que la pieza conserve sus medidas.
 - **No se pudo suavizar sin dañar la malla**: sale como error junto a los controles y no cambia nada. Baja la intensidad o protege las aristas.
 

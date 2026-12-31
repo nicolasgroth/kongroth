@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/headlessSupport.ts
- * @description Utilidades de la capa de escena headless del servidor MCP de Kurra Studio: alias de
+ * @description Utilidades de la capa de escena headless del servidor MCP de Kongroth: alias de
  * tipos, construcción de objetos con la política headless de `src/core/scene`, resúmenes
  * serializables y el error explícito "no soportado en headless".
  * No contiene geometría propia: toda malla proviene de `src/engine` (Manifold WASM).
@@ -9,6 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { BRAND } from '../../src/brand';
 import { randomUUID } from 'node:crypto';
 import { computeWorldStats, EngineError } from '../../src/engine/index';
 import { t } from '../../src/i18n/index';
@@ -49,7 +50,7 @@ export class HeadlessUnsupportedError extends ToolError {
   constructor(operation: string, reason: string) {
     super(
       'precondition',
-      `Operation '${operation}' not supported in headless: ${reason} Open the Kurra Studio UI and connect it to the MCP bridge.`
+      `Operation '${operation}' not supported in headless: ${reason} Open the ${BRAND.name} UI and connect it to the MCP bridge.`
     );
     this.name = 'HeadlessUnsupportedError';
   }

@@ -1,6 +1,6 @@
 # Recipiente con tapa roscada
 
-El asistente **Recipiente con tapa roscada** crea un frasco y su tapa que enrosca: das las medidas de lo que quieres guardar y Kurra Studio arma las dos piezas, listas para imprimir sin soportes. Antes de crear, comprueba que la tapa enrosque y te dice la holgura mínima que queda entre las dos roscas.
+El asistente **Recipiente con tapa roscada** crea un frasco y su tapa que enrosca: das las medidas de lo que quieres guardar y Kongroth arma las dos piezas, listas para imprimir sin soportes. Antes de crear, comprueba que la tapa enrosque y te dice la holgura mínima que queda entre las dos roscas.
 
 Solo prepara la geometría: no lamina ni genera G-code.
 

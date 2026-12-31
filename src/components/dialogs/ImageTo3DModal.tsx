@@ -8,6 +8,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FileUp, Sparkles } from 'lucide-react';
+import { BRAND } from '../../brand';
 import { t } from '../../i18n';
 import { formatLocaleNumber } from '../../i18n/numberLocale';
 import { useKuraStore } from '../../store/useKuraStore';
@@ -103,10 +104,10 @@ export const ImageTo3DModal: React.FC<{ open: boolean; onClose: () => void }> = 
     ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 18px sans-serif';
+    ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('KURA', w / 2, h / 2);
+    ctx.fillText(BRAND.shortName, w / 2, h / 2);
 
     const imgData = ctx.getImageData(0, 0, w, h);
     setRgbaBuffer({ rgba: imgData.data, w, h });

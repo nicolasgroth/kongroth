@@ -1,6 +1,6 @@
 /**
  * @file src/main.tsx
- * @description Punto de entrada React 19 de Kurra Studio y carga de estilos de estudio CAD.
+ * @description Punto de entrada React 19 de Kongroth y carga de estilos de estudio CAD.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

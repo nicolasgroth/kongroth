@@ -248,7 +248,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
     const state = get();
     const wasEmpty = state.objects.length === 0;
     const bed = deps.bedSize?.() ?? null;
-    // Escenas exportadas por Kurra Studio: se restauran tal cual (sin reacomodo ni conjuntos).
+    // Escenas exportadas por Kongroth: se restauran tal cual (sin reacomodo ni conjuntos).
     const sceneModels = models.filter(isKuraScene);
     const plainModels = models.filter((m) => !isKuraScene(m));
     // El conjunto se arma centrado y luego se mueve como bloque al primer hueco libre de la cama.
@@ -507,7 +507,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
       const layoutTargets = splitMode === 'printLayout' && is3mf ? printLayoutTargets(targets, gridBed.widthMm) : targets;
       const filters = [EXPORT_FILTERS[request.format]];
       // 3MF de la escena completa: viajan los objetos (ocultos y negativos sin ítem de build) y los grupos,
-      // para que Kurra Studio la restaure tal cual al volver a abrirla. Las referencias nunca: solo en el `.kura`.
+      // para que Kongroth la restaure tal cual al volver a abrirla. Las referencias nunca: solo en el `.kura`.
       const fullScene = is3mf && request.scope === 'scene' && !splitMode && !request.plateId;
       const single = byPlate ? singleFilePlan(targets, plates, fullScene ? fullSceneObjects(state) : undefined) : null;
       const fileTargets = single ? single.targets : layoutTargets;

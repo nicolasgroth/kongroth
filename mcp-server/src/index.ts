@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/index.ts
- * @description Punto de entrada del servidor MCP open-source de Kurra Studio sobre StdioServerTransport.
+ * @description Punto de entrada del servidor MCP open-source de Kongroth sobre StdioServerTransport.
  * Inicia el puente WebSocket local (`127.0.0.1:17432`) y el motor autónomo Headless,
  * registrando todos los logs exclusivamente en `stderr` para mantener `stdout` limpio para JSON-RPC.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -8,6 +8,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { MCP_LOG_TAG } from '../../src/brand';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { KuraBridgeServer, type KuraBridgeOptions } from './bridge.js';
 import { KuraHeadlessEngine } from './headlessEngine.js';
@@ -15,7 +16,7 @@ import { registerKuraTools } from './tools.js';
 import { moduleToolGate } from './modules/index.js';
 import { ModuleGatedMcpServer } from './modules/moduleGateTransport.js';
 
-/** Crea e inicializa una instancia configurada del servidor MCP de Kurra Studio. */
+/** Crea e inicializa una instancia configurada del servidor MCP de Kongroth. */
 export function createKuraMcpServer(
   options?: { bridgePort?: number } & Omit<KuraBridgeOptions, 'port'>
 ) {
@@ -52,10 +53,10 @@ async function main(): Promise<void> {
   const transport = new StdioServerTransport();
   await server.connect(transport);
 
-  console.error('[Kurra-MCP] Servidor MCP listo en transporte stdio (Nicolás Groth, AGPL-3.0-or-later).');
+  console.error(`${MCP_LOG_TAG} Servidor MCP listo en transporte stdio (Nicolás Groth, AGPL-3.0-or-later).`);
 
   const shutdown = async () => {
-    console.error('[Kurra-MCP] Cerrando servidor MCP y puente WebSocket...');
+    console.error(`${MCP_LOG_TAG} Cerrando servidor MCP y puente WebSocket...`);
     await server.close();
     await bridge.close();
     process.exit(0);
@@ -72,7 +73,7 @@ const isMainEntry =
 
 if (isMainEntry) {
   main().catch((err) => {
-    console.error('[Kurra-MCP] Error fatal al iniciar:', err);
+    console.error(`${MCP_LOG_TAG} Error fatal al iniciar:`, err);
     process.exit(1);
   });
 }

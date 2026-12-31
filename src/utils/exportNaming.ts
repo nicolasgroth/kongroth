@@ -7,6 +7,8 @@
  * @license AGPL-3.0-or-later
  */
 
+import { FALLBACK_FILE_BASE } from '../brand';
+
 /** Sanea un nombre de archivo (sin extensión): quita separadores y caracteres reservados. */
 export function sanitizeFileBase(raw: string): string {
   return raw
@@ -35,7 +37,7 @@ export function exportFileBase(
     const clean = candidate ? sanitizeFileBase(candidate) : '';
     if (clean) return clean;
   }
-  return 'kura3d';
+  return FALLBACK_FILE_BASE;
 }
 
 /**

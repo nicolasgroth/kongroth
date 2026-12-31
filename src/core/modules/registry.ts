@@ -1,6 +1,6 @@
 /**
  * @file src/core/modules/registry.ts
- * @description Registro de módulos de Kurra Studio: la lista de manifiestos y los tipos que se derivan de ella
+ * @description Registro de módulos de Kongroth: la lista de manifiestos y los tipos que se derivan de ella
  * (ids de módulos, comandos, herramientas, acciones y controles de vista). `KuraCommandName` y `ActionId` suman
  * estos ids, así que siguen siendo uniones exactas comprobadas en compilación. Agregar un módulo es agregar su
  * manifiesto aquí; las consultas puras están en `moduleQueries.ts`.

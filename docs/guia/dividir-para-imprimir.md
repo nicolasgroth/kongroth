@@ -7,7 +7,7 @@ Cuando una pieza es más grande que la cama de tu impresora, **Dividir para impr
 1. Selecciona la pieza grande y pulsa **Mayús+C** (o `Ctrl+K` y escribe *Dividir para imprimir*). Se abre el panel *Dividir para imprimir*.
 2. En **Cama y cortes** la cama viene de tu impresora activa; puedes cambiarla y fijar un margen por lado. Marca los ejes en los que se puede cortar (X, Y, Z) y si se permite acostar piezas.
 3. El plan se calcula solo y se dibuja en el visor: los **planos** de corte (naranja, con su nombre, por ejemplo *Plano X1*) y los códigos de cada pieza. Puedes arrastrar un plano o ajustarlo con su campo.
-4. En **Uniones** elige el **tipo de conector**: tarugo cilíndrico, clavija cuadrada, cola de milano, tarugo suelto (se imprime aparte), **imanes** (la figura queda desmontable, ver abajo), solape de borde o sin conectores. Con **Dimensionar los conectores según cada unión (recomendado)** Kurra Studio calcula el tamaño según la superficie de cada una.
+4. En **Uniones** elige el **tipo de conector**: tarugo cilíndrico, clavija cuadrada, cola de milano, tarugo suelto (se imprime aparte), **imanes** (la figura queda desmontable, ver abajo), solape de borde o sin conectores. Con **Dimensionar los conectores según cada unión (recomendado)** Kongroth calcula el tamaño según la superficie de cada una.
 5. Revisa el **Resumen**: piezas, placas estimadas, pieza más grande, uniones con conector y espacio libre contra la cama.
 6. Pulsa **Dividir**. Las piezas quedan armadas en su lugar, agrupadas, con el código en cada una. En el panel *Escena* el código (A1, B1…) va **siempre al comienzo** del nombre de cada pieza, así que se ve completo aunque el nombre largo quede cortado.
 
@@ -17,7 +17,7 @@ Cuando una pieza es más grande que la cama de tu impresora, **Dividir para impr
 
 > Es un [módulo experimental](modulos.md) apagado por defecto: enciende **Por las partes de la figura** en **Ajustes › Módulos** para ver esta opción.
 
-En una figura o una estatua, la rejilla pareja corta donde toque: por la mitad del pecho o de una pierna. En **Cama y cortes → Cómo cortar** elige **Por las partes de la figura** y Kurra Studio busca los **estrechamientos** de la pieza (el cuello, la cintura, los tobillos, el punto donde las piernas entran a la cadera) y pone ahí los cortes, para que cada unión quede en una sección chica y se note menos.
+En una figura o una estatua, la rejilla pareja corta donde toque: por la mitad del pecho o de una pierna. En **Cama y cortes → Cómo cortar** elige **Por las partes de la figura** y Kongroth busca los **estrechamientos** de la pieza (el cuello, la cintura, los tobillos, el punto donde las piernas entran a la cadera) y pone ahí los cortes, para que cada unión quede en una sección chica y se note menos.
 
 1. Abre *Dividir para imprimir* y, en **Cómo cortar**, elige **Por las partes de la figura**.
 2. Bajo el selector aparece el resumen, por ejemplo «Cortes en partes de la figura: 2 · cortes rectos adicionales: 1». Los planos propuestos se ven en el visor como siempre; puedes moverlos a mano.
@@ -50,9 +50,9 @@ Con el tipo **Imanes (desmontable)** cada cara del corte recibe alojamientos de 
 1. En **Uniones** elige **Imanes (desmontable)**.
 2. En **Imán** elige la medida: los preajustes incluidos (redondos de 5 × 2, 6 × 3, 8 × 3, 10 × 3 y 3 × 1 mm) o los tuyos, guardados en el panel *Alojamiento de imán*. Por defecto, 5 × 2 mm. Como unión sirven imanes **redondos, cuadrados y rectangulares**; el alojamiento de cada uno se dibuja con su forma. Si un imán no cabe en la sección, el panel lo advierte y esa unión queda para pegar.
 3. Ajusta las **holguras** (diámetro y profundidad, +0,2 mm por defecto). La ayuda muestra la medida de cada alojamiento: medida del imán + holgura y profundidad = alto + holgura, en cada pieza.
-4. Deja **Cantidad automática** o desmárcala y fija cuántos imanes lleva cada unión. En automático Kurra Studio reparte **varios imanes según el área de la sección**: al menos uno por isla y dos por unión cuando caben, para que no gire, y más en una sección grande. Eso vale también cuando la sección del corte es **oblicua** (inclinada respecto de la pieza): se mide su área real, no la de un corte recto.
+4. Deja **Cantidad automática** o desmárcala y fija cuántos imanes lleva cada unión. En automático Kongroth reparte **varios imanes según el área de la sección**: al menos uno por isla y dos por unión cuando caben, para que no gire, y más en una sección grande. Eso vale también cuando la sección del corte es **oblicua** (inclinada respecto de la pieza): se mide su área real, no la de un corte recto.
 5. Pulsa **Dividir**. Las piezas salen con los alojamientos ya abiertos, listas para imprimir.
-6. Al armar: **pega los imanes de cada par con polos opuestos; prueba el par antes de pegar.** Kurra Studio no puede saber la polaridad de tus imanes; la sección **Uniones** del inspector te lo recuerda.
+6. Al armar: **pega los imanes de cada par con polos opuestos; prueba el par antes de pegar.** Kongroth no puede saber la polaridad de tus imanes; la sección **Uniones** del inspector te lo recuerda.
 
 Cada imán deja 1,2 mm de pared alrededor y hacia el exterior. Donde no cabe, no se pone y la unión lo avisa (queda para pegar): elige un imán más chico o mueve el corte a una zona más ancha. 
 
@@ -93,7 +93,7 @@ Los cortes a mano no se guardan en el proyecto (tampoco la rejilla automática):
 
 ## Fragmentos diminutos
 
-Un corte a veces deja esquirlas que no se pueden imprimir ni pegar. Kurra Studio las **descarta** (las que miden menos de 1 mm³ o de 10 partes por millón del volumen, y no se pueden fusionar con otra pieza) y lo avisa: «Se descartaron N fragmentos diminutos del corte (V mm³ en total): no se pueden imprimir ni pegar y no se entregan como pieza.» Si ese aviso te sorprende, mueve el corte unas décimas de milímetro.
+Un corte a veces deja esquirlas que no se pueden imprimir ni pegar. Kongroth las **descarta** (las que miden menos de 1 mm³ o de 10 partes por millón del volumen, y no se pueden fusionar con otra pieza) y lo avisa: «Se descartaron N fragmentos diminutos del corte (V mm³ en total): no se pueden imprimir ni pegar y no se entregan como pieza.» Si ese aviso te sorprende, mueve el corte unas décimas de milímetro.
 
 ## Armar y preparar para imprimir
 
@@ -110,7 +110,7 @@ Animación de muestra: [dividir-para-imprimir-armado.webm](img/dividir-para-impr
 
 ## Instrucciones de armado
 
-Con las piezas ya divididas, Kurra Studio arma la lista de pasos para montarlas, solo con reglas sobre las uniones que guardó al dividir (sin IA):
+Con las piezas ya divididas, Kongroth arma la lista de pasos para montarlas, solo con reglas sobre las uniones que guardó al dividir (sin IA):
 
 1. Selecciona cualquier pieza del grupo y pulsa **Instrucciones de armado** en el control **Armado** del visor (también está en **Acciones › Preparar para imprimir**).
 2. El panel muestra los **pasos numerados**. El paso 1 es la **pieza base**: la que apoya en la mesa y, si hay varias a la misma altura, la de más volumen. Cada paso siguiente agrega una pieza que ya toca lo armado y dice con cuál se une, por qué cara, cómo (espigas o tarugos con su diámetro, pares de imanes con su medida, solape o pegar) y en qué dirección entra (−Z = bajando desde arriba). Si al dividir se validó un orden de montaje, se respeta.

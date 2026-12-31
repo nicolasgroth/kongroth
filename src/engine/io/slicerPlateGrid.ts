@@ -39,7 +39,7 @@ export function slicerPlateCorner(index: number, count: number, bed: SlicerBed):
 
 /**
  * Traslación [X, Y] (mm, coordenadas del archivo) que lleva una pieza medida desde el centro de su cama (como la
- * exporta Kurra Studio) a su lugar en la placa `index` del laminador: esquina de la celda + medio lado de la cama.
+ * exporta Kongroth) a su lugar en la placa `index` del laminador: esquina de la celda + medio lado de la cama.
  */
 export function slicerPlateShift(index: number, count: number, bed: SlicerBed): [number, number] {
   const [x, y] = slicerPlateCorner(index, count, bed);

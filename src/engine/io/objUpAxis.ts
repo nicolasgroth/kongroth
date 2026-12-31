@@ -20,7 +20,7 @@ export const DEFAULT_OBJ_UP_AXIS: ObjUpAxis = 'z';
 export const objHeaderTail = (upAxis: ObjUpAxis) => `Wavefront OBJ Export (Units: mm, ${upAxis === 'z' ? 'Z' : 'Y'}-up)`;
 
 /**
- * Eje que declara la cabecera de exportación de Kurra Studio, o `null` si el archivo no la trae (otro programa). Solo
+ * Eje que declara la cabecera de exportación de Kongroth, o `null` si el archivo no la trae (otro programa). Solo
  * mira hasta la primera línea con contenido: un comentario posterior no cuenta. Tolera BOM y CRLF (`trim` quita U+FEFF y
  * `\r`). Un archivo de otro programa que copie esta cabecera se lee como nuestro: es lo esperado, porque la cabecera
  * declara justamente esa orientación.

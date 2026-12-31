@@ -1,4 +1,4 @@
-# Guías de uso de Kurra Studio
+# Guías de uso de Kongroth
 
 Guías paso a paso, pensadas para quien imprime en 3D y no programa. Cada una tiene pasos numerados, capturas hechas desde la propia app y un apartado de problemas frecuentes. Solo describen lo que funciona hoy; lo que viene está en el [roadmap](../ROADMAP.md).
 
@@ -37,7 +37,7 @@ Guías paso a paso, pensadas para quien imprime en 3D y no programa. Cada una ti
 | [Exportar](exportar.md) | STL, 3MF con grupos y colores, selección o escena |
 | [Guardar y recuperar](guardar-y-recuperar.md) | Proyecto `.kura`, datos del proyecto (descripción, notas, autor) y borrador de recuperación |
 
-Para conectar un asistente de IA a Kurra Studio, mira el [servidor MCP](../MCP.md).
+Para conectar un asistente de IA a Kongroth, mira el [servidor MCP](../MCP.md).
 
 ## Convenciones de estas guías
 
@@ -50,7 +50,7 @@ Para conectar un asistente de IA a Kurra Studio, mira el [servidor MCP](../MCP.m
 Cuando cambie la interfaz, las imágenes de `img/` se vuelven a generar sin tocarlas a mano:
 
 ```bash
-npx vite --host 127.0.0.1 --port 5239 --strictPort &      # la web de Kurra Studio
+npx vite --host 127.0.0.1 --port 5239 --strictPort &      # la web de Kongroth
 KURA_URL=http://127.0.0.1:5239/ npm run docs:capturas       # genera docs/guia/img/*.png
 npm run docs:capturas -- -g medir                           # solo una guía
 npm run docs:enlaces                                        # revisa enlaces e imágenes

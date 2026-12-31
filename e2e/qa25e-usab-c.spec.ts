@@ -3,13 +3,14 @@
  * @description QA 25-nov (E) del lote de usabilidad C, en tema claro y oscuro: los atajos Mayús+C, Mayús+M, D y C no dejan
  * una letra escrita en el primer campo del panel; Orientar con una figura orgánica (grupo plegado «No recomendadas»,
  * Enter sobre una de ellas no aplica y lleva a «Aplicar de todos modos», estado visible = región role=status, también
- * tras aplicar); sin claves crudas ni «Kura3D». Evidencia en `.eval-tmp/qa25e/`.
+ * tras aplicar); sin claves crudas ni el nombre anterior. Evidencia en `.eval-tmp/qa25e/`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
 import { expect, test, type Page } from '@playwright/test';
 import { abrir, cmd, esferaRuidosa, libre, pasos, seleccionar } from './qa25a-helpers';
+import { NOMBRE_ANTERIOR } from './nombre-anterior';
 
 const EV = 'G:/proyectos/kura3d/.eval-tmp/qa25e';
 const S = <T,>(page: Page, fn: (s: any) => T): Promise<T> =>
@@ -126,7 +127,7 @@ for (const esquema of ['light', 'dark'] as const) {
       if (fin.visible) expect(fin.live, 'el estado visible debe coincidir con lo anunciado').toContain(fin.visible.slice(0, 30));
       const cuerpo = await page.evaluate(() => document.body.innerText);
       expect(crudas(cuerpo)).toEqual([]);
-      expect(cuerpo).not.toMatch(/Kura3D/);
+      expect(cuerpo).not.toMatch(NOMBRE_ANTERIOR);
       expect(errs, errs.join('\n')).toEqual([]);
     });
   });

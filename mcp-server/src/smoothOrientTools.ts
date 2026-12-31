@@ -9,6 +9,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { BRAND } from '../../src/brand';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { SMOOTH_BLOCK_VOLUME_PCT } from '../../src/core/operations/smoothOperations';
@@ -79,7 +80,7 @@ export function registerSmoothOrientTools(server: Pick<McpServer, 'registerTool'
         'recommendedId is null in both cases and when the first one is the current pose. Besides axis rests and hull faces, ' +
         'near-coplanar patches of the mesh with real contact are tried (organic parts). baseStatus = noStableBase (with a ' +
         'warning in warnings) when no orientation stands on its own: it will need supports, a raft or a flat cut. ' +
-        'Apply one with kura_apply_orientation (same angle and bed). Kurra Studio does not generate supports.',
+        `Apply one with kura_apply_orientation (same angle and bed). ${BRAND.name} does not generate supports.`,
       inputSchema: {
         objectId: idSchema.describe('ID of the part to analyze.'),
         ...orientInputs,

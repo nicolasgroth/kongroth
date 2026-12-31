@@ -8,10 +8,13 @@
  * @license AGPL-3.0-or-later
  */
 
+import { DEFAULT_TEXT_3D } from '../../engine/primitiveLimits';
 import type { PrimitiveParams, PrimitiveType, SceneObject } from '../../types/kura';
 
 export const PIECE_SIZE_RATIO = 0.4;
 export const PIECE_MIN_MM = 4;
+/** Alto de letra del texto de ejemplo como fracción del lado de la pieza: así el nombre completo no la desborda. */
+const TEXT_CAP_RATIO = 0.3;
 
 /** Altura del disco como fracción de su diámetro (es un cilindro bajo, no una primitiva nueva). */
 export const DISC_HEIGHT_RATIO = 0.1;
@@ -44,7 +47,7 @@ export function pieceParams(type: PrimitiveType, s: number): PrimitiveParams {
     case 'prism': return { radius: s / 2, height: s, sides: 6 };
     case 'tube': return { outerRadius: s / 2, innerRadius: Math.max(1, s * 0.3), height: s, segments: 36 };
     case 'torus': return { outerRadius: s / 2, tubeRadius: Math.max(1, s * 0.15), segments: 32 };
-    case 'text': return { text: 'KURA', fontSize: Math.max(4, s * 0.5), height: Math.max(1.5, s * 0.25) };
+    case 'text': return { text: DEFAULT_TEXT_3D, fontSize: Math.max(4, s * TEXT_CAP_RATIO), height: Math.max(1.5, s * 0.25) };
     default: return { width: s, height: s, depth: s };
   }
 }

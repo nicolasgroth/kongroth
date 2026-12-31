@@ -99,7 +99,7 @@ describe('Asistentes: formulario generado', () => {
     openForm('kura.llavero');
     const text = control('text') as HTMLInputElement;
     expect(text.type).toBe('text');
-    expect(text.value).toBe('Kura');
+    expect(text.value).toBe('Kongroth');
     expect(text.maxLength).toBe(20);
     expect(field('logo').textContent).toContain(t('es', 'asis.optional'));
     expect(field('logo').textContent).toContain(t('es', 'asis.file.none'));

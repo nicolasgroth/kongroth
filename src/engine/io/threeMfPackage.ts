@@ -55,7 +55,7 @@ export interface ThreeMfPackage {
     /** Perfil del laminador que trae el proyecto (lista blanca de `slicerProjectSample.ts`), o null. */
     profile: SlicerProjectSample | null;
   };
-  /** Texto de `Metadata/kura_scene.json` (escena exportada por Kurra Studio), o null si falta o excede su tope. */
+  /** Texto de `Metadata/kura_scene.json` (escena exportada por Kongroth), o null si falta o excede su tope. */
   kuraSceneText: string | null;
 }
 

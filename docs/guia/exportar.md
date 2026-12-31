@@ -1,6 +1,6 @@
 # Exportar
 
-Cómo sacar tu modelo de Kurra Studio para abrirlo en tu laminador (OrcaSlicer, Bambu Studio, PrusaSlicer, Cura) o en otro programa. Kurra Studio no lamina ni genera G-code: entrega archivos que el laminador abre sin sorpresas.
+Cómo sacar tu modelo de Kongroth para abrirlo en tu laminador (OrcaSlicer, Bambu Studio, PrusaSlicer, Cura) o en otro programa. Kongroth no lamina ni genera G-code: entrega archivos que el laminador abre sin sorpresas.
 
 ## Paso a paso
 
@@ -11,7 +11,7 @@ Cómo sacar tu modelo de Kurra Studio para abrirlo en tu laminador (OrcaSlicer, 
    - **STL:** binario, universal, sin colores.
    - **OBJ** (con MTL, colores por material), **GLB** (visores y web) y **PLY** (colores por vértice).
 
-   STL, 3MF, OBJ y PLY salen con **Z hacia arriba**, como los espera el laminador: la pieza llega parada igual que en Kurra Studio. Un OBJ exportado por Kurra Studio se vuelve a abrir con la misma orientación y sus colores, igual que un STL.
+   STL, 3MF, OBJ y PLY salen con **Z hacia arriba**, como los espera el laminador: la pieza llega parada igual que en Kongroth. Un OBJ exportado por Kongroth se vuelve a abrir con la misma orientación y sus colores, igual que un STL.
 
    Con **OBJ** aparece además **Eje hacia arriba**:
    - **Z hacia arriba:** para impresión 3D y laminadores. Es el que viene marcado.
@@ -41,16 +41,16 @@ Con el formato 3MF, el diálogo trae una sección **Laminador**. Sirve para que 
 
 1. Guarda desde tu laminador un proyecto cualquiera (**Archivo › Guardar proyecto**, un .3mf). Es tu proyecto de ejemplo.
 2. En **Exportar › 3MF**, en la sección **Laminador**, pulsa **Cargar proyecto del laminador…** y elige ese archivo. La sección muestra «Proyecto de ejemplo: impresora · filamentos». Se carga una sola vez: queda recordado en este navegador o equipo. **Quitar proyecto de ejemplo** lo olvida.
-3. Si importaste un proyecto del laminador que trae su perfil, la sección lo ofrece con el nombre de la impresora: **Usar el perfil de …**. Acéptalo solo si es tu impresora; mientras no lo aceptes, no se usa ni se guarda. Un 3MF exportado por Kurra Studio no se ofrece, porque no dice cuánto mide la cama.
+3. Si importaste un proyecto del laminador que trae su perfil, la sección lo ofrece con el nombre de la impresora: **Usar el perfil de …**. Acéptalo solo si es tu impresora; mientras no lo aceptes, no se usa ni se guarda. Un 3MF exportado por Kongroth no se ofrece, porque no dice cuánto mide la cama.
 4. Exporta como siempre. Al abrir el 3MF, el laminador pregunta **Load Whole File / Load Model Only**: elige cargar todo (**Load Whole File**); si cargas solo el modelo se pierden las bandejas y los perfiles.
 
-De tu proyecto de ejemplo Kurra Studio toma únicamente la versión del laminador, los nombres de perfil (impresora, proceso y filamentos) y el tamaño de la cama. Nunca guarda ni copia parámetros de impresión ni datos de conexión.
+De tu proyecto de ejemplo Kongroth toma únicamente la versión del laminador, los nombres de perfil (impresora, proceso y filamentos) y el tamaño de la cama. Nunca guarda ni copia parámetros de impresión ni datos de conexión.
 
-**La cama del perfil manda.** El laminador separa las placas según la cama de tu impresora, así que Kurra Studio las ubica con esa medida aunque tu proyecto use otra: cada pieza queda en su placa y a la misma distancia del centro. La sección dice qué cama usa, y el aviso de piezas fuera de la cama se mide contra ella. Hay dos casos en que se usa la cama del proyecto, y la sección lo dice (con varias placas, también un mensaje al terminar): un perfil cargado en una versión anterior (vuelve a cargarlo para que se lea su cama) y una impresora cuya cama no es un rectángulo con origen en cero, como una redonda.
+**La cama del perfil manda.** El laminador separa las placas según la cama de tu impresora, así que Kongroth las ubica con esa medida aunque tu proyecto use otra: cada pieza queda en su placa y a la misma distancia del centro. La sección dice qué cama usa, y el aviso de piezas fuera de la cama se mide contra ella. Hay dos casos en que se usa la cama del proyecto, y la sección lo dice (con varias placas, también un mensaje al terminar): un perfil cargado en una versión anterior (vuelve a cargarlo para que se lea su cama) y una impresora cuya cama no es un rectángulo con origen en cero, como una redonda.
 
 ![La sección Laminador con un proyecto de ejemplo cargado](img/exportar-04-laminador.png)
 
-**Estado:** el autor lo probó en Elegoo Slicer (derivado de OrcaSlicer) con 1, 3 y 5 placas, incluida una placa vacía y una con una cama distinta. También abre bien en OrcaSlicer. **En Bambu Studio las placas no se separan:** según su código, ignora el perfil de un archivo que no guardó él mismo, y Kurra Studio no se hace pasar por él. Ahí, y en PrusaSlicer y Cura, usa un archivo por placa.
+**Estado:** el autor lo probó en Elegoo Slicer (derivado de OrcaSlicer) con 1, 3 y 5 placas, incluida una placa vacía y una con una cama distinta. También abre bien en OrcaSlicer. **En Bambu Studio las placas no se separan:** según su código, ignora el perfil de un archivo que no guardó él mismo, y Kongroth no se hace pasar por él. Ahí, y en PrusaSlicer y Cura, usa un archivo por placa.
 
 ## Piezas con varias partes
 
@@ -75,7 +75,7 @@ Si lo que exportas en 3MF tiene piezas de dos o más partes vinculadas (como la 
 
 ## Problemas frecuentes
 
-- **El laminador muestra la pieza gigante o diminuta:** revisa la unidad del laminador; Kurra Studio exporta en mm.
+- **El laminador muestra la pieza gigante o diminuta:** revisa la unidad del laminador; Kongroth exporta en mm.
 - **Exporté una selección con piezas en varias placas y, al abrirla de nuevo, las placas cambiaron:** al exportar solo la selección, las piezas vuelven juntas por placa, con su nombre y color, pero cada placa queda recentrada, las placas vacías se pierden y los números se corren. Para conservar las placas tal como están, exporta la **Escena completa** o guarda el proyecto.
 - **Me faltan piezas en el archivo:** estaban ocultas, eran negativos o no estaban seleccionadas con *Selección* marcada.
 - **Los colores no aparecen en un STL:** el STL no guarda color; usa 3MF.

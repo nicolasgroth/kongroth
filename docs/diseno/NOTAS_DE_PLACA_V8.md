@@ -7,7 +7,7 @@ Estado: **cerrado y unido a `main` el 17-dic-2026** (código 88, funcional 88, s
 Un lápiz en la tira de placas abre un cuadro con el nombre y una descripción de hasta 500 caracteres. La nota se ve en la ficha, entra al historial y se guarda en el proyecto. Funciona también con una sola placa.
 
 - **`.kura`:** la imagen interior pasa a la versión 8 solo si hay una nota en la escena, en Deshacer o en Rehacer. Sin notas, el archivo se escribe como hoy.
-- **3MF de la escena completa:** la nota viaja en `Metadata/kura_scene.json`, dentro de los datos de Kurra. El laminador no la muestra. Al exportar una sola placa no viaja.
+- **3MF de la escena completa:** la nota viaja en `Metadata/kura_scene.json`, dentro de los datos de Kongroth. El laminador no la muestra. Al exportar una sola placa no viaja.
 
 ## Qué se comprobó
 
@@ -19,7 +19,7 @@ Unido a `main` (`808956d9`) en una copia aparte, sin commit. Git lo une sin choq
 | `npm run mcp:test` | 355 de 355 |
 | Navegador, a 1024 y 1280 px | Crear la nota, guardar el `.kura` y leerlo, exportar a 3MF e importarlo, y recuperar el borrador tras recargar: la nota vuelve idéntica, con saltos de línea, HTML como texto y emoji. Sin errores en la consola ni desborde |
 | Crear la nota | No mueve piezas |
-| 3MF con y sin nota | La geometría es idéntica byte a byte; cambian los datos de Kurra y el nombre de la placa en `model_settings.config` |
+| 3MF con y sin nota | La geometría es idéntica byte a byte; cambian los datos de Kongroth y el nombre de la placa en `model_settings.config` |
 | Cambiar cama, renombrar, borrar la placa y deshacer | Conservan la nota |
 | Borrar la nota | Sin historial, el archivo vuelve a la versión de antes |
 | 256 placas con 500 caracteres chinos | 0,4 MB de datos de escena, con un tope de 4 MB |
@@ -47,9 +47,9 @@ Rama `feat/notas-de-placa` desde `main`, con el commit de Codex unido y las corr
 1. Sin notas, el `.kura` sale con la misma versión interior y los mismos bytes que en `main`.
 2. Con una nota en la escena, en Deshacer o en Rehacer, se escribe la versión 8 y al abrirla todo vuelve idéntico, también desde el borrador de recuperación.
 3. Los proyectos de las versiones 1 a 7 abren igual que hoy.
-4. Un proyecto con una versión interior más nueva dice que necesita una versión compatible de Kurra, con y sin sobre. Uno dañado sigue diciendo que está dañado.
+4. Un proyecto con una versión interior más nueva dice que necesita una versión compatible de Kongroth, con y sin sobre. Uno dañado sigue diciendo que está dañado.
 5. Crear, editar o borrar una nota es un solo paso de Deshacer y no mueve ninguna pieza.
-6. El 3MF de la escena completa conserva las notas al volver a Kurra, y lo impreso es idéntico con y sin notas.
+6. El 3MF de la escena completa conserva las notas al volver a Kongroth, y lo impreso es idéntico con y sin notas.
 7. Una nota de tipo inválido o de más de 500 caracteres en un `.kura` se rechaza sin tocar la escena abierta. En un 3MF, la nota larga se recorta y la inválida no bloquea la importación de las piezas.
 8. `list_plates` entrega la nota con la app y sin ella, y no cambia nada más de su respuesta.
 9. Textos en 6 idiomas; `npm test`, `npm run mcp:test`, `npm run build` y los recorridos de placas en verde.

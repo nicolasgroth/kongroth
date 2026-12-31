@@ -11,6 +11,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { BRAND } from '../../../src/brand';
 import type { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { SECTION_ORIENTATIONS, SECTION_VIEW_RANGES } from '../../../src/core/bus/sectionViewSchema';
@@ -29,7 +30,7 @@ export function registerSectionViewTools(server: Pick<McpServer, 'registerTool'>
     {
       title: 'Set section view',
       description:
-        'Changes the section view of the connected Kurra Studio app: parts are clipped by a plane so their inside is visible, ' +
+        `Changes the section view of the connected ${BRAND.name} app: parts are clipped by a plane so their inside is visible, ` +
         'and the cut is drawn filled (holes stay empty) or only outlined when the mesh is open. Fields are optional; send at ' +
         'least one. heightMm keeps its old meaning (horizontal plane at that height above the bed). View only: geometry, undo ' +
         'history and exports do not change. Needs the app connected (no headless mode). Returns ' +

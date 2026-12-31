@@ -18,8 +18,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const { version } = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.conf.json'), 'utf8')) as { version: string };
-const EXE = `Kurra Studio_${version}_x64-setup.exe`;
-const MSI = `Kurra Studio_${version}_x64_en-US.msi`;
+const EXE = `Kongroth_${version}_x64-setup.exe`;
+const MSI = `Kongroth_${version}_x64_en-US.msi`;
 let dir = '';
 
 const put = (path: string, text: string) => {
@@ -33,10 +33,10 @@ const output = () => readdirSync(join(dir, 'salida')).sort();
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'kura-instalador-'));
   // Lo que queda de una versión anterior, en la compilación y en la carpeta de salida.
-  put('bundle/nsis/Kurra Studio_0.0.1_x64-setup.exe', 'viejo');
-  put('bundle/msi/Kurra Studio_0.0.1_x64_en-US.msi', 'viejo');
-  put('salida/Kurra Studio_0.0.1_x64-setup.exe', 'viejo');
-  put('salida/Kurra Studio_0.0.1_x64_en-US.msi', 'viejo');
+  put('bundle/nsis/Kongroth_0.0.1_x64-setup.exe', 'viejo');
+  put('bundle/msi/Kongroth_0.0.1_x64_en-US.msi', 'viejo');
+  put('salida/Kongroth_0.0.1_x64-setup.exe', 'viejo');
+  put('salida/Kongroth_0.0.1_x64_en-US.msi', 'viejo');
   put('salida/SHA256SUMS.txt', 'viejo');
   put('salida/notas.txt', 'mías');
 });

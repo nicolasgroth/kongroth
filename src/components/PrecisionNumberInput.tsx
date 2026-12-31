@@ -1,6 +1,6 @@
 /**
  * @file src/components/PrecisionNumberInput.tsx
- * @description Control numérico de precisión CAD estilo Blender/Rhino para Kurra Studio:
+ * @description Control numérico de precisión CAD estilo Blender/Rhino para Kongroth:
  * - Arrastre horizontal (Drag-Scrub a 60fps) sobre la etiqueta/prefijo con modificadores en vivo.
  * - Teclado: ↑/↓ paso normal, Shift+↑/↓ salto grueso ×10, Alt/Ctrl+↑/↓ micro-precisión ×0.1.
  * - Enter confirma: en un panel o diálogo el foco sigue en el campo; fuera de ellos pasa al visor, para que los

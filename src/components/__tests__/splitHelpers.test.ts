@@ -96,7 +96,7 @@ describe('nombre de archivo por pieza', () => {
   it('usa <proyecto>_<código>.<ext> sin caracteres problemáticos', () => {
     expect(splitPartFileName('Estatua', 'A1', 'stl')).toBe('Estatua_A1.stl');
     expect(splitPartFileName('Mi proyecto: v2', 'B2a', '.3mf')).toBe('Mi_proyecto_v2_B2a.3mf');
-    expect(splitPartFileName('  ', 'A1', 'obj')).toBe('kura3d_A1.obj');
+    expect(splitPartFileName('  ', 'A1', 'obj')).toBe('kongroth_A1.obj');
     expect(splitPartFileName('Unión · estatua', 'C1b', 'stl')).toBe('Union_estatua_C1b.stl');
   });
 });

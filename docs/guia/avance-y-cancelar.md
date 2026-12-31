@@ -1,6 +1,6 @@
 # Avance y cancelar
 
-Ahuecar, dividir, simplificar o importar un modelo pesado puede tardar. Mientras Kurra Studio trabaja, un cuadro sobre el visor dice **qué está haciendo**, **en qué va** y te deja **cancelar**.
+Ahuecar, dividir, simplificar o importar un modelo pesado puede tardar. Mientras Kongroth trabaja, un cuadro sobre el visor dice **qué está haciendo**, **en qué va** y te deja **cancelar**.
 
 ## El cuadro de avance
 
@@ -17,7 +17,7 @@ Aparece solo cuando la operación dura lo suficiente para notarla. Muestra:
 ## Cancelar
 
 1. Pulsa **Cancelar** en el cuadro, o **Esc**.
-2. Kurra Studio pregunta, por ejemplo, «¿Cancelar Ahuecar?». La operación **sigue corriendo mientras decides**.
+2. Kongroth pregunta, por ejemplo, «¿Cancelar Ahuecar?». La operación **sigue corriendo mientras decides**.
 3. Pulsa **Sí, cancelar** para cortarla: la escena queda como estaba antes de empezar. **Seguir** cierra la pregunta y no cambia nada.
 
 ![La pregunta antes de cancelar, con la operación todavía en marcha](img/avance-02-pregunta.png)

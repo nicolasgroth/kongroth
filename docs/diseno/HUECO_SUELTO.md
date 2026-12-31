@@ -17,7 +17,7 @@ Un hueco suelto es una pieza en modo resta que no está agrupada. Ejemplo reprod
 
 ## Por qué fallaron las tres rondas
 
-Kurra no sabe de qué pieza es un hueco. Las tres rondas lo adivinaban en cada paso, mirando qué perforaba o a quién acompañaba. Con piezas apiladas un hueco cruza varias y no hay cómo adivinar bien: cada regla nueva acertaba en unos casos y le entregaba el hueco a otra pieza en otros. La última versión juntó unas diez reglas cuyo orden importaba.
+Kongroth no sabe de qué pieza es un hueco. Las tres rondas lo adivinaban en cada paso, mirando qué perforaba o a quién acompañaba. Con piezas apiladas un hueco cruza varias y no hay cómo adivinar bien: cada regla nueva acertaba en unos casos y le entregaba el hueco a otra pieza en otros. La última versión juntó unas diez reglas cuyo orden importaba.
 
 ## Qué se propone
 
@@ -43,7 +43,7 @@ Dos precisiones del 30-dic, sin cambiar las reglas. **Regla 1:** si el hueco lle
 - **Proyectos de una versión anterior:** no traen el dato y se deduce de los dos lugares, como antes. Abrirlos no los marca como modificados.
 - **Lo que no cubre:** las versiones 0.6.9 y anteriores no abren un proyecto que tenga huecos sueltos. Lo que ya se dedujo mal en un proyecto viejo queda así al guardarlo.
 
-El prototipo tiene 110 líneas, más unas 35 donde se conecta con el resto. No hay librería que buscar: usa la prueba de contacto que Kurra ya tiene.
+El prototipo tiene 110 líneas, más unas 35 donde se conecta con el resto. No hay librería que buscar: usa la prueba de contacto que Kongroth ya tiene.
 
 ### Las otras ideas
 

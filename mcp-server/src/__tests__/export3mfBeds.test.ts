@@ -76,7 +76,7 @@ describe.each(MODES)('exportar a 3MF, %s', (mode) => {
     const side = await openSide(mode);
     const { result } = await side.call('kura_create_primitive', { primitiveType, params });
     expect((await side.call('kura_hollow_object', { objectId: result.id, wallThickness: 2 })).isError).toBe(false);
-    // Con `objectIds` el 3MF no lleva los datos de escena de Kurra: se lee como el de cualquier programa.
+    // Con `objectIds` el 3MF no lleva los datos de escena de Kongroth: se lee como el de cualquier programa.
     const volumeOf = async (format: '3mf' | 'stl') => {
       const { bytes } = await exported(side, { objectIds: [result.id] }, format);
       const model = parseModelFile(`a.${format}`, bytes.buffer as ArrayBuffer);

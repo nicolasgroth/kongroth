@@ -90,7 +90,7 @@ describe('kura_measure_section sin la app (criterio 10)', () => {
     const { client } = await session();
     const res = await client.callTool({ name: 'kura_set_section_view', arguments: { orientation: 'front', positionMm: 3 } });
     expect(res.isError).toBe(true);
-    expect(text(res)).toMatch(/not supported in headless.*Kurra Studio UI/);
+    expect(text(res)).toMatch(/not supported in headless.*Kongroth UI/);
   });
 });
 

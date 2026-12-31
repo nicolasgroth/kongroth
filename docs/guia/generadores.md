@@ -1,6 +1,6 @@
 # Generadores
 
-Kurra Studio crea formas a partir de un texto, un dibujo vectorial, una imagen o una norma de roscas, y moldes a partir de tu pieza. Todos están en el menú **Insertar** de la barra superior o en la paleta `Ctrl+K`. El molde está en **Acciones**, porque trabaja sobre una pieza.
+Kongroth crea formas a partir de un texto, un dibujo vectorial, una imagen o una norma de roscas, y moldes a partir de tu pieza. Todos están en el menú **Insertar** de la barra superior o en la paleta `Ctrl+K`. El molde está en **Acciones**, porque trabaja sobre una pieza.
 
 ## Texto 3D
 
@@ -12,7 +12,7 @@ Kurra Studio crea formas a partir de un texto, un dibujo vectorial, una imagen o
 
 ## SVG
 
-1. Elige **Insertar › Importar SVG**. Puedes **Cargar archivo .SVG**, pegar el código o usar una plantilla rápida (*Estrella*, *Emblema Kura*, *Engranaje simple*).
+1. Elige **Insertar › Importar SVG**. Puedes **Cargar archivo .SVG**, pegar el código o usar una plantilla rápida (*Estrella*, *Emblema hexagonal*, *Engranaje simple*).
 2. Define el *Nombre*, la *Altura de extrusión*, el *Ancho objetivo* en mm y la *Calidad de curvas*.
 3. Pulsa **Extruir SVG en 3D**.
 

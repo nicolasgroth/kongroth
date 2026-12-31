@@ -5,7 +5,7 @@
  * node scripts/comparar-modelos-foco.mjs [--vuelta] <carpeta o archivos STL/3MF>
  * --vuelta contrasta también los bytes exportados por los dos diseños y los recuentos al reabrir.
  * No compara los bytes de la descarga con el original. Importar puede cambiar orientación y origen.
- * KURA_URL debe apuntar a una copia local de Kurra. La escena de cada caso es privada.
+ * KURA_URL debe apuntar a una copia local de Kongroth. La escena de cada caso es privada.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

@@ -2,7 +2,7 @@
  * @file mcp-server/src/__tests__/mcpExport3mfSlicerPlates.test.ts
  * @description `kura_export_3mf` sin interfaz con placas: cada `<item>` lleva la traslación a la celda de su placa en la
  * rejilla del laminador (esquina de la cama del proyecto como origen, paso 1,2 × cama), declara
- * `BambuStudio:3mfVersion` sin dejar de firmar como Kurra Studio, el 3MF de una sola placa va en la placa 1 y una placa
+ * `BambuStudio:3mfVersion` sin dejar de firmar como Kongroth, el 3MF de una sola placa va en la placa 1 y una placa
  * con cama propia de otro tamaño se informa en `otherBedPlates`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH

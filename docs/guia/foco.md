@@ -1,6 +1,6 @@
 # Clásico y Foco
 
-Kurra Studio tiene dos disposiciones de pantalla. **Clásico** es la de siempre: panel *Escena* a la izquierda, herramientas junto al visor e inspector a la derecha. **Foco** deja más espacio al modelo: guarda los paneles laterales y pone lo que más se usa en un panel chico, **Edición rápida**. Las capturas de las demás guías están tomadas en Clásico.
+Kongroth tiene dos disposiciones de pantalla. **Clásico** es la de siempre: panel *Escena* a la izquierda, herramientas junto al visor e inspector a la derecha. **Foco** deja más espacio al modelo: guarda los paneles laterales y pone lo que más se usa en un panel chico, **Edición rápida**. Las capturas de las demás guías están tomadas en Clásico.
 
 ## Cambiar de disposición
 

@@ -6,7 +6,7 @@ Estado: investigación (24-nov-2026) y medición (25-nov-2026, sección 4); nada
 
 ## 1. Qué hay hoy en el repo
 
-Corrección al encargo: **Kurra Studio no usa meshoptimizer**. Figura como candidata en `docs/ROADMAP.md:57`, pero no está en `package.json`. La simplificación actual es de Manifold.
+Corrección al encargo: **Kongroth no usa meshoptimizer**. Figura como candidata en `docs/ROADMAP.md:57`, pero no está en `package.json`. La simplificación actual es de Manifold.
 
 | Pieza | Ruta | Qué hace y para qué sirve aquí |
 |---|---|---|
@@ -37,7 +37,7 @@ Corrección al encargo: **Kurra Studio no usa meshoptimizer**. Figura como candi
 | **RANSAC de primitivas** (Schnabel, Wahl y Klein, 2007) | Prueba muchas primitivas a partir de pocos puntos al azar y se queda con las que más puntos explican. No necesita segmentar antes; pensado para nubes de puntos. | Alta, pero es más de lo necesario: en CAD el crecimiento de regiones da lo mismo de forma determinista. | La mejor de las clásicas ante ruido y datos incompletos. | Alta: muchos parámetros (ε, ángulo, tamaño mínimo), **resultado no determinista** (mala base para pruebas y para "mismo archivo, mismo resultado") y trabaja sobre puntos, no garantiza una malla cerrada. |
 | **Variational Shape Approximation** (Cohen-Steiner, Alliez y Desbrun, 2004) | Reparte la malla en k parches planos (proxies) que minimizan el error y la reconstruye como poliedro de pocas caras. Da un "low-poly" de forma controlada. | Buena, pero en CAD la fusión coplanar es exacta y más simple. | Buena para un facetado estilizado; pierde detalle por diseño. | Alta: el particionado es abordable, la **extracción de la malla cerrada** entre parches es la parte frágil. Solo planos (hay extensiones a cuádricas, más difíciles). |
 | **Descomposición convexa aproximada** (V-HACD, CoACD) | Parte un sólido en varios cuerpos casi convexos. | Funciona. | Funciona. | No se implementa, se usa una librería. **No reduce bien triángulos para imprimir**: es para colisiones físicas; cambia la forma (rellena concavidades) y deja juntas. |
-| **Conversión a CSG / B-rep** (ingeniería inversa) | Reconstruir el modelo como operaciones entre primitivas (caja menos cilindro…), editable. | Posible en piezas prismáticas simples; se rompe con redondeos, superficies libres y roscas. | No aplica. | Muy alta; es tema de investigación vigente y de productos comerciales. Fuera de escala para Kurra Studio. |
+| **Conversión a CSG / B-rep** (ingeniería inversa) | Reconstruir el modelo como operaciones entre primitivas (caja menos cilindro…), editable. | Posible en piezas prismáticas simples; se rompe con redondeos, superficies libres y roscas. | No aplica. | Muy alta; es tema de investigación vigente y de productos comerciales. Fuera de escala para Kongroth. |
 
 Tres hechos que conviene tener claros antes de decidir:
 

@@ -7,7 +7,7 @@ Dos operaciones para preparar una pieza: partirla con un plano (con o sin conect
 1. Selecciona la pieza y pulsa **C** (o el botón **Cortar** de la barra de herramientas, junto al visor, o *Corte por plano + uniones* en el resumen del objeto, panel derecho). Se abre el panel *Cortar* y aparece el **plano naranja** en el visor. Para salir, **Volver** arriba a la izquierda del panel (o `Esc`).
 2. Elige el **Eje del plano de corte**: *Z (horizontal)* corta en altura; X e Y cortan en vertical.
 3. Mueve el plano: arrástralo en el visor, usa el deslizador o escribe el **Desplazamiento desde el centro (mm)**. Con el foco en el visor, las flechas ↑/↓ también lo mueven. Los puntos azules marcan dónde irán los conectores.
-4. Elige el **Tipo de conector** (por ejemplo *Tarugo cilíndrico*) o *Sin conectores (corte limpio)*. Kurra Studio recomienda un diámetro según la sección; puedes editarlo, junto con la profundidad de encastre, la tolerancia de impresión y la cantidad (hasta 8). Si el plano corta varias zonas separadas y en alguna no cabe un conector, el panel lo dice antes de cortar: esas zonas quedan lisas, para pegar. También avisa si hay más zonas que conectores pedidos, y entonces basta con subir la cantidad.
+4. Elige el **Tipo de conector** (por ejemplo *Tarugo cilíndrico*) o *Sin conectores (corte limpio)*. Kongroth recomienda un diámetro según la sección; puedes editarlo, junto con la profundidad de encastre, la tolerancia de impresión y la cantidad (hasta 8). Si el plano corta varias zonas separadas y en alguna no cabe un conector, el panel lo dice antes de cortar: esas zonas quedan lisas, para pegar. También avisa si hay más zonas que conectores pedidos, y entonces basta con subir la cantidad.
 5. En **Mitades a conservar** elige *Ambas mitades*, *Solo mitad positiva (+)* o *Solo mitad negativa (-)*.
 6. Pulsa **Ejecutar Corte**. Las mitades se nombran con su eje: *mitad A (Z−)* y *mitad B (Z+)*.
 
@@ -23,9 +23,9 @@ Si **Reparar malla** no logra cerrarla, el panel lo dice y la pieza queda como e
 
 ![El panel Cortar con una malla abierta y el botón Reparar malla](img/cortar-y-ahuecar-04-malla-abierta.png)
 
-### Dónde deja Kurra Studio la mitad que conservas
+### Dónde deja Kongroth la mitad que conservas
 
-Si conservas una sola mitad y quedaría flotando sobre la cama, el diálogo pregunta **¿Dónde dejar la mitad que conservas?**: *Dejarla donde está* (útil para unirla luego con otra pieza), *Apoyarla en la cama* (baja en Z sin cambiar X ni Y) o *Apoyarla en un lugar libre* (busca un hueco sin tocar otros objetos). Kurra Studio recuerda tu elección y avisa si la mitad se superpondría con otro objeto.
+Si conservas una sola mitad y quedaría flotando sobre la cama, el diálogo pregunta **¿Dónde dejar la mitad que conservas?**: *Dejarla donde está* (útil para unirla luego con otra pieza), *Apoyarla en la cama* (baja en Z sin cambiar X ni Y) o *Apoyarla en un lugar libre* (busca un hueco sin tocar otros objetos). Kongroth recuerda tu elección y avisa si la mitad se superpondría con otro objeto.
 
 ![Las dos mitades resultantes, con la selección de ambas](img/cortar-y-ahuecar-02-mitades.png)
 

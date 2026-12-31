@@ -5,7 +5,7 @@
   "kura": ">=0.8.0",
   "title": "$t:title",
   "description": "$t:description",
-  "author": "Kurra Studio",
+  "author": "Kongroth",
   "license": "AGPL-3.0-or-later",
   "category": "hogar",
   "params": [

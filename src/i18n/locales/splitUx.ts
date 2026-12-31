@@ -19,12 +19,12 @@ const UX = {
     hi: 'हर जोड़ के अनुसार कनेक्टर का आकार तय करें (अनुशंसित)', zh: '按每个接缝确定连接件尺寸（推荐）',
   },
   'split.size.autoHelp': {
-    es: 'Cada unión usa el diámetro que recomienda Kurra Studio según su superficie de contacto y la pieza que sostiene, respetando la pared mínima.',
-    en: 'Each joint uses the diameter Kurra Studio recommends for its contact area and the part it holds, keeping the minimum wall.',
-    de: 'Jede Verbindung nutzt den von Kurra Studio empfohlenen Durchmesser für ihre Kontaktfläche und das gehaltene Teil und wahrt die Mindestwand.',
-    fr: 'Chaque jonction utilise le diamètre recommandé par Kurra Studio selon sa surface de contact et la pièce qu\'elle tient, en respectant la paroi minimale.',
-    hi: 'हर जोड़ अपने संपर्क क्षेत्र और थामे जाने वाले भाग के लिए Kurra Studio का अनुशंसित व्यास इस्तेमाल करता है, न्यूनतम दीवार का ध्यान रखते हुए।',
-    zh: '每个接合根据其接触面积和所承载的部件使用 Kurra Studio 推荐的直径，并保证最小壁厚。',
+    es: 'Cada unión usa el diámetro que recomienda {app} según su superficie de contacto y la pieza que sostiene, respetando la pared mínima.',
+    en: 'Each joint uses the diameter {app} recommends for its contact area and the part it holds, keeping the minimum wall.',
+    de: 'Jede Verbindung nutzt den von {app} empfohlenen Durchmesser für ihre Kontaktfläche und das gehaltene Teil und wahrt die Mindestwand.',
+    fr: 'Chaque jonction utilise le diamètre recommandé par {app} selon sa surface de contact et la pièce qu\'elle tient, en respectant la paroi minimale.',
+    hi: 'हर जोड़ अपने संपर्क क्षेत्र और थामे जाने वाले भाग के लिए {app} का अनुशंसित व्यास इस्तेमाल करता है, न्यूनतम दीवार का ध्यान रखते हुए।',
+    zh: '每个接合根据其接触面积和所承载的部件使用 {app} 推荐的直径，并保证最小壁厚。',
   },
   'split.size.label': {
     es: 'Diámetro del conector Ø', en: 'Connector diameter Ø', de: 'Verbinderdurchmesser Ø',
@@ -162,8 +162,8 @@ const UX = {
     fr: 'a changé le type de connecteur sur {count} jonctions', hi: '{count} जोड़ों पर कनेक्टर प्रकार बदला', zh: '更换了 {count} 个接合的连接件类型',
   },
   'splitUx.fixed.intro': {
-    es: 'Para que se pueda montar, Kurra Studio {actions}.', en: 'So it can be assembled, Kurra Studio {actions}.', de: 'Damit sich alles montieren lässt, {actions}.',
-    fr: 'Pour que le montage soit possible, Kurra Studio {actions}.', hi: 'असेंबली संभव करने के लिए Kurra Studio ने {actions}।', zh: '为了能够装配，Kurra Studio {actions}。',
+    es: 'Para que se pueda montar, {app} {actions}.', en: 'So it can be assembled, {app} {actions}.', de: 'Damit sich alles montieren lässt: {app} {actions}.',
+    fr: 'Pour que le montage soit possible, {app} {actions}.', hi: 'असेंबली संभव करने के लिए {app} ने {actions}।', zh: '为了能够装配，{app} {actions}。',
   },
   'splitUx.fixed.and': { es: ' y ', en: ' and ', de: ' und ', fr: ' et ', hi: ' और ', zh: '，并' },
   'splitUx.warn.rotated.one': {

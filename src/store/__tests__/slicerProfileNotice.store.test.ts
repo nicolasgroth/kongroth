@@ -123,7 +123,7 @@ describe('cama del perfil en los avisos', () => {
     expect(warning).toMatchObject({ code: 'EXPORT_OUTSIDE_BED', params: { count: 4, reason: 'profile', w: 150, d: 150 } });
   });
 
-  it('una pieza que solo se sale de la cama de Kurra Studio cabe en la del perfil: sin aviso', async () => {
+  it('una pieza que solo se sale de la cama de Kongroth cabe en la del perfil: sin aviso', async () => {
     save({ widthMm: 256, depthMm: 256 });
     await platesScene(2, { bedMm: 160 });
     expect(await command()).toEqual([]);

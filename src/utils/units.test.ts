@@ -1,6 +1,6 @@
 /**
  * @file src/utils/units.test.ts
- * @description Pruebas unitarias de conversión exacta y formateo de unidades de Kurra Studio.
+ * @description Pruebas unitarias de conversión exacta y formateo de unidades de Kongroth.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -16,7 +16,7 @@ import {
   toMm,
 } from './units';
 
-describe('Conversión de unidades CAD en Kurra Studio', () => {
+describe('Conversión de unidades CAD en Kongroth', () => {
   it('convierte milímetros a todas las unidades soportadas y viceversa con exactitud', () => {
     expect(fromMm(25.4, 'in')).toBeCloseTo(1, 6);
     expect(toMm(1, 'in')).toBeCloseTo(25.4, 6);

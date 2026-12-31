@@ -6,7 +6,7 @@
  * lado de la otra sobre una sola cama, y sin este paso ese corrimiento quedaba dentro del archivo. Todo lo del grupo raíz (ocultos, negativos y
  * subgrupos incluidos) se mueve junto, con el mismo mecanismo de las placas reales: `relativeToOrigin` de
  * `core/scene/plateExport.ts` y el corrimiento restado por objeto, que viaja como `plateOffset` en
- * `Metadata/kura_scene.json` para que Kurra Studio restaure cada objeto en su lugar de mundo.
+ * `Metadata/kura_scene.json` para que Kongroth restaure cada objeto en su lugar de mundo.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

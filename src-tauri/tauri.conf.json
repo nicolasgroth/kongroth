@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Kurra Studio",
+  "productName": "Kongroth",
   "version": "0.6.10",
   "identifier": "com.nicolasgroth.kura3d",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Kurra Studio — Estudio de Modelado 3D",
+        "title": "Kongroth — Estudio de Modelado 3D",
         "width": 1440,
         "height": 900,
         "minWidth": 1024,

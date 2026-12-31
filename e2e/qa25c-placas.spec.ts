@@ -2,7 +2,7 @@
  * @file e2e/qa25c-placas.spec.ts
  * @description QA independiente de la interfaz de placas (lote P2): una placa = interfaz de siempre, piezas que nacen
  * en la placa activa, duplicar/cortar en la placa 2, seleccionar activa la placa, mover a placa (deshacer en un paso),
- * fuera de volumen por placa, persistencia `.kura` y borrador, textos en es/en/de sin claves crudas ni «Kura3D»,
+ * fuera de volumen por placa, persistencia `.kura` y borrador, textos en es/en/de sin claves crudas ni el nombre anterior,
  * teclado solo, consola sin errores. Evidencia en `.eval-tmp/qa25c/`.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -17,6 +17,7 @@ import { agregarForma } from './agregar-helpers';
 import { enlazarStores } from './store-link';
 import { cmd, libre } from './qa25a-helpers';
 import { camaraQuieta, enlazarVisor } from './visor-helpers';
+import { NOMBRE_ANTERIOR } from './nombre-anterior';
 
 const EVID = 'G:/proyectos/kura3d/.eval-tmp/qa25c';
 
@@ -44,7 +45,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }])
   test.describe(`qa25c placas ${size.width}`, () => {
     test.use({ viewport: size });
 
-    test('0 o 1 placa: interfaz de siempre; «+ Placa» solo con cama visible; sin «Mover a placa»; sin «Kura3D»', async ({ page }) => {
+    test('0 o 1 placa: interfaz de siempre; «+ Placa» solo con cama visible; sin «Mover a placa»; sin el nombre anterior', async ({ page }) => {
       const errs = await abrir(page);
       await agregarForma(page, 'Cubo');
       await expect(page.getByTestId('plate-strip')).toHaveAttribute('data-short', 'true');
@@ -65,7 +66,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }])
       await expect(page.getByRole('menuitem', { name: /Mover a placa/ })).toHaveCount(0);
       await page.keyboard.press('Escape');
       await page.keyboard.press('Escape');
-      expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/Kura3D/);
+      expect(await page.evaluate(() => document.body.innerText)).not.toMatch(NOMBRE_ANTERIOR);
       expect(errs).toEqual([]);
     });
 
@@ -266,7 +267,7 @@ test.describe('qa25c placas: persistencia', () => {
 });
 
 for (const lang of [{ code: 'es' }, { code: 'en' }, { code: 'de' }]) {
-  test(`qa25c placas: textos en ${lang.code} sin claves crudas ni «Kura3D», foco visible, nombres accesibles`, async ({ page }) => {
+  test(`qa25c placas: textos en ${lang.code} sin claves crudas ni el nombre anterior, foco visible, nombres accesibles`, async ({ page }) => {
     const errs = await abrir(page);
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.evaluate((c) => (window as any).__s.getState().setLanguage(c), lang.code);
@@ -276,7 +277,7 @@ for (const lang of [{ code: 'es' }, { code: 'en' }, { code: 'de' }]) {
     await st(page, (s) => s.setObjectTransform(s.objects[0].id, { scale: [20, 1, 1] }, true));
     const txt = await page.evaluate(() => document.body.innerText);
     expect(clavesCrudas(txt)).toEqual([]);
-    expect(txt).not.toMatch(/Kura3D/);
+    expect(txt).not.toMatch(NOMBRE_ANTERIOR);
     const botones = await page.locator('[data-testid="plate-strip"] button').evaluateAll((els) => els.map((e) => ({ n: (e.getAttribute('aria-label') ?? e.textContent ?? '').trim(), t: e.getAttribute('title') })));
     for (const b of botones) {
       expect(b.n, JSON.stringify(b)).not.toBe('');

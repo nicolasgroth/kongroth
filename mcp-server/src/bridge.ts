@@ -1,7 +1,7 @@
 /**
  * @file mcp-server/src/bridge.ts
  * @description Servidor WebSocket local (`127.0.0.1`) que actúa como puente en tiempo real
- * entre el servidor MCP de Kurra Studio y la interfaz gráfica (escritorio Tauri o navegador web).
+ * entre el servidor MCP de Kongroth y la interfaz gráfica (escritorio Tauri o navegador web).
  * Seguridad: token obligatorio (sin token el puente no se habilita), validación de Host y Origin
  * contra DNS rebinding, límite de tamaño de mensaje, rate-limit de comandos y de autenticaciones
  * fallidas, rotación de token con revocación inmediata y modo Solo Lectura aplicado en servidor. También recibe
@@ -11,6 +11,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { BRAND, MCP_LOG_TAG } from '../../src/brand';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -38,7 +39,7 @@ export const BRIDGE_PROTOCOL_VERSION = 1;
 /** Código de cierre WebSocket enviado a las sesiones cuyo token fue revocado por rotación. */
 export const CLOSE_TOKEN_ROTATED = 4001;
 
-/** Entrada de petición pendiente de respuesta desde el cliente Kurra Studio conectado. */
+/** Entrada de petición pendiente de respuesta desde el cliente Kongroth conectado. */
 interface PendingRequest {
   resolve: (value: KuraCommandResponse) => void;
   reject: (reason: Error) => void;
@@ -97,7 +98,7 @@ export function constantTimeEquals(expected: string, received: string): boolean 
 
 /**
  * Puente WebSocket seguro (ligado exclusivamente a `127.0.0.1`) que permite
- * ejecutar herramientas MCP directamente sobre la escena activa en Kurra Studio.
+ * ejecutar herramientas MCP directamente sobre la escena activa en Kongroth.
  */
 export class KuraBridgeServer {
   private readonly host = '127.0.0.1';
@@ -142,7 +143,7 @@ export class KuraBridgeServer {
         this.authToken.length === 0
           ? 'Puente WebSocket deshabilitado: falta KURA_BRIDGE_TOKEN (o --token-file). Modo Headless disponible.'
           : `WebSocket bridge disabled: the token must have at least ${MIN_TOKEN_LENGTH} characters.`;
-      console.error(`[Kurra-MCP] ${this.startupError}`);
+      console.error(`${MCP_LOG_TAG} ${this.startupError}`);
       this.listening = false;
       return false;
     }
@@ -166,7 +167,7 @@ export class KuraBridgeServer {
           this.port = address.port;
         }
         this.listening = true;
-        console.error(`[Kurra-MCP] Puente WebSocket escuchando en ws://${this.host}:${this.port}`);
+        console.error(`${MCP_LOG_TAG} Puente WebSocket escuchando en ws://${this.host}:${this.port}`);
         if (!settled) {
           settled = true;
           resolve(true);
@@ -178,10 +179,10 @@ export class KuraBridgeServer {
       wss.on('error', (err: NodeJS.ErrnoException) => {
         if (err.code === 'EADDRINUSE') {
           console.error(
-            `[Kurra-MCP] Puerto ${this.port} ocupado por otra instancia; continuando en modo Headless.`
+            `${MCP_LOG_TAG} Puerto ${this.port} ocupado por otra instancia; continuando en modo Headless.`
           );
         } else {
-          console.error(`[Kurra-MCP] Error en puente WebSocket: ${err.message}`);
+          console.error(`${MCP_LOG_TAG} Error en puente WebSocket: ${err.message}`);
         }
         this.listening = false;
         if (!settled) {
@@ -198,7 +199,7 @@ export class KuraBridgeServer {
     });
   }
 
-  /** Indica si hay una instancia viva de la UI de Kurra Studio conectada al puente. */
+  /** Indica si hay una instancia viva de la UI de Kongroth conectada al puente. */
   isConnected(): boolean {
     return this.activeClient !== null && this.activeClient.readyState === WebSocket.OPEN;
   }
@@ -292,17 +293,17 @@ export class KuraBridgeServer {
         persistent = true;
       } catch (err) {
         console.error(
-          `[Kurra-MCP] No se pudo persistir el token rotado: ${err instanceof Error ? err.message : String(err)}`
+          `${MCP_LOG_TAG} No se pudo persistir el token rotado: ${err instanceof Error ? err.message : String(err)}`
         );
       }
     }
     console.error(
-      `[Kurra-MCP] Token del puente rotado (${persistent ? 'persistente' : 'solo en memoria hasta reiniciar'}).`
+      `${MCP_LOG_TAG} Token del puente rotado (${persistent ? 'persistente' : 'solo en memoria hasta reiniciar'}).`
     );
     return { ok: true, persistent };
   }
 
-  /** Envía un comando al frontend de Kurra Studio y espera su respuesta JSON correlacionada por `id`. */
+  /** Envía un comando al frontend de Kongroth y espera su respuesta JSON correlacionada por `id`. */
   async sendCommand(
     command: KuraCommandName,
     params: Record<string, unknown> = {},
@@ -310,7 +311,7 @@ export class KuraBridgeServer {
     options?: { skipRateLimit?: boolean }
   ): Promise<KuraCommandResponse> {
     if (this.isReadOnly() && !isReadCommand(command)) {
-      throw new ToolError('read-only', 'Operation blocked: Kurra Studio MCP is in Read-only mode.');
+      throw new ToolError('read-only', `Operation blocked: ${BRAND.name} MCP is in Read-only mode.`);
     }
 
     if (!options?.skipRateLimit) {
@@ -319,7 +320,7 @@ export class KuraBridgeServer {
 
     const client = this.activeClient;
     if (!client || client.readyState !== WebSocket.OPEN) {
-      throw new Error('No Kurra Studio instance is connected to the WebSocket bridge.');
+      throw new Error(`No ${BRAND.name} instance is connected to the WebSocket bridge.`);
     }
 
     const id = randomUUID();
@@ -329,7 +330,7 @@ export class KuraBridgeServer {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(
-          new Error(`Timed out (${timeoutMs} ms) running command '${command}' in Kurra Studio.`)
+          new Error(`Timed out (${timeoutMs} ms) running command '${command}' in ${BRAND.name}.`)
         );
       }, timeoutMs);
 
@@ -347,7 +348,7 @@ export class KuraBridgeServer {
 
   /** Cierra ordenadamente las conexiones activas y libera el puerto TCP local. */
   async close(): Promise<void> {
-    this.rejectAllPending(new Error('The Kurra Studio bridge server was stopped.'));
+    this.rejectAllPending(new Error(`The ${BRAND.name} bridge server was stopped.`));
 
     if (this.activeClient) {
       try {
@@ -381,7 +382,7 @@ export class KuraBridgeServer {
     done: (result: boolean, code?: number, message?: string) => void
   ): void {
     const reject = (code: number, message: string) => {
-      console.error(`[Kurra-MCP] Conexión WebSocket rechazada (${code}): ${message}`);
+      console.error(`${MCP_LOG_TAG} Conexión WebSocket rechazada (${code}): ${message}`);
       done(false, code, message);
     };
 
@@ -392,7 +393,7 @@ export class KuraBridgeServer {
       return;
     }
     if (!isAllowedLocalOrigin(origin ?? req.headers.origin)) {
-      reject(403, 'Origin not allowed on the local Kurra Studio bridge.');
+      reject(403, `Origin not allowed on the local ${BRAND.name} bridge.`);
       return;
     }
     // El throttle se aplica antes de mirar el token (también al correcto) para que
@@ -416,9 +417,9 @@ export class KuraBridgeServer {
   private handleConnection(socket: WebSocket, req: IncomingMessage): void {
     if (this.activeClient && this.activeClient !== socket) {
       // Las solicitudes en vuelo eran del cliente anterior: se rechazan ya, sin esperar el timeout.
-      this.rejectAllPending(new Error('The Kurra Studio instance was replaced by another before responding.'));
+      this.rejectAllPending(new Error(`The ${BRAND.name} instance was replaced by another before responding.`));
       try {
-        this.activeClient.close(1000, 'Replaced by a new Kurra Studio instance');
+        this.activeClient.close(1000, `Replaced by a new ${BRAND.name} instance`);
       } catch {
         // Ignora errores al cerrar conexiones previas obsoletas
       }
@@ -428,7 +429,7 @@ export class KuraBridgeServer {
     // La lista de módulos era de la sesión anterior: hasta que la nueva envíe la suya valen los del entorno.
     this.modules.clearUi();
     this.uiReadOnly = this.parseUiReadOnly(req);
-    console.error('[Kurra-MCP] UI de Kurra Studio conectada en modo Live Bridge.');
+    console.error(`${MCP_LOG_TAG} UI de ${BRAND.name} conectada en modo Live Bridge.`);
 
     this.sendControl(socket, {
       type: 'hello',
@@ -450,14 +451,14 @@ export class KuraBridgeServer {
         this.activeClient = null;
         this.modules.clearUi();
         this.rejectAllPending(
-          new Error('The connection to the Kurra Studio UI closed before the command completed.')
+          new Error(`The connection to the ${BRAND.name} UI closed before the command completed.`)
         );
-        console.error('[Kurra-MCP] UI de Kurra Studio desconectada. Modo Headless disponible.');
+        console.error(`${MCP_LOG_TAG} UI de ${BRAND.name} desconectada. Modo Headless disponible.`);
       }
     });
 
     socket.on('error', (err) => {
-      console.error(`[Kurra-MCP] Error en socket cliente: ${err.message}`);
+      console.error(`${MCP_LOG_TAG} Error en socket cliente: ${err.message}`);
     });
   }
 
@@ -467,7 +468,7 @@ export class KuraBridgeServer {
     try {
       parsed = JSON.parse(rawText);
     } catch {
-      console.error('[Kurra-MCP] Mensaje WebSocket inválido (JSON malformado).');
+      console.error(`${MCP_LOG_TAG} Mensaje WebSocket inválido (JSON malformado).`);
       return;
     }
 

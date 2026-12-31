@@ -24,7 +24,7 @@ const TOKEN = 'q'.repeat(16) + 'A1b2C3d4E5f6G7h8';
 const cleanup: Array<() => Promise<void>> = [];
 let tempDir = '';
 beforeAll(async () => {
-  tempDir = await mkdtemp(join(tmpdir(), 'kura3d-qa6-'));
+  tempDir = await mkdtemp(join(tmpdir(), 'kongroth-qa6-'));
 });
 afterAll(async () => {
   await rm(tempDir, { recursive: true, force: true });
@@ -81,7 +81,7 @@ describe('rosca M3 / M64 válidas, M2 / M65 con error tipado en inglés', () => 
     const r = await raw('kura_create_thread', { kind: 'bolt', diameterMm: 2, pitchMm: 0.5, lengthMm: 10 });
     expect(r.isError).toBe(true);
     // Los errores del motor llegan como "[CODE] mensaje" más un bloque JSON { code, params }; los de validación del SDK
-    // llegan como error JSON-RPC -32602 (código de protocolo, en inglés) sin código de Kurra Studio.
+    // llegan como error JSON-RPC -32602 (código de protocolo, en inglés) sin código de Kongroth.
     expect(text(r)).toMatch(/\[[A-Z_]+\]|"code"|-32602/);
   });
 

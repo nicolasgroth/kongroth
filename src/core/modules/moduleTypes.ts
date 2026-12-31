@@ -1,6 +1,6 @@
 /**
  * @file src/core/modules/moduleTypes.ts
- * @description Forma del manifiesto de un módulo de Kurra Studio: datos puros (sin funciones ni componentes) que
+ * @description Forma del manifiesto de un módulo de Kongroth: datos puros (sin funciones ni componentes) que
  * declaran qué aporta una funcionalidad a cada capa (acciones del menú, comandos del bus, herramientas MCP y
  * controles de vista, formas de dividir y compuertas por parámetro de un comando). Mismos campos de identidad y misma clave `contributes` que las extensiones
  * (`docs/EXTENSIONES.md`), con los textos por clave i18n. Lo leen `core/commands` (contrato puro), el store, la

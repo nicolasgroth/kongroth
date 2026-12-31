@@ -192,7 +192,7 @@ const idDe = (page: import('@playwright/test').Page, nombre: string) =>
 
 async function abrirAjustes(page: import('@playwright/test').Page) {
   await page.getByRole('banner').getByRole('button', { name: 'Ajustes', exact: true }).click();
-  const d = page.getByRole('dialog', { name: 'Ajustes de Kurra Studio' });
+  const d = page.getByRole('dialog', { name: 'Ajustes de Kongroth' });
   await d.getByRole('tab', { name: 'Proyecto y medidas' }).click();
   await expect(d.getByText('Historial de deshacer', { exact: true })).toBeVisible();
   return d;

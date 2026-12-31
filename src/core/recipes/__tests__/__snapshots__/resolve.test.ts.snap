@@ -1021,7 +1021,7 @@ exports[`resolveRecipe: llavero > por defecto: sin logo, el paso del SVG se salt
           "params": {
             "depth": 1.01,
             "fontSize": 10,
-            "text": "Kura",
+            "text": "Kongroth",
             "textAlign": "center",
           },
           "type": "text",

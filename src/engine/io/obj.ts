@@ -87,7 +87,7 @@ interface RawObjPart {
 
 /**
  * Lee texto OBJ en piezas (una por `o`), en coordenadas de escena (mm, Y-up) sin recentrar. Un OBJ
- * exportado por Kurra con cabecera `Z-up` se convierte de vuelta: (x, y, z) → (x, z, −y).
+ * exportado por Kongroth con cabecera `Z-up` se convierte de vuelta: (x, y, z) → (x, z, −y).
  */
 export function readOBJ(
   text: string,

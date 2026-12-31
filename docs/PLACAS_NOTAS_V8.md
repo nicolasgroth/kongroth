@@ -6,8 +6,8 @@
 
 Se extrajo el trabajo previo de Foco 03. Incluye edición de nombre y descripción, acceso por teclado, vista completa de la nota, historial, persistencia y pruebas. La rama contiene los archivos de placas y sus dependencias. Permite revisar el cambio desde Clásico sin instalar Foco.
 
-- **Proyecto**. Al guardar una descripción en la escena, el pasado o el futuro, Kurra usa la imagen interna v8 dentro del contenedor comprimido v6. Los lectores anteriores pueden rechazar esa imagen. Una nota borrada puede seguir en Deshacer.
-- **3MF**. La escena completa en un único archivo puede conservar notas con metadatos de Kurra. Para restaurarlas se importa en una escena vacía sin placas, fuera del modo de referencia. Comprobar qué ocurre si un laminador reescribe el archivo, se exporta una selección o se divide por placas.
+- **Proyecto**. Al guardar una descripción en la escena, el pasado o el futuro, Kongroth usa la imagen interna v8 dentro del contenedor comprimido v6. Los lectores anteriores pueden rechazar esa imagen. Una nota borrada puede seguir en Deshacer.
+- **3MF**. La escena completa en un único archivo puede conservar notas con metadatos de Kongroth. Para restaurarlas se importa en una escena vacía sin placas, fuera del modo de referencia. Comprobar qué ocurre si un laminador reescribe el archivo, se exporta una selección o se divide por placas.
 - **STL**. El archivo transporta geometría. La aplicación no escribe en él datos de placas.
 
 ## Verificación local de la rama separada

@@ -1,7 +1,7 @@
 /**
  * @file src/store/__tests__/holeSequences.ts
  * @description Secuencias al azar (con semilla fija) de operaciones sobre piezas con huecos sueltos, para comparar dos
- * versiones de Kurra. Devuelve, tras cada paso, qué se ve en armado y, si ahí se volviera a imprimir, qué perfora cada hueco, el
+ * versiones de Kongroth. Devuelve, tras cada paso, qué se ve en armado y, si ahí se volviera a imprimir, qué perfora cada hueco, el
  * volumen de cada pieza y si el hueco sigue en el lugar que tenía en SU pieza. De quién es cada hueco lo lleva esta sonda por su
  * cuenta, sin mirar lo que anota la app. No usa nada que no exista en versiones anteriores: corre igual en todas.
  * @author Nicolás Groth <ngroth@gmail.com>

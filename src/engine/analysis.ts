@@ -1,7 +1,7 @@
 /**
  * @file src/engine/analysis.ts
  * @description Refinamiento/suavizado adaptativo y envolvente convexa (Convex Hull)
- * sobre el núcleo Manifold-3D en Kurra Studio.
+ * sobre el núcleo Manifold-3D en Kongroth.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

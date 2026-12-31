@@ -38,7 +38,7 @@ export function slicerProjectFile(printableArea?: unknown, extra: Record<string,
 /** `printable_area` de una cama rectangular con origen en cero, como la escribe el laminador. */
 export const rectangle = (w: number, d = w) => ['0x0', `${w}x0`, `${w}x${d}`, `0x${d}`];
 
-/** Escena vacía con la cama de Kurra indicada. */
+/** Escena vacía con la cama de Kongroth indicada. */
 export async function emptyScene(bedMm = 256): Promise<void> {
   await resetStore();
   useKuraStore.setState({
@@ -47,7 +47,7 @@ export async function emptyScene(bedMm = 256): Promise<void> {
   });
 }
 
-/** `count` placas (la de índice `empty` sin piezas) con dos piezas cada una, sobre una cama de Kurra de `bedMm`. */
+/** `count` placas (la de índice `empty` sin piezas) con dos piezas cada una, sobre una cama de Kongroth de `bedMm`. */
 export async function platesScene(count: number, { bedMm = 256, empty = -1 } = {}): Promise<SceneObject[]> {
   await emptyScene(bedMm);
   const plates: ScenePlate[] = Array.from({ length: count }, (_, i) => ({ id: `p${i + 1}`, name: `Placa ${i + 1}`, origin: [i * (bedMm + 40), 0] }));

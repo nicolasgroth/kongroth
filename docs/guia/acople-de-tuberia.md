@@ -1,6 +1,6 @@
 # Acople de tubería
 
-El asistente **Acople de tubería** crea una pareja **macho y hembra** para unir dos tubos o mangueras impresos. Eliges el diámetro del paso interior, la pared y el tipo de unión (**roscada** o **a presión**), y Kurra Studio arma las dos mitades, listas para imprimir sin soportes. Antes de crear comprueba que encajen y te dice la holgura mínima que queda entre ellas.
+El asistente **Acople de tubería** crea una pareja **macho y hembra** para unir dos tubos o mangueras impresos. Eliges el diámetro del paso interior, la pared y el tipo de unión (**roscada** o **a presión**), y Kongroth arma las dos mitades, listas para imprimir sin soportes. Antes de crear comprueba que encajen y te dice la holgura mínima que queda entre ellas.
 
 Solo prepara la geometría: no lamina ni genera G-code.
 

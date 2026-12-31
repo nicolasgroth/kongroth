@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/modules/moduleState.ts
- * @description Qué módulos de Kurra Studio están apagados para el servidor MCP. Con la app conectada manda la lista
+ * @description Qué módulos de Kongroth están apagados para el servidor MCP. Con la app conectada manda la lista
  * que la app envía por el puente (al conectar y en cada cambio); sin la app valen los `defaultEnabled` del registro
  * (estables activos, experimentales apagados), que el operador puede cambiar con la variable de entorno
  * `KURA_MODULES` (`id=on|off` separados por comas, p. ej. `kura.section-view=off`). Entradas mal formadas o de
@@ -11,6 +11,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { MCP_LOG_TAG } from '../../../src/brand';
 import { defaultDisabledModules, effectiveDisabled, moduleById } from '../../../src/core/modules/moduleQueries';
 import { MODULE_ID_PATTERN } from '../../../src/core/modules/moduleTypes';
 
@@ -56,7 +57,7 @@ export class ModuleStateChannel {
   constructor(envValue: string | undefined = process.env[MODULES_ENV]) {
     const parsed = parseModulesEnv(envValue);
     if (parsed.ignored.length > 0) {
-      console.error(`[Kurra-MCP] ${MODULES_ENV}: entradas ignoradas (se espera id=on|off de un módulo conocido): ${parsed.ignored.join(', ')}`);
+      console.error(`${MCP_LOG_TAG} ${MODULES_ENV}: entradas ignoradas (se espera id=on|off de un módulo conocido): ${parsed.ignored.join(', ')}`);
     }
     this.fallback = effectiveDisabled(parsed.disabled);
   }

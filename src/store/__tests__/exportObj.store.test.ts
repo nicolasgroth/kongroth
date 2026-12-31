@@ -155,7 +155,7 @@ describe('importar un OBJ', () => {
     expect(toastActionBlock(straightenButton()!, false, indexObjects(store().objects))).toBe('stale');
   });
 
-  it('exportado por Kurra (con Z o con Y): el resumen no dice nada del eje', async () => {
+  it('exportado por Kongroth (con Z o con Y): el resumen no dice nada del eje', async () => {
     await addSlab('Losa');
     for (const upAxis of ['z', 'y']) {
       const text = textOf((await run('export_obj', { returnBytes: true, upAxis })).result!.bytesBase64);

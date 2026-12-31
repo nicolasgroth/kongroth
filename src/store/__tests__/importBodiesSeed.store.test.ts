@@ -3,7 +3,7 @@
  * @description Criterio 4 de «importar sin pausa»: tras importar, «Separar cuerpos» se habilita o no igual que antes
  * sin contar cuerpos en pantalla. La cuenta del Worker (`analysis.bodies`) se siembra para la malla ya colocada; un
  * espía sobre `countMeshBodies` comprueba que la disponibilidad no la llama, y la cuenta sembrada se compara con la de
- * `countMeshBodies` sobre la malla final (varios cuerpos, uno, con cavidad, escena de Kurra Studio). Si el Worker no
+ * `countMeshBodies` sobre la malla final (varios cuerpos, uno, con cavidad, escena de Kongroth). Si el Worker no
  * pudo contar (`null`, malla demasiado grande), se cuenta en pantalla como siempre.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -86,7 +86,7 @@ describe('«Separar cuerpos» tras importar usa la cuenta del Worker', () => {
     });
   }
 
-  it('una escena de Kurra Studio (3MF con escena) también llega con la cuenta sembrada', async () => {
+  it('una escena de Kongroth (3MF con escena) también llega con la cuenta sembrada', async () => {
     await store().importModelFiles([
       { name: 'dos.stl', read: async () => boxesStl([{ box: OUTER }, { box: LOOSE }]) },
       { name: 'uno.stl', read: async () => boxesStl([{ box: OUTER }, { box: CAVITY, inward: true }]) },

@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/headlessEngine.ts
- * @description Capa delgada de estado de escena para el modo Headless del servidor MCP de Kurra Studio.
+ * @description Capa delgada de estado de escena para el modo Headless del servidor MCP de Kongroth.
  * Mantiene objetos, unidades y perfil de impresora en memoria. Las operaciones de escena son las
  * mismas funciones puras que usa la app (`src/core/operations`, sobre el motor Manifold de
  * `src/engine`), con la política de construcción y los nombres del headless. Este archivo solo
@@ -12,6 +12,7 @@
  * @license AGPL-3.0-or-later
  */
 
+import { BRAND } from '../../src/brand';
 import { parametersLostWarning, piecesLosingParameters } from '../../src/core/scene/parametersLost';
 import { parseSimplifyRequest, simplifyReportToUser } from '../../src/core/bus/simplifySchema';
 import { DEFAULT_SVG_NAME, assertBrushReaches, assertPrimitiveParams, assertTransformAllowed, resolveThreadTarget } from '../../src/core/bus/commandSchemas';
@@ -91,7 +92,7 @@ export { HeadlessUnsupportedError, type SceneObjectSummary } from './headlessSup
 export const ENGINE_GRID_SPACING_MM = ops.ARRANGE_GRID_SPACING_MM;
 
 /** Nota común que identifica el origen real de la geometría en las respuestas. */
-const ENGINE_NOTE = 'Computed with the shared Kurra Studio Manifold engine (src/engine).';
+const ENGINE_NOTE = `Computed with the shared ${BRAND.name} Manifold engine (src/engine).`;
 
 /** Instantánea completa del estado de la escena en modo Headless. */
 export interface HeadlessSceneState {
@@ -106,7 +107,7 @@ export interface HeadlessSceneState {
   activePlateId: string | null;
 }
 
-/** Motor de escena en memoria usado cuando la UI de Kurra Studio no está conectada al puente. */
+/** Motor de escena en memoria usado cuando la UI de Kongroth no está conectada al puente. */
 export class KuraHeadlessEngine {
   private readonly objects = new Map<string, HeadlessSceneObject>();
   private units: UnitSystem = 'mm';
@@ -542,7 +543,7 @@ export class KuraHeadlessEngine {
     if (mode === 'arrange_grid' && spacingMm !== undefined && spacingMm !== ENGINE_GRID_SPACING_MM) {
       throw new ToolError(
         'invalid-params',
-        `spacingMm=${spacingMm} not supported: the Kurra Studio engine distributes with a fixed spacing of ${ENGINE_GRID_SPACING_MM} mm. Omit the parameter.`
+        `spacingMm=${spacingMm} not supported: the ${BRAND.name} engine distributes with a fixed spacing of ${ENGINE_GRID_SPACING_MM} mm. Omit the parameter.`
       );
     }
     // Distribuir en la cama solo en la vista Imprimir (misma regla y error que el bus de la app).

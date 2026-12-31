@@ -25,9 +25,9 @@ describe('defaultExportBase', () => {
   it('con varias piezas seleccionadas usa el proyecto o la primera pieza con sufijo, nunca "escena"', () => {
     const a = { name: 'Cubo' };
     const b = { name: 'Bola' };
-    expect(defaultExportBase('selection', 'Mi proyecto', [a, b], [a, b], 'kura3d_escena', 'seleccion')).toBe('Mi_proyecto_seleccion');
-    expect(defaultExportBase('selection', null, [a, b], [a, b], 'kura3d_escena', 'seleccion')).toBe('Cubo_seleccion');
-    expect(defaultExportBase('selection', 'Mi proyecto', [b], [a, b], 'kura3d_escena')).toBe('Bola');
+    expect(defaultExportBase('selection', 'Mi proyecto', [a, b], [a, b], 'Kongroth_escena', 'seleccion')).toBe('Mi_proyecto_seleccion');
+    expect(defaultExportBase('selection', null, [a, b], [a, b], 'Kongroth_escena', 'seleccion')).toBe('Cubo_seleccion');
+    expect(defaultExportBase('selection', 'Mi proyecto', [b], [a, b], 'Kongroth_escena')).toBe('Bola');
   });
 });
 
@@ -62,7 +62,7 @@ describe('objMaterialBase', () => {
   it('sanea el nombre del OBJ, lo limita a 120 caracteres y nunca queda vacío', () => {
     expect(objMaterialBase('mi losa.obj')).toBe('mi_losa');
     expect(objMaterialBase(`${'p'.repeat(130)}.obj`)).toBe('p'.repeat(120));
-    expect(objMaterialBase('···.obj')).toBe('kura3d');
+    expect(objMaterialBase('···.obj')).toBe('kongroth');
   });
 
   it.each(['pieza.stl.obj', 'a.obj.obj', 'proyecto.kura.obj', `${'p'.repeat(119)}_x.obj`, '.obj.obj'])('sanear dos veces da lo mismo: %s', (name) => {

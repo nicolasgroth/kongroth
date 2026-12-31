@@ -1,7 +1,7 @@
 /**
  * @file src/i18n/translations.test.ts
  * @description Verifica la paridad estricta 1:1 de claves, ausencia de cadenas vacías,
- * paridad exacta de placeholders `{variable}` e interpolación en los 6 idiomas de Kurra Studio
+ * paridad exacta de placeholders `{variable}` e interpolación en los 6 idiomas de Kongroth
  * (`es`, `en`, `de`, `fr`, `hi`, `zh`).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
@@ -28,13 +28,12 @@ import {
   TRANSLATIONS_ZH,
 } from './translations';
 
-/** Extrae y ordena todos los placeholders `{var}` de una cadena traducible. */
+/** Extrae y ordena los placeholders `{var}`, salvo `{app}`: cada idioma nombra la app donde su gramática lo pide. */
 function extractPlaceholders(text: string): string[] {
-  const matches = text.match(/\{[a-zA-Z0-9_]+\}/g);
-  return matches ? [...matches].sort() : [];
+  return (text.match(/\{[a-zA-Z0-9_]+\}/g) ?? []).filter((name) => name !== '{app}').sort();
 }
 
-describe('Sistema i18n multilingüe de Kurra Studio (6 idiomas)', () => {
+describe('Sistema i18n multilingüe de Kongroth (6 idiomas)', () => {
   const localeEntries: Array<[LanguageCode, Record<TranslationKey, string>]> = [
     ['es', TRANSLATIONS_ES],
     ['en', TRANSLATIONS_EN],
@@ -129,7 +128,7 @@ describe('Sistema i18n multilingüe de Kurra Studio (6 idiomas)', () => {
       for (const key of appearanceKeys) {
         expect(t(lang, key).trim().length).toBeGreaterThan(0);
       }
-      expect(t(lang, 'toast.themeApplied', { name: 'Kura Prism' })).toContain('Kura Prism');
+      expect(t(lang, 'toast.themeApplied', { name: 'Violet Prism' })).toContain('Violet Prism');
     }
   });
 

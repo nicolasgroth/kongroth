@@ -1,20 +1,21 @@
 /**
  * @file e2e/qa25e-idiomas.spec.ts
  * @description QA 25-nov (E): textos nuevos de placas, exportar por placa, Orientar y Dividir en inglés y alemán, sin claves
- * crudas ni «Kura3D» en pantalla (diálogo de exportar con dos placas, menú contextual, inspector, insignia y Orientar).
+ * crudas ni el nombre anterior en pantalla (diálogo de exportar con dos placas, menú contextual, inspector, insignia y Orientar).
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
 import { expect, test, type Page } from '@playwright/test';
 import { abrir, cmd } from './qa25a-helpers';
+import { NOMBRE_ANTERIOR } from './nombre-anterior';
 
 const S = <T,>(page: Page, fn: (s: any) => T): Promise<T> =>
   page.evaluate((src) => (0, eval)(`(${src})`)((window as any).__s.getState()), fn.toString());
 const crudas = (txt: string) => txt.match(/\b[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+){1,}\b/g)?.filter((k) => /^(plates|dialog|split|orient|simplify|smooth|ux7?|ctx|inspector|rediseno|export)\./.test(k)) ?? [];
 
 for (const lang of ['en', 'de'] as const) {
-  test(`placas y exportar en ${lang}: sin claves crudas ni Kura3D`, async ({ page }) => {
+  test(`placas y exportar en ${lang}: sin claves crudas ni el nombre anterior`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const errs = await abrir(page);
     await page.evaluate((l) => (window as any).__s.getState().setLanguage(l), lang);
@@ -41,9 +42,9 @@ for (const lang of ['en', 'de'] as const) {
     tramos.push(await dlg.innerText());
     await page.screenshot({ path: `G:/proyectos/kura3d/.eval-tmp/qa25e/export-${lang}.png` });
     const todo = tramos.join('\n');
-    console.log('QA25E', lang, 'claves crudas:', JSON.stringify(crudas(todo)), 'Kura3D:', /Kura3D/.test(todo));
+    console.log('QA25E', lang, 'claves crudas:', JSON.stringify(crudas(todo)), 'nombre anterior:', NOMBRE_ANTERIOR.test(todo));
     expect(crudas(todo)).toEqual([]);
-    expect(todo).not.toMatch(/Kura3D/);
+    expect(todo).not.toMatch(NOMBRE_ANTERIOR);
     expect(todo).toMatch(lang === 'en' ? /Parts on 2 plates/ : /Teile auf 2 Platten/);
     expect(errs, errs.join('\n')).toEqual([]);
   });

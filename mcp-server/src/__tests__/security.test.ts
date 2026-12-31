@@ -1,6 +1,6 @@
 /**
  * @file mcp-server/src/__tests__/security.test.ts
- * @description Pruebas de seguridad TRUST-02 del puente MCP de Kurra Studio: autenticación obligatoria,
+ * @description Pruebas de seguridad TRUST-02 del puente MCP de Kongroth: autenticación obligatoria,
  * validación de Host/Origin, rotación de token con revocación, solo lectura aplicado en servidor,
  * confinamiento de exportaciones, límite de tamaño de mensaje y validación de datos con esquema.
  * @author Nicolás Groth <ngroth@gmail.com>
@@ -273,7 +273,7 @@ describe('TRUST-02 · destinos de exportación', () => {
 
   it('rechaza path traversal, rutas absolutas fuera y extensiones inesperadas', async () => {
     const { client, exportDir } = await seeded();
-    const outside = join(tmpdir(), `kura3d-outside-${Date.now()}.stl`);
+    const outside = join(tmpdir(), `kongroth-outside-${Date.now()}.stl`);
     for (const outputPath of ['../escape.stl', 'a/../../escape.stl', outside, 'pieza.exe', 'nul\u0000.stl']) {
       const res = await client.callTool({ name: 'kura_export_stl', arguments: { outputPath } });
       expect(res.isError, outputPath).toBe(true);
@@ -285,7 +285,7 @@ describe('TRUST-02 · destinos de exportación', () => {
   });
 
   it('rechaza enlaces (symlink/junction) que salen del directorio permitido', async () => {
-    const outsideDir = await mkdtemp(join(tmpdir(), 'kura3d-outside-dir-'));
+    const outsideDir = await mkdtemp(join(tmpdir(), 'kongroth-outside-dir-'));
     cleanup.push(() => rm(outsideDir, { recursive: true, force: true }));
     const { client, exportDir } = await seeded();
     await mkdir(exportDir, { recursive: true });
