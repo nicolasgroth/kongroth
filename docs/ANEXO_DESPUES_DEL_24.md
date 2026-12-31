@@ -695,3 +695,9 @@ Ya pasa en `main`:
 - **La vuelta del cubo de vistas puede detenerse a menos de medio grado de la cara** (tolerancia de `GizmoHelper`, de drei).
 - **Un «soltar» perdido deja la cámara girando** con el ratón hasta el próximo clic (`OrbitControls`; visto con un evento simulado en la rama, que no cambia esos controles).
 - **Con el tema «Sistema», el cubo de vistas no cambia de colores** cuando el sistema pasa de claro a oscuro.
+
+### Anotado por el orquestador (30-dic)
+
+- **La carpeta de exportación del MCP está mal documentada.** Por defecto escribe en `~/Kura3D/exports` (`mcp-server/src/config.ts`), y `docs/MCP.md` y `mcp-server/README.md` dicen `~/Kurra Studio/exports`. Corregir los documentos, o la carpeta junto con el cambio de nombre.
+- **Rutas equivalentes de Clásico y Foco** en la guía, y un solo nombre para Distribuir (lo sugiere Foco 41 de Codex). Carril de interfaz.
+- **Cambio de nombre:** el autor eligió nombre el 30-dic. Va después de las correcciones; el plan está en `.eval-tmp/cambio-de-nombre/`.

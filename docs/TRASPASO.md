@@ -1,10 +1,16 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 30 de diciembre de 2026, 13:00 (lotes 3 a 12 y Foco 30 y 33 a 35 de Codex unidos, salvo el 7b, que tiene diseño nuevo aprobado; 0.6.9 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 30 de diciembre de 2026, 22:35 (lotes 3 a 12, 7b y placas del 3MF, y Foco 30 y 33 a 35 de Codex unidos; 0.6.9 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
-- **30-dic, 10:40, placas del 3MF unidas y otra ronda del hueco suelto (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+- **30-dic, 22:35, hueco suelto unido y noche en marcha (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
+  - **Hueco suelto unido** (`816e2a30`), código 87 y funcional 88.
+  - **En curso:** Foco 37, 38, 36 y 42 (`.eval-tmp/encargos/foco-36-38.md`) y después el lote 13 (`lote-13.md`), de a uno, en `local_6a6121bf-688e-4476-8e51-380953c0c838`.
+  - **0.6.10:** aprobada por el autor en `local_7e3c91a5`, que la publica. El orquestador la prepara al cerrar la cola, o a las 07:30 del 31-dic con lo unido y en verde.
+  - **Cambio de nombre:** el autor eligió nombre el 30-dic. Plan en `.eval-tmp/cambio-de-nombre/`, que no se borra. Lo coordina `local_7e3c91a5`; el cambio completo va después de esta cola. **El nombre no se escribe en nada versionado todavía.** La carpeta de diseño del autor en `docs/`, sin seguimiento, no se agrega a ningún commit.
+  - **Pendiente:** mover al histórico los puntos 1 a 7 de `CLAUDE-016`, en un hueco entre lotes; el autor abre `llaveros-dos-placas.3mf`; proponerle el manipulador y la sombra de contacto.
+- **30-dic, 10:40, placas del 3MF unidas y otra ronda del hueco suelto (ver arriba lo que cambió).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
   - **Placas del 3MF unidas** (`c816ab5d`), código 89 y funcional 93. Falta que el autor abra `.eval-tmp/placas-3mf-entrega/llaveros-dos-placas.3mf`.
   - **En curso:** hueco suelto, encargo `.eval-tmp/encargos/lote-7b-archivo.md`, en `local_e7cfee9d-4cef-4d00-bfae-9e1f621b729a`: guarda en el archivo de qué pieza es un hueco cuando hay duda (consulta 83). Después, Foco 36 a 38 y lote 13.
   - **0.6.10:** sin preparar. Las placas traen algo nuevo (aviso y perfil ofrecido), así que publicarla se le pregunta al autor.
