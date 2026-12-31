@@ -2,7 +2,8 @@
  * @file src/core/scene/copiesOutside.ts
  * @description Aviso de las copias recién creadas (Patrón o duplicar) que no caben en la cama de su placa, medidas en pose
  * de impresión. Usa el mismo código que la exportación 3MF (`EXPORT_OUTSIDE_BED`) con el motivo `copies`, que cambia solo
- * el texto. La medida (`outsideOwnBed`) la usa también el aviso de importar. «Estudio 3D Libre» no tiene cama de la que salirse. Lo comparten la app, los comandos y el MCP sin interfaz.
+ * el texto. «Estudio 3D Libre» no tiene cama de la que salirse. Lo comparten la app, los comandos y el MCP sin interfaz. La
+ * medida (`outsideOwnBed`) la usa también el aviso de importar.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later

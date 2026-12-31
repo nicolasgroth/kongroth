@@ -345,7 +345,7 @@ export function createModelIoActions(deps: ModelIoDeps) {
     }
     const step = pushHistory(before);
     // Las bandejas repartidas y las placas del laminador que juntas no caben ya tienen su aviso.
-    if (placement === 'bed' && !trays && !grouping.exceedsBed) {
+    if (placement === 'bed' && centered.length > 0 && !trays && !grouping.exceedsBed) {
       const notice = importBedNotice(get().language, { centered: centered.map((o) => o.id), scene: printPosedObjects(get()), bed, source: deps.plateBeds?.() });
       if (notice) get().addToast(notice.text, 'warning', undefined, { objectIds: notice.objectIds });
     }
