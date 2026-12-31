@@ -4,11 +4,15 @@ Aquí queda solo lo que espera algo del autor: preguntas por responder y tareas 
 Se conversan en la conversación vigente del orquestador (desde el 20-dic, la del relevo de ese día), no en otras sesiones.
 Lo ya decidido vive en [DECISIONES.md](DECISIONES.md), que parte con el índice de las consultas respondidas. Lo que prepara el orquestador antes de preguntar está en [TRASPASO.md](TRASPASO.md), sección «En preparación».
 
-Actualizado el 30 de diciembre de 2026.
+Actualizado el 31 de diciembre de 2026.
 
 ## Preguntas por responder
 
-Ninguna nueva.
+### 88. Avisos y ayuda (lote 13): ¿otra ronda?
+La última corrección sacó 58 en código, con un bloqueo: un cambio de nombre rompe el servidor MCP. Faltan además dos arreglos del aviso de «no cabe en la cama»: sale por error con algunas piezas giradas, y un hueco más grande que la cama avisa sin placas y no avisa con placas. No está en GitHub ni en la 0.6.10.
+
+- **A (recomendada):** otra ronda con esos tres arreglos, todas las pruebas y las dos evaluaciones de nuevo.
+- **B:** dejarlo fuera. El lote queda guardado en su rama y se quita de la versión principal de este equipo.
 
 De la 39 queda la lista de referencia.
 
