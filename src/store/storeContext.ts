@@ -25,7 +25,7 @@ import { inputsAreCurrent } from '../core/scene/sceneRules';
 import { reconcileGroups } from '../core/scene/groups';
 import { copyBedFor, projectBed } from '../core/scene/activePlateBed';
 import { createHoleKeeper, type HoleKeeper } from './holeKeeper';
-import { copiesOutsideBed, copiesOutsideWarnings } from '../core/scene/copiesOutside';
+import { copiesOutsideWarnings, outsideOwnBed } from '../core/scene/copiesOutside';
 import { separateCopiedPrintPoses } from '../core/scene/layoutPoses';
 import { adoptNewPieces } from '../core/scene/plateAdopt';
 import { reassignMovedPieces } from '../core/scene/plateFollow';
@@ -312,7 +312,7 @@ export function createStoreContext(rawSet: SetState, get: () => KuraStoreState):
 
   const reportCopiesOutside: StoreContext['reportCopiesOutside'] = (ids) => {
     const state = get();
-    const outside = copiesOutsideBed(printPosedObjects(state), new Set(ids), state);
+    const outside = outsideOwnBed(printPosedObjects(state), new Set(ids), state);
     if (outside.length === 0) return;
     const warnings = copiesOutsideWarnings(outside);
     recordEngineWarnings(warnings);

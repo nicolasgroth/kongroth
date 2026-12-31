@@ -14,9 +14,8 @@ import * as engine from '../engine';
 import { MAX_GROUPS, MAX_GROUP_NAME } from '../core/scene/groups';
 import { importPieceRefs, PIECE_ID_PREFIX } from '../core/scene/pieceLinks';
 import { makeId } from '../core/scene/sceneObjects';
-import type { BedSize } from '../core/scene/freeSpot';
 import type { SceneGroup, SceneObject } from '../types/kura';
-import { isWiderThanBed } from './importExceedsBed';
+import type { ExceededSize } from './importExceedsBed';
 import type { Translate } from './modelImportNotices';
 
 export interface ImportGrouping {
@@ -37,33 +36,17 @@ export interface ImportGrouping {
 export const trayName = (tray: { name?: string; plateNumber: number }, tr: Translate): string =>
   tray.name ?? tr('importReal.plateName', { n: tray.plateNumber });
 
-/** Ancho y fondo (mm) de la huella XZ de unas piezas colocadas. */
-function footprintSize(placed: engine.PlacedPart[]): [number, number] {
-  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (const p of placed) {
-    const pos = p.mesh.positions;
-    for (let i = 0; i < pos.length; i += 3) {
-      const x = pos[i] + p.position[0];
-      const z = pos[i + 2] + p.position[2];
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (z < minZ) minZ = z;
-      if (z > maxZ) maxZ = z;
-    }
-  }
-  return [maxX - minX, maxZ - minZ];
-}
-
 /**
  * Agrupa los objetos creados (`created[i]` viene de `placed[i]`) según los conjuntos de cada modelo.
- * No pasa de `MAX_GROUPS` contando los grupos que ya tiene la escena.
+ * No pasa de `MAX_GROUPS` contando los grupos que ya tiene la escena. `exceeds` dice si unas piezas, juntas, no caben en la
+ * cama, y sus medidas.
  */
 export function groupImported(
   models: engine.ImportedModel[],
   placed: engine.PlacedPart[],
   created: SceneObject[],
   existingGroups: number,
-  bed: BedSize | null,
+  exceeds: (pieces: readonly SceneObject[]) => ExceededSize | null,
   tr: Translate,
 ): ImportGrouping {
   const objects = [...created];
@@ -98,12 +81,10 @@ export function groupImported(
 
     const plateCount = clusters.filter((c) => c.kind === 'plate').length;
     if (plateCount >= 2) {
-      const mine = placed.filter((p) => model.parts.includes(p.part));
-      const [w, d] = footprintSize(mine);
-      const exceeds = bed !== null && isWiderThanBed(w, d, bed);
-      exceedsBed ||= exceeds;
-      notices.push(exceeds
-        ? tr('importReal.platesExceedBed', { name: model.fileName, count: plateCount, w: Math.round(w), d: Math.round(d), bw: Math.round(bed.width), bd: Math.round(bed.depth) })
+      const size = exceeds(model.parts.flatMap((part) => objects[indexOf.get(part) ?? -1] ?? []));
+      exceedsBed ||= size !== null;
+      notices.push(size
+        ? tr('importReal.platesExceedBed', { name: model.fileName, count: plateCount, ...size })
         : tr('importReal.plates', { name: model.fileName, count: plateCount }));
       if (plateGroups.length >= 2) plateOffers.push({ fileName: model.fileName, count: plateGroups.length, groupIds: plateGroups, notice: notices.length - 1 });
     } else if (assemblies > 0) {

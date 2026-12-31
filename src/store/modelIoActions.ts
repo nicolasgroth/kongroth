@@ -34,7 +34,7 @@ import { MAX_GROUP_NAME, objectAncestors, reconcileGroups } from '../core/scene/
 import { groupImported, importedPieceRefs } from './importGrouping';
 import type { CopyBedSource } from '../core/scene/activePlateBed';
 import { inTray, settleImportedTrays } from './importTrays';
-import { exceededBed, exceededBedText } from './importExceedsBed';
+import { exceededSize, importBedNotice } from './importExceedsBed';
 import { exportNotices, importErrorMessage } from './modelImportNotices';
 import { fullSceneObjects, onlyPlate, otherBedNotice, plateGridBedOf, singleFilePlan, slicerBedOf, slicerOptionsOf, threeMfReportOf, threeMfSceneOf, zipPerPlate, type PlateExportMode } from './plateExportFlow';
 import { planPlateExport } from '../core/scene/plateExport';
@@ -292,8 +292,10 @@ export function createModelIoActions(deps: ModelIoDeps) {
       if (pieceRefs[i] !== undefined) created[i] = { ...created[i], pieceRef: pieceRefs[i] };
       if (trays) created[i] = inTray(created[i], trays.patches[i], state.layout);
     }
-    // Placas del laminador y conjuntos montados quedan agrupados, en el mismo paso deshacible.
-    const grouping = groupImported(plainModels, placed, created, state.groups?.length ?? 0, trays ? null : bed, tr);
+    // Placas del laminador y conjuntos montados quedan agrupados, en el mismo paso deshacible. Repartidas en las placas del
+    // proyecto, o ya bien puestas en ellas, no se miden juntas contra una sola cama.
+    const onPlates = beds !== undefined && !!state.plates?.length;
+    const grouping = groupImported(plainModels, placed, created, state.groups?.length ?? 0, (pieces) => (onPlates ? null : exceededSize(get().language, pieces, bed, beds)), tr);
     const entries: ImportedEntry[] = placed.map((p, i) => ({ object: grouping.objects[i], part: p.part, fileName: p.fileName }));
     const newGroups = [...grouping.groups];
     const notices = [...grouping.notices];
@@ -342,10 +344,11 @@ export function createModelIoActions(deps: ModelIoDeps) {
       return false;
     }
     const step = pushHistory(before);
-    // Lo centrado que no cabe se avisa aquí, salvo que ya lo diga el aviso de sus placas o de sus bandejas.
-    const saidByPlates = trays !== null || grouping.exceedsBed || restoredPlates.length > 0;
-    const exceeded = placement === 'bed' && !saidByPlates ? exceededBed(centered, bed, deps.plateBeds?.()) : null;
-    if (exceeded) get().addToast(exceededBedText(get().language, exceeded), 'warning', undefined, { objectIds: centered.map((o) => o.id) });
+    // Las bandejas repartidas y las placas del laminador que juntas no caben ya tienen su aviso.
+    if (placement === 'bed' && !trays && !grouping.exceedsBed) {
+      const notice = importBedNotice(get().language, { centered: centered.map((o) => o.id), scene: printPosedObjects(get()), bed, source: deps.plateBeds?.() });
+      if (notice) get().addToast(notice.text, 'warning', undefined, { objectIds: notice.objectIds });
+    }
     // El perfil del laminador que traía el archivo queda a mano para ofrecerlo al exportar; no se usa ni se guarda solo.
     // Sin la cama no se ofrece (un 3MF exportado por la app no la dice): las placas podrían quedar en la celda de otra.
     const withProfile = models.findLast((m) => m.slicerProfile && m.slicerProfile.bed !== undefined);
