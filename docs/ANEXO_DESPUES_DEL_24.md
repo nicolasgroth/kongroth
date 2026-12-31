@@ -714,11 +714,9 @@ Ya estaba, según el evaluador funcional (no se midió en la versión anterior):
 
 Nace en el lote, menor:
 
-- **Un 3MF exportado por la app con la pieza entera fuera de la cama vuelve a ese lugar,** y el aviso dice «sobresale por los bordes». El lugar ya era así; el texto no calza en ese caso.
 - **Rehacer una importación no devuelve el aviso de que no cabe en la cama.**
 - **Repetir unas 50 veces la misma operación saca de Mensajes las advertencias anteriores:** cada paso ocupa un lugar y salen los más antiguos.
 
 Código:
 
-- **Dos reglas de «no cabe en la cama» con distinta tolerancia:** `core/scene/splitGroups.ts` (0,05 mm) y `store/importExceedsBed.ts` (0,005 mm).
 - **La política de repetidos de `addToast` (`uiSlice.ts`)** cabe como función pura en `toastCenter.ts`.

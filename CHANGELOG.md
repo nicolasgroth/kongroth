@@ -23,10 +23,10 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 - La aplicación, la guía y el servidor MCP ya no dicen que Bambu Studio abre cada placa por separado: ahí conviene un archivo por placa.
 - En Modelos recientes de Foco, un punto separa el estado de la fecha cuando van en la misma línea.
 - El cubo de orientación ya no vuelve a dibujar sus seis rótulos cada vez que mueves, giras o importas una pieza.
-- **Si lo primero que importas no cabe en la cama, la app lo avisa** con sus medidas y las de la cama. Queda centrado, como antes; el aviso solo salía desde la segunda pieza.
+- **Si lo primero que importas no cabe en la cama, la app lo avisa** con sus medidas y las de la cama. Queda centrado, como antes; el aviso solo salía desde la segunda pieza. Con placas, cada pieza se mide contra la cama de la suya y el aviso dice cuál se sale.
 - **Cada paso repetido conserva su «Deshacer» en Mensajes.** Al espejar dos veces en el mismo eje y deshacer la segunda, la primera salía apagada con «Ya se aplicó» aunque seguía aplicada.
 - **El Esc ya no se gasta en una ayuda que nadie pidió.** Al cerrar un panel con Esc, la ayuda del botón que quedaba bajo el cursor aparecía sola y se llevaba el Esc siguiente. Ahora espera a que muevas el ratón.
-- En Foco, con la ventana baja y dos avisos largos, la rueda y el teclado llegan al final de los avisos; antes volvían solos al inicio.
+- En Foco, con la ventana baja y dos avisos largos, la rueda y el teclado llegan al final de los avisos; antes volvían solos al inicio. Cerrar uno tampoco los mueve.
 
 ### Cambiado
 
