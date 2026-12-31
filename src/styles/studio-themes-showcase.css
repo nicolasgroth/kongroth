@@ -286,7 +286,7 @@ dialog.kura-dialog-settings {
   min-height: 84px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
-  background: #0d0919;
+  background: #101317;
 }
 
 .kura-brand-variant-card {
@@ -305,7 +305,7 @@ dialog.kura-dialog-settings {
 }
 
 .kura-brand-variant-name {
-  color: #f3eefc;
+  color: #f4efe8;
   font-weight: 800;
   font-size: 17px;
 }

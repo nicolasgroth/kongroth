@@ -1,9 +1,9 @@
 /**
  * @file src/components/SplashScreen.tsx
- * @description Pantalla de bienvenida animada (Splash Screen) de Kurra Studio para entornos
- * nativos (Tauri v2) y Web Studio. Muestra el emblema oficial 3D, marca ISGROTH y progreso real
- * de inicialización del motor geométrico Manifold WASM con cierre automático suave (~900 ms tras
- * quedar listo) y descarte instantáneo mediante clic o tecla Escape.
+ * @description Ventana de inicio, en web y escritorio. El gorila parte como malla de cobre y se completa por capas de
+ * abajo hacia arriba, como una impresión; el fondo prolonga sus aristas: malla a la izquierda, piedra a la derecha.
+ * Muestra el estado real del motor geométrico Manifold WASM, se cierra sola ~900 ms después de quedar listo y
+ * se descarta al instante con un clic o Escape. La animación no alarga esa espera.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
@@ -13,12 +13,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { BRAND } from '../brand';
 import { useKuraStore } from '../store/useKuraStore';
-import { BRAND_ICON } from '../brandAssets';
+import { SPLASH_BACKDROP, SPLASH_GORILLA, SPLASH_LETTERING, SPLASH_WIREFRAME } from '../brandAssets';
+import { useResolvedDarkScheme } from './dialogs/useResolvedDarkScheme';
 
 type SplashPhase = 'visible' | 'leaving' | 'done';
 
 export const SplashScreen: React.FC = () => {
   const language = useKuraStore((s) => s.language);
+  const scheme = useResolvedDarkScheme(useKuraStore((s) => s.colorScheme)) ? 'dark' : 'light';
   const engineReady = useKuraStore((s) => s.engineReady);
   const engineError = useKuraStore((s) => s.engineError);
 
@@ -78,49 +80,42 @@ export const SplashScreen: React.FC = () => {
       className={`kura-splash-overlay ${phase === 'leaving' ? 'is-leaving' : ''}`}
       role="status"
       aria-live="polite"
-      aria-label={t(language, 'app.studioVersion', { name: BRAND.name, version: BRAND.version })}
+      aria-label={`${BRAND.name} v${BRAND.version}`}
       onClick={dismiss}
     >
-      <div className="kura-splash-glow" aria-hidden="true" />
-
-      <div className="kura-splash-card">
-        <div className="kura-splash-emblem-wrap">
-          <img
-            src={BRAND_ICON}
-            alt={t(language, 'app.emblemAlt', { name: BRAND.name })}
-            className="kura-splash-emblem"
-            width={112}
-            height={112}
-          />
-        </div>
-
-        <div className="kura-splash-title-row">
-          <span className="kura-splash-wordmark">{BRAND.name}</span>
-          <span className="kura-splash-version">v{BRAND.version}</span>
-        </div>
-
-        <p className="kura-splash-subtitle">{t(language, 'splash.subtitle')}</p>
-        <p className="kura-splash-org">ISGROTH — Innovación y Soluciones GROTH</p>
-
-        <div className="kura-splash-progress-wrap">
-          <div
-            className="kura-splash-progress-track"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={isReady ? 100 : 58}
-          >
-            <div
-              className={`kura-splash-progress-bar ${isReady ? 'is-ready' : 'is-loading'}`}
-            />
+      <div className="kura-splash-stage">
+        <div className="kura-splash-gorilla">
+          <img src={SPLASH_BACKDROP[scheme]} alt="" className="kura-splash-backdrop" />
+          <img src={SPLASH_WIREFRAME} alt="" />
+          <div className="kura-splash-print">
+            <img src={SPLASH_GORILLA} alt={t(language, 'app.emblemAlt', { name: BRAND.name })} />
           </div>
-          <span className="kura-splash-status-text">
-            {isReady ? t(language, 'splash.ready') : t(language, 'splash.loadingEngine')}
-          </span>
         </div>
-
-        <span className="kura-splash-skip">{t(language, 'splash.skip')}</span>
+        <img
+          src={SPLASH_LETTERING[scheme]}
+          alt={`${BRAND.name}. ${BRAND.descriptor}. ${BRAND.motto}`}
+          className="kura-splash-lettering"
+          width={SPLASH_LETTERING.width}
+          height={SPLASH_LETTERING.height}
+        />
       </div>
+
+      <div className="kura-splash-foot">
+        <span className="kura-splash-status-text">
+          {isReady ? t(language, 'splash.ready') : t(language, 'splash.loadingEngine')}
+        </span>
+        <span className="kura-splash-skip">{t(language, 'splash.skip')}</span>
+        <span className="kura-splash-org">
+          {BRAND.organization} <span className="kura-splash-version">v{BRAND.version}</span>
+        </span>
+      </div>
+      <div
+        className={`kura-splash-progress ${isReady ? 'is-ready' : 'is-loading'}`}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={isReady ? 100 : 58}
+      />
     </div>
   );
 };

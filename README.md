@@ -1,11 +1,11 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/branding/kurra-studio-banner-oscuro.svg" />
-    <img src="public/branding/kurra-studio-banner.svg" alt="Kurra Studio: una K de piedra y geometría 3D, modelado 3D para imprimir" width="800" />
+    <source media="(prefers-color-scheme: dark)" srcset="public/branding/logo-oscuro.svg" />
+    <img src="public/branding/logo-claro.svg" alt="Kongroth, 3D Model Editor. Make it yours. Un gorila facetado, mitad malla y mitad piedra" width="480" />
   </picture>
 </p>
 
-<h1 align="center">Kurra Studio</h1>
+<h1 align="center">Kongroth</h1>
 
 <p align="center">
   <strong>Estudio abierto de modelado 3D para dejar cualquier pieza lista para imprimir</strong><br/>

@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="621 56 428 554" width="428" height="554" role="img" aria-label="KONGROTH">
+<title>KONGROTH</title>
+<defs>
+<linearGradient id="mesh" x1="0" y1="0" x2="1" y2=".4"><stop offset="0.000" stop-color="#ffc280"/><stop offset="0.333" stop-color="#e78a42"/><stop offset="0.667" stop-color="#faba77"/><stop offset="1.000" stop-color="#d78140"/></linearGradient>
+<linearGradient id="slate" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#303134"/><stop offset="1.000" stop-color="#524e4b"/></linearGradient>
+<linearGradient id="pewter" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#494748"/><stop offset="1.000" stop-color="#908680"/></linearGradient>
+<linearGradient id="rail" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#28282b"/><stop offset="1.000" stop-color="#655e59"/></linearGradient>
+<linearGradient id="bronze" x1="0" y1=".4" x2="1" y2=".6"><stop offset="0.000" stop-color="#655144"/><stop offset="0.500" stop-color="#c5946e"/><stop offset="1.000" stop-color="#ffc78b"/></linearGradient>
+<linearGradient id="cheek" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#423d39"/><stop offset="0.500" stop-color="#282728"/><stop offset="1.000" stop-color="#6a5d54"/></linearGradient>
+<linearGradient id="light" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#8e8883"/><stop offset="0.500" stop-color="#e3d8cb"/><stop offset="1.000" stop-color="#b3a597"/></linearGradient>
+<linearGradient id="silver" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#d3c9be"/><stop offset="1.000" stop-color="#83786e"/></linearGradient>
+<linearGradient id="iron" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#383737"/><stop offset="1.000" stop-color="#1d1d20"/></linearGradient>
+<linearGradient id="night" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#16181b"/><stop offset="0.500" stop-color="#090a0d"/><stop offset="1.000" stop-color="#262527"/></linearGradient>
+<linearGradient id="nose" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#776e67"/><stop offset="0.500" stop-color="#d6cec3"/><stop offset="1.000" stop-color="#93867c"/></linearGradient>
+<linearGradient id="rim" x1="0" y1=".4" x2="1" y2=".6"><stop offset="0.000" stop-color="#3c3029"/><stop offset="0.500" stop-color="#a66a3e"/><stop offset="1.000" stop-color="#e19350"/></linearGradient>
+<linearGradient id="meshfill" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#131619"/><stop offset="0.500" stop-color="#232326"/><stop offset="1.000" stop-color="#111215"/></linearGradient>
+<linearGradient id="shadow" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#181719"/><stop offset="1.000" stop-color="#69605a"/></linearGradient>
+<linearGradient id="brow" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#3c3c3b"/><stop offset="1.000" stop-color="#716961"/></linearGradient>
+<linearGradient id="pale" x1="0" y1="0" x2=".85" y2="1"><stop offset="0.000" stop-color="#afa599"/><stop offset="1.000" stop-color="#f7eae0"/></linearGradient>
+</defs>
+<g id="Gorila">
+<path d="M835 67L905 88 963 147 997 227Q1012 227 1024 237Q1030 256 1031 281L1012 316 1038 386 1004 479 898 568 835 599 773 567 666 479 632 386 658 316 639 281Q640 258 646 237Q662 226 673 227L706 148 765 88Z" fill="url(#meshfill)" />
+<path d="M986 259Q1003 222 1023 237Q1031 255 1031 281L1010 319Z" fill="url(#silver)" />
+<path d="M990 264Q1017 207 1027 280L1008 312Z" fill="url(#night)" />
+<path d="M994 269Q1012 243 1015 278L1006 299Z" fill="url(#iron)" />
+<g transform="translate(1670 0) scale(-1 1)">
+<path d="M986 259Q1003 222 1023 237Q1031 255 1031 281L1010 319Z" fill="url(#silver)" />
+<path d="M990 264Q1017 207 1027 280L1008 312Z" fill="url(#night)" />
+<path d="M994 269Q1012 243 1015 278L1006 299Z" fill="url(#iron)" />
+</g>
+<g id="Acero">
+<path d="M835 67 905 88 897 127 835 91Z" fill="url(#pewter)" stroke="url(#pewter)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M905 88 963 147 956 181 897 127Z" fill="url(#silver)" stroke="url(#silver)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M963 147 997 227 956 181Z" fill="url(#bronze)" stroke="url(#bronze)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 91 897 127 879 148 835 137Z" fill="url(#pewter)" stroke="url(#pewter)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 137 879 148 864 198 848 232 835 229Z" fill="url(#rail)" stroke="url(#rail)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M879 148 897 127 903 192 878 211 864 198Z" fill="url(#slate)" stroke="url(#slate)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M897 127 956 181 943 196 878 213 903 192Z" fill="url(#rail)" stroke="url(#rail)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M956 181 997 227 985 259 943 196Z" fill="url(#slate)" stroke="url(#slate)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M943 196 985 259 980 279 949 221Z" fill="url(#bronze)" stroke="url(#bronze)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 229 856 224 851 269 835 297Z" fill="url(#rail)" stroke="url(#rail)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M856 224 912 205 949 221 854 246Z" fill="url(#silver)" stroke="url(#silver)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M912 205 943 196 949 221Z" fill="url(#light)" stroke="url(#light)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M854 246 949 221 943 253 864 275 851 269Z" fill="url(#light)" stroke="url(#light)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M949 221 973 244 982 277 974 280 943 253Z" fill="url(#silver)" stroke="url(#silver)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 279 851 269 864 275 943 253 974 280 953 312 910 334 835 311Z" fill="url(#night)" stroke="url(#night)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M982 277 985 259 1012 316 1038 386 981 323Z" fill="url(#bronze)" stroke="url(#bronze)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M981 323 1038 386 998 411 960 347Z" fill="url(#pewter)" stroke="url(#pewter)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M998 411 1038 386 1004 479Z" fill="url(#rim)" stroke="url(#rim)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M998 411 1004 479 947 527 972 452Z" fill="url(#cheek)" stroke="url(#cheek)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M981 323 998 411 972 452 945 381Z" fill="url(#rail)" stroke="url(#rail)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M981 323 945 381 924 419 905 340Z" fill="url(#iron)" stroke="url(#iron)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M981 323 922 345 931 403Z" fill="url(#slate)" stroke="url(#slate)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M981 323 951 310 961 284 982 277Z" fill="url(#silver)" stroke="url(#silver)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 299 856 293 893 306 945 288 961 284 951 310 923 343 835 339Z" fill="url(#shadow)" stroke="url(#shadow)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 318 871 306 923 323 950 310 931 341 904 355 835 355Z" fill="url(#silver)" stroke="url(#silver)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M950 310 981 323 931 341Z" fill="url(#light)" stroke="url(#light)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M865 310 931 341 921 346 884 329Z" fill="url(#pale)" stroke="url(#pale)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M920 346 932 405 949 460 962 426 945 381Z" fill="url(#iron)" stroke="url(#iron)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M931 404 949 460 947 527 972 452 945 381Z" fill="url(#slate)" stroke="url(#slate)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 321 859 314 921 346 931 409 948 461 835 454Z" fill="url(#iron)" stroke="url(#iron)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 341 858 321 887 327 908 383 932 411 946 460 897 450 835 441Z" fill="url(#nose)" stroke="url(#nose)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M909 384 932 411 946 460 912 450 900 396Z" fill="url(#pewter)" stroke="url(#pewter)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M876 404 900 396 912 450 865 439Z" fill="url(#silver)" stroke="url(#silver)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 441 871 439 946 460 938 475 835 465Z" fill="url(#night)" stroke="url(#night)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 449 872 451 938 470 910 515 898 568 835 599Z" fill="url(#cheek)" stroke="url(#cheek)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 449 872 451 938 470 881 468 835 462Z" fill="url(#silver)" stroke="url(#silver)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 462 881 468 856 532 835 539Z" fill="url(#rail)" stroke="url(#rail)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M881 468 910 515 856 532Z" fill="url(#slate)" stroke="url(#slate)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M881 468 938 470 910 515Z" fill="url(#cheek)" stroke="url(#cheek)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 539 910 515 898 568 835 599Z" fill="url(#iron)" stroke="url(#iron)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M947 460 947 527 898 568 910 515Z" fill="url(#cheek)" stroke="url(#cheek)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M850 288Q867 286 895 275L941 263 951 283Q930 330 874 296Z" fill="url(#night)" />
+<path d="M860 293Q918 314 937 281Q924 325 860 293Z" fill="url(#rail)" />
+<path d="M875 287L919 270Q904 302 875 287Z" fill="#08090c" />
+<path d="M891 282L902 278Q898 290 891 282Z" fill="url(#silver)" />
+<path d="M866 291Q919 310 930 286Q914 309 866 291Z" fill="url(#pewter)" />
+<path d="M835 285 850 277 866 299 848 294 835 298Z" fill="url(#night)" stroke="url(#night)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 298 853 293 868 303 852 302 835 309Z" fill="url(#rail)" stroke="url(#rail)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 310 852 302 874 306 855 311 835 318Z" fill="url(#silver)" stroke="url(#silver)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 318 855 311 869 313 850 323 835 340Z" fill="url(#pewter)" stroke="url(#pewter)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 340C849 331 859 322 870 326C899 333 916 361 908 377Q904 391 874 405L844 418L835 434Z" fill="url(#nose)" />
+<path d="M835 350L860 333Q877 324 897 348Q871 331 855 344L835 359Z" fill="url(#pale)" />
+<path d="M835 350L840 375 835 429Z" fill="url(#pewter)" />
+<path d="M841 373L869 349C897 347 905 380 860 388Q847 392 846 404Q842 401 841 373Z" fill="url(#shadow)" />
+<path d="M844 374L870 352C895 353 895 376 862 385Q849 388 846 393Z" fill="url(#night)" />
+<path d="M875 405Q908 384 908 370Q912 390 875 405Z" fill="url(#iron)" />
+</g>
+<g id="Malla">
+<path d="M835 67 765 88 772 114 835 90Z" fill="url(#iron)" stroke="url(#iron)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 90 772 114 783 147 835 136Z" fill="url(#meshfill)" stroke="url(#meshfill)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 136 783 147 814 222 835 228Z" fill="url(#iron)" stroke="url(#iron)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M725 188 783 147 759 204Z" fill="url(#iron)" stroke="url(#iron)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M722 251 725 188 759 204 750 249Z" fill="url(#meshfill)" stroke="url(#meshfill)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M725 188 689 255 718 223Z" fill="url(#slate)" stroke="url(#slate)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 228 759 204 757 215 835 248Z" fill="url(#brow)" stroke="url(#brow)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 248 757 215 750 249 820 274 835 269Z" fill="url(#rail)" stroke="url(#rail)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M757 215 718 223 722 251 750 249Z" fill="url(#slate)" stroke="url(#slate)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M722 251 750 249 821 274 835 274 835 331 765 334 722 282Z" fill="url(#night)" stroke="url(#night)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M722 282 738 311 782 324 816 301Z" fill="url(#rail)" stroke="url(#rail)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M738 311 780 324 761 346 703 325Z" fill="url(#iron)" stroke="url(#iron)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M769 388 749 414 730 462 813 437 835 436 835 339 812 329Z" fill="url(#rail)" stroke="url(#rail)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M749 414 730 462 763 451Z" fill="url(#iron)" stroke="url(#iron)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M730 462 814 437 835 436 835 462 738 471Z" fill="url(#night)" stroke="url(#night)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M738 471 785 469 835 461 835 448 803 450Z" fill="url(#pewter)" stroke="url(#pewter)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M764 516 784 469 835 462 835 538Z" fill="url(#iron)" stroke="url(#iron)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M667 479 682 410 719 517Z" fill="url(#meshfill)" stroke="url(#meshfill)" stroke-width=".58" stroke-linejoin="round"/>
+<g transform="translate(1670 0) scale(-1 1)">
+<path d="M850 288Q867 286 895 275L941 263 951 283Q930 330 874 296Z" fill="url(#night)" />
+<path d="M860 293Q918 314 937 281Q924 325 860 293Z" fill="url(#rail)" />
+<path d="M875 287L919 270Q904 302 875 287Z" fill="#08090c" />
+<path d="M891 282L902 278Q898 290 891 282Z" fill="url(#silver)" />
+<path d="M866 291Q919 310 930 286Q914 309 866 291Z" fill="url(#pewter)" />
+<path d="M835 285 850 277 866 299 848 294 835 298Z" fill="url(#night)" stroke="url(#night)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 298 853 293 868 303 852 302 835 309Z" fill="url(#rail)" stroke="url(#rail)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 310 852 302 874 306 855 311 835 318Z" fill="url(#silver)" stroke="url(#silver)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 318 855 311 869 313 850 323 835 340Z" fill="url(#pewter)" stroke="url(#pewter)" stroke-width=".58" stroke-linejoin="round"/>
+<path d="M835 340C849 331 859 322 870 326C899 333 916 361 908 377Q904 391 874 405L844 418L835 434Z" fill="url(#nose)" />
+<path d="M835 350L860 333Q877 324 897 348Q871 331 855 344L835 359Z" fill="url(#pale)" />
+<path d="M835 350L840 375 835 429Z" fill="url(#pewter)" />
+<path d="M841 373L869 349C897 347 905 380 860 388Q847 392 846 404Q842 401 841 373Z" fill="url(#shadow)" />
+<path d="M844 374L870 352C895 353 895 376 862 385Q849 388 846 393Z" fill="url(#night)" />
+<path d="M875 405Q908 384 908 370Q912 390 875 405Z" fill="url(#iron)" />
+</g>
+<path d="M835 68L765 88 706 148 673 228 632 386 666 479 773 567 835 599Z" fill="#14171b" opacity=".36"/>
+<path d="M835 90L772 114 706 148 725 188 783 147 835 136M765 88L783 147 814 222M783 147L759 204 725 188 718 223 722 251 750 249 757 215 759 204 835 228M718 223L757 215 811 237 835 248M814 222L811 237 821 274 831 251M750 249L821 274M725 188L677 221M706 148L691 211M725 188L689 255 658 316M718 223L689 255 632 386 703 325 687 277 722 251 722 282 703 325 738 311 722 282 694 276M738 311L782 324 809 300M782 324L761 346 703 325 745 389 761 346M703 325L682 410 632 386M667 479L682 410 719 517 728 437 682 410M728 437L745 389M730 462L749 414 769 388M749 414L763 451 777 397 801 404 813 437M730 462L813 437 835 436M730 462L764 516 773 567M738 471L784 469 835 461M772 460L784 469 764 516 835 538 784 469M835 67V599M769 388Q779 400 804 406M761 346Q784 316 805 322L819 312 835 318M771 381Q759 346 808 330L835 349M773 382Q779 394 804 406M808 330L802 349Q779 351 788 374Q794 383 821 390Q829 393 831 407M802 349L831 374M738 471Q781 450 835 448" fill="none" stroke="url(#mesh)" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M722 251L750 249 821 274M706 148L725 188 689 255 632 386 666 479 773 567 835 599M703 325L682 410 667 479M730 462L749 414 769 388" fill="none" stroke="url(#mesh)" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M835 91L897 127 956 181 997 227M854 246L949 221 973 244M864 275L943 253 974 280M982 277L981 323 1038 386M931 341L981 323M947 460L932 411 909 384M835 437Q877 436 945 460M835 449Q872 448 938 470" fill="none" stroke="url(#silver)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M835 67L905 88 963 147 997 227Q1012 227 1024 237Q1030 256 1031 281L1012 316 1038 386 1004 479 898 568 835 599 773 567 666 479 632 386 658 316 639 281Q640 258 646 237Q662 226 673 227L706 148 765 88Z" fill="none" stroke="url(#mesh)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

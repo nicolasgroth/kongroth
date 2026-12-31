@@ -57,7 +57,8 @@ import '../styles/statusFit.css';
 import { DesignSwitch, FocoSpaces, FocoUtilities } from './foco/FocoControls';
 import { focoOverflowItems, useCompactFoco } from './foco/useCompactFoco';
 import { useFocoLayout } from '../store/focoLayout';
-import { BRAND_ICON } from '../brandAssets';
+import { BRAND_ICON_SMALL } from '../brandAssets';
+import { BrandLogo } from './BrandLogo';
 
 
 /** Detecta si el sistema operativo prefiere modo oscuro en tiempo real. */
@@ -261,7 +262,7 @@ export const TopBar: React.FC = () => {
   const brandEl = (
     <div className="kura-brand" title={t(language, 'app.tagline')}>
       <img
-        src={BRAND_ICON}
+        src={BRAND_ICON_SMALL}
         alt={BRAND.name}
         className="kura-brand-icon-img"
         width={26}
@@ -270,7 +271,7 @@ export const TopBar: React.FC = () => {
       />
       {!isHidden('brand') && (
         <>
-          <span className="kura-brand-title">{BRAND.name}</span>
+          <BrandLogo variant="letters" width={104} className="kura-brand-title" decorative />
           <button
             type="button"
             className="kura-brand-badge kura-about-version-btn"

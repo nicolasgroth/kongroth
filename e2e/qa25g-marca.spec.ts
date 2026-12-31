@@ -51,8 +51,8 @@ for (const esquema of ['light', 'dark'] as const) {
         const variante = await logo.getAttribute('data-brand-scheme');
         expect(variante, `${donde} variante del logo`).toBe(esquema);
         const fondo = await fondoDe(logo);
-        // Texto del SVG: «Studio» y la bajada. Claro: #332150 / #665b80; oscuro: #e8e0f5 / #b4aacb.
-        const textos = esquema === 'light' ? ['#332150', '#665b80'] : ['#e8e0f5', '#b4aacb'];
+        // Letras del SVG y, en el logo completo, el tono más débil de la bajada en cobre.
+        const textos = esquema === 'light' ? ['#15191e', '#b5622c'] : ['#eae4dd', '#c5723b'];
         const cr = textos.map((t) => +ratio(hex(t), fondo).toFixed(2));
         console.log('QA25G marca', donde, tema, esquema, 'fondo', fondo.join(','), 'contraste', cr.join('/'));
         expect.soft(Math.min(...cr), `${donde} ${tema} ${esquema}: contraste del texto del logo ${cr}`).toBeGreaterThanOrEqual(3);
@@ -68,7 +68,7 @@ for (const esquema of ['light', 'dark'] as const) {
 test('favicon: el enlace del index responde con un SVG y el sistema (modo del SO) no cambia el logo en esquema forzado', async ({ page, request }) => {
   await abrir(page);
   const href = await page.locator('link[rel="icon"]').first().getAttribute('href');
-  expect(href).toBe('/branding/kurra-studio-icono.svg');
+  expect(href).toBe('/branding/icono-chico.svg');
   const r = await request.get(new URL(href!, process.env.KURA_URL).toString());
   expect(r.status()).toBe(200);
   expect(r.headers()['content-type']).toMatch(/svg/);
@@ -77,17 +77,19 @@ test('favicon: el enlace del index responde con un SVG y el sistema (modo del SO
 });
 
 test('carpeta del proyecto: README apunta a archivos que existen y no quedan referencias a los PNG borrados', async () => {
-  const readme = readFileSync(`${RAIZ}/README.md`, 'utf8');
+  // La copia desde la que corre la prueba, que puede ser un worktree.
+  const REPO = process.cwd();
+  const readme = readFileSync(`${REPO}/README.md`, 'utf8');
   const rutas = [...readme.matchAll(/(?:src|srcset|href)="([^"]+)"|\]\(([^)\s]+)\)/g)].map((m) => m[1] ?? m[2]).filter((r) => r && !/^https?:|^#|^mailto:/.test(r));
   expect(rutas.length).toBeGreaterThan(0);
-  const faltan = rutas.filter((r) => !existsSync(join(RAIZ, decodeURI(r.split('#')[0]))));
+  const faltan = rutas.filter((r) => !existsSync(join(REPO, decodeURI(r.split('#')[0]))));
   expect(faltan, `rutas del README que no existen: ${faltan}`).toEqual([]);
-  expect(rutas.some((r) => /kurra-studio-banner/.test(r))).toBe(true);
+  expect(rutas.some((r) => /branding\/logo-/.test(r))).toBe(true);
   const malos: string[] = [];
   const barrer = (dir: string) => {
     for (const n of readdirSync(dir)) {
       const p = join(dir, n);
-      if (/node_modules|\.git$|dist|\.eval-tmp|\.claude/.test(p)) continue;
+      if (/node_modules|\.git$|dist|\.eval-tmp|\.claude/.test(p.slice(REPO.length))) continue;
       const st = statSync(p);
       if (st.isDirectory()) barrer(p);
       else if (/\.(ts|tsx|md|html|css|json|svg|rs|toml)$/.test(n) && st.size < 2_000_000) {
@@ -95,8 +97,8 @@ test('carpeta del proyecto: README apunta a archivos que existen y no quedan ref
       }
     }
   };
-  for (const d of ['src', 'docs', 'public', 'e2e']) barrer(join(RAIZ, d));
-  for (const f of ['index.html', 'README.md', 'CHANGELOG.md']) if (/kura3d-[\w-]*\.png/i.test(readFileSync(join(RAIZ, f), 'utf8'))) malos.push(f);
+  for (const d of ['src', 'docs', 'public', 'e2e']) barrer(join(REPO, d));
+  for (const f of ['index.html', 'README.md', 'CHANGELOG.md']) if (/kura3d-[\w-]*\.png/i.test(readFileSync(join(REPO, f), 'utf8'))) malos.push(f);
   console.log('QA25G refs PNG borrados:', JSON.stringify(malos));
   expect(malos.filter((m) => !/qa25g-marca/.test(m)), `referencias a kura3d-*.png: ${malos}`).toEqual([]);
 });

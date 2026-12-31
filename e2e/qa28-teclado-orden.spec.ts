@@ -100,7 +100,7 @@ test('al cargar la página, las tres primeras paradas son los enlaces de salto',
 test('crear el cubo de ejemplo con Enter deja el foco en el árbol de escena, con la pieza creada como fila activa', () => {
   expect(focoTrasCrear.tag, `foco tras crear el cubo: ${focoTrasCrear.nombre}`).not.toBe('BODY');
   expect(focoTrasCrear.rol).toBe('tree');
-  expect(filaActivaTrasCrear).toMatch(/Kurra.*30 mm/);
+  expect(filaActivaTrasCrear).toMatch(/Kongroth.*30 mm/);
 });
 
 test('tras los saltos viene la barra superior', () => {

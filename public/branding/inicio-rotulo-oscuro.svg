@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -3 854 272" width="854" height="272" role="img" aria-label="KONGROTH">
+<title>KONGROTH</title>
+<defs>
+<linearGradient id="copper" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0.000" stop-color="#ffd2a0"/><stop offset="0.500" stop-color="#eda05e"/><stop offset="1.000" stop-color="#c5723b"/></linearGradient>
+<linearGradient id="cream" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0.000" stop-color="#fffefb"/><stop offset="1.000" stop-color="#eae4dd"/></linearGradient>
+</defs>
+<g id="KONGROTH" transform="scale(1.19944 1.19944)">
+<g id="letra-K0" transform="translate(0 0)">
+<path d="M0 0H19V34L55 0H81L41 40L82 81H55L19 45V81H0Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-O1" transform="translate(84 0)">
+<path d="M33 -1H61C79.15 -1 94 13.849999999999998 94 32V49C94 67.15 79.15 82 61 82H33C14.849999999999998 82 0 67.15 0 49V32C0 13.849999999999998 14.849999999999998 -1 33 -1ZM33 16H61C69.8 16 77 23.2 77 32V49C77 57.8 69.8 65 61 65H33C24.2 65 17 57.8 17 49V32C17 23.2 24.2 16 33 16Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-N2" transform="translate(189 0)">
+<path d="M0 0H17L61 52V0H80V81H63L19 31V81H0Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-G3" transform="translate(281 0)">
+<path d="M87 0H36C14 0 0 17 0 41S14 81 36 81H87V33H49L39 48H69V64H37C26 64 18 55 18 41S27 17 38 17H76Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g id="letra-R4" transform="translate(379 0)">
+<path d="M0 0H41C76 0 78 48 48 53L74 81H50L25 54H18V81H0ZM18 16V38H40C55 38 55 16 40 16Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-O5" transform="translate(460 0)">
+<path d="M33 -1H61C79.15 -1 94 13.849999999999998 94 32V49C94 67.15 79.15 82 61 82H33C14.849999999999998 82 0 67.15 0 49V32C0 13.849999999999998 14.849999999999998 -1 33 -1ZM33 16H61C69.8 16 77 23.2 77 32V49C77 57.8 69.8 65 61 65H33C24.2 65 17 57.8 17 49V32C17 23.2 24.2 16 33 16Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-T6" transform="translate(558 0)">
+<path d="M0 0H70V16H44V81H26V16H0Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+<g id="letra-H7" transform="translate(638 0)">
+<path d="M0 0H18V32H56V0H74V81H56V48H18V81H0Z" fill="url(#cream)" fill-rule="evenodd"/>
+</g>
+</g>
+<g transform="translate(118 129) scale(1)">
+<g id="3D-Model-Editor">
+<g transform="translate(0 0) scale(1)">
+<path d="M1 3Q5 -1 12 0C24 1 23 11 17 12C25 15 21 27 11 26Q4 26 0 22L3 19C8 24 17 23 17 18Q17 14 8 14V11Q16 11 16 7Q16 2 4 6Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(43 0) scale(1)">
+<path d="M0 0H11C29 0 29 26 11 26H0ZM4.5 4V22H11C23 22 23 4 11 4Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(119 0) scale(1)">
+<path d="M0 0H5L14 15L23 0H28V26H24V6L15 21H13L4 6V26H0Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(170 0) scale(1)">
+<path d="M14 -.3A14 13.3 0 1 0 14 26.3A14 13.3 0 1 0 14 -.3ZM14 3.7A9.5 9.3 0 1 0 14 22.3A9.5 9.3 0 1 0 14 3.7Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(221 0) scale(1)">
+<path d="M0 0H11C29 0 29 26 11 26H0ZM4.5 4V22H11C23 22 23 4 11 4Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(268 0) scale(1)">
+<path d="M0 0H20V4H4.5V11H18.5V15H4.5V22H20V26H0Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(312 0) scale(1)">
+<path d="M0 0H4.5V22H20V26H0Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(382 0) scale(1)">
+<path d="M0 0H20V4H4.5V11H18.5V15H4.5V22H20V26H0Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(426 0) scale(1)">
+<path d="M0 0H11C29 0 29 26 11 26H0ZM4.5 4V22H11C23 22 23 4 11 4Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(474 0) scale(1)">
+<path d="M0 0H4.5V26H0Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(501 0) scale(1)">
+<path d="M0 0H23V4H14V26H9V4H0Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(544 0) scale(1)">
+<path d="M14 -.3A14 13.3 0 1 0 14 26.3A14 13.3 0 1 0 14 -.3ZM14 3.7A9.5 9.3 0 1 0 14 22.3A9.5 9.3 0 1 0 14 3.7Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+<g transform="translate(595 0) scale(1)">
+<path d="M0 0H13C24 0 26 14 16 17L23 26H17.5L11 17.5H4.5V26H0ZM4.5 4V14H12C20 14 20 4 12 4Z" fill="url(#copper)" fill-rule="evenodd"/>
+</g>
+</g>
+</g>
+<g transform="translate(249 193) scale(1)">
+<g id="Make-it-yours">
+<path d="M1 57Q12 34 44 6C58 -6 27 41 35 39C39 38 66 10 83 2Q59 34 58 53 M96 27C94 18 69 35 76 39C80 41 93 30 97 26C84 46 106 34 111 29 M102 44Q114 22 129 3M127 22L111 31Q118 42 136 29M135 29C157 29 151 14 139 24C123 39 142 40 157 29 M181 19C158 47 184 27 191 25 M185 10L186 9 M207 3C176 42 188 37 207 25M190 14L214 11 M235 16C214 45 243 25 252 16C244 28 224 54 215 64 M272 17C270 8 248 29 259 29Q268 28 273 18Q279 20 288 15 M288 15C265 42 296 23 302 14C288 40 312 19 316 14M306 28L316 13M312 20Q323 11 328 13M349 10C342 8 326 17 338 19C352 22 336 29 328 28M354 24L355 23" fill="none" stroke="url(#cream)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 69Q205 38 312 51Q227 46 116 69Z" fill="url(#cream)" />
+</g>
+</g>
+</svg>

@@ -1,32 +1,31 @@
 /**
  * @file src/styles/studio-splash.css
- * @description Pantalla de bienvenida animada. Parte de studio.css (se importa en orden desde allí).
+ * @description Ventana de inicio: gorila que se completa por capas, rótulo, estado del motor y salida. Parte de studio.css
+ * (se importa en orden desde allí). El cobre y el grafito son de la marca y no de los temas de la interfaz.
  * @author Nicolás Groth <ngroth@gmail.com>
  * @organization ISGROTH — Innovación y Soluciones GROTH
  * @license AGPL-3.0-or-later
  */
 
 /* ============================================================================
- * 12. Kurra Studio: Splash Screen, Temas Interactivos WCAG y Brand Showcase
+ * 12. Ventana de inicio, temas interactivos WCAG y muestra de la marca
  * ============================================================================ */
 
-/* Pantalla de bienvenida animada */
 .kura-splash-overlay {
+  /* Píxeles por unidad de dibujo: el gorila mide 428 x 554 unidades y el fondo usa la misma escala. */
+  --splash-unit: calc(min(52vh, 56vw) / 554);
+  --splash-copper: light-dark(#b5622c, #eda05e);
   position: fixed;
   inset: 0;
   z-index: 120;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: radial-gradient(
-    circle at 50% 40%,
-    light-dark(#eef2ff, #140f29) 0%,
-    light-dark(#e2e8f0, #070a12) 72%
-  );
-  backdrop-filter: blur(14px);
+  padding-bottom: 44px;
+  overflow: hidden;
+  background: light-dark(#f4f2ee, #101317);
+  color: light-dark(#4d463f, #bdb5ab);
   cursor: pointer;
-  opacity: 1;
   transition: opacity 0.28s ease-out, transform 0.28s ease-out;
 }
 
@@ -36,172 +35,139 @@
   transform: scale(1.015);
 }
 
-.kura-splash-glow {
-  position: absolute;
-  width: min(460px, 82vw);
-  height: min(460px, 82vw);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(139, 92, 246, 0.28) 0%,
-    rgba(45, 212, 191, 0.16) 45%,
-    transparent 72%
-  );
-  filter: blur(36px);
-  pointer-events: none;
+.kura-splash-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3vh;
 }
 
-.kura-splash-card {
+.kura-splash-gorilla {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
-  width: min(420px, 92vw);
-  padding: 32px 28px 24px;
-  border-radius: 20px;
-  background: light-dark(rgba(255, 255, 255, 0.86), rgba(15, 19, 32, 0.84));
-  border: 1px solid light-dark(rgba(124, 58, 237, 0.22), rgba(167, 139, 250, 0.26));
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.42);
+  width: calc(428 * var(--splash-unit));
+  height: calc(554 * var(--splash-unit));
 }
 
-.kura-splash-emblem-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 124px;
-  height: 124px;
-  margin-bottom: 4px;
-  border-radius: 28px;
-  background: radial-gradient(
-    circle,
-    rgba(139, 92, 246, 0.22) 0%,
-    rgba(45, 212, 191, 0.1) 58%,
-    transparent 76%
-  );
-}
-
-.kura-splash-emblem {
-  width: 108px;
-  height: 108px;
-  object-fit: contain;
-  filter: drop-shadow(0 12px 24px rgba(109, 40, 217, 0.35));
-  animation: kura-splash-float 3s ease-in-out infinite;
-}
-
-@keyframes kura-splash-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
-.kura-splash-title-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.kura-splash-wordmark {
-  font-size: 28px;
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  background: linear-gradient(125deg, #8b5cf6 0%, #38bdf8 55%, #2dd4bf 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.kura-splash-version {
-  font-size: 11px;
-  font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent-cyan) 16%, transparent);
-  color: var(--accent-cyan);
-  border: 1px solid color-mix(in srgb, var(--accent-cyan) 40%, transparent);
-}
-
-.kura-splash-subtitle {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.kura-splash-org {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: var(--text-secondary);
-}
-
-.kura-splash-progress-wrap {
+.kura-splash-gorilla img {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 12px;
-}
-
-.kura-splash-progress-track {
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--bg-canvas);
-  border: 1px solid var(--border-subtle);
-  overflow: hidden;
-}
-
-.kura-splash-progress-bar {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #8b5cf6 0%, #38bdf8 55%, #2dd4bf 100%);
-  transition: width 0.35s ease;
 }
 
-.kura-splash-progress-bar.is-loading {
-  width: 62%;
-  animation: kura-splash-pulse 1.3s ease-in-out infinite;
+/* El origen del fondo cae 1586 unidades a la izquierda y 723 sobre el del gorila: así las aristas calzan. */
+.kura-splash-gorilla .kura-splash-backdrop {
+  inset: calc(-723 * var(--splash-unit)) auto auto calc(-1586 * var(--splash-unit));
+  width: calc(3600 * var(--splash-unit));
+  max-width: none;
+  height: calc(2000 * var(--splash-unit));
 }
 
-.kura-splash-progress-bar.is-ready {
-  width: 100%;
+/* La ventana sube y su contenido baja lo mismo: el gorila queda quieto y aparece de abajo hacia arriba. Solo se
+   mueven transformaciones, que siguen fluidas mientras el motor ocupa el hilo principal. */
+.kura-splash-print {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  animation: kura-splash-print 0.85s steps(34) both;
 }
 
-@keyframes kura-splash-pulse {
-  0%,
-  100% {
-    opacity: 0.72;
+.kura-splash-print img {
+  animation: kura-splash-hold 0.85s steps(34) both;
+}
+
+/* Capa que se está depositando. */
+.kura-splash-print::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ffd2a0 20% 80%, transparent);
+  opacity: 0;
+  animation: kura-splash-layer 0.85s linear;
+}
+
+@keyframes kura-splash-print {
+  from {
+    transform: translateY(100%);
   }
-  50% {
+}
+
+@keyframes kura-splash-hold {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes kura-splash-layer {
+  0%,
+  90% {
     opacity: 1;
   }
 }
 
-.kura-splash-status-text {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-secondary);
+.kura-splash-lettering {
+  position: relative;
+  display: block;
+  width: min(56vh, 82vw);
+  height: auto;
 }
 
-.kura-splash-skip {
-  margin-top: 6px;
-  font-size: 11px;
-  color: var(--text-muted);
+.kura-splash-foot {
+  position: absolute;
+  inset: auto 24px 20px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 12px;
+}
+
+.kura-splash-org {
+  text-align: right;
+}
+
+.kura-splash-version {
+  margin-left: 8px;
+  font-weight: 700;
+  color: var(--splash-copper);
+}
+
+/* Avance del motor: una capa de cobre en el borde inferior de la ventana. */
+.kura-splash-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--splash-copper);
+  transform-origin: left;
+  transition: transform 0.35s ease;
+}
+
+.kura-splash-progress.is-loading {
+  transform: scaleX(0.58);
+}
+
+@media (max-width: 720px) {
+  .kura-splash-foot {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 4px;
+    text-align: center;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kura-splash-overlay {
-    transition-duration: 0.1s;
+  .kura-splash-overlay,
+  .kura-splash-progress {
+    transition: none;
   }
-  .kura-splash-emblem,
-  .kura-splash-progress-bar.is-loading {
+  .kura-splash-overlay.is-leaving {
+    transform: none;
+  }
+  .kura-splash-print,
+  .kura-splash-print img,
+  .kura-splash-print::after {
     animation: none;
   }
 }
