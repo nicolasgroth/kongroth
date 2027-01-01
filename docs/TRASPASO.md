@@ -1,9 +1,16 @@
 # Nota de traspaso entre sesiones
 
-Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 31 de diciembre de 2026, 14:30 (lotes 3 a 13, 7b y placas del 3MF, y Foco 30, 33 a 35, 37, 38 y 42 de Codex unidos; 0.6.10 publicada; coordina la conversación nueva del orquestador; cola de correcciones en `PLAN_CORRECCIONES.md`), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
+Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control de agentes» en `CLAUDE.md`). Última actualización: 1 de enero de 2027 (0.7.0 publicada con el nombre Kongroth y cola de correcciones terminada), con la 0.6.0 publicada en GitHub, los lotes Q, S, U, T y V cerrados, los 240 archivos de recorridos corridos sobre `main`, los instaladores 0.6.1 y 0.6.2 compilados sin publicar, el lote W sin unir a la espera del autor y la cola aprobada terminada.
 
 ## Estado
 
+- **1-ene-2027, Kongroth 0.7.0 publicada (leer primero; manda sobre los bloques de abajo).** Nada corre.
+  - **0.7.0 publicada,** preliminar y solo Windows, con el lote 13 y el cambio de nombre. Etiqueta `v0.7.0` en `f3a5f148`. El autor la instaló y la dio por buena.
+  - **Repositorio renombrado** a `nicolasgroth/kongroth`. La carpeta del equipo sigue siendo `G:\proyectos\kura3d`; moverla es aparte y con el autor presente.
+  - **La cola de correcciones (`PLAN_CORRECCIONES.md`) terminó.** El siguiente trabajo lo elige el autor: no abrir nada antes.
+  - **Espera al autor:** su sí para el nombre nuevo en `.claude/agents` y `.claude/skills` (parche en `.eval-tmp/cambio-de-nombre/claude-md-y-agentes.patch`; la parte de `CLAUDE.md` ya está aplicada); abrir `llaveros-dos-placas.3mf` en Elegoo Slicer; si vale la pena cambiar los colores de la interfaz; si ya se pueden borrar `fix/lote-7b-hueco`, su copia y sus carpetas de `.eval-tmp`.
+  - **Pendiente chico:** Foco 36 corregido (Codex); lo que quedó fuera del cambio de nombre y del lote 13 (anexo), primero la variable MCP antigua en minúsculas que se salta el modo de solo lectura; PR 33 de Dependabot, con dos comprobaciones en rojo; puntos 1 a 7 de `CLAUDE-016` al histórico; manipulador y sombra de contacto del visor.
+  - **Lo grande** sigue en los grupos 1 a 12 y «Extensiones» del [anexo](ANEXO_DESPUES_DEL_24.md), sin orden decidido por el autor.
 - **31-dic, 14:30, lote 13 unido y cola terminada (leer primero).** Coordina `local_0d080972-fe2b-4d0b-86e5-b4a4e5bc25f5` (Opus 5.6).
   - **Lote 13 unido** (`9e837a95`), código 90 y funcional 94. No está en la 0.6.10.
   - **`main` local y GitHub vuelven a ser lo mismo:** la advertencia de las 08:30 ya no vale.

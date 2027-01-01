@@ -5166,9 +5166,9 @@ Los puntos 2 y 3 están en `importBedNotice.store.test.ts`, cinco casos con plac
 
 La tercera la lanzó el orquestador y su consumo no está aquí. La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto, la misma de Foco 36 a 38 y 42) hizo el desarrollo y coordinó; sus tokens no se midieron. La evaluación funcional coincidió con la suite unitaria en el mismo equipo.
 
-## 31-dic-2026 · La app pasa a llamarse Kongroth, versión 0.7.0: código 90, funcional 88; SIN UNIR, en rama local
+## 31-dic-2026 · La app pasa a llamarse Kongroth, versión 0.7.0: código 90, funcional 88; unida y publicada el 1-ene-2027
 
-Rama `claude/nombre-completo-4dbf8b`, sin subir: el nombre sigue privado hasta que el autor diga que se publica. Cuatro etapas, un commit cada una: textos (`24197306`), extensión (`c2fc6ee1`), servidor MCP (`dab42252`) e instaladores con la 0.7.0 (`cd5cc1c9`). El código evaluado es el de `54cb5382`; después solo cambiaron pruebas, documentos, capturas y la unión de `main` (`ws` 8.23.4). Los dos evaluadores partieron a ciegas, sin bloqueos y sin rondas de corrección.
+Rama `claude/nombre-completo-4dbf8b`, unida a `main` en `f3a5f148` con el sí del autor, que antes la instaló en su equipo. Cuatro etapas, un commit cada una: textos (`24197306`), extensión (`c2fc6ee1`), servidor MCP (`dab42252`) e instaladores con la 0.7.0 (`cd5cc1c9`). El código evaluado es el de `54cb5382`; después solo cambiaron pruebas, documentos, capturas y la unión de `main` (`ws` 8.23.4). Los dos evaluadores partieron a ciegas, sin bloqueos y sin rondas de corrección.
 
 **Defectos que halló la propia sesión antes de evaluar, ya corregidos:**
 

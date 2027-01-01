@@ -70,6 +70,7 @@ Se publican al cerrarlas como versión preliminar, con el procedimiento de la 0.
 | 0.6.8 | Lote 9 (Silueta y Cortador) | **Publicada** el 29-dic a las 11:55 como preliminar, solo Windows: https://github.com/nicolasgroth/kurra3d/releases/tag/v0.6.8 (etiqueta `v0.6.8` en `b0c7ee6a`) |
 | 0.6.9 | El visor dibuja solo cuando algo cambia. Es una mejora y va sola | **Publicada** el 29-dic a las 23:56 como preliminar, solo Windows: https://github.com/nicolasgroth/kurra3d/releases/tag/v0.6.9 (etiqueta `v0.6.9` en `4a104025`) |
 | 0.6.10 | Hueco suelto (7b), placas del 3MF, y Foco 37, 38 y 42 de Codex. El lote 13 no entra: no llegó al mínimo | **Publicada** el 31-dic a las 08:21 como preliminar, solo Windows: https://github.com/nicolasgroth/kurra3d/releases/tag/v0.6.10 (etiqueta `v0.6.10` en `2016819a`) |
+| 0.7.0 | Lote 13 y el cambio de nombre a Kongroth | **Publicada** el 1-ene-2027 como preliminar, solo Windows: https://github.com/nicolasgroth/kongroth/releases/tag/v0.7.0 (etiqueta `v0.7.0` en `f3a5f148`) |
 
 ## Avance
 
