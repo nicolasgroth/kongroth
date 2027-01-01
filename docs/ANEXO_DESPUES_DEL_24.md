@@ -697,9 +697,7 @@ Ya pasa en `main`:
 
 ### Anotado por el orquestador (30-dic)
 
-- **La carpeta de exportación del MCP está mal documentada.** Por defecto escribe en `~/Kura3D/exports` (`mcp-server/src/config.ts`), y `docs/MCP.md` y `mcp-server/README.md` dicen `~/Kurra Studio/exports`. Corregir los documentos, o la carpeta junto con el cambio de nombre.
 - **Rutas equivalentes de Clásico y Foco** en la guía, y un solo nombre para Distribuir (lo sugiere Foco 41 de Codex). Carril de interfaz.
-- **Cambio de nombre:** el autor eligió nombre el 30-dic. Va después de las correcciones; el plan está en `.eval-tmp/cambio-de-nombre/`.
 - **Pulsar una cara del cubo cambia la distancia si la pieza está lejos del origen** (evaluación de Foco 42): con una pieza de 20 mm en X=100, la cámara pasa de 89,7 a 171,2 mm. Según la evaluación, la librería del cubo mide desde el origen.
 - **«Ya se aplicó» junto a un paso que sigue vigente** (evaluación de Foco 38): deshacer X desde Mensajes, rehacer X e Y, volver a X y espejar en Z. El lote 13 no lo resuelve: la falla está en cómo se atan los pasos rehechos (`toastActionBlock`), no en Mensajes.
 
@@ -732,3 +730,16 @@ Código:
 - **Aviso de cama:** decidir cuándo callar fuera de `importModelFiles`; separar medida y formato en `exceededSize`; mover `outsideOwnBed` a un módulo neutro; dar medidas también con placas.
 - **`connectorCheckSlice.test.ts` («una ráfaga larga…») depende del reloj** y falló una vez con el equipo cargado.
 - **Una caída de la pestaña sin explicar** («Target crashed») en la evaluación funcional, al crear una caja tras varias escenas con placas. No se repitió; anotada por si reaparece.
+
+### Cambio de nombre a Kongroth: lo que quedó fuera (31-dic)
+
+De las dos evaluaciones. Ninguno bloquea; el código no se tocó después de las notas.
+
+- **Una variable antigua escrita en minúsculas no se reconoce (baja, seguridad).** En Windows da lo mismo `kura_bridge_read_only` que `KURA_BRIDGE_READ_ONLY`, pero `mcp-server/src/renamed.ts` solo mira las mayúsculas: el servidor arranca sin aviso y sin solo lectura. Pasa igual si la variable nueva existe vacía. Se arregla comparando sin distinguir mayúsculas y tratando lo vacío como ausente, con sus dos pruebas.
+- **Comentarios con el sentido invertido por el reemplazo.** Dicen `.kongroth` donde corresponde `.kura`: `projectFiles.ts:52`, `documentSlice.ts:181`, `:258` y `:334`, `projectRecoveryStorage.ts:4`, `recoveryDraftStore.ts:7` y `:163`. En Rust, `validate_project_file` y `recent_projects.rs` nombran una sola extensión y valen las dos.
+- **El proyecto del doble clic podría perderse sin aviso (leído, sin comprobar).** `useStartupProject.ts` lo da por pedido antes de abrirlo; si en ese instante no se puede cambiar de documento, no reintenta.
+- **Sin prueba propia:** `useStartupProject`, `dialog_extensions` (Rust) y la salida con código 1 del servidor MCP con variables antiguas, que se comprobó a mano.
+- **Con `/S`, el instalador `.exe` podría quitar un MSI de Kongroth diciendo «Kurra Studio» (leído, sin comprobar),** y no mira si está abierto: los dos nombres comparten el código de actualización.
+- **El aviso al soltar un archivo inválido no nombra `.kura`.**
+- **Detalles de código:** el `0.19` sin explicar de `creationOperations.ts`; nombre y versión a mano en `mcp-server/src/index.ts`; `startup_project.rs` repite la canonicalización de `project_files.rs`.
+- **`qa6-ui` («solo mitad positiva») puede exportar antes de que termine el corte** con el equipo cargado: espera «1 objs», que ya se leía antes de cortar. Sola pasa.
