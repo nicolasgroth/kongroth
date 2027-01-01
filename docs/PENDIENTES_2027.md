@@ -82,7 +82,8 @@ Aparte queda **pulir lo que existe**, estimado en 8 a 12 lotes el 16-dic. Las co
 
 ## Mantención y deuda
 
-- **PR 33 de Dependabot:** 20 dependencias de la web, con dos comprobaciones en rojo.
+- **Tres propuestas de Dependabot:** 33 (20 dependencias de la web) y 36 (9 del servidor MCP), las dos en rojo, y 35 (9 de la app de escritorio), en verde y sin revisar.
+- **Motor geométrico:** la 33 y la 36 traen una versión nueva de `manifold-3d` que quita funciones que usamos (`compose`, `ofPolygons`, `smoothOut`). Actualizarlo pide un lote propio, con las pruebas de geometría; las demás dependencias pueden ir aparte.
 - **Visor:** con qué recursos se queda después de importar (Foco 40 de Codex), y el manipulador y la sombra de contacto que Codex propuso mejorar.
 - **Pruebas que fallan o dependen de la carga del equipo:** `qa23-arrastrar-asistentes`, `qa22-ajustes`, `qa25h-repartir:173` y las anotadas en el anexo.
 - **Servidor MCP:** pasar las operaciones pesadas a un hilo aparte.
