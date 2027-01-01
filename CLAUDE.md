@@ -1,10 +1,10 @@
-# Kurra Studio — guía para agentes
+# Kongroth — guía para agentes
 
 Estudio de modelado 3D para impresión (web + escritorio). Autor: Nicolás Groth (ISGROTH). Licencia AGPL-3.0-or-later, código abierto.
 
 ## Reglas de producto
 
-- El nombre es **Kurra Studio** (forma corta: Kurra), sin "Pro", "Ultra" ni versiones de marketing. En código TS/TSX usa `BRAND` de `src/brand.ts` (`BRAND.name` o `BRAND.shortName`); no escribas el literal.
+- El nombre es **Kongroth** (antes Kurra Studio), sin "Pro", "Ultra" ni versiones de marketing. En código TS/TSX usa `BRAND` de `src/brand.ts` (`BRAND.name` o `BRAND.shortName`); no escribas el literal.
 - Foco: **modelado y preparación geométrica** para imprimir. Fuera de alcance: laminado, G-code, boquillas, parámetros de slicer, control de impresoras. Estimaciones de material son un extra posterior.
 - Algoritmos antes que IA: los problemas del producto (validar armado, ubicar conectores, dividir, reparar mallas) se resuelven con geometría, reglas y algoritmos conocidos. La IA es un asistente opcional encima, nunca el mecanismo del que depende una función.
 - Dependencias: solo código abierto con licencia compatible con AGPL-3.0 (MIT, Apache-2.0, BSD, ISC, MPL-2.0, LGPL, GPL-3.0, AGPL-3.0). Licencias incompatibles o no libres, prohibidas. Al tomar código GPL/AGPL de otro proyecto, conservar sus avisos de autoría y anotarlo en THIRD_PARTY_NOTICES.md. Antes de escribir algo complejo, busca una librería abierta que lo resuelva.
@@ -46,7 +46,7 @@ El orquestador (sesión principal) divide el trabajo en lotes pequeños, uno por
 
 | Agente | Modelo | Para qué |
 |---|---|---|
-| `dev-motor` | Opus | Geometría, formatos, `.kura`, concurrencia, Rust, seguridad |
+| `dev-motor` | Opus | Geometría, formatos, `.kongroth`, concurrencia, Rust, seguridad |
 | `dev-ui` | Sonnet | Componentes, CSS, i18n, accesibilidad |
 | `dev-mecanico` | Haiku | Renombres, cabeceras, paridad de claves, cambios repetitivos |
 | `qa` | Sonnet | Intenta romper el lote en navegador real; escribe pruebas reutilizables |
@@ -82,7 +82,7 @@ Reglas:
 6. El orquestador (no el evaluador) aplica el umbral: mínimo 85 en los evaluadores que corren en el carril del lote (ver «Dos carriles»), meta 90. Bajo el mínimo, se corrige y se reevalúa con un evaluador nuevo. Tope de 2 rondas de corrección: si no llega, la funcionalidad queda como módulo experimental apagado por defecto (o anotada así en el tablero mientras no exista el interruptor), se avisa al autor y se sigue con lo siguiente.
 7. Al cerrar una versión: evaluación global de todas las funcionalidades activas y, opcionalmente, **evaluador externo** con Codex CLI (`codex exec`, solo lectura) como tercera opinión de otro proveedor.
 8. Cada cierre actualiza `docs/FUNCIONALIDADES.md`, `docs/EVALUACIONES.md` y `CHANGELOG.md`.
-9. **Documentación pública al día.** Es un flujo propio, no un extra: toda funcionalidad que llega a `main` y cambia lo que ve o hace el usuario actualiza su guía en `docs/guia/` (paso a paso con capturas o animación generadas desde la app web, nunca armadas a mano) cuando pasa por el carril de interfaz; mientras está solo en el carril funcional, el tablero anota «guía pendiente». En el mismo lote, en cualquier carril, se actualizan el `README.md` (su sección «Qué funciona hoy» lista lo ya implementado y habilitado, y «En camino» lo que falta: se actualiza en cada cierre, nunca se deja para después), y `docs/MCP.md` si cambia una herramienta `kura_*` o las reglas de uso del servidor MCP. Una captura que ya no coincide con la interfaz es un fallo de QA.
+9. **Documentación pública al día.** Es un flujo propio, no un extra: toda funcionalidad que llega a `main` y cambia lo que ve o hace el usuario actualiza su guía en `docs/guia/` (paso a paso con capturas o animación generadas desde la app web, nunca armadas a mano) cuando pasa por el carril de interfaz; mientras está solo en el carril funcional, el tablero anota «guía pendiente». En el mismo lote, en cualquier carril, se actualizan el `README.md` (su sección «Qué funciona hoy» lista lo ya implementado y habilitado, y «En camino» lo que falta: se actualiza en cada cierre, nunca se deja para después), y `docs/MCP.md` si cambia una herramienta `kongroth_*` o las reglas de uso del servidor MCP. Una captura que ya no coincide con la interfaz es un fallo de QA.
 10. **Pruebas afectadas.** Todo encargo que modifica algo incluye un paso explícito: buscar en `e2e/` y en `__tests__` los textos, selectores, conteos y comportamientos que el cambio toca (aunque sean de otra área), correr esos recorridos y actualizarlos en el mismo lote. El informe del dev lista qué pruebas revisó y cuáles actualizó. Antes de escribir código, el encargo ya trae el análisis de impacto: qué otras funciones comparten los componentes, textos o comportamientos tocados.
 
 Uso de tokens: da a cada agente solo las rutas y el criterio de su lote; pídele informes breves; no lances evaluadores para cambios mecánicos.

@@ -8,7 +8,7 @@ name = "kura3d"
 version = "0.7.0"
 description = "Kongroth — Native 3D Modeling Studio — ISGROTH (Innovación y Soluciones GROTH)"
 authors = ["Nicolás Groth <ngroth@gmail.com>"]
-repository = "https://github.com/nicolasgroth/kurra3d"
+repository = "https://github.com/nicolasgroth/kongroth"
 license = "AGPL-3.0-or-later"
 edition = "2021"
 

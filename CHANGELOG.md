@@ -10,7 +10,7 @@ El proyecto sigue versionamiento pre-1.0 (`0.x.y`) durante su maduración hasta 
 
 ## [Sin publicar]
 
-## [0.7.0] — sin fecha
+## [0.7.0] — 2027-01-01
 
 La app pasa a llamarse **Kongroth** (antes Kurra Studio), con logo, ícono y ventana de inicio nuevos. Es la misma app: tus proyectos, preferencias, borradores y claves siguen donde estaban, y los `.kura` se abren igual.
 

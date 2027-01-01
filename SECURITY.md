@@ -22,6 +22,6 @@ Si descubres una vulnerabilidad de seguridad en Kongroth o en su servidor MCP:
 
 - **No abras un Issue público** con detalles explotables.
 - Envía un reporte privado a **Nicolás Groth (`ngroth@gmail.com`)** indicando en el asunto `[SECURITY][Kongroth]`, con pasos de reproducción e impacto estimado.
-- También puedes utilizar **GitHub Private Vulnerability Reporting** en el repositorio oficial: `https://github.com/nicolasgroth/kurra3d/security`.
+- También puedes utilizar **GitHub Private Vulnerability Reporting** en el repositorio oficial: `https://github.com/nicolasgroth/kongroth/security`.
 
 Confirmaremos la recepción en un plazo objetivo de **72 horas** y coordinaremos la publicación responsable del parche.

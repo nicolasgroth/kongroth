@@ -42,7 +42,6 @@ export const OLD_NAME_EXCEPTIONS: readonly OldNameException[] = [
   { files: /^src-tauri\/(Cargo\.(toml|lock)|src\/main\.rs)$/, text: /\bkura3d(_lib)?\b/, reason: 'paquete y librería de Rust: nombre interno' },
 
   // Lugares del proyecto que todavía se llaman así.
-  { files: /^(README|SECURITY)\.md$|^docs\/TABLERO\.md$|package\.json$|^src-tauri\/Cargo\.toml$/, text: /github\.com\/nicolasgroth\/kurra3d/, reason: 'dirección del repositorio, que aún no se renombra' },
   { files: /^docs\/diseno\/COEXISTENCIA_CLASICO_FOCO\.md$/, text: /KURRA_FOCO_/, reason: 'nombre de archivos del historial' },
   { files: /./, text: /proyectos[\\/]+kura3d/, reason: 'carpeta del proyecto en el equipo del autor' },
   { files: /^e2e\/docs\/capturas-exportar-placas\.spec\.ts$/, text: /kurra-3-placas_separado\.3mf/, reason: 'archivo de muestra del autor' },
