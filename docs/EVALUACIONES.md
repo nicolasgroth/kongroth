@@ -5165,3 +5165,31 @@ Los puntos 2 y 3 están en `importBedNotice.store.test.ts`, cinco casos con plac
 | `eval-codigo`, cuarta | Opus | 4 min | 167 mil |
 
 La tercera la lanzó el orquestador y su consumo no está aquí. La sesión del lote (Opus 5.6, `claude-opus-5-6`, esfuerzo alto, la misma de Foco 36 a 38 y 42) hizo el desarrollo y coordinó; sus tokens no se midieron. La evaluación funcional coincidió con la suite unitaria en el mismo equipo.
+
+## 31-dic-2026 · La app pasa a llamarse Kongroth, versión 0.7.0: código 90, funcional 88; SIN UNIR, en rama local
+
+Rama `claude/nombre-completo-4dbf8b`, sin subir: el nombre sigue privado hasta que el autor diga que se publica. Cuatro etapas, un commit cada una: textos (`24197306`), extensión (`c2fc6ee1`), servidor MCP (`dab42252`) e instaladores con la 0.7.0 (`cd5cc1c9`). El código evaluado es el de `54cb5382`; después solo cambiaron pruebas, documentos, capturas y la unión de `main` (`ws` 8.23.4). Los dos evaluadores partieron a ciegas, sin bloqueos y sin rondas de corrección.
+
+**Defectos que halló la propia sesión antes de evaluar, ya corregidos:**
+
+1. **Un texto 3D antiguo cambiaba de palabra.** Los creados sin pedir una (por MCP o asistente) no la guardaban: al cambiarles la altura pasaban de «KURA» al nombre nuevo. Ahora los antiguos conservan la suya y los nuevos la guardan (`textDefault.store.test.ts`, falla sin el arreglo).
+2. **El instalador `.exe` llamaba a `msiexec` sin ruta,** y Windows lo busca primero en la carpeta del instalador. Ahora usa la del sistema.
+
+**Criterios del plan.** (1) Textos: regla del repositorio con cada excepción y su motivo. (2) Proyectos viejos: 642 `.kura` abren, se guardan y dan el mismo STL que en `main`; 362 de ellos, también el mismo 3MF. (3) Datos: las claves del navegador y el identificador no cambian; instalar encima queda para el autor. (4) MCP: 81 herramientas con el nombre nuevo; las antiguas responden cuál es la nueva. (6) La regla existe y falla si sobra una excepción. El 5 (direcciones de GitHub) no correspondía.
+
+**Motivo de las notas.** Funcional por punto: textos 74, proyectos 96, datos 95, MCP 94, escritorio 86, texto 3D 97. Los dos más bajos eran por las capturas de las guías, con el nombre antiguo, y por instaladores anteriores a los dos arreglos; las capturas se regeneraron y los instaladores se recompilaron después. Código descuenta comentarios que el reemplazo dejó al revés, una variable antigua en minúsculas que no se reconoce y lógica nueva sin prueba propia. Lo que quedó fuera, en el [anexo](ANEXO_DESPUES_DEL_24.md).
+
+**Suites:** vitest, sobre el código final, 8.725 en verde y 5 omitidas, que piden modelos de muestra que la copia no tiene; `mcp:test` 776, repetida con `ws` 8.23.4; Rust 39; tipos y `build` correctos. **Recorridos, con ventana, la suite completa (1.665):** 1.638 en verde, 26 omitidos y 1 en rojo que ya fallaba en `main` (`qa23-arrastrar-asistentes:411`, fluidez). Otros ocho salieron en rojo la primera vez: cinco por tiempos con varios navegadores a la vez, y pasaron solos; tres pedían un texto o una clase que cambió, y se actualizaron.
+
+**Capturas:** 125 imágenes regeneradas desde la app y revisadas; `exportar-04-laminador` no, porque falta su archivo de muestra, y no muestra el nombre.
+
+**Instaladores, sin instalarlos:** el MSI conserva el código de actualización de la 0.6.10 y, evaluada su condición en el equipo del autor, se detiene porque ahí hay una 0.6.0 puesta con el `.exe`. El gancho del `.exe` se probó con un programa de mentira: quita el anterior, y si no puede, se detiene sin copiar nada. El programa compilado abre con datos aparte y cierra.
+
+**Limitaciones conocidas que se dieron a los evaluadores:** instalar encima sin probar; nombres que se conservan a propósito; `CLAUDE.md` y `.claude/` sin cambiar; el MCP no abre archivos de proyecto; con la app abierta, un doble clic abre otra ventana; y cinco defectos de `main` sobre avisos y F8.
+
+| Agente | Modelo | Duración | Tokens |
+|---|---|---|---|
+| `eval-codigo` | Opus | 6 min | 217 mil |
+| `eval-funcional` | Opus | 29 min | 258 mil |
+
+Sesión del lote: Opus 5.6 (`claude-opus-5-6`), esfuerzo alto; hizo el desarrollo y coordinó. El límite de uso la cortó dos veces.
