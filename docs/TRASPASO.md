@@ -5,6 +5,7 @@ Se reescribe al cerrar cada conversación del orquestador (regla 11 de «Control
 ## Estado
 
 - **1-ene-2027, Kongroth 0.7.0 publicada (leer primero; manda sobre los bloques de abajo).** Nada corre.
+  - **La lista de todo lo pendiente, con el orden propuesto, está en [PENDIENTES_2027.md](PENDIENTES_2027.md).** El autor no ha decidido el orden y pidió que Codex lo revise (`CLAUDE-040`; la respuesta llega como `CODEX-022`). Con las dos opiniones, elige él.
   - **0.7.0 publicada,** preliminar y solo Windows, con el lote 13 y el cambio de nombre. Etiqueta `v0.7.0` en `f3a5f148`. El autor la instaló y la dio por buena.
   - **Repositorio renombrado** a `nicolasgroth/kongroth`. La carpeta del equipo sigue siendo `G:\proyectos\kura3d`; moverla es aparte y con el autor presente.
   - **La cola de correcciones (`PLAN_CORRECCIONES.md`) terminó.** El siguiente trabajo lo elige el autor: no abrir nada antes.
